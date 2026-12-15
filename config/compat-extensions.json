@@ -1,0 +1,9 @@
+{
+  "_comment": "Public extension repositories used only by CI to check compatibility. Nothing is redistributed.",
+  "repositories": [
+    "GuruOfTheMoon/echo-deezer-extension",
+    "itsmechinmoy/echo-spotify-extension",
+    "brahmkshatriya/echo-youtube-extension",
+    "LuftVerbot/echo-echodown-extension"
+  ]
+}
