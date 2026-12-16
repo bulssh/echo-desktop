@@ -145,11 +145,31 @@ jobs:
           echo "$MPV_SHA256 *$archive" | sha256sum -c -
           7z e -y "$archive" libmpv-2.dll -o"app/resources/windows-x64" > /dev/null
           ls -l app/resources/windows-x64
+      - name: Release or development build?
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release is made by a v* tag, or by a push while docs/releases/v<app.version>.md exists
+          # and no release of that version exists yet (tags cannot always be pushed).
+          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          tag=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_EVENT_NAME" == push && -f "docs/releases/v$version.md" ]] \
+            && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            tag="v$version"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release tag: ${tag:-none}"
       - name: Build MSI
         shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          if [[ -n "$RELEASE_TAG" ]]; then version="${RELEASE_TAG#v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
           # Each build gets a higher Windows Installer version, so a newer MSI installs over an older one.
           base="${version%%-*}"
           msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
@@ -188,12 +208,14 @@ jobs:
           path: dist/
           retention-days: 7
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.release.outputs.tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          notes="docs/releases/$TAG.md"
           [[ -f "$notes" ]] || notes=docs/RELEASE-NOTES.md
-          gh release create "$GITHUB_REF_NAME" dist/*.msi dist/SHA256SUMS.txt \
-            --title "Echo Desktop ${GITHUB_REF_NAME}" --notes-file "$notes"
+          { cat "$notes"; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/*.msi dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --title "Echo Desktop $TAG" --notes-file "$RUNNER_TEMP/notes.md"
