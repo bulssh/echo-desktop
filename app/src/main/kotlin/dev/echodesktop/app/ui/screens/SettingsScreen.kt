@@ -82,6 +82,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 }
             }
             Toggle("Pure black dark theme (AMOLED)", null, theme.amoled) { themeStore.setAmoled(it) }
+            Toggle("Player colours from the cover", "Full-screen player (F11)", store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
+                store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
+            }
         }
 
         Section("Playback") {

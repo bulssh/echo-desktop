@@ -50,6 +50,7 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.friendlyTitle
 import dev.echodesktop.app.ui.player.LyricsView
+import dev.echodesktop.app.ui.player.NowPlaying
 import dev.echodesktop.app.ui.player.PlayerBar
 import dev.echodesktop.app.ui.player.QueuePanel
 import dev.echodesktop.app.ui.screens.ExtensionDetailsScreen
@@ -64,6 +65,8 @@ import dev.echodesktop.app.ui.screens.SearchScreen
 import dev.echodesktop.app.ui.screens.SettingsScreen
 import dev.echodesktop.app.ui.screens.DownloadsScreen
 import kotlin.math.abs
+
+const val KEY_DYNAMIC_PLAYER = "dynamic_player"
 
 /** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
 private const val SWIPE_BACK_THRESHOLD = 12f
@@ -92,15 +95,36 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     }
 
     DialogHost(container, actions)
+    val nowPlaying by actions.nowPlayingOpen.collectAsState()
+    val theme by themeStore.settings.collectAsState()
+    val settingsVersion by container.settings.app.changes.collectAsState()
+    val dynamicPlayer = remember(settingsVersion) { container.settings.app.getBoolean(KEY_DYNAMIC_PLAYER) ?: true }
+    val openArtist = {
+        container.player?.state?.value?.let { s ->
+            val artist = (s.loadedTrack ?: s.current?.track)?.artists?.firstOrNull()
+            if (artist != null && s.current != null) {
+                actions.nowPlayingOpen.value = false
+                navigator.open(Screen.Media(s.current!!.extensionId, artist))
+            }
+        }
+        Unit
+    }
+    if (nowPlaying && container.player != null) {
+        NowPlaying(
+            container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
+            sidePanel = { QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { actions.nowPlayingOpen.value = false }) },
+            onClose = { actions.nowPlayingOpen.value = false },
+            onOpenArtist = openArtist,
+        )
+        return
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             container.player?.let { p ->
-                PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = {
-                    val s = p.state.value
-                    val artist = (s.loadedTrack ?: s.current?.track)?.artists?.firstOrNull()
-                    if (artist != null && s.current != null) navigator.open(Screen.Media(s.current!!.extensionId, artist))
-                })
+                PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
+                    onOpenNowPlaying = { actions.nowPlayingOpen.value = true },
+                    onMiniPlayer = { actions.miniPlayerOpen.value = !actions.miniPlayerOpen.value })
             }
         },
     ) { padding ->

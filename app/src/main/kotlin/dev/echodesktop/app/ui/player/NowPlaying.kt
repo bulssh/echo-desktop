@@ -1,0 +1,197 @@
+package dev.echodesktop.app.ui.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.echodesktop.app.ui.ThemeSettings
+import dev.echodesktop.app.ui.colorScheme
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.formatDuration
+import dev.echodesktop.core.playback.PlayerController
+import dev.echodesktop.core.playback.RepeatMode
+
+/** Full-window player: large cover, blurred background, controls, queue and lyrics. */
+@Composable
+fun NowPlaying(
+    player: PlayerController,
+    theme: ThemeSettings,
+    dynamicColors: Boolean,
+    systemDark: Boolean,
+    sidePanel: @Composable () -> Unit,
+    onClose: () -> Unit,
+    onOpenArtist: () -> Unit,
+) {
+    val state by player.state.collectAsState()
+    val item = state.current ?: run { onClose(); return }
+    val track = state.loadedTrack ?: item.track
+    var accent by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(track.cover) { accent = if (dynamicColors) Palette.dominant(track.cover) else null }
+    val scheme = colorScheme(theme.copy(accent = accent ?: theme.accent), systemDark)
+    MaterialTheme(colorScheme = scheme) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize()) {
+                Cover(track.cover, 2000.dp, Modifier.fillMaxSize().blur(80.dp).alpha(0.35f))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))))
+                Row(Modifier.fillMaxSize()) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(24.dp)) {
+                        val size = min(maxWidth, maxHeight - 260.dp).coerceAtLeast(120.dp)
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(Modifier.fillMaxWidth()) {
+                                IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "Close the player (Esc)") }
+                                item.context?.let { ctx ->
+                                    Text("Playing from ${ctx.title}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                            Cover(track.cover, size, shape = androidx.compose.foundation.shape.RoundedCornerShape(4))
+                            Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.clickable(onClick = onOpenArtist))
+                            TransportControls(player, wide = true)
+                        }
+                    }
+                    Box(Modifier.width(380.dp).fillMaxHeight()) { sidePanel() }
+                }
+            }
+        }
+    }
+}
+
+/** Seek bar and playback buttons shared by the full player and the mini player. */
+@Composable
+fun TransportControls(player: PlayerController, wide: Boolean) {
+    val state by player.state.collectAsState()
+    val engine by player.engineState.collectAsState()
+    val track = state.loadedTrack ?: state.current?.track
+    val duration = engine.durationMs ?: track?.duration ?: 0L
+    var seeking by remember { mutableStateOf<Float?>(null) }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Slider(
+            value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+            onValueChange = { seeking = it },
+            onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
+            enabled = duration > 0,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration(engine.positionMs), style = MaterialTheme.typography.labelSmall)
+            Box(Modifier.weight(1f))
+            Text(formatDuration(duration), style = MaterialTheme.typography.labelSmall)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp)) {
+            if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
+                Text("Shuffle", color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
+            FilledIconButton(onClick = { player.togglePlay() }) {
+                when {
+                    state.isLoading || engine.isBuffering -> CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
+                    engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
+                    else -> Text("❚❚", fontWeight = FontWeight.Bold)
+                }
+            }
+            IconButton(onClick = { player.next() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next") }
+            if (wide) TextButton(onClick = {
+                player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
+            }) {
+                Icon(Icons.Default.Refresh, "Repeat", tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                if (state.repeat == RepeatMode.One) Text("1")
+            }
+            if (state.liked != null) IconButton(onClick = { player.toggleLike() }) {
+                Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like")
+            }
+        }
+    }
+}
+
+/** Extracts an accent colour from cover art (average of saturated pixels). */
+object Palette {
+    private val cache = object : LinkedHashMap<String, Color>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Color>?) = size > 64
+    }
+
+    suspend fun dominant(image: ImageHolder?): Color? {
+        val holder = image as? ImageHolder.NetworkRequestImageHolder ?: return null
+        val url = holder.request.url
+        synchronized(cache) { cache[url] }?.let { return it }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val request = okhttp3.Request.Builder().url(url).apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
+                val bytes = SharedHttp.client.newCall(request).execute().use { r ->
+                    if (!r.isSuccessful) return@runCatching null
+                    r.body.source().readByteArray(minOf(r.body.contentLength().takeIf { it > 0 } ?: MAX_IMAGE, MAX_IMAGE))
+                }
+                val img = javax.imageio.ImageIO.read(bytes.inputStream()) ?: return@runCatching null
+                fromPixels(img)
+            }.getOrNull()?.also { c -> synchronized(cache) { cache[url] = c } }
+        }
+    }
+
+    private const val MAX_IMAGE = 8L * 1024 * 1024
+
+    fun fromPixels(img: java.awt.image.BufferedImage): Color? {
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        val stepX = (img.width / 32).coerceAtLeast(1)
+        val stepY = (img.height / 32).coerceAtLeast(1)
+        for (y in 0 until img.height step stepY) for (x in 0 until img.width step stepX) {
+            val rgb = img.getRGB(x, y)
+            val pr = rgb shr 16 and 0xFF; val pg = rgb shr 8 and 0xFF; val pb = rgb and 0xFF
+            val max = maxOf(pr, pg, pb); val min = minOf(pr, pg, pb)
+            if (max < 40 || max - min < 30) continue // skip dark and grey pixels
+            r += pr; g += pg; b += pb; n++
+        }
+        if (n == 0) return null
+        return Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+    }
+}
+
+/** HTTP client for small UI downloads (cover colours). */
+object SharedHttp {
+    val client: okhttp3.OkHttpClient by lazy {
+        okhttp3.OkHttpClient.Builder().callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+}

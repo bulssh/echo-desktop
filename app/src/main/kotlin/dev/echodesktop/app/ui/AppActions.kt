@@ -32,6 +32,10 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
     /** Dialog currently shown (playlist picker, editor, confirmation). */
     val dialog = MutableStateFlow<DialogRequest?>(null)
 
+    /** Full-window player and always-on-top mini player. */
+    val nowPlayingOpen = MutableStateFlow(false)
+    val miniPlayerOpen = MutableStateFlow(false)
+
     init {
         scope.launch {
             container.extensions.music.collect { list ->

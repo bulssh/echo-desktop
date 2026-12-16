@@ -96,9 +96,11 @@ fun main(args: Array<String>) {
                 if (e.type != KeyEventType.KeyDown) return@Window false
                 val player = container.player
                 when {
+                    e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
                     e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
                     e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
                     e.isCtrlPressed && e.key == Key.F -> { navigator.root(Screen.Search); true }
                     e.isCtrlPressed && e.key == Key.Comma -> { navigator.root(Screen.Settings); true }
                     e.key == Key.MediaPlayPause || (e.key == Key.Spacebar && !e.isCtrlPressed) -> { player?.togglePlay(); player != null }
@@ -118,6 +120,19 @@ fun main(args: Array<String>) {
             }
             EchoTheme(theme, isSystemInDarkTheme()) {
                 App(container, navigator, actions, themeStore, history)
+            }
+        }
+        val mini by actions.miniPlayerOpen.collectAsState()
+        if (mini && container.player != null) {
+            Window(
+                onCloseRequest = { actions.miniPlayerOpen.value = false },
+                state = rememberWindowState(size = DpSize(420.dp, 140.dp)),
+                title = "${AppInfo.NAME} — mini player",
+                alwaysOnTop = true,
+                resizable = false,
+                icon = remember { appIcon() },
+            ) {
+                EchoTheme(theme, isSystemInDarkTheme()) { dev.echodesktop.app.ui.player.MiniPlayer(container.player) }
             }
         }
     }

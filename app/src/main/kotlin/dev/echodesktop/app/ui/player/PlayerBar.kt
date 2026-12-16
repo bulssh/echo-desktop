@@ -54,6 +54,8 @@ fun PlayerBar(
     onVolume: (Int) -> Unit,
     onToggleQueue: () -> Unit,
     onOpenArtist: () -> Unit,
+    onOpenNowPlaying: () -> Unit = {},
+    onMiniPlayer: () -> Unit = {},
 ) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
@@ -73,7 +75,7 @@ fun PlayerBar(
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(track.cover, 56.dp)
+                    Cover(track.cover, 56.dp, Modifier.clickable(onClick = onOpenNowPlaying))
                     Column(Modifier.weight(1f)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                         Text(track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -116,6 +118,7 @@ fun PlayerBar(
                             onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
                         },
                     )
+                    TextButton(onClick = onMiniPlayer) { Text("Mini") }
                     IconButton(onClick = onToggleQueue) { Icon(Icons.AutoMirrored.Filled.List, "Queue, lyrics and details") }
                 }
             }
