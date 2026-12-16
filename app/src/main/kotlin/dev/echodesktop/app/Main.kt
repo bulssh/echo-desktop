@@ -38,6 +38,8 @@ import javax.swing.JOptionPane
 fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
+    // Must be set before the first logger is created (used by logback.xml).
+    System.setProperty("echo.logDir", paths.logs.absolutePath)
     // Native libraries shipped with the installer (libmpv) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
         val current = System.getProperty("jna.library.path")
@@ -50,8 +52,6 @@ fun main(args: Array<String>) {
         // Another window is running: hand it the arguments and quit.
         if (instance.forward(args.toList())) return
     }
-    // Must be set before the first logger is created (used by logback.xml).
-    System.setProperty("echo.logDir", paths.logs.absolutePath)
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
     val log = LoggerFactory.getLogger("EchoDesktop")

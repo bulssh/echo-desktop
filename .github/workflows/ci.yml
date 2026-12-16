@@ -143,7 +143,7 @@ jobs:
           Stop-Process -Id $app.Id -Force
           Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName }
           $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $log) { throw "no log file written" }
+          if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
           Get-Content $log.FullName -Tail 60
           if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
