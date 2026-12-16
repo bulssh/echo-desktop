@@ -18,6 +18,8 @@ import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import dev.echodesktop.core.extensions.ExtensionManager
 import dev.echodesktop.core.settings.KeyValueStore
 import dev.echodesktop.core.util.AtomicFiles
+import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
+import dev.brahmkshatriya.echo.common.models.Chapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,8 +50,13 @@ data class PlayerUiState(
     val sleepAtEndOfTrack: Boolean = false,
     val serverIndex: Int = 0,
     val error: String? = null,
+    /** Chapters of the current track (TrackChapterClient), sorted by start time. */
+    val chapters: List<Chapter> = emptyList(),
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
+
+    /** Chapter playing at [positionMs], if any. */
+    fun chapterAt(positionMs: Long): Chapter? = chapters.lastOrNull { it.startTime <= positionMs }
 }
 
 /**
@@ -97,6 +104,18 @@ class PlayerController(
         scope.launch {
             engine.state.distinctUntilChangedBy { it.isPaused }.collect { s ->
                 if (_state.value.current != null) notifyTrackers { onPlayingStateChanged(details(), !s.isPaused) }
+            }
+        }
+        scope.launch {
+            // Chapters marked SKIP (intros, sponsors...) are jumped over automatically, once each.
+            var skipped: Chapter? = null
+            engine.state.collect { e ->
+                val chapter = _state.value.chapterAt(e.positionMs) ?: return@collect
+                if (chapter.skipType == Chapter.SkipType.SKIP && chapter != skipped && !e.isIdle) {
+                    val end = chapter.endTime ?: _state.value.chapters.firstOrNull { it.startTime > chapter.startTime }?.startTime
+                    skipped = chapter
+                    if (end != null && end > e.positionMs) engine.seekTo(end)
+                }
             }
         }
         scope.launch {
@@ -260,7 +279,7 @@ class PlayerController(
         markJob?.cancel()
         val item = queue.current ?: return
         if (!keepServer) _state.value = _state.value.copy(serverIndex = 0)
-        _state.value = _state.value.copy(isLoading = true, error = null, liked = null)
+        _state.value = _state.value.copy(isLoading = true, error = null, liked = null, chapters = emptyList())
         loadJob = scope.launch {
             try {
                 val extension = musicExtension(item.extensionId) ?: return@launch
@@ -285,6 +304,8 @@ class PlayerController(
                 _state.value = _state.value.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0))
                 val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
                 _state.value = _state.value.copy(liked = liked)
+                val chapters = extension.getIf<TrackChapterClient, List<Chapter>> { getChapters(track) }.getOrNull().orEmpty()
+                _state.value = _state.value.copy(chapters = Chapters.sanitize(chapters))
                 onTrackStarted(item, track)
             } catch (e: CancellationException) {
                 throw e

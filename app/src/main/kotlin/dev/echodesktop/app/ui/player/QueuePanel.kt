@@ -124,6 +124,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                                 FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
                             }
                         }
+                        Chapters(player)
                         SleepTimer(player)
                     }
                 }
@@ -156,5 +157,28 @@ private fun SleepTimer(player: PlayerController) {
             FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
         FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
+    }
+}
+
+/** Chapter list: click to jump; the current chapter is highlighted; "ask" chapters offer a skip button. */
+@Composable
+private fun Chapters(player: PlayerController) {
+    val state by player.state.collectAsState()
+    if (state.chapters.isEmpty()) return
+    val engine by player.engineState.collectAsState()
+    val current = state.chapterAt(engine.positionMs)
+    Text(tr("Chapters"), fontWeight = FontWeight.SemiBold)
+    if (current != null && current.skipType == dev.brahmkshatriya.echo.common.models.Chapter.SkipType.ASK) {
+        val next = current.endTime ?: state.chapters.firstOrNull { it.startTime > current.startTime }?.startTime
+        if (next != null) TextButton(onClick = { player.seekTo(next) }) { Text(tr("Skip") + " « ${current.name} »") }
+    }
+    state.chapters.forEach { c ->
+        TextButton(onClick = { player.seekTo(c.startTime) }) {
+            Text(
+                "${dev.echodesktop.app.ui.components.formatDuration(c.startTime)}  ${c.name}",
+                fontWeight = if (c == current) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+            )
+        }
     }
 }

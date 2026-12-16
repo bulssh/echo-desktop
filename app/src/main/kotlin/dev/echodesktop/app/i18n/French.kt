@@ -83,6 +83,8 @@ internal val French: Map<String, String> = mapOf(
     "Remove from playlist" to "Retirer de la playlist",
     "Remove" to "Retirer",
     "Drag to reorder" to "Glisser pour réordonner",
+    "Chapters" to "Chapitres",
+    "Skip" to "Passer",
     "Sort" to "Trier",
     "Original order" to "Ordre d'origine",
     "Title" to "Titre",
