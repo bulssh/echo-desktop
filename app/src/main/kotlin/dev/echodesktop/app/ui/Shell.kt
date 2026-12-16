@@ -77,10 +77,10 @@ import dev.echodesktop.app.ui.components.LineIcons
 /** Search typed in the top bar, shared with the search page. One per window. */
 object SearchModel {
     /** Text of the top bar field. */
-    val field = TextFieldState()
+    val input = TextFieldState()
     var query: String
-        get() = field.text.toString()
-        set(value) { field.setTextAndPlaceCursorAtEnd(value) }
+        get() = input.text.toString()
+        set(value) { input.setTextAndPlaceCursorAtEnd(value) }
     private val submitted = mutableStateMapOf<String, String>()
 
     /** Incremented to ask the top bar field for the keyboard focus (Ctrl+K, Ctrl+F). */
@@ -270,7 +270,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
     LaunchedEffect(SearchModel.focusRequests) { if (SearchModel.focusRequests > 0) runCatching { focus.requestFocus() } }
     // Typing opens the search page, where suggestions appear.
     LaunchedEffect(Unit) {
-        snapshotFlow { SearchModel.field.text.toString() }.drop(1).collect { text ->
+        snapshotFlow { SearchModel.input.text.toString() }.drop(1).collect { text ->
             if (text.isNotEmpty() && navigator.top != Screen.Search) navigator.root(Screen.Search)
         }
     }
@@ -296,7 +296,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
                 )
             }
             BasicTextField(
-                state = SearchModel.field,
+                state = SearchModel.input,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = InputTransformation.maxLength(500),
                 textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
