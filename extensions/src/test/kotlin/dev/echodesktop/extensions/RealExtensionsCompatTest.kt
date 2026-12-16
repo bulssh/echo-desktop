@@ -72,6 +72,7 @@ class RealExtensionsCompatTest {
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
                     println("  ${settings.size} setting item(s); interfaces=" +
                         client.javaClass.allInterfaces().joinToString { it.simpleName })
+                    smoke(client)
                 }
     }
 
@@ -102,6 +103,56 @@ class RealExtensionsCompatTest {
                 }
             }
         }
+    }
+
+    /**
+     * Browses like a user would (search, open an album or playlist, resolve a track and its stream),
+     * without an account. Network or login errors are expected for some sources; what matters
+     * here are JVM errors (LinkageError, ClassCastException...) caused by the conversion.
+     */
+    private fun smoke(client: Any) {
+        if (client !is dev.brahmkshatriya.echo.common.clients.SearchFeedClient) return
+        fun <T> step(name: String, block: suspend () -> T): T? = try {
+            runBlocking { withTimeout(45_000) { block() } }.also { println("    smoke $name: OK") }
+        } catch (e: Throwable) {
+            val root = generateSequence(e) { it.cause }.last()
+            val jvm = generateSequence(e) { it.cause }.any { it is LinkageError || it is ClassCastException || it is AbstractMethodError }
+            println("    smoke $name: ${if (jvm) "JVM ERROR" else "failed"}: $root")
+            if (jvm) root.stackTrace.take(10).forEach { println("        at $it") }
+            null
+        }
+        val shelves = step("search") {
+            client.loadSearchFeed("daft punk").getPagedData(null).pagedData.loadPage(null).data
+        } ?: return
+        val items = shelves.flatMap { shelf ->
+            when (shelf) {
+                is dev.brahmkshatriya.echo.common.models.Shelf.Item -> listOf(shelf.media)
+                is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Items -> shelf.list
+                is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Tracks -> shelf.list
+                else -> emptyList()
+            }
+        }
+        println("    smoke search returned ${items.size} item(s)")
+        var tracks = items.filterIsInstance<dev.brahmkshatriya.echo.common.models.Track>()
+        items.filterIsInstance<dev.brahmkshatriya.echo.common.models.Album>().firstOrNull()?.let { album ->
+            if (client is dev.brahmkshatriya.echo.common.clients.AlbumClient) {
+                val loaded = step("album") { client.loadAlbum(album) } ?: album
+                step("album tracks") { client.loadTracks(loaded)?.getPagedData(null)?.pagedData?.loadPage(null)?.data }
+                    ?.let { tracks = it + tracks }
+            }
+        }
+        items.filterIsInstance<dev.brahmkshatriya.echo.common.models.Playlist>().firstOrNull()?.let { playlist ->
+            if (client is dev.brahmkshatriya.echo.common.clients.PlaylistClient) {
+                val loaded = step("playlist") { client.loadPlaylist(playlist) } ?: playlist
+                step("playlist tracks") { client.loadTracks(loaded).getPagedData(null).pagedData.loadPage(null).data }
+                    ?.let { tracks = tracks + it }
+            }
+        }
+        val track = tracks.firstOrNull() ?: return
+        if (client !is dev.brahmkshatriya.echo.common.clients.TrackClient) return
+        val loaded = step("track") { client.loadTrack(track, false) } ?: return
+        val streamable = loaded.servers.firstOrNull() ?: return println("    smoke: no stream")
+        step("stream") { client.loadStreamableMedia(streamable, false) }
     }
 
     /** Lists the Android / ffmpeg-kit APIs used by the extension, to size the shims. */
