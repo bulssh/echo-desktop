@@ -48,6 +48,7 @@ class RealExtensionsCompatTest {
 
     private fun check(file: File) {
                 val eapk = EapkFile.open(file)
+                currentEapk = file
                 val m = eapk.manifest
                 println("${file.name}: id=${m.id} type=${m.type} class=${m.className} version=${m.version}")
                 val folders = ExtensionFolders(File(dir, "${m.id}/files"), File(dir, "${m.id}/cache"), File(dir, "${m.id}/ext"))
@@ -80,6 +81,38 @@ class RealExtensionsCompatTest {
     private fun dumpInstantiation(dir: File, error: InstantiationError) {
         val frame = error.stackTrace.firstOrNull() ?: return
         dumpMethod(dir, frame.className, frame.methodName, error.message)
+    }
+
+    private var currentEapk: File? = null
+
+    /** Diagnostic: prints the Dalvik object creations and calls of a method, before conversion. */
+    private fun dumpDex(eapk: File?, className: String, methodName: String) {
+        eapk ?: return
+        val owner = "L" + className.replace('.', '/') + ";"
+        EapkFile.open(eapk).readDexFiles().forEach { dex ->
+            com.googlecode.d2j.reader.MultiDexFileReader.open(dex).accept(object : com.googlecode.d2j.visitors.DexFileVisitor() {
+                override fun visit(access: Int, name: String?, sup: String?, itf: Array<out String>?): com.googlecode.d2j.visitors.DexClassVisitor? {
+                    if (name != owner) return null
+                    return object : com.googlecode.d2j.visitors.DexClassVisitor() {
+                        override fun visitMethod(acc: Int, method: com.googlecode.d2j.Method): com.googlecode.d2j.visitors.DexMethodVisitor? {
+                            if (method.name != methodName) return null
+                            return object : com.googlecode.d2j.visitors.DexMethodVisitor() {
+                                override fun visitCode() = object : com.googlecode.d2j.visitors.DexCodeVisitor() {
+                                    override fun visitTypeStmt(op: com.googlecode.d2j.reader.Op, a: Int, b: Int, type: String) {
+                                        println("          dex $op v$a $type")
+                                    }
+                                    override fun visitMethodStmt(op: com.googlecode.d2j.reader.Op, args: IntArray, m: com.googlecode.d2j.Method) {
+                                        if (m.name == "<init>" || "sort" in m.name || "Comparator" in m.desc) {
+                                            println("          dex $op ${args.joinToString { "v$it" }} ${m.owner}.${m.name}${m.desc}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+        }
     }
 
     /** Diagnostic: prints the type and call instructions of a converted method. */
@@ -127,7 +160,14 @@ class RealExtensionsCompatTest {
             if (jvm) root.stackTrace.take(10).forEach { println("        at $it") }
             if (root is IncompatibleClassChangeError) {
                 root.stackTrace.firstOrNull { it.classLoaderName?.startsWith("extension") == true }
-                    ?.let { dumpMethod(dir, it.className, it.methodName) }
+                    ?.let {
+                        dumpMethod(dir, it.className, it.methodName)
+                        dumpDex(currentEapk, it.className, it.methodName)
+                        // Spotify: the serializer object passed to kotlinx.serialization.
+                        val serializer = "dev.brahmkshatriya.echo.extension.spotify.TokenManagerDesktop\$Secret\$\$serializer"
+                        dumpDex(currentEapk, serializer, "<clinit>")
+                        dumpMethod(dir, serializer, "<clinit>")
+                    }
             }
             null
         }
