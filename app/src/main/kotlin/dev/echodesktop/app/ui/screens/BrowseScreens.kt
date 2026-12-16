@@ -113,12 +113,17 @@ fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId
         }
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
+/** Last search of each extension, kept while the app runs so that "Back" returns to the results. */
+private val lastSearches = java.util.concurrent.ConcurrentHashMap<String, String>()
+
 @Composable
 fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: List<String>, onSearched: (String) -> Unit) {
-    var query by remember { mutableStateOf("") }
-    var submitted by remember(extension.id) { mutableStateOf<String?>(null) }
+    var query by remember(extension.id) { mutableStateOf(lastSearches[extension.id].orEmpty()) }
+    var submitted by remember(extension.id) { mutableStateOf(lastSearches[extension.id]) }
+    LaunchedEffect(extension.id, submitted) { submitted?.let { lastSearches[extension.id] = it } }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Focus the field only for a new search, so that keys like Space keep controlling the player.
+    LaunchedEffect(Unit) { if (submitted == null) runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query,
