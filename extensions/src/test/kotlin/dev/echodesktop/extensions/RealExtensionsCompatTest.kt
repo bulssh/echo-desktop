@@ -41,6 +41,11 @@ class RealExtensionsCompatTest {
                 }
                 printPlatformReferences(File(dir, "code"), m.id)
                 loader.use {
+                    // ffmpeg-kit (EchoDown) must initialise without its Android native library.
+                    runCatching { Class.forName("com.arthenica.ffmpegkit.FFmpegKitConfig", false, loader) }.getOrNull()?.let { cls ->
+                        Class.forName(cls.name, true, loader)
+                        println("  ffmpeg-kit initialised with the desktop bridge")
+                    }
                     client.setSettings(dev.echodesktop.core.settings.KeyValueStore(File(dir, "${m.id}.json")))
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
                     println("  ${settings.size} setting item(s); interfaces=" +
