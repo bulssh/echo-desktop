@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -117,7 +119,7 @@ fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modi
         Text(friendlyTitle(error), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
         Text(error.message ?: error.javaClass.simpleName, style = MaterialTheme.typography.bodySmall)
         if (onRetry != null) {
-            androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text("Retry") }
+            androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
         }
     }
 }
@@ -137,7 +139,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, onMore: (() -> Uni
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         if (onMore != null) {
-            Text("See all", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onMore).padding(8.dp))
+            Text(tr("See all"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onMore).padding(8.dp))
         }
     }
 }

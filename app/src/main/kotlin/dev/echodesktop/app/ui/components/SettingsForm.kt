@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,7 +109,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
             }
         }
         is SettingOnClick -> Labeled(setting.title, setting.summary) {
-            OutlinedButton(onClick = { scope.launch { runCatching { setting.onClick() }.onFailure(onError) } }) { Text("Run") }
+            OutlinedButton(onClick = { scope.launch { runCatching { setting.onClick() }.onFailure(onError) } }) { Text(tr("Run")) }
         }
     }
 }

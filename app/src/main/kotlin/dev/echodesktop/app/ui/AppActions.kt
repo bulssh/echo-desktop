@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.i18n.tr
+
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.LikeClient
@@ -96,26 +98,26 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
     }
 
     fun actionsFor(extensionId: String, item: EchoMediaItem): List<ItemAction> = buildList {
-        add(ItemAction("Play") { if (item is Track) playTracks(extensionId, listOf(item), 0, null) else playItem(extensionId, item) })
+        add(ItemAction(tr("Play")) { if (item is Track) playTracks(extensionId, listOf(item), 0, null) else playItem(extensionId, item) })
         if (item is Track || item is Album || item is Playlist) {
-            add(ItemAction("Play next") { playItem(extensionId, item, mode = QueueMode.Next) })
-            add(ItemAction("Add to queue") { playItem(extensionId, item, mode = QueueMode.Last) })
+            add(ItemAction(tr("Play next")) { playItem(extensionId, item, mode = QueueMode.Next) })
+            add(ItemAction(tr("Add to queue")) { playItem(extensionId, item, mode = QueueMode.Last) })
         }
-        if (item !is Track) add(ItemAction("Open") { navigator.open(Screen.Media(extensionId, item)) })
-        if (item.isRadioSupported) add(ItemAction("Start radio") { player?.startRadio(extensionId, item) })
+        if (item !is Track) add(ItemAction(tr("Open")) { navigator.open(Screen.Media(extensionId, item)) })
+        if (item.isRadioSupported) add(ItemAction(tr("Start radio")) { player?.startRadio(extensionId, item) })
         if (item is Track) {
-            item.album?.let { album -> add(ItemAction("Go to album") { navigator.open(Screen.Media(extensionId, album)) }) }
-            item.artists.firstOrNull()?.let { artist -> add(ItemAction("Go to artist") { navigator.open(Screen.Media(extensionId, artist)) }) }
+            item.album?.let { album -> add(ItemAction(tr("Go to album")) { navigator.open(Screen.Media(extensionId, album)) }) }
+            item.artists.firstOrNull()?.let { artist -> add(ItemAction(tr("Go to artist")) { navigator.open(Screen.Media(extensionId, artist)) }) }
         }
-        if (item.isShareable) add(ItemAction("Copy link") { share(extensionId, item) })
+        if (item.isShareable) add(ItemAction(tr("Copy link")) { share(extensionId, item) })
         val client = client(extensionId)
         if (client is PlaylistEditClient && (item is Track || item is Album || item is Playlist)) {
-            add(ItemAction("Add to playlist…") { dialog.value = DialogRequest.AddToPlaylist(extensionId, item) })
+            add(ItemAction(tr("Add to playlist…")) { dialog.value = DialogRequest.AddToPlaylist(extensionId, item) })
         }
-        if (client is LikeClient && item is Track) add(ItemAction("Like / unlike") { toggleLike(extensionId, item) })
-        if (client is SaveClient) add(ItemAction("Save / remove from library") { toggleSave(extensionId, item) })
+        if (client is LikeClient && item is Track) add(ItemAction(tr("Like / unlike")) { toggleLike(extensionId, item) })
+        if (client is SaveClient) add(ItemAction(tr("Save / remove from library")) { toggleSave(extensionId, item) })
         if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
-            add(ItemAction("Download") { download(extensionId, item) })
+            add(ItemAction(tr("Download")) { download(extensionId, item) })
         }
     }
 

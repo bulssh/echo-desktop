@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,15 +63,26 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
     @Suppress("UNUSED_EXPRESSION") changes
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
-        Section("Appearance") {
-            Labeled("Theme", null) {
+        Section(tr("Appearance")) {
+            Labeled(tr("Theme"), null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { m -> FilterChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(m.name) }) }
                 }
             }
-            Labeled("Accent colour", null) {
+            Labeled(tr("Language"), null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val current = store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system"
+                    dev.echodesktop.app.i18n.I18n.languages.forEach { (code, name) ->
+                        FilterChip(current == code, onClick = {
+                            store.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, code)
+                            dev.echodesktop.app.i18n.I18n.select(code)
+                        }, label = { Text(if (code == "system") tr(name) else name) })
+                    }
+                }
+            }
+            Labeled(tr("Accent colour"), null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ACCENTS.forEach { argb ->
                         val c = Color(argb)
@@ -81,14 +94,14 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
             }
-            Toggle("Pure black dark theme (AMOLED)", null, theme.amoled) { themeStore.setAmoled(it) }
-            Toggle("Player colours from the cover", "Full-screen player (F11)", store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
+            Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
+            Toggle(tr("Player colours from the cover"), "Full-screen player (F11)", store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
         }
 
-        Section("Playback") {
-            Labeled("Stream quality", "Preferred quality when a source offers several") {
+        Section(tr("Playback")) {
+            Labeled(tr("Stream quality"), "Preferred quality when a source offers several") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QUALITIES.forEach { q ->
                         FilterChip(store.getString(PlayerController.KEY_QUALITY) == q || (q == "highest" && store.getString(PlayerController.KEY_QUALITY) == null),
@@ -96,25 +109,25 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
             }
-            Toggle("Restore the queue on start", "Resume where you left off", store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
+            Toggle(tr("Restore the queue on start"), "Resume where you left off", store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
             }
-            Toggle("Start radio when the queue ends", null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
+            Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
             }
         }
 
-        Section("Audio effects") {
+        Section(tr("Audio effects")) {
             Labeled("Speed: ${"%.2f".format(effects.speed)}×", null) {
                 Slider(effects.speed.toFloat(), { container.audio.setEffects(effects.copy(speed = (it * 20).toInt() / 20.0)) }, valueRange = 0.25f..3f, modifier = Modifier.width(260.dp))
             }
-            Toggle("Change pitch with speed", null, effects.pitchWithSpeed) { container.audio.setEffects(effects.copy(pitchWithSpeed = it)) }
-            Toggle("Skip silence", null, effects.skipSilence) { container.audio.setEffects(effects.copy(skipSilence = it)) }
+            Toggle(tr("Change pitch with speed"), null, effects.pitchWithSpeed) { container.audio.setEffects(effects.copy(pitchWithSpeed = it)) }
+            Toggle(tr("Skip silence"), null, effects.skipSilence) { container.audio.setEffects(effects.copy(skipSilence = it)) }
             Labeled("Bass boost: ${effects.bassBoostDb} dB", null) {
                 Slider(effects.bassBoostDb.toFloat(), { container.audio.setEffects(effects.copy(bassBoostDb = it.toInt())) },
                     valueRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat(), modifier = Modifier.width(260.dp))
             }
-            Toggle("Equalizer", null, effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
+            Toggle(tr("Equalizer"), null, effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
             if (effects.equalizerEnabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
@@ -130,17 +143,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                         }
                     }
                 }
-                OutlinedButton(onClick = { container.audio.setEffects(effects.copy(equalizerDb = List(AudioEffects.EQ_BANDS_HZ.size) { 0 })) }) { Text("Reset equalizer") }
+                OutlinedButton(onClick = { container.audio.setEffects(effects.copy(equalizerDb = List(AudioEffects.EQ_BANDS_HZ.size) { 0 })) }) { Text(tr("Reset equalizer")) }
             }
         }
 
-        Section("Extensions") {
-            Toggle("Check for extension updates", "Every 2 hours, from the extension's update link", store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
+        Section(tr("Extensions")) {
+            Toggle(tr("Check for extension updates"), "Every 2 hours, from the extension's update link", store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
             }
         }
 
-        Section("Data") {
+        Section(tr("Data")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val d = FileDialog(null as Frame?, "Export settings", FileDialog.SAVE).apply { file = "echo-settings.json"; isVisible = true }
@@ -150,7 +163,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                             .onSuccess { container.events.messages.emit(Message("Settings exported")) }
                             .onFailure { container.events.errors.emit(it) }
                     }
-                }) { Text("Export settings") }
+                }) { Text(tr("Export settings")) }
                 OutlinedButton(onClick = {
                     val d = FileDialog(null as Frame?, "Import settings", FileDialog.LOAD).apply { isVisible = true }
                     val f = d.files?.firstOrNull() ?: return@OutlinedButton
@@ -161,17 +174,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                         }.onSuccess { container.events.messages.emit(Message("Settings imported")) }
                             .onFailure { container.events.errors.emit(it) }
                     }
-                }) { Text("Import settings") }
-                OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text("Open log folder") }
-                OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text("Open data folder") }
+                }) { Text(tr("Import settings")) }
+                OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
+                OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
             }
-            Text("Accounts and extension settings are encrypted on this computer and are not part of the export.",
+            Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        Section("About") {
+        Section(tr("About")) {
             Text("${AppInfo.NAME} ${AppInfo.VERSION}")
-            Text("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall)
             Text("Data folder: ${container.paths.root}", style = MaterialTheme.typography.bodySmall)
         }
     }

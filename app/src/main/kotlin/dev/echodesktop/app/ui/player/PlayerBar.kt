@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,7 +93,7 @@ fun PlayerBar(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
-                        Text("Shuffle", color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
                     FilledIconButton(onClick = { player.togglePlay() }) {
@@ -118,7 +120,7 @@ fun PlayerBar(
                             onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
                         },
                     )
-                    TextButton(onClick = onMiniPlayer) { Text("Mini") }
+                    TextButton(onClick = onMiniPlayer) { Text(tr("Mini")) }
                     IconButton(onClick = onToggleQueue) { Icon(Icons.AutoMirrored.Filled.List, "Queue, lyrics and details") }
                 }
             }

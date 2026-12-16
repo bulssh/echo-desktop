@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.tr
+
 import kotlinx.coroutines.launch
 
 import dev.echodesktop.app.ui.components.ItemAction
@@ -65,9 +67,9 @@ import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 @Composable
 fun NoExtension(onOpenExtensions: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("No music extension enabled", style = MaterialTheme.typography.headlineSmall)
-        Text("Echo is a player: install an extension (.eapk) or use the built-in Offline extension for your local files.")
-        Button(onClick = onOpenExtensions) { Text("Manage extensions") }
+        Text(tr("No music extension enabled"), style = MaterialTheme.typography.headlineSmall)
+        Text(tr("Echo is a player: install an extension (.eapk) or use the built-in Offline extension for your local files."))
+        Button(onClick = onOpenExtensions) { Text(tr("Manage extensions")) }
     }
 }
 
@@ -99,7 +101,7 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
     ExtensionFeedScreen(extension, actions, currentTrackId, "Library", extraHeader = {
         if (actions.client(extension.id) is PlaylistEditClient) {
-            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text("New playlist") }
+            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
         }
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
@@ -187,13 +189,13 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     loaded.description?.takeIf { it.isNotBlank() }?.let { Text(it.take(400), style = MaterialTheme.typography.bodySmall) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val list = tracks.orEmpty()
-                        Button(onClick = { actions.playTracks(extension.id, list, 0, loaded) }, enabled = list.isNotEmpty()) { Text("Play") }
-                        OutlinedButton(onClick = { actions.playTracks(extension.id, list, 0, loaded, shuffle = true) }, enabled = list.isNotEmpty()) { Text("Shuffle") }
-                        if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == "Start radio" }?.run?.invoke() }) { Text("Radio") }
+                        Button(onClick = { actions.playTracks(extension.id, list, 0, loaded) }, enabled = list.isNotEmpty()) { Text(tr("Play")) }
+                        OutlinedButton(onClick = { actions.playTracks(extension.id, list, 0, loaded, shuffle = true) }, enabled = list.isNotEmpty()) { Text(tr("Shuffle")) }
+                        if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
                         FollowButton(extension, loaded, actions)
                         val current = loaded
                         if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
-                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text("Edit") }
+                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
                             OutlinedButton(onClick = {
                                 actions.dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${current.title}\"? This cannot be undone.") {
                                     scope.launch {
@@ -202,7 +204,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                                             .onFailure { actions.reportError(it) }
                                     }
                                 }
-                            }) { Text("Delete") }
+                            }) { Text(tr("Delete")) }
                         }
                     }
                 }
@@ -231,9 +233,9 @@ private fun playlistTrackActions(
         extension.getAs<PlaylistEditClient, Unit> { block() }.onSuccess { onChanged() }.onFailure { actions.reportError(it) }
     }
     return buildList {
-        add(ItemAction("Remove from playlist") { edit { removeTracksFromPlaylist(item, tracks, listOf(index)) } })
-        if (index > 0) add(ItemAction("Move up") { edit { moveTrackInPlaylist(item, tracks, index, index - 1) } })
-        if (index < tracks.lastIndex) add(ItemAction("Move down") { edit { moveTrackInPlaylist(item, tracks, index, index + 1) } })
+        add(ItemAction(tr("Remove from playlist")) { edit { removeTracksFromPlaylist(item, tracks, listOf(index)) } })
+        if (index > 0) add(ItemAction(tr("Move up")) { edit { moveTrackInPlaylist(item, tracks, index, index - 1) } })
+        if (index < tracks.lastIndex) add(ItemAction(tr("Move down")) { edit { moveTrackInPlaylist(item, tracks, index, index + 1) } })
     }
 }
 

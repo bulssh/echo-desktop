@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
@@ -35,7 +37,7 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("${ext.name} signs in through its website.", style = MaterialTheme.typography.bodyMedium)
-        Text("The first time, the embedded browser (about 100 MB) is downloaded. Your password is typed on the service's own page and never stored by Echo.",
+        Text(tr("The first time, the embedded browser (about 100 MB) is downloaded. Your password is typed on the service's own page and never stored by Echo."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(enabled = !running, onClick = {
             running = true

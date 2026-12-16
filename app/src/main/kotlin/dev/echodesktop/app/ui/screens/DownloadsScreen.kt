@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,9 +35,9 @@ fun DownloadsScreen(container: AppContainer) {
     val tasks by container.downloads.tasks.collectAsState()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Downloads", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text("Open folder") }
-            OutlinedButton(onClick = { container.downloads.clearFinished() }) { Text("Clear finished") }
+            Text(tr("Downloads"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
+            OutlinedButton(onClick = { container.downloads.clearFinished() }) { Text(tr("Clear finished")) }
         }
         Text("Files are saved in ${container.paths.downloads} and appear in the Offline extension.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -63,14 +65,14 @@ private fun DownloadRow(container: AppContainer, task: DownloadTask) {
             }
             when (task.status) {
                 DownloadTask.Status.Queued, DownloadTask.Status.Running ->
-                    TextButton(onClick = { container.downloads.cancel(task.id) }) { Text("Cancel") }
+                    TextButton(onClick = { container.downloads.cancel(task.id) }) { Text(tr("Cancel")) }
                 DownloadTask.Status.Failed, DownloadTask.Status.Cancelled ->
-                    TextButton(onClick = { container.downloads.retry(task.id) }) { Text("Retry") }
+                    TextButton(onClick = { container.downloads.retry(task.id) }) { Text(tr("Retry")) }
                 DownloadTask.Status.Completed -> task.file?.let { path ->
-                    TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(path).parentFile) } }) { Text("Show") }
+                    TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(path).parentFile) } }) { Text(tr("Show")) }
                 }
             }
-            TextButton(onClick = { container.downloads.remove(task.id) }) { Text("Remove") }
+            TextButton(onClick = { container.downloads.remove(task.id) }) { Text(tr("Remove")) }
         }
     }
 }

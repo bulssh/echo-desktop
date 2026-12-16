@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,8 +83,8 @@ fun FeedView(
                 item("play-buttons") {
                     val tracks = buttons.customTrackList ?: state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty()) { Text("Play") }
-                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text("Shuffle") }
+                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty()) { Text(tr("Play")) }
+                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text(tr("Shuffle")) }
                     }
                 }
             }
@@ -94,7 +96,7 @@ fun FeedView(
                 when {
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    state.items.isEmpty() -> Text("Nothing here yet", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.items.isEmpty() -> Text(tr("Nothing here yet"), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

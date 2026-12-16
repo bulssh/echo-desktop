@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +48,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.width(360.dp).fillMaxHeight()) {
         Column {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SidePanelTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.name) }) }
+                SidePanelTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(tr(t.name)) }) }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
                 }
@@ -57,16 +59,16 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                     LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
                     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${state.items.size} tracks", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { player.clear() }) { Text("Clear") }
+                        TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
                     }
                     LazyColumn(state = listState) {
                         itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TrackRow(item.track, null, i == state.index, onClick = { player.jumpTo(i) },
                                     actions = listOf(
-                                        ItemAction("Remove") { player.remove(i) },
-                                        ItemAction("Move up") { player.move(i, i - 1) },
-                                        ItemAction("Move down") { player.move(i, i + 1) },
+                                        ItemAction(tr("Remove")) { player.remove(i) },
+                                        ItemAction(tr("Move up")) { player.move(i, i - 1) },
+                                        ItemAction(tr("Move down")) { player.move(i, i + 1) },
                                     ), modifier = Modifier.weight(1f))
                                 Column {
                                     IconButton(onClick = { player.move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
@@ -79,7 +81,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                 SidePanelTab.Lyrics -> lyrics()
                 SidePanelTab.Info -> {
                     val track = state.loadedTrack ?: state.current?.track
-                    if (track == null) Text("Nothing is playing", Modifier.padding(16.dp)) else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (track == null) Text(tr("Nothing is playing"), Modifier.padding(16.dp)) else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Cover(track.cover, 320.dp)
                         Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(track.artists.joinToString(", ") { it.name })
@@ -89,7 +91,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                         track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         val servers = track.servers
                         if (servers.size > 1) {
-                            Text("Source / quality", fontWeight = FontWeight.SemiBold)
+                            Text(tr("Source / quality"), fontWeight = FontWeight.SemiBold)
                             servers.forEachIndexed { i, s ->
                                 FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
                             }
@@ -110,7 +112,7 @@ private fun SleepTimer(player: PlayerController) {
     LaunchedEffect(state.sleepTimerEndsAt) {
         while (state.sleepTimerEndsAt != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
     }
-    Text("Sleep timer", fontWeight = FontWeight.SemiBold)
+    Text(tr("Sleep timer"), fontWeight = FontWeight.SemiBold)
     val endsAt = state.sleepTimerEndsAt
     Text(
         when {
@@ -121,10 +123,10 @@ private fun SleepTimer(player: PlayerController) {
         style = MaterialTheme.typography.bodySmall,
     )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text("Off") })
+        FilterChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
         listOf(15, 30, 45, 60, 90).forEach { m ->
             FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
-        FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text("End of track") })
+        FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
     }
 }

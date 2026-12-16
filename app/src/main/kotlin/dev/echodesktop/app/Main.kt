@@ -71,6 +71,7 @@ fun main(args: Array<String>) {
         if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
         container.events.errors.tryEmit(e)
     }
+    dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     container.start()
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
     container.launchRequests.tryEmit(DeepLinks.parse(args.toList()))

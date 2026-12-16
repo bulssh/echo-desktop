@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -152,12 +154,12 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             NavigationRail(header = {
                 IconButton(enabled = navigator.canGoBack, onClick = { navigator.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back (Alt+Left)") }
             }) {
-                RailItem(navigator, Screen.Home, "Home", Icons.Default.Home)
-                RailItem(navigator, Screen.Search, "Search", Icons.Default.Search)
-                RailItem(navigator, Screen.Library, "Library", Icons.Default.Star)
-                RailItem(navigator, Screen.Downloads, "Downloads", Icons.Default.Done)
-                RailItem(navigator, Screen.Extensions, "Extensions", Icons.Default.Build)
-                RailItem(navigator, Screen.Settings, "Settings", Icons.Default.Settings)
+                RailItem(navigator, Screen.Home, tr("Home"), Icons.Default.Home)
+                RailItem(navigator, Screen.Search, tr("Search"), Icons.Default.Search)
+                RailItem(navigator, Screen.Library, tr("Library"), Icons.Default.Star)
+                RailItem(navigator, Screen.Downloads, tr("Downloads"), Icons.Default.Done)
+                RailItem(navigator, Screen.Extensions, tr("Extensions"), Icons.Default.Build)
+                RailItem(navigator, Screen.Settings, tr("Settings"), Icons.Default.Settings)
             }
             VerticalDivider()
             Column(Modifier.weight(1f).fillMaxHeight()) {

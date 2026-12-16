@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.i18n.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,8 +53,8 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         is DialogRequest.Confirm -> AlertDialog(
             onDismissRequest = close,
             title = { Text(r.title) }, text = { Text(r.text) },
-            confirmButton = { TextButton(onClick = { close(); r.action() }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { close(); r.action() }) { Text(tr("OK")) } },
+            dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
         )
         is DialogRequest.AddToPlaylist -> AddToPlaylistDialog(container, actions, r, close)
         is DialogRequest.CreatePlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, null, close) { created ->
@@ -81,7 +83,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
             val list = playlists
             if (list == null) CircularProgressIndicator()
             else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                TextButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(r.extensionId, r.item) }) { Text("+ New playlist") }
+                TextButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(r.extensionId, r.item) }) { Text(tr("+ New playlist")) }
                 list.forEach { (p, contains) ->
                     Row(Modifier.fillMaxWidth().clickable(enabled = !contains) {
                         selected = if (p.id in selected) selected - p.id else selected + p.id
@@ -108,9 +110,9 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                     container.events.messages.emit(Message("Added to ${targets.size} playlist(s)"))
                     close()
                 }
-            }) { Text("Add") }
+            }) { Text(tr("Add")) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
 }
 
@@ -127,8 +129,8 @@ private fun PlaylistMetadataDialog(
         title = { Text(if (existing == null) "New playlist" else "Edit playlist") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text("Description") })
+                OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
+                OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
             }
         },
         confirmButton = {
@@ -142,6 +144,6 @@ private fun PlaylistMetadataDialog(
                 }
             }) { Text(if (existing == null) "Create" else "Save") }
         },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
 }
