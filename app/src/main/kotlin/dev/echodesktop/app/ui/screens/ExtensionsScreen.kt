@@ -67,6 +67,9 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
     val list by container.extensions.flowOf(type).collectAsState()
     val errors by container.extensions.loadErrors.collectAsState()
     var installing by remember { mutableStateOf(false) }
+    var link by remember { mutableStateOf("") }
+    val checking by container.extensionUpdates.checking.collectAsState()
+    val updates by container.extensionUpdates.available.collectAsState()
 
     fun install(file: File) = scope.launch {
         installing = true
@@ -90,6 +93,22 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                 if (f != null) install(f)
             }) { Text(if (installing) "Installing…" else "Install from file") }
             OutlinedButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text("Reload") }
+            OutlinedButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {
+                Text(if (checking) "Checking…" else "Check for updates")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.weight(1f),
+                placeholder = { Text("GitHub repository or .eapk link (https)") })
+            Button(enabled = link.isNotBlank() && !installing, onClick = {
+                installing = true
+                scope.launch {
+                    runCatching { container.extensionUpdates.installFromLink(link) }
+                        .onSuccess { link = "" }
+                        .onFailure { container.events.errors.emit(it) }
+                    installing = false
+                }
+            }) { Text("Install from link") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExtensionType.entries.forEach { t -> FilterChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
@@ -111,6 +130,11 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                         val ids = list.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
                     }) { Icon(Icons.Default.KeyboardArrowDown, "Lower priority") }
+                    updates[ext.id]?.let { u ->
+                        Button(onClick = { scope.launch { runCatching { container.extensionUpdates.update(ext.id) }.onFailure { container.events.errors.emit(it) } } }) {
+                            Text("Update to ${u.version}")
+                        }
+                    }
                     TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text("Settings") }
                     Switch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
                 }

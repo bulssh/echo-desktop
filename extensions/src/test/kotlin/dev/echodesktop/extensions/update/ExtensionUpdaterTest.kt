@@ -1,0 +1,77 @@
+package dev.echodesktop.extensions.update
+
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.io.IOException
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+class ExtensionUpdaterTest {
+    private val updater = ExtensionUpdater(OkHttpClient(), allowHttp = true)
+
+    @Test
+    fun `github urls become the releases api`() {
+        assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://github.com/a/b"))
+        assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://github.com/a/b.git"))
+        assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://github.com/a/b/releases/latest"))
+        assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://api.github.com/repos/a/b/releases"))
+        assertNull(ExtensionUpdater.toReleasesApi("https://evil.example/github.com/a/b"))
+        assertNull(ExtensionUpdater.toReleasesApi("http://github.com/a/b"))
+    }
+
+    @Test
+    fun `the x86_64 build is chosen among ABI variants`() {
+        assertEquals("echodown-x86_64-release.eapk", ExtensionUpdater.pickAsset(listOf("echodown-arm64-v8a-release.eapk", "echodown-armeabi-v7a-release.eapk", "echodown-x86_64-release.eapk")))
+        assertEquals("sp.eapk", ExtensionUpdater.pickAsset(listOf("sp.eapk")))
+        assertEquals("all.eapk", ExtensionUpdater.pickAsset(listOf("x-arm64.eapk", "all.eapk")))
+    }
+
+    @Test
+    fun `finds an update and downloads it`(@TempDir dir: File) = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val assetUrl = server.url("/download/ext.eapk").toString()
+            server.enqueue(MockResponse.Builder().body("""[{"tag_name":"v2.0","draft":false,"assets":[{"name":"ext.eapk","size":4,"browser_download_url":"$assetUrl"},{"name":"notes.txt"}]}]""").build())
+            server.enqueue(MockResponse.Builder().body("""[{"tag_name":"v2.0","assets":[]}]""").build())
+            server.enqueue(MockResponse.Builder().body("EAPK").build())
+            val api = server.url("/repos/a/b/releases").toString()
+            val update = updater.findUpdate(api, "1.0")!!
+            assertEquals("v2.0", update.version)
+            assertNull(updater.findUpdate(api, "2.0"))
+            val file = updater.download(update, File(dir, "x.eapk"))
+            assertEquals("EAPK", file.readText())
+        }
+    }
+
+    @Test
+    fun `hostile responses fail cleanly`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val api = server.url("/repos/a/b/releases").toString()
+            server.enqueue(MockResponse.Builder().body("{not json").build())
+            assertFailsWith<Exception> { updater.latest(api) }
+            server.enqueue(MockResponse.Builder().code(403).build())
+            assertFailsWith<IOException> { updater.latest(api) }
+            server.enqueue(MockResponse.Builder().body("""[{"tag_name":"v1","assets":[{"name":"a.eapk","browser_download_url":"http://evil.example/a.eapk"}]}]""").build())
+            assertFailsWith<IllegalArgumentException> { updater.latest(api) }
+            server.enqueue(MockResponse.Builder().body("[]").build())
+            assertNull(updater.latest(api))
+        }
+    }
+
+    @Test
+    fun `repository lists are parsed`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().body("""[{"id":"x","name":"X","url":"https://github.com/a/b"},{"name":"no id"},3]""").build())
+            val list = updater.repository(server.url("/list.json").toString().replace("http://", "http://"))
+            assertEquals(listOf("x"), list.map { it.id })
+        }
+    }
+}

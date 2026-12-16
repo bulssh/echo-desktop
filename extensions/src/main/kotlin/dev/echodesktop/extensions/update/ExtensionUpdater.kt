@@ -1,0 +1,148 @@
+package dev.echodesktop.extensions.update
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.IOException
+
+/** A downloadable extension file. */
+data class RemoteExtension(val version: String, val fileName: String, val downloadUrl: String, val size: Long)
+
+/** An entry of an extension repository list (Echo's JSON format). */
+data class RepoEntry(val id: String, val name: String, val subtitle: String?, val iconUrl: String?, val updateUrl: String)
+
+/**
+ * Finds and downloads extension updates. Like Echo, `update_url` is usually the GitHub
+ * releases API of the extension (`https://api.github.com/repos/<owner>/<repo>/releases`).
+ * Only HTTPS is used and downloads are size-limited; the file is then validated like any
+ * other `.eapk` before being installed.
+ */
+class ExtensionUpdater(
+    private val http: OkHttpClient,
+    /** Tests only: allows plain http to a local server. */
+    private val allowHttp: Boolean = false,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Latest release if its version differs from [currentVersion], else null. */
+    suspend fun findUpdate(updateUrl: String, currentVersion: String): RemoteExtension? {
+        val latest = latest(updateUrl) ?: return null
+        return latest.takeIf { normalize(it.version) != normalize(currentVersion) }
+    }
+
+    /** Latest release of a GitHub repository, releases API URL, or a direct `.eapk` link. */
+    suspend fun latest(url: String): RemoteExtension? {
+        val api = toReleasesApi(url)
+            ?: url.takeIf { allowHttp && isLocal(it) && "/releases" in it }
+            ?: return directLink(url)
+        val releases = getJson(api)
+        val release = when (releases) {
+            is JsonArray -> releases.firstOrNull { !(it.jsonObject["draft"]?.jsonPrimitive?.content.toBoolean()) }?.jsonObject
+            is JsonObject -> releases
+            else -> null
+        } ?: return null
+        val version = release["tag_name"]?.jsonPrimitive?.content ?: return null
+        val assets = release["assets"]?.jsonArray.orEmpty().map { it.jsonObject }
+            .filter { it["name"]?.jsonPrimitive?.content.orEmpty().endsWith(".eapk", true) }
+        val asset = pickAsset(assets.map { it["name"]!!.jsonPrimitive.content }) ?: return null
+        val obj = assets.first { it["name"]!!.jsonPrimitive.content == asset }
+        val download = obj["browser_download_url"]?.jsonPrimitive?.content ?: return null
+        check(download)
+        return RemoteExtension(version, asset, download, obj["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: -1)
+    }
+
+    /** Parses an extension repository list (array of entries with an update URL). */
+    suspend fun repository(url: String): List<RepoEntry> {
+        val list = getJson(url) as? JsonArray ?: throw IOException("Not an extension list")
+        return list.take(500).mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            fun s(k: String) = o[k]?.jsonPrimitive?.content
+            val update = s("updateUrl") ?: s("url") ?: return@mapNotNull null
+            RepoEntry(s("id") ?: return@mapNotNull null, s("name") ?: s("id")!!, s("subtitle"), s("iconUrl"), update)
+        }
+    }
+
+    suspend fun download(remote: RemoteExtension, target: File): File = withContext(Dispatchers.IO) {
+        check(remote.downloadUrl)
+        http.newCall(Request.Builder().url(remote.downloadUrl).build()).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Download failed: HTTP ${response.code}")
+            val length = response.body.contentLength()
+            if (length > MAX_SIZE) throw IOException("Extension file too large")
+            target.parentFile?.mkdirs()
+            response.body.byteStream().use { input ->
+                target.outputStream().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_SIZE) throw IOException("Extension file too large")
+                        out.write(buffer, 0, n)
+                    }
+                }
+            }
+        }
+        target
+    }
+
+    private suspend fun getJson(url: String): JsonElement = withContext(Dispatchers.IO) {
+        check(url)
+        val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json, application/json").build()
+        http.newCall(request).execute().use { response ->
+            if (response.code == 403 || response.code == 429) throw IOException("The update server is rate limiting requests, try again later")
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+            val text = response.body.source().readUtf8(MAX_JSON.toLong().coerceAtMost(response.body.contentLength().takeIf { it > 0 } ?: MAX_JSON.toLong()))
+            json.parseToJsonElement(text)
+        }
+    }
+
+    private fun check(url: String) {
+        if (allowHttp && isLocal(url)) return
+        requireHttps(url)
+    }
+
+    private fun isLocal(url: String) = url.startsWith("http://127.0.0.1:") || url.startsWith("http://localhost:")
+
+    private fun directLink(url: String): RemoteExtension? {
+        if (!url.substringBefore('?').endsWith(".eapk", true)) return null
+        check(url)
+        return RemoteExtension("", url.substringBefore('?').substringAfterLast('/'), url, -1)
+    }
+
+    companion object {
+        const val MAX_SIZE = 300L * 1024 * 1024
+        private const val MAX_JSON = 4 * 1024 * 1024
+        private val GITHUB_REPO = Regex("^https://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\\.git)?/?(?:releases.*)?$")
+        private val GITHUB_API = Regex("^https://api\\.github\\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases(/latest)?/?$")
+
+        fun toReleasesApi(url: String): String? = when {
+            GITHUB_API.matches(url) -> url
+            else -> GITHUB_REPO.matchEntire(url)?.let { "https://api.github.com/repos/${it.groupValues[1]}/${it.groupValues[2]}/releases" }
+        }
+
+        fun requireHttps(url: String) {
+            require(url.startsWith("https://", ignoreCase = true) && url.none { it == '\r' || it == '\n' || it == ' ' }) { "Only https links are allowed" }
+        }
+
+        fun normalize(v: String) = v.trim().removePrefix("v").removePrefix("V")
+
+        /** Several ABI builds (EchoDown): prefer x86_64, then a universal file, never ARM-only when another exists. */
+        fun pickAsset(names: List<String>): String? {
+            if (names.size <= 1) return names.firstOrNull()
+            val lower = names.associateBy { it.lowercase() }
+            return lower.entries.firstOrNull { "x86_64" in it.key || "x64" in it.key }?.value
+                ?: lower.entries.firstOrNull { listOf("arm", "x86").none { abi -> abi in it.key } }?.value
+                ?: names.first()
+        }
+    }
+}

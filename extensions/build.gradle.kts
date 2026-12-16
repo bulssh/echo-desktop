@@ -13,6 +13,7 @@ dependencies {
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.junit.params)
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)

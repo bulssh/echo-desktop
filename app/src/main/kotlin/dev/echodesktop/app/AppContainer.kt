@@ -103,6 +103,8 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         }
     }
 
+    val extensionUpdates = ExtensionUpdates(this)
+
     fun start() {
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
@@ -110,6 +112,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             audio.apply()
             player?.restore()
             downloads.resume()
+            extensionUpdates.startAutoCheck()
         }
     }
 
