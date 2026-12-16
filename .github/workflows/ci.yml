@@ -87,3 +87,77 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+  package:
+    name: Windows installer (MSI)
+    runs-on: windows-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch libmpv
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MPV_REPO: shinchiro/mpv-winbuild-cmake
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo "$MPV_REPO" --json tagName -q .tagName)
+          echo "libmpv release: $tag"
+          gh release download "$tag" --repo "$MPV_REPO" --pattern 'mpv-dev-x86_64-2*.7z' --dir "$RUNNER_TEMP/mpv"
+          archive=$(ls "$RUNNER_TEMP"/mpv/*.7z | head -n1)
+          echo "archive: $(basename "$archive")"
+          sha256sum "$archive"
+          7z e -y "$archive" libmpv-2.dll -o"app/resources/windows-x64" > /dev/null
+          ls -l app/resources/windows-x64
+      - name: Build MSI
+        shell: bash
+        run: |
+          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; fi
+          ./gradlew --no-daemon -Papp.version="$version" :app:packageMsi
+          msi=$(ls app/build/compose/binaries/main/msi/*.msi | head -n1)
+          mkdir -p dist
+          cp "$msi" "dist/EchoDesktop-$version-x64.msi"
+          (cd dist && sha256sum *.msi > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Smoke test (install, start, uninstall)
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "install failed: $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $exe) { throw "installed executable not found" }
+          Write-Host "Installed at $($exe.FullName)"
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "application exited early with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log | Select-Object -First 1
+          if ($log) { Get-Content $log.FullName -Tail 40 }
+          $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $exe.FullName) { throw "files left after uninstall" }
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-desktop-msi
+          path: dist/
+          retention-days: 7
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          [[ -f "$notes" ]] || notes=docs/RELEASE-NOTES.md
+          gh release create "$GITHUB_REF_NAME" dist/*.msi dist/SHA256SUMS.txt \
+            --title "Echo Desktop ${GITHUB_REF_NAME}" --notes-file "$notes"

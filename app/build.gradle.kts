@@ -56,6 +56,12 @@ compose.desktop {
             licenseFile.set(rootProject.file("LICENSE.md"))
             modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.httpserver", "jdk.unsupported", "jdk.zipfs", "java.management")
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
+            fileAssociation(
+                mimeType = "application/vnd.echo.extension",
+                extension = "eapk",
+                description = "Echo extension",
+                windowsIconFile = project.file("icons/echo.ico"),
+            )
             windows {
                 perUserInstall = true
                 dirChooser = false

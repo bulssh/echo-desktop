@@ -38,6 +38,11 @@ import javax.swing.JOptionPane
 fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
+    // Native libraries shipped with the installer (libmpv) live in the resources folder.
+    System.getProperty("compose.application.resources.dir")?.let { dir ->
+        val current = System.getProperty("jna.library.path")
+        System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
+    }
     val instance = SingleInstance(paths.root)
     if (!instance.tryAcquire()) {
         // Another window is running: hand it the arguments and quit.
