@@ -267,30 +267,29 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(user.cover, 40.dp, circle = true)
-                    Text(user.name + if (user.id == currentId) "  (current)" else "", Modifier.weight(1f))
+                    Text(user.name + if (user.id == currentId) "  " + tr("(current)") else "", Modifier.weight(1f))
                     TextButton(onClick = { scope.launch { container.users.setCurrent(type, id, user.id) } }) { Text(tr("Use")) }
                     TextButton(onClick = { scope.launch { container.users.remove(type, id, user.id); users = container.users.users(type, id) } }) { Text(tr("Log out")) }
                 }
             }
         }
         OutlinedButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text(tr("Continue without account (incognito)")) }
-        when (val c = client) {
-            is LoginClient.CustomInput -> c.forms.forEach { form ->
-                LoginForm(form) { values ->
-                    scope.launch {
-                        ext.getAs<LoginClient.CustomInput, List<User>> { onLogin(form.key, values) }
-                            .onSuccess { newUsers ->
-                                container.users.saveUsers(type, id, newUsers)
-                                newUsers.firstOrNull()?.let { container.users.setCurrent(type, id, it.id) }
-                                users = container.users.users(type, id)
-                                container.events.messages.emit(Message("Logged in to ${ext.name}"))
-                            }
-                            .onFailure { container.events.errors.emit(it) }
-                    }
+        // An extension can offer several ways to log in (Spotify: website and cookie): show them all.
+        val c = client
+        if (c is LoginClient.WebView) WebLogin(container, ext, type) { users = it }
+        if (c is LoginClient.CustomInput) c.forms.forEach { form ->
+            LoginForm(form) { values ->
+                scope.launch {
+                    ext.getAs<LoginClient.CustomInput, List<User>> { onLogin(form.key, values) }
+                        .onSuccess { newUsers ->
+                            container.users.saveUsers(type, id, newUsers)
+                            newUsers.firstOrNull()?.let { container.users.setCurrent(type, id, it.id) }
+                            users = container.users.users(type, id)
+                            container.events.messages.emit(Message(tr("Logged in to {}", ext.name)))
+                        }
+                        .onFailure { container.events.errors.emit(it) }
                 }
             }
-            is LoginClient.WebView -> WebLogin(container, ext, type) { users = it }
-            else -> Unit
         }
     }
 }
@@ -319,8 +318,8 @@ private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -
                     val v = values[f.key].orEmpty()
                     val regex = f.regex
                     when {
-                        f.isRequired && v.isBlank() -> "${f.label} is required"
-                        v.isNotEmpty() && regex != null && !regex.matches(v) -> "${f.label} is not valid"
+                        f.isRequired && v.isBlank() -> tr("{} is required", f.label)
+                        v.isNotEmpty() && regex != null && !regex.matches(v) -> tr("{} is not valid", f.label)
                         else -> null
                     }
                 }

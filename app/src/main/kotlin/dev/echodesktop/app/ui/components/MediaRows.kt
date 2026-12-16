@@ -155,6 +155,7 @@ fun friendlyTitle(error: Throwable): String = when {
     generateSequence(error) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException } ->
         "No internet connection"
     generateSequence(error) { it.cause }.any { it is java.net.SocketTimeoutException } -> "The server did not answer"
+    generateSequence(error) { it.cause }.any { it is LinkageError } -> "This extension is not compatible with this version"
     else -> "Something went wrong"
 }
 

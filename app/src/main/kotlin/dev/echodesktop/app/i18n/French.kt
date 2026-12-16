@@ -210,4 +210,9 @@ internal val French: Map<String, String> = mapOf(
     "Moving" to "Déplacement",
     "Session expired in {}" to "Session expirée dans {}",
     "Login required in {}" to "Connexion requise dans {}",
+    "Logged in to {}" to "Connecté à {}",
+    "(current)" to "(actuel)",
+    "{} is required" to "{} est obligatoire",
+    "{} is not valid" to "{} n'est pas valide",
+    "This extension is not compatible with this version" to "Cette extension n'est pas compatible avec cette version",
 )
