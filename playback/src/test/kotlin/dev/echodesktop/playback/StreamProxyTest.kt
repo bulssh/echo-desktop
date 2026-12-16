@@ -127,4 +127,26 @@ class StreamProxyTest {
             assert(code >= 400) { "status $code" }
         }
     }
+
+    @Test
+    fun `garbage requests do not break the proxy`() = StreamProxy().use { proxy ->
+        val random = java.util.Random(42)
+        val samples = listOf(
+            "", "\r\n\r\n", "GET\r\n\r\n", "GET / HTTP/9\r\n\r\n", "GET /../../etc HTTP/1.1\r\n\r\n",
+            "GET /${"a".repeat(20_000)} HTTP/1.1\r\n\r\n", "GET / HTTP/1.1\r\nRange: bytes=-5\r\n\r\n",
+        )
+        repeat(300) { i ->
+            java.net.Socket("127.0.0.1", proxy.port).use { socket ->
+                socket.soTimeout = 5_000
+                val payload = if (i < samples.size) samples[i].toByteArray() else ByteArray(random.nextInt(4096)).also(random::nextBytes)
+                runCatching {
+                    socket.getOutputStream().write(payload)
+                    socket.shutdownOutput()
+                    socket.getInputStream().readBytes()
+                }
+            }
+        }
+        // Still serving real requests.
+        assertEquals(200, get(proxy.register(provider)).first)
+    }
 }

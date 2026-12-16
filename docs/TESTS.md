@@ -55,6 +55,7 @@ Statut : ⬜ à faire · ✅ réussi · ❌ échec (avec ticket) · ⏭️ non a
 | Archive `.eapk` piégée (bombe zip, entrées énormes) | Archive générée | Refusée avant décompression | `ExtensionLoadingTest` |
 | Dex corrompu | Octets aléatoires | Erreur « extension invalide » | `ExtensionLoadingTest` |
 | Fichier audio corrompu | WAV tronqué | Erreur affichée, lecture suivante | `MpvEngineTest` |
+| Requêtes HTTP aléatoires vers le proxy local | 300 requêtes malformées (octets aléatoires, ligne de 20 000 caractères, chemins `..`) | Ignorées, le proxy continue de servir | `StreamProxyTest` |
 | Liens `echo://` hostiles | Chemins `..`, encodage invalide, 5 000 caractères, aléatoire | Ignorés | `DeepLinksTest` |
 | Noms de fichiers Windows | `CON`, `:`, `?`, emoji coupés | Noms sûrs | `DownloadManagerTest` |
 | Fichiers d'état corrompus | JSON invalide | Mis de côté, démarrage normal | `KeyValueStoreTest`, `DownloadManagerTest` |
