@@ -78,7 +78,8 @@ class ExtensionUpdater(
             val length = response.body.contentLength()
             if (length > MAX_SIZE) throw IOException("Extension file too large")
             target.parentFile?.mkdirs()
-            response.body.byteStream().use { input ->
+            // A cut connection or a size violation leaves no partial file behind.
+            try { response.body.byteStream().use { input ->
                 target.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
@@ -90,6 +91,9 @@ class ExtensionUpdater(
                         out.write(buffer, 0, n)
                     }
                 }
+            } } catch (e: Exception) {
+                target.delete()
+                throw e
             }
         }
         target

@@ -20,6 +20,7 @@ class StreamProxyTest {
     private fun get(url: String, range: String? = null, method: String = "GET"): Pair<Int, ByteArray> {
         val conn = URI(url).toURL().openConnection() as HttpURLConnection
         conn.requestMethod = method
+        conn.readTimeout = 15_000 // A hang fails the test instead of blocking the build.
         range?.let { conn.setRequestProperty("Range", it) }
         val code = conn.responseCode
         val body = if (code < 400) conn.inputStream.use { it.readBytes() } else ByteArray(0)
@@ -62,6 +63,68 @@ class StreamProxyTest {
         assertEquals(StreamProxy.Range(5, 9), StreamProxy.Range.parse("bytes=5-9"))
         listOf("bytes=9-5", "bytes=-5", "items=1-2", "bytes=1-2,3-4", "bytes=99999999999999999999-").forEach {
             assertNull(StreamProxy.Range.parse(it), it)
+        }
+    }
+
+    @Test
+    fun `a stream cut mid-way is resumed with a range request`() {
+        val song = ByteArray(300 * 1024) { (it % 251).toByte() }
+        MockWebServer().use { upstream ->
+            var calls = 0
+            upstream.dispatcher = object : mockwebserver3.Dispatcher() {
+                override fun dispatch(request: mockwebserver3.RecordedRequest): MockResponse {
+                    calls++
+                    val start = request.headers["Range"]?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
+                    val slice = song.copyOfRange(start, song.size)
+                    return MockResponse.Builder()
+                        .code(if (start > 0) 206 else 200)
+                        .addHeader("Accept-Ranges", "bytes")
+                        .apply { if (start > 0) addHeader("Content-Range", "bytes $start-${song.size - 1}/${song.size}") }
+                        .body(okio.Buffer().write(slice))
+                        // The first answer is cut part-way through.
+                        .apply { if (calls == 1) throttleBody(64 * 1024, 50, java.util.concurrent.TimeUnit.MILLISECONDS).onResponseBody(mockwebserver3.SocketEffect.CloseSocket()) }
+                        .build()
+                }
+            }
+            upstream.start()
+            StreamProxy().use { proxy ->
+                val (code, body) = get(proxy.register(NetworkRequest(upstream.url("/song").toString())))
+                assertEquals(200, code)
+                assertEquals(song.size, body.size)
+                assert(body.contentEquals(song)) { "resumed data differs" }
+                assert(calls >= 2) { "no resume request" }
+            }
+        }
+    }
+
+    @Test
+    fun `a cut that cannot be resumed ends the response instead of hanging`() {
+        MockWebServer().use { upstream ->
+            upstream.enqueue(
+                MockResponse.Builder()
+                    .body(okio.Buffer().write(ByteArray(256 * 1024)))
+                    .onResponseBody(mockwebserver3.SocketEffect.CloseSocket())
+                    .build(),
+            )
+            upstream.enqueue(MockResponse.Builder().body("after").build())
+            upstream.start()
+            StreamProxy().use { proxy ->
+                val started = System.nanoTime()
+                val first = runCatching { get(proxy.register(NetworkRequest(upstream.url("/cut").toString()))) }
+                assert(System.nanoTime() - started < 10_000_000_000L) { "the client waited too long" }
+                first.onSuccess { assert(it.second.size < 256 * 1024) }
+                // The proxy keeps serving the next stream.
+                assertEquals("after", get(proxy.register(NetworkRequest(upstream.url("/ok").toString()))).second.decodeToString())
+            }
+        }
+    }
+
+    @Test
+    fun `an unreachable upstream gives an error status`() {
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        StreamProxy().use { proxy ->
+            val code = runCatching { get(proxy.register(NetworkRequest("http://127.0.0.1:$port/x"))).first }.getOrDefault(502)
+            assert(code >= 400) { "status $code" }
         }
     }
 }

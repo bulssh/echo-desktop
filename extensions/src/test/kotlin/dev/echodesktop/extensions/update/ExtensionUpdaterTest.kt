@@ -74,4 +74,29 @@ class ExtensionUpdaterTest {
             assertEquals(listOf("x"), list.map { it.id })
         }
     }
+
+    @Test
+    fun `a connection cut during a download leaves no partial file`(@TempDir dir: File) = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(
+                MockResponse.Builder()
+                    .body(okio.Buffer().write(ByteArray(512 * 1024)))
+                    .onResponseBody(mockwebserver3.SocketEffect.CloseSocket())
+                    .build(),
+            )
+            val remote = RemoteExtension("1", "x.eapk", server.url("/x.eapk").toString(), 512 * 1024)
+            val target = File(dir, "x.eapk")
+            assertFailsWith<IOException> { updater.download(remote, target) }
+            assertEquals(false, target.exists())
+        }
+    }
+
+    @Test
+    fun `an unreachable server fails with an error`(@TempDir dir: File) = runBlocking {
+        val port = java.net.ServerSocket(0).use { it.localPort } // Nothing listens on this port any more.
+        val remote = RemoteExtension("1", "x.eapk", "http://127.0.0.1:$port/x.eapk", 4)
+        assertFailsWith<IOException> { updater.download(remote, File(dir, "x.eapk")) }
+        Unit
+    }
 }
