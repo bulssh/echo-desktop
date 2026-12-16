@@ -17,3 +17,6 @@ dependencyResolutionManagement {
 rootProject.name = "echo-desktop"
 
 include(":core", ":extensions", ":playback", ":data", ":platform-windows", ":app")
+
+// Optional extension for Plex servers: built as a separate .eapk, never packaged in the installer.
+include(":plex-extension")
