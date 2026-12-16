@@ -91,6 +91,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         }
     }
 
+    DialogHost(container, actions)
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {

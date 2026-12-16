@@ -1,5 +1,15 @@
 package dev.echodesktop.app.ui.screens
 
+import kotlinx.coroutines.launch
+
+import dev.echodesktop.app.ui.components.ItemAction
+
+import dev.echodesktop.app.ui.DialogRequest
+
+import dev.brahmkshatriya.echo.common.clients.FollowClient
+
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,13 +77,17 @@ fun ExtensionFeedScreen(
     actions: AppActions,
     currentTrackId: String?,
     title: String,
+    extraHeader: @Composable () -> Unit = {},
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
     LaunchedEffect(state) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
-        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            extraHeader()
+        }
     })
 }
 
@@ -83,7 +97,11 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
 
 @Composable
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
-    ExtensionFeedScreen(extension, actions, currentTrackId, "Library") { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
+    ExtensionFeedScreen(extension, actions, currentTrackId, "Library", extraHeader = {
+        if (actions.client(extension.id) is PlaylistEditClient) {
+            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text("New playlist") }
+        }
+    }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
 @Composable
 fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: List<String>, onSearched: (String) -> Unit) {
@@ -133,7 +151,8 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     val scope = rememberCoroutineScope()
     var loaded by remember(item) { mutableStateOf(item) }
     var tracks by remember(item) { mutableStateOf<List<Track>?>(null) }
-    LaunchedEffect(item) {
+    var reload by remember(item) { mutableStateOf(0) }
+    LaunchedEffect(item, reload) {
         val full = when (item) {
             is Album -> extension.getIf<AlbumClient, EchoMediaItem> { loadAlbum(item) }
             is Playlist -> extension.getIf<PlaylistClient, EchoMediaItem> { loadPlaylist(item) }
@@ -171,6 +190,20 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         Button(onClick = { actions.playTracks(extension.id, list, 0, loaded) }, enabled = list.isNotEmpty()) { Text("Play") }
                         OutlinedButton(onClick = { actions.playTracks(extension.id, list, 0, loaded, shuffle = true) }, enabled = list.isNotEmpty()) { Text("Shuffle") }
                         if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == "Start radio" }?.run?.invoke() }) { Text("Radio") }
+                        FollowButton(extension, loaded, actions)
+                        val current = loaded
+                        if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
+                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text("Edit") }
+                            OutlinedButton(onClick = {
+                                actions.dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${current.title}\"? This cannot be undone.") {
+                                    scope.launch {
+                                        extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
+                                            .onSuccess { actions.navigator.back() }
+                                            .onFailure { actions.reportError(it) }
+                                    }
+                                }
+                            }) { Text("Delete") }
+                        }
                     }
                 }
             }
@@ -180,9 +213,40 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                 list.forEachIndexed { i, t ->
                     dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
                         onClick = { actions.playTracks(extension.id, list, i, loaded) },
-                        actions = actions.actionsFor(extension.id, t), modifier = Modifier.padding(horizontal = 8.dp))
+                        actions = actions.actionsFor(extension.id, t) + playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ },
+                        modifier = Modifier.padding(horizontal = 8.dp))
                 }
             } ?: Box(Modifier.fillMaxWidth().padding(16.dp))
         }
     })
+}
+
+/** Remove / move actions for tracks of an editable playlist. */
+private fun playlistTrackActions(
+    extension: MusicExtension, item: EchoMediaItem, tracks: List<Track>, index: Int, actions: AppActions,
+    scope: kotlinx.coroutines.CoroutineScope, onChanged: () -> Unit,
+): List<ItemAction> {
+    if (item !is Playlist || !item.isEditable || actions.client(extension.id) !is PlaylistEditClient) return emptyList()
+    fun edit(block: suspend PlaylistEditClient.() -> Unit) = scope.launch {
+        extension.getAs<PlaylistEditClient, Unit> { block() }.onSuccess { onChanged() }.onFailure { actions.reportError(it) }
+    }
+    return buildList {
+        add(ItemAction("Remove from playlist") { edit { removeTracksFromPlaylist(item, tracks, listOf(index)) } })
+        if (index > 0) add(ItemAction("Move up") { edit { moveTrackInPlaylist(item, tracks, index, index - 1) } })
+        if (index < tracks.lastIndex) add(ItemAction("Move down") { edit { moveTrackInPlaylist(item, tracks, index, index + 1) } })
+    }
+}
+
+@Composable
+private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions: AppActions) {
+    if (actions.client(extension.id) !is FollowClient) return
+    val scope = rememberCoroutineScope()
+    var following by remember(item) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(item) { following = extension.getAs<FollowClient, Boolean> { isFollowing(item) }.getOrNull() }
+    val f = following ?: return
+    OutlinedButton(onClick = {
+        scope.launch {
+            extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f }.onFailure { actions.reportError(it) }
+        }
+    }) { Text(if (f) "Following" else "Follow") }
 }

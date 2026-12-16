@@ -1,0 +1,147 @@
+package dev.echodesktop.app.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.launch
+
+sealed interface DialogRequest {
+    data class AddToPlaylist(val extensionId: String, val item: EchoMediaItem) : DialogRequest
+    data class CreatePlaylist(val extensionId: String, val thenAdd: EchoMediaItem? = null) : DialogRequest
+    data class EditPlaylist(val extensionId: String, val playlist: Playlist, val onDone: () -> Unit) : DialogRequest
+    data class Confirm(val title: String, val text: String, val action: () -> Unit) : DialogRequest
+}
+
+@Composable
+fun DialogHost(container: AppContainer, actions: AppActions) {
+    val request by actions.dialog.collectAsState()
+    val close = { actions.dialog.value = null }
+    when (val r = request) {
+        null -> Unit
+        is DialogRequest.Confirm -> AlertDialog(
+            onDismissRequest = close,
+            title = { Text(r.title) }, text = { Text(r.text) },
+            confirmButton = { TextButton(onClick = { close(); r.action() }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+        )
+        is DialogRequest.AddToPlaylist -> AddToPlaylistDialog(container, actions, r, close)
+        is DialogRequest.CreatePlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, null, close) { created ->
+            r.thenAdd?.let { actions.dialog.value = DialogRequest.AddToPlaylist(r.extensionId, it) }
+            if (r.thenAdd == null && created != null) actions.navigator.open(Screen.Media(r.extensionId, created))
+        }
+        is DialogRequest.EditPlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, r.playlist, close) { r.onDone() }
+    }
+}
+
+@Composable
+private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r: DialogRequest.AddToPlaylist, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val ext = container.extensions.music.value.find { it.id == r.extensionId }
+    var playlists by remember { mutableStateOf<List<Pair<Playlist, Boolean>>?>(null) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(r) {
+        ext?.getAs<PlaylistEditClient, List<Pair<Playlist, Boolean>>> { listEditablePlaylists(r.item as? Track) }
+            ?.onSuccess { playlists = it }?.onFailure { container.events.errors.emit(it); close() }
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Add \"${r.item.title}\" to playlists") },
+        text = {
+            val list = playlists
+            if (list == null) CircularProgressIndicator()
+            else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+                TextButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(r.extensionId, r.item) }) { Text("+ New playlist") }
+                list.forEach { (p, contains) ->
+                    Row(Modifier.fillMaxWidth().clickable(enabled = !contains) {
+                        selected = if (p.id in selected) selected - p.id else selected + p.id
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(contains || p.id in selected, onCheckedChange = null, enabled = !contains)
+                        Text(p.title + if (contains) "  (already added)" else "")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = selected.isNotEmpty() && !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val tracks = actions.loadTracks(r.extensionId, r.item).orEmpty()
+                    val targets = playlists.orEmpty().map { it.first }.filter { it.id in selected }
+                    targets.forEach { p ->
+                        ext?.getAs<PlaylistEditClient, Unit> {
+                            val loaded = loadPlaylist(p)
+                            val existing = loadTracks(loaded).loadAll()
+                            addTracksToPlaylist(loaded, existing, existing.size, tracks)
+                        }?.onFailure { container.events.errors.emit(it) }
+                    }
+                    container.events.messages.emit(Message("Added to ${targets.size} playlist(s)"))
+                    close()
+                }
+            }) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun PlaylistMetadataDialog(
+    container: AppContainer, actions: AppActions, extensionId: String, existing: Playlist?, close: () -> Unit, onDone: (Playlist?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var description by remember { mutableStateOf(existing?.description.orEmpty()) }
+    val ext = container.extensions.music.value.find { it.id == extensionId }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(if (existing == null) "New playlist" else "Edit playlist") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text("Description") })
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = title.isNotBlank(), onClick = {
+                scope.launch {
+                    val desc = description.ifBlank { null }
+                    val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
+                    else ext?.getAs<PlaylistEditClient, Playlist> { editPlaylistMetadata(existing, title.trim(), desc); existing }
+                    close()
+                    result?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
+                }
+            }) { Text(if (existing == null) "Create" else "Save") }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+    )
+}

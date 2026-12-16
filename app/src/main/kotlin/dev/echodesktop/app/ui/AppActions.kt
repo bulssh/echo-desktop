@@ -1,6 +1,11 @@
 package dev.echodesktop.app.ui
 
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
+import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+import dev.brahmkshatriya.echo.common.clients.SaveClient
+import kotlinx.coroutines.flow.MutableStateFlow
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.ShareClient
 import dev.brahmkshatriya.echo.common.models.Album
@@ -20,6 +25,22 @@ import java.awt.datatransfer.StringSelection
 class AppActions(private val container: AppContainer, val navigator: Navigator) {
     private val scope get() = container.scope
     private val player get() = container.player
+
+    /** Loaded clients of music extensions, to show only the actions they support. */
+    @Volatile private var clients: Map<String, ExtensionClient?> = emptyMap()
+
+    /** Dialog currently shown (playlist picker, editor, confirmation). */
+    val dialog = MutableStateFlow<DialogRequest?>(null)
+
+    init {
+        scope.launch {
+            container.extensions.music.collect { list ->
+                clients = list.associate { it.id to it.instance.value().getOrNull() }
+            }
+        }
+    }
+
+    fun client(extensionId: String): ExtensionClient? = clients[extensionId]
 
     private fun requirePlayer() = player ?: run {
         scope.launch { container.events.messages.emit(Message("Audio engine unavailable: see the log file")) }
@@ -83,9 +104,33 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             item.artists.firstOrNull()?.let { artist -> add(ItemAction("Go to artist") { navigator.open(Screen.Media(extensionId, artist)) }) }
         }
         if (item.isShareable) add(ItemAction("Copy link") { share(extensionId, item) })
+        val client = client(extensionId)
+        if (client is PlaylistEditClient && (item is Track || item is Album || item is Playlist)) {
+            add(ItemAction("Add to playlist…") { dialog.value = DialogRequest.AddToPlaylist(extensionId, item) })
+        }
+        if (client is LikeClient && item is Track) add(ItemAction("Like / unlike") { toggleLike(extensionId, item) })
+        if (client is SaveClient) add(ItemAction("Save / remove from library") { toggleSave(extensionId, item) })
         if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
             add(ItemAction("Download") { download(extensionId, item) })
         }
+    }
+
+    private fun toggleLike(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<LikeClient, Boolean> { val liked = isItemLiked(item); likeItem(item, !liked); !liked }
+            .onSuccess { container.events.messages.emit(Message(if (it) "Liked ${item.title}" else "Removed like from ${item.title}")) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    private fun toggleSave(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<SaveClient, Boolean> { val saved = isItemSaved(item); saveToLibrary(item, !saved); !saved }
+            .onSuccess { container.events.messages.emit(Message(if (it) "Saved ${item.title}" else "Removed ${item.title} from the library")) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    fun reportError(error: Throwable) {
+        scope.launch { container.events.errors.emit(error) }
     }
 
     fun download(extensionId: String, item: EchoMediaItem) {
