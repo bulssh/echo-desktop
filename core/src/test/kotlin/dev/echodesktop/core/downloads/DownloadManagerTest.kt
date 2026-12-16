@@ -26,7 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -43,7 +43,7 @@ class DownloadManagerTest {
     @TempDir lateinit var dir: File
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @AfterEach fun tearDown() = scope.cancel()
+    @AfterEach fun tearDown() = runBlocking { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() }
 
     private fun meta(type: ExtensionType, id: String) =
         Metadata("x", "", ImportType.BuiltIn, type, id, id, "1", "", "test")
