@@ -103,6 +103,12 @@ class MpvEngine(
         property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
         property("pause", if (play) "no" else "yes")
         property("vid", if (source.isVideo) "auto" else "no")
+        command("change-list", "http-header-fields", "clr", "")
+        source.headers.forEach { (k, v) ->
+            if (k.none { it == '\r' || it == '\n' || it == ':' } && v.none { it == '\r' || it == '\n' }) {
+                command("change-list", "http-header-fields", "append", "$k: $v")
+            }
+        }
         _state.update { it.copy(positionMs = startMs, durationMs = null, isBuffering = true, isIdle = false) }
         command("loadfile", source.url, "replace")
         source.externalAudio.forEach { command("audio-add", it, "select") }

@@ -3,9 +3,11 @@ package dev.echodesktop.core.playback
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** What the engine should open. Headers are applied by the stream proxy, never by the engine. */
+/** What the engine should open. Progressive and raw sources are served by the local stream proxy. */
 data class EngineSource(
     val url: String,
+    /** HTTP headers, only for adaptive streams (HLS/DASH) that cannot go through the proxy. */
+    val headers: Map<String, String> = emptyMap(),
     /** Extra audio-only streams merged with [url] (separate audio/video sources). */
     val externalAudio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
