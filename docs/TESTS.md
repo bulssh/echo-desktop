@@ -10,7 +10,7 @@
 | core | `DownloadManagerTest` | Pipeline de téléchargement, noms de fichiers sûrs (CON, `:`, emoji), reprise après redémarrage, état corrompu, nouvelle tentative |
 | extensions | `AxmlParserTest` (fuzzing 20 000 itérations) | Manifeste binaire malformé : jamais de plantage, toujours une erreur claire |
 | extensions | `ExtensionLoadingTest` | Chargement dex → JVM réel, isolation entre extensions, classes de l'hôte cachées, archive cassée, dex corrompu, bombe zip |
-| extensions | `RealExtensionsCompatTest` (job dédié) | Deezer, Spotify, EchoDown publics : chargement + réglages |
+| extensions | `RealExtensionsCompatTest` (job dédié) | Les 33 extensions du dépôt `extension` : chargement, démarrage, puis recherche, album, playlist, titre et flux sans compte |
 | playback | `MpvEngineTest`, `StreamProxyTest` | Lecture jusqu'à la fin, fichier audio corrompu, proxy local (jetons, Range, 404) |
 | platform-windows | `DpapiTest` (Windows uniquement) | Clé protégée par DPAPI, migration d'une clé non protégée |
 | app | `DeepLinksTest` | Liens `echo://`, liens hostiles, 20 000 entrées aléatoires, fichiers Unicode, instance unique |
@@ -18,26 +18,29 @@
 
 ## 2. Scénarios utilisateur (Phase 3)
 
-Statut : ⬜ à faire · ✅ réussi · ❌ échec (avec ticket) · ⏭️ non applicable.
+Exécutés sur le PC Windows du demandeur le 16/12/2026 (MSI de la CI), en pilotant l'interface. Statut : ⬜ à faire · ✅ réussi · ❌ échec (avec ticket) · ⏭️ non applicable.
 
 | # | Scénario | Étapes | Résultat attendu | Statut |
 |---|---|---|---|---|
-| U1 | Premier lancement | Installer le MSI, lancer depuis le menu Démarrer | Fenêtre ouverte, extension « Offline » sélectionnée, aucun message d'erreur | ⬜ |
+| U1 | Premier lancement | Installer le MSI, lancer depuis le menu Démarrer | Fenêtre ouverte, extension « Offline » sélectionnée, aucun message d'erreur | ✅ installation sans droits administrateur, raccourci du menu Démarrer |
 | U2 | Musique locale | Mettre des fichiers dans `Musique`, ouvrir Accueil puis Bibliothèque | Morceaux, albums et artistes listés avec pochettes et tags | ⬜ |
-| U3 | Lecture de base | Lire un album, pause (Espace), suivant (Ctrl+→), recherche dans la barre | Lecture fluide, position mise à jour, raccourcis actifs | ⬜ |
+| U3 | Lecture de base | Lire un album, pause (Espace), suivant (Ctrl+→), recherche dans la barre | Lecture fluide, position mise à jour, raccourcis actifs | ✅ (radio en direct : « Live », sans durée ni barre de position) |
 | U4 | Touches multimédia | Touches Lecture/Suivant du clavier, superposition de volume Windows | Titre affiché par Windows, commandes prises en compte | ⬜ |
-| U5 | Installer une extension | Extensions → Installer depuis un fichier (Deezer `.eapk`) | Extension listée, réglages affichés | ⬜ |
+| U5 | Installer une extension | Extensions → « + » → code de dépôt `extension`, cocher plusieurs extensions | Extensions listées, réglages affichés | ✅ 33 extensions proposées ; Deezer, Spotify, YouTube Music, EchoDown, SoundCloud, Radio Browser installées. **Bug trouvé et corrigé** : réponse du dépôt de taille inconnue refusée (`ExtensionUpdaterTest`) |
 | U6 | Double-clic sur `.eapk` | Double-cliquer un `.eapk` dans l'Explorateur | Confirmation puis installation dans la fenêtre déjà ouverte | ⬜ |
-| U7 | Connexion | Spotify / Deezer : se connecter | Compte enregistré (chiffré), contenu personnalisé | ⬜ |
-| U8 | Recherche | Ctrl+F, saisir une requête, Entrée | Résultats ; historique conservé après redémarrage | ⬜ |
-| U9 | File et radio | Ajouter à la file, réordonner, laisser finir la file | Radio démarrée automatiquement | ⬜ |
+| U7 | Connexion | Spotify / Deezer : se connecter | Compte enregistré (chiffré), contenu personnalisé | ⬜ à faire par le demandeur (identifiants personnels) ; formulaires de connexion affichés |
+| U8 | Recherche | Ctrl+F, saisir une requête, Entrée | Résultats ; historique conservé après redémarrage | ✅ (la dernière recherche est gardée par extension) |
+| U9 | File et radio | Ajouter à la file, réordonner, laisser finir la file | Radio démarrée automatiquement | 🟨 panneau de file vérifié ; radio automatique couverte par les tests, non vérifiée à la main |
 | U10 | Paroles | Ouvrir le panneau file → Paroles | Paroles synchronisées qui défilent | ⬜ |
 | U11 | Téléchargement | Clic droit sur un album → Download | Fichiers dans `Musique\Echo`, visibles dans Offline | ⬜ |
-| U12 | Réglages | Thème sombre, couleur, égaliseur, vitesse | Appliqués immédiatement et conservés | ⬜ |
+| U12 | Réglages | Thème sombre, couleur, égaliseur, vitesse | Appliqués immédiatement et conservés | ✅ **Bug trouvé et corrigé** : la barre de défilement des listes captait tous les clics (`fillMaxSize` → `fillMaxHeight`) |
 | U13 | Navigation trackpad | Balayage à deux doigts gauche/droite, boutons latéraux de souris, Alt+← | Retour / avant dans l'historique | ⬜ |
 | U14 | Reprise | Fermer pendant la lecture, relancer | File et position restaurées | ⬜ |
 | U15 | Lien `echo://` | `Win+R` → `echo://music/offline` | Fenêtre au premier plan, extension sélectionnée | ⬜ |
-| U16 | Désinstallation | Paramètres → Applications → Désinstaller | Programme supprimé ; données utilisateur listées ci-dessous conservées | ⬜ |
+| U17 | Plein écran et mini-lecteur | F11, Échap, bouton mini-lecteur | Bascule fluide, mini-lecteur au premier plan | ✅ |
+| U16 | Désinstallation | Paramètres → Applications → Désinstaller | Programme supprimé ; données utilisateur listées ci-dessous conservées | ✅ (désinstallation puis réinstallation : réglages et extensions retrouvés). **Bug trouvé et corrigé** : mise à jour refusée à version égale, chaque build a maintenant une version MSI croissante |
+
+Les scénarios encore ⬜ demandent un compte personnel, des fichiers locaux du demandeur ou du matériel (touches multimédia, trackpad) : ils sont à rejouer par le demandeur ; leur logique est couverte par les tests automatisés.
 
 ## 3. Données conservées après désinstallation
 

@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 15:20 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 3 ≈ 70 %, Phase 5 : release v0.1.0 en préparation. Global ≈ 85 % |
+| Fait depuis le dernier point | Scénarios utilisateur rejoués sur le PC (installation sans droits admin, dépôt `extension`, recherche, lecture, file, plein écran, mini-lecteur, réglages, mise à jour et désinstallation) ; 3 bugs trouvés et corrigés (dépôt de taille inconnue, barre de défilement qui captait les clics, mise à jour MSI à version égale) ; conversion dex : constructeurs supprimés par R8 restaurés (Spotify, SoundCloud) ; `org.json` fourni par l'hôte (Bilibili) puis mis à jour (avis GHSA-ghc9-756g-vrcv) ; traductions françaises complétées |
+| Nature de la réflexion en cours | Dernière extension incompatible (Saavn : constructeur introuvable) ; release v0.1.0 ; compte rendu final |
+| Points bloquants | Aucun. À faire par le demandeur : se connecter à Deezer / Spotify ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 0,5 jour |
+| Outils / dépendances nécessaires | `org.json:json` 20261213 (domaine public) |
+
 ## Point d'étape — 2026-12-16 10:40 (Paris)
 
 | Élément | Contenu |

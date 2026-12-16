@@ -26,7 +26,7 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 9 // 9: constructors removed by R8 (any parent constructor)
+    const val VERSION = 10 // 10: constructors called but missing, whatever the call site
 
     private fun rewriteNatives(root: java.nio.file.Path, constructors: TrivialConstructorFix) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
@@ -38,6 +38,7 @@ object DexConverter {
                 jarInterfaces[path.toString().removePrefix("/").removeSuffix(".class")] = it
             }
             runCatching { InstantiatedAbstractFixer.instantiated(bytes) }.getOrNull()?.let { instantiated += it }
+            runCatching { constructors.recordCalls(bytes) }
         }
         val hostCache = HashMap<String, Boolean?>()
         val interfaceFixer = InterfaceCallFixer { owner ->

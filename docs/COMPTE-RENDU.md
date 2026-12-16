@@ -92,7 +92,8 @@ Une extension Echo est un `.eapk` (un APK Android). Son code est en **bytecode D
 
 ```mermaid
 flowchart LR
-    A[".eapk"] --> B["dex2jar<br/>dex → .jar"]
+    A[".eapk"] --> R["Constructeurs<br/>supprimés par R8"]
+    R --> B["dex2jar<br/>dex → .jar"]
     B --> C["Noms Kotlin<br/>_impl → -impl"]
     C --> D["Appels d'interface<br/>Methodref → InterfaceMethodref"]
     D --> E["Classes abstraites<br/>instanciées"]
@@ -106,6 +107,8 @@ flowchart LR
 | Noms Kotlin modifiés pour Android | SoundCloud, Khinsider | `NoSuchMethodError: constructor_impl` | Renommés vers le vrai nom JVM |
 | Appel d'une méthode d'interface codé comme une méthode de classe | YouTube Music, AsmrOne | `IncompatibleClassChangeError` | Instruction réécrite en appel d'interface |
 | Classe marquée `abstract` mais créée avec `new` | Saavn | `InstantiationError` | Marque retirée si la classe n'a aucune méthode abstraite |
+| Constructeur supprimé par l'optimiseur R8 : `new Foo()` devient « créer Foo, puis appeler le constructeur du parent », accepté par Android | Spotify, SoundCloud | « Object does not implement interface », `InstantiationError` | Appel réécrit vers `Foo.<init>` avant la conversion, et constructeur recréé dans la classe |
+| Bibliothèque fournie par Android (`org.json`) | Bilibili | `ClassNotFoundException` | Fournie par l'application, comme sur Android |
 
 Le dépôt se récupère comme sur Android : bouton **+** puis code court `extension` (résolu en `https://v.gd/extension`, qui renvoie la liste JSON du dépôt).
 
@@ -118,6 +121,21 @@ La phase 4 consistait à **essayer de casser l'application**. Trois vrais bugs s
 | Coupure réseau pendant l'écoute | Lecture **figée sans fin** | Le serveur HTTP du JDK gardait la connexion du lecteur ouverte | Proxy réécrit : reprise automatique au bon octet (requête `Range`), sinon erreur immédiate |
 | « Suivant » pendant un chargement | Mauvais titre surligné dans la file | Deux tâches modifiaient l'état en même temps (« mise à jour perdue ») | Mises à jour atomiques + test |
 | Disque plein pendant un téléchargement | Fichiers temporaires laissés sur le disque | Pas de nettoyage en cas d'échec | Nettoyage systématique (jamais dans la bibliothèque de l'utilisateur) |
+
+Les **scénarios utilisateur sur le PC** (phase 3) en ont trouvé trois autres, invisibles en CI :
+
+| Bug | Symptôme | Cause | Correction |
+|---|---|---|---|
+| Ajout du dépôt `extension` | « Une erreur est survenue » | Réponse HTTP sans taille annoncée (envoi par morceaux) lue comme un bloc de taille fixe | Lecture jusqu'à la fin avec plafond de 4 Mo + test |
+| Boutons et éléments des listes sans effet | Aucun clic pris en compte | La barre de défilement occupait **toute** la surface de la liste et captait les clics | Barre limitée à sa hauteur, à droite |
+| Mise à jour de l'application | Échec de l'installateur (codes 1638 / 1603) | Windows Installer refuse une version égale | Chaque build CI a une version MSI croissante (`0.1.<n° de build>`) |
+
+```mermaid
+flowchart LR
+    P[Scénario sur le PC] --> O{Comportement attendu ?}
+    O -- oui --> V[✅ dans TESTS.md]
+    O -- non --> L[Journal %LOCALAPPDATA%] --> F[Correctif + test] --> C[CI verte] --> M[Nouveau MSI] --> P
+```
 
 Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TESTS.md`.
 
@@ -133,7 +151,9 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 
 ## 8. Ce qui reste
 
-1. Scénarios utilisateur sur le PC Windows (`TESTS.md` §3) avec les extensions du demandeur.
-2. Vérifier la vidéo à l'écran sur le PC.
-3. Tag `v0.1.0` → Release GitHub privée avec notes et SHA-256.
-4. Version finale de ce compte rendu.
+| À faire | Par qui |
+|---|---|
+| Se connecter à Deezer et Spotify (identifiants personnels), puis rejouer U7 | Le demandeur |
+| Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, touches multimédia, trackpad, paroles, téléchargement) | Le demandeur |
+| Vérifier la vidéo à l'écran | Le demandeur |
+| Mettre `main` comme branche par défaut du dépôt | Le demandeur (réglages GitHub) |

@@ -37,4 +37,26 @@ class TrivialConstructorFixTest {
     fun `classes that were not rewritten are left alone`() {
         assertNull(TrivialConstructorFix().addMissingConstructors(comparatorWithoutConstructor()))
     }
+
+    @Test
+    fun `a constructor called by converted code but missing is added`() {
+        val fix = TrivialConstructorFix()
+        val cw = ClassWriter(0)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "test/Caller", null, "java/lang/Object", null)
+        val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "make", "()Ljava/lang/Object;", null, null)
+        mv.visitCode()
+        mv.visitTypeInsn(Opcodes.NEW, "test/ByLength")
+        mv.visitInsn(Opcodes.DUP)
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "test/ByLength", "<init>", "()V", false)
+        mv.visitInsn(Opcodes.ARETURN)
+        mv.visitMaxs(2, 0)
+        mv.visitEnd()
+        cw.visitEnd()
+        fix.recordCalls(cw.toByteArray())
+        val fixed = assertNotNull(fix.addMissingConstructors(comparatorWithoutConstructor()))
+        val cls = object : ClassLoader(javaClass.classLoader) {
+            fun load() = defineClass("test.ByLength", fixed, 0, fixed.size)
+        }.load()
+        cls.getDeclaredConstructor().newInstance()
+    }
 }

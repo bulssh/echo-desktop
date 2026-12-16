@@ -81,10 +81,41 @@ class TrivialConstructorFix {
         override fun visitFieldStmt(op: Op, a: Int, b: Int, field: Field) { pending.remove(a); super.visitFieldStmt(op, a, b, field) }
     }
 
+    /** Constructors called in the converted code: class internal name -> descriptors. */
+    val called = ConcurrentHashMap<String, MutableSet<String>>()
+
+    /**
+     * Records the constructors [bytes] calls. A class created whose constructor does not exist
+     * (removed by R8 and not seen by [reader]) then gets one that calls its superclass.
+     */
+    fun recordCalls(bytes: ByteArray) {
+        ClassReader(bytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String?,
+                    descriptor: String?,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+                        if (opcode == Opcodes.INVOKESPECIAL && name == "<init>" && !owner.startsWith("[")) {
+                            called.getOrPut(owner) { ConcurrentHashMap.newKeySet() } += descriptor
+                        }
+                    }
+                }
+            },
+            ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+    }
+
     /** Adds to [bytes] the constructors R8 removed from its class, or null when none is missing. */
     fun addMissingConstructors(bytes: ByteArray): ByteArray? {
         val reader = ClassReader(bytes)
-        val wanted = constructors[reader.className] ?: return null
+        val wanted = HashMap<String, String>()
+        called[reader.className]?.forEach { wanted[it] = reader.superName ?: "java/lang/Object" }
+        constructors[reader.className]?.let { wanted.putAll(it) }
+        if (wanted.isEmpty()) return null
         if (reader.access and Opcodes.ACC_INTERFACE != 0) return null
         val existing = HashSet<String>()
         reader.accept(
