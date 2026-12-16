@@ -7,7 +7,6 @@ import dev.brahmkshatriya.echo.common.models.Metadata
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionSource
-import dev.echodesktop.core.util.AtomicFiles
 import dev.echodesktop.extensions.eapk.EapkFile
 import dev.echodesktop.extensions.eapk.InvalidExtensionException
 import dev.echodesktop.extensions.loader.ExtensionClassLoader
@@ -103,7 +102,15 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
         val target = File(paths.extensions, "${eapk.manifest.id}.eapk")
         mutex.withLock {
             loaders.remove(target.absolutePath)?.close()
-            AtomicFiles.write(target, source.readBytes())
+            // Streamed copy (extensions can be large), then atomic replace.
+            paths.extensions.mkdirs()
+            val temp = File.createTempFile("install-", ".tmp", paths.extensions)
+            try {
+                source.inputStream().use { input -> temp.outputStream().use { input.copyTo(it) } }
+                java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                temp.delete()
+            }
         }
         refresh()
         EapkFile.open(target)

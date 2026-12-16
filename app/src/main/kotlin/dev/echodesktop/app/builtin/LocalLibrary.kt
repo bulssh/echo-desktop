@@ -73,7 +73,7 @@ class LocalLibrary(private val indexFile: File) {
         }.onFailure { log.warn("Cannot save local library index", it) }
     }
 
-    private fun read(file: File): LocalTrack? = try {
+    fun read(file: File): LocalTrack? = try {
         val audio = AudioFileIO.read(file)
         val tag = audio.tag
         fun field(key: FieldKey) = runCatching { tag?.getFirst(key) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }

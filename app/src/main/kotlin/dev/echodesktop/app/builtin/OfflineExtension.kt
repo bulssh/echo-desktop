@@ -63,6 +63,9 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         scanned = true
     }
 
+    /** Track for a file opened from the explorer (may be outside the music folders). */
+    suspend fun trackForFile(file: File): Track? = withContext(Dispatchers.IO) { library.read(file)?.toTrack() }
+
     private fun LocalTrack.toTrack() = Track(
         id = path,
         title = title,

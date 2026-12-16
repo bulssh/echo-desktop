@@ -1,6 +1,7 @@
 package dev.echodesktop.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,14 +29,20 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import dev.echodesktop.core.security.KeyProtector
 import dev.echodesktop.platformwindows.Dpapi
+import dev.echodesktop.platformwindows.ProtocolRegistration
 import org.slf4j.LoggerFactory
 import org.slf4j.bridge.SLF4JBridgeHandler
 import java.io.File
 import javax.swing.JOptionPane
 
-fun main() {
+fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
+    val instance = SingleInstance(paths.root)
+    if (!instance.tryAcquire()) {
+        // Another window is running: hand it the arguments and quit.
+        if (instance.forward(args.toList())) return
+    }
     // Must be set before the first logger is created (used by logback.xml).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
     SLF4JBridgeHandler.removeHandlersForRootLogger()
@@ -58,6 +65,9 @@ fun main() {
         container.events.errors.tryEmit(e)
     }
     container.start()
+    instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
+    container.launchRequests.tryEmit(DeepLinks.parse(args.toList()))
+    ProtocolRegistration.launcher()?.let(ProtocolRegistration::register)
 
     application(exitProcessOnExit = true) {
         val navigator = remember { Navigator() }
@@ -69,6 +79,7 @@ fun main() {
         Window(
             onCloseRequest = {
                 container.close()
+                instance.close()
                 exitApplication()
             },
             state = windowState,
@@ -93,6 +104,11 @@ fun main() {
             },
         ) {
             window.minimumSize = java.awt.Dimension(800, 560)
+            LaunchedEffect(Unit) {
+                container.launchRequests.collect { requests ->
+                    requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
+                }
+            }
             EchoTheme(theme, isSystemInDarkTheme()) {
                 App(container, navigator, actions, themeStore, history)
             }

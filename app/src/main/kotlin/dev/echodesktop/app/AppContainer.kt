@@ -38,6 +38,9 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     private val log = LoggerFactory.getLogger(AppContainer::class.java)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val events = AppEvents()
+
+    /** Requests from the command line, `echo://` links and later launches. */
+    val launchRequests = kotlinx.coroutines.flow.MutableSharedFlow<List<LaunchRequest>>(replay = 1, extraBufferCapacity = 8)
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
