@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.loginTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
@@ -104,7 +105,15 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->
-            snackbar.showSnackbar(friendlyTitle(e) + (e.message?.let { ": " + it.take(200) } ?: ""), withDismissAction = true, duration = SnackbarDuration.Long)
+            val login = loginTarget(e)
+            val result = snackbar.showSnackbar(
+                tr(friendlyTitle(e)) + (e.message?.let { ": " + it.take(200) } ?: ""),
+                actionLabel = if (login != null) tr("Log in") else null,
+                withDismissAction = true, duration = SnackbarDuration.Long,
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed && login != null) {
+                navigator.open(Screen.Login(login.type, login.id))
+            }
         }
     }
 
@@ -182,7 +191,10 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     if (prefs.backgroundGradient) {
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 600f)))
                     }
-                    androidx.compose.runtime.CompositionLocalProvider(LocalUiPrefs provides prefs) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalUiPrefs provides prefs,
+                        dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
+                    ) {
                     if (prefs.animations) {
                         // Pages slide in from the right when opened and from the left when going back.
                         AnimatedContent(

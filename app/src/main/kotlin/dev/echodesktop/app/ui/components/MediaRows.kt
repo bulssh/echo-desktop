@@ -116,13 +116,30 @@ fun TrackRow(
 @Composable
 fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(friendlyTitle(error), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        Text(tr(friendlyTitle(error)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
         Text(error.message ?: error.javaClass.simpleName, style = MaterialTheme.typography.bodySmall)
-        if (onRetry != null) {
-            androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onRetry != null) {
+                androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
+            }
+            // "Log in" / "Log in again" straight from the error, like the Android app.
+            val login = loginTarget(error)
+            val openLogin = LocalLoginHandler.current
+            if (login != null) {
+                androidx.compose.material3.Button(onClick = { openLogin(login) }) {
+                    Text(tr(if (error is dev.echodesktop.core.extensions.AppException.Unauthorized) "Log in again" else "Log in"))
+                }
+            }
         }
     }
 }
+
+/** Opens the login page of an extension; provided by the main window. */
+val LocalLoginHandler = androidx.compose.runtime.staticCompositionLocalOf<(dev.brahmkshatriya.echo.common.models.Metadata) -> Unit> { {} }
+
+/** The extension to log in to when [error] means "not logged in" (searched through the causes). */
+fun loginTarget(error: Throwable): dev.brahmkshatriya.echo.common.models.Metadata? =
+    generateSequence(error) { it.cause }.filterIsInstance<dev.echodesktop.core.extensions.AppException.LoginRequired>().firstOrNull()?.extension
 
 fun friendlyTitle(error: Throwable): String = when {
     error is dev.echodesktop.core.extensions.AppException.Unauthorized -> "Session expired"
