@@ -58,6 +58,8 @@ data class PlayerUiState(
     val hasVideo: Boolean = false,
     /** The current stream is live (radio): the player shows "Live" instead of a duration. */
     val isLive: Boolean = false,
+    /** "Next" can go somewhere: a following item, repeat all, or a radio from the current track. */
+    val canNext: Boolean = false,
     /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
     val streamLabel: String? = null,
 ) {
@@ -287,6 +289,7 @@ class PlayerController(
         _state.update {
             it.copy(
                 items = items, index = index, shuffle = queue.isShuffled, repeat = queue.repeat,
+                canNext = queue.nextIndex(false) != null || queue.current?.let(::radioCanContinue) == true,
                 loadedTrack = it.loadedTrack.takeIf { t -> t?.id == currentId },
             )
         }
@@ -427,7 +430,8 @@ class PlayerController(
             return
         }
         val current = queue.current
-        if (auto && current != null && settings.getBoolean(KEY_AUTO_RADIO) != false) {
+        // End of the queue: a radio from the current track continues, for "next" as well as at the end.
+        if (current != null && radioCanContinue(current)) {
             val tracks = loadRadio(current.extensionId, _state.value.loadedTrack ?: current.track, current.context)
                 ?.filter { t -> queue.items.none { it.track.id == t.id } }
             if (!tracks.isNullOrEmpty()) {
@@ -438,8 +442,11 @@ class PlayerController(
                 return
             }
         }
-        if (!auto) engine.seekTo(0)
+        // Nothing after this track: "next" does nothing (the button is greyed out) instead of restarting it.
+        if (!auto) log.debug("Next: end of the queue, nothing to play")
     }
+
+    private fun radioCanContinue(item: QueueItem) = settings.getBoolean(KEY_AUTO_RADIO) != false && item.track.isRadioSupported
 
     // ---- Trackers ---------------------------------------------------------------------------------
 

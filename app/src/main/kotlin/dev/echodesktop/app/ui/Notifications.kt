@@ -39,8 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,7 +120,6 @@ fun NotificationBell() {
 @Composable
 private fun NoticeRow(n: Notice) {
     val colors = MaterialTheme.colorScheme
-    val clipboard = LocalClipboardManager.current
     var expanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,7 +137,7 @@ private fun NoticeRow(n: Notice) {
         }
         if (expanded) {
             Row(Modifier.padding(start = 15.dp)) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString("${n.time.format(clock)} ${n.title}\n${n.detail}")) }) { Text(tr("Copy")) }
+                TextButton(onClick = { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection("${n.time.format(clock)} ${n.title}\n${n.detail}"), null) }) { Text(tr("Copy")) }
                 n.action?.let { (label, run) -> TextButton(onClick = run) { Text(label) } }
             }
         }

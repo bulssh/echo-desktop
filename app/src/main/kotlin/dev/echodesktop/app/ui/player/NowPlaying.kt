@@ -232,7 +232,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
                     else -> Text("❚❚", fontWeight = FontWeight.Bold)
                 }
             }
-            IconButton(onClick = { player.next() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next") }
+            IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) }
             if (wide) TextButton(onClick = {
                 player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
             }) {

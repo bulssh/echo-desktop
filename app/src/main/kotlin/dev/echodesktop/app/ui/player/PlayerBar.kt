@@ -145,7 +145,7 @@ fun PlayerBar(
                             else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                         }
                     }
-                    BarButton(LineIcons.Next, tr("Next")) { player.next() }
+                    BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
                     Box {
                         BarButton(LineIcons.Repeat, tr("Repeat"), active = state.repeat != RepeatMode.Off) {
                             player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
@@ -210,15 +210,16 @@ private fun QualityBadge(label: String) {
 
 /** Round icon button of the player bar; the accent colour marks an active mode. */
 @Composable
-private fun BarButton(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
+private fun BarButton(icon: ImageVector, label: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Box(
-        Modifier.size(32.dp).clip(CircleShape).hoverable(interaction).clickable(onClickLabel = label, onClick = onClick),
+        Modifier.size(32.dp).clip(CircleShape).hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, Modifier.size(19.dp), tint = when {
+            !enabled -> colors.onSurfaceVariant.copy(alpha = 0.35f)
             active -> colors.primary
             hovered -> colors.onSurface
             else -> colors.onSurfaceVariant
