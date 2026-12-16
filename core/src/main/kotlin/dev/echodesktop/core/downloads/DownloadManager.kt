@@ -216,6 +216,7 @@ class DownloadManager(
         val context = task.context.copy(track = track)
         val progress = MutableStateFlow(Progress())
         val watcher = scope.launch { progress.collect { setProgress(id, it) } }
+        val produced = mutableListOf<File>()
         try {
             val streamable = downloader.getAs<DownloadClient, Streamable> { selectServer(context) }.getOrThrow()
             val media = music.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(streamable, true) }.getOrThrow()
@@ -223,15 +224,25 @@ class DownloadManager(
             val sources = downloader.getAs<DownloadClient, List<Streamable.Source>> { selectSources(context, server) }.getOrThrow()
             require(sources.isNotEmpty()) { "No source to download" }
             updateTask(id) { it.copy(step = DownloadTask.Step.Downloading) }
-            val files = sources.map { source -> downloader.getAs<DownloadClient, File> { download(progress, context, source) }.getOrThrow() }
+            val files = sources.map { source ->
+                downloader.getAs<DownloadClient, File> { download(progress, context, source) }.getOrThrow().also(produced::add)
+            }
             val merged = if (files.size > 1) {
                 updateTask(id) { it.copy(step = DownloadTask.Step.Merging) }
-                downloader.getAs<DownloadClient, File> { merge(progress, context, files) }.getOrThrow()
+                downloader.getAs<DownloadClient, File> { merge(progress, context, files) }.getOrThrow().also(produced::add)
             } else files.single()
             updateTask(id) { it.copy(step = DownloadTask.Step.Tagging) }
-            val tagged = downloader.getAs<DownloadClient, File> { tag(progress, context, merged) }.getOrThrow()
+            val tagged = downloader.getAs<DownloadClient, File> { tag(progress, context, merged) }.getOrThrow().also(produced::add)
             updateTask(id) { it.copy(step = DownloadTask.Step.Moving) }
             return moveIntoDownloads(tagged, context)
+        } catch (e: Throwable) {
+            // Failed or cancelled: remove the temporary files so a full disk does not get fuller.
+            // Files already inside the downloads folder are never deleted here.
+            val root = downloadsDir.canonicalPath + File.separator
+            produced.distinct().filter { it.isFile && !it.canonicalPath.startsWith(root) }.forEach { f ->
+                if (!f.delete()) log.debug("Cannot delete temporary file {}", f.name)
+            }
+            throw e
         } finally {
             watcher.cancel()
         }

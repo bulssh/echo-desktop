@@ -108,6 +108,17 @@ class DownloadManagerTest {
     }
 
     @Test
+    fun `an unwritable downloads folder fails the tasks cleanly`() {
+        File(dir, "Music").writeText("a file where the folder should be") // Like a full or read-only disk.
+        val m = manager(FakeDownloader())
+        m.enqueue("music", Album("al", "A"))
+        val tasks = m.awaitAll(3)
+        assertTrue(tasks.all { it.status == DownloadTask.Status.Failed && it.error != null }, tasks.toString())
+        // Temporary files of the downloader are not left behind in the work folder.
+        assertTrue(dir.listFiles()!!.none { it.name.startsWith("dl-tmp") }, dir.list()!!.toList().toString())
+    }
+
+    @Test
     fun `a failing track is reported and can be retried`() {
         val d = FakeDownloader(failTitle = "ok")
         val m = manager(d)
