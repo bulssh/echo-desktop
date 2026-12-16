@@ -25,6 +25,20 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  * the user can be told the extension may be partially broken.
  */
 object DexConverter {
+    /** Bumped whenever the produced code changes, so cached jars are regenerated. */
+    const val VERSION = 2
+
+    private fun rewriteNatives(root: java.nio.file.Path) {
+        Files.walk(root).use { paths ->
+            paths.filter { it.toString().endsWith(".class") }.toList().forEach { path ->
+                val rewritten = runCatching { NativeRewriter.rewrite(Files.readAllBytes(path)) }
+                    .onFailure { log.warn("Cannot rewrite native methods of {}: {}", path, it.toString()) }
+                    .getOrNull()
+                if (rewritten != null) Files.write(path, rewritten)
+            }
+        }
+    }
+
     private val log = LoggerFactory.getLogger(DexConverter::class.java)
 
     // Dex2jar keeps a global Random for deterministic output: conversions are serialized.
@@ -66,6 +80,7 @@ object DexConverter {
                         .computeFrames(true)
                         .doTranslate(root)
                 }
+                rewriteNatives(root)
                 eapk.forEachResource { name, bytes ->
                     val path = fs.getPath("/", name)
                     path.parent?.let { Files.createDirectories(it) }

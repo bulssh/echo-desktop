@@ -27,4 +27,9 @@ public abstract class Context {
     public Context getApplicationContext() {
         return this;
     }
+
+    /** Activities do not exist on desktop: links are opened by the application itself. */
+    public void startActivity(Intent intent) {
+        android.util.Log.w("EchoDesktop", "startActivity ignored: " + intent);
+    }
 }

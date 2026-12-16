@@ -27,7 +27,7 @@ class ExtensionInstantiator(
 
     /** Returns the converted jar for [eapk], converting it only once per archive content. */
     fun convertedJar(eapk: EapkFile): File {
-        val jar = File(codeCacheDir, "${eapk.manifest.id}-${eapk.sha256.take(16)}.jar")
+        val jar = File(codeCacheDir, "${eapk.manifest.id}-${eapk.sha256.take(16)}-v${dev.echodesktop.extensions.dex.DexConverter.VERSION}.jar")
         if (jar.isFile && jar.length() > 0) return jar
         val result = DexConverter.convert(eapk, jar)
         if (result.failedMethods.isNotEmpty()) {

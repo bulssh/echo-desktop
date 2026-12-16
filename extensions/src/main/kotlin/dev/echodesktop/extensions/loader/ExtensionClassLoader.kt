@@ -29,6 +29,7 @@ class ExtensionClassLoader(
     companion object {
         val API_PREFIXES = listOf(
             "dev.brahmkshatriya.echo.common.",
+            "dev.echodesktop.shim.",
             "kotlin.",
             "kotlinx.coroutines.",
             "kotlinx.serialization.",
@@ -38,7 +39,7 @@ class ExtensionClassLoader(
             "org.jetbrains.annotations.",
             "org.intellij.lang.annotations.",
         )
-        val SHIM_PREFIXES = listOf("android.", "com.arthenica.ffmpegkit.")
+        val SHIM_PREFIXES = listOf("android.")
 
         init {
             registerAsParallelCapable()

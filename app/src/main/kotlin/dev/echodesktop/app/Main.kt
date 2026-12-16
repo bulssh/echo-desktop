@@ -43,6 +43,8 @@ fun main(args: Array<String>) {
         val current = System.getProperty("jna.library.path")
         System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
     }
+    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
+    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val instance = SingleInstance(paths.root)
     if (!instance.tryAcquire()) {
         // Another window is running: hand it the arguments and quit.

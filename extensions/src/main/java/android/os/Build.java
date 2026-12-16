@@ -8,6 +8,8 @@ public final class Build {
     public static final String DEVICE = "desktop";
     public static final String PRODUCT = "desktop";
     public static final String[] SUPPORTED_ABIS = {"x86_64"};
+    public static final String[] SUPPORTED_64_BIT_ABIS = {"x86_64"};
+    public static final String[] SUPPORTED_32_BIT_ABIS = {};
 
     private Build() {
     }
