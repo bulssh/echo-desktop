@@ -81,4 +81,6 @@ tasks.test {
     // translated by dex2jar is not always accepted by the stricter JVM verifier).
     jvmArgs("-XX:+UnlockDiagnosticVMOptions", "-XX:-BytecodeVerificationRemote")
     systemProperty("fixture.dex", layout.buildDirectory.file("fixture/classes.dex").get().asFile.absolutePath)
+    // Compatibility reports are printed in the CI log.
+    if (System.getenv("ECHO_REAL_EXTENSIONS_DIR") != null) testLogging.showStandardStreams = true
 }

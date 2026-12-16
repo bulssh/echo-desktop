@@ -18,6 +18,7 @@ dependencies {
     implementation(compose.material3)
     implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.jcefmaven)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
@@ -45,6 +46,10 @@ compose.desktop {
             "-XX:+UseG1GC",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
+            // Embedded Chromium (JCEF) for web logins.
+            "--add-exports=java.base/java.lang=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
         nativeDistributions {
             targetFormats(TargetFormat.Msi)

@@ -10,6 +10,7 @@ dex2jar = "2.4.39"
 jna = "5.19.1"
 koin = "4.1.1"
 coil = "3.3.0"
+jcefmaven = "152.0.6"
 slf4j = "2.0.17"
 logback = "1.5.21"
 junit = "5.13.4"
@@ -30,6 +31,7 @@ jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+jcefmaven = { module = "me.friwi:jcefmaven", version.ref = "jcefmaven" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }

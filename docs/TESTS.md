@@ -1,0 +1,62 @@
+# Tests
+
+## 1. Tests automatisés (CI à chaque push)
+
+| Module | Suite | Ce qui est vérifié |
+|---|---|---|
+| core | `KeyFileCipherTest`, `KeyValueStoreTest`, `AtomicFilesTest` | Chiffrement AES-GCM, falsification détectée, écritures atomiques, fichiers corrompus mis de côté |
+| core | `PlayQueueTest` (dont 5 000 opérations aléatoires) | File de lecture, aléatoire réversible, modes de répétition, sauvegarde / restauration |
+| core | `SourceResolverTest` | Refus DRM, schémas d'URL autorisés (http, https, file), injection CR/LF |
+| core | `DownloadManagerTest` | Pipeline de téléchargement, noms de fichiers sûrs (CON, `:`, emoji), reprise après redémarrage, état corrompu, nouvelle tentative |
+| extensions | `AxmlParserTest` (fuzzing 20 000 itérations) | Manifeste binaire malformé : jamais de plantage, toujours une erreur claire |
+| extensions | `ExtensionLoadingTest` | Chargement dex → JVM réel, isolation entre extensions, classes de l'hôte cachées, archive cassée, dex corrompu, bombe zip |
+| extensions | `RealExtensionsCompatTest` (job dédié) | Deezer, Spotify, EchoDown publics : chargement + réglages |
+| playback | `MpvEngineTest`, `StreamProxyTest` | Lecture jusqu'à la fin, fichier audio corrompu, proxy local (jetons, Range, 404) |
+| platform-windows | `DpapiTest` (Windows uniquement) | Clé protégée par DPAPI, migration d'une clé non protégée |
+| app | `DeepLinksTest` | Liens `echo://`, liens hostiles, 20 000 entrées aléatoires, fichiers Unicode, instance unique |
+| CI `package` | Test de fumée MSI | Installation silencieuse, démarrage 25 s sans plantage, désinstallation, aucun fichier programme restant |
+
+## 2. Scénarios utilisateur (Phase 3)
+
+Statut : ⬜ à faire · ✅ réussi · ❌ échec (avec ticket) · ⏭️ non applicable.
+
+| # | Scénario | Étapes | Résultat attendu | Statut |
+|---|---|---|---|---|
+| U1 | Premier lancement | Installer le MSI, lancer depuis le menu Démarrer | Fenêtre ouverte, extension « Offline » sélectionnée, aucun message d'erreur | ⬜ |
+| U2 | Musique locale | Mettre des fichiers dans `Musique`, ouvrir Accueil puis Bibliothèque | Morceaux, albums et artistes listés avec pochettes et tags | ⬜ |
+| U3 | Lecture de base | Lire un album, pause (Espace), suivant (Ctrl+→), recherche dans la barre | Lecture fluide, position mise à jour, raccourcis actifs | ⬜ |
+| U4 | Touches multimédia | Touches Lecture/Suivant du clavier, superposition de volume Windows | Titre affiché par Windows, commandes prises en compte | ⬜ |
+| U5 | Installer une extension | Extensions → Installer depuis un fichier (Deezer `.eapk`) | Extension listée, réglages affichés | ⬜ |
+| U6 | Double-clic sur `.eapk` | Double-cliquer un `.eapk` dans l'Explorateur | Confirmation puis installation dans la fenêtre déjà ouverte | ⬜ |
+| U7 | Connexion | Spotify / Deezer : se connecter | Compte enregistré (chiffré), contenu personnalisé | ⬜ |
+| U8 | Recherche | Ctrl+F, saisir une requête, Entrée | Résultats ; historique conservé après redémarrage | ⬜ |
+| U9 | File et radio | Ajouter à la file, réordonner, laisser finir la file | Radio démarrée automatiquement | ⬜ |
+| U10 | Paroles | Ouvrir le panneau file → Paroles | Paroles synchronisées qui défilent | ⬜ |
+| U11 | Téléchargement | Clic droit sur un album → Download | Fichiers dans `Musique\Echo`, visibles dans Offline | ⬜ |
+| U12 | Réglages | Thème sombre, couleur, égaliseur, vitesse | Appliqués immédiatement et conservés | ⬜ |
+| U13 | Navigation trackpad | Balayage à deux doigts gauche/droite, boutons latéraux de souris, Alt+← | Retour / avant dans l'historique | ⬜ |
+| U14 | Reprise | Fermer pendant la lecture, relancer | File et position restaurées | ⬜ |
+| U15 | Lien `echo://` | `Win+R` → `echo://music/offline` | Fenêtre au premier plan, extension sélectionnée | ⬜ |
+| U16 | Désinstallation | Paramètres → Applications → Désinstaller | Programme supprimé ; données utilisateur listées ci-dessous conservées | ⬜ |
+
+## 3. Données conservées après désinstallation
+
+| Emplacement | Contenu | Supprimer manuellement |
+|---|---|---|
+| `%LOCALAPPDATA%\EchoDesktop` | Réglages, comptes chiffrés, extensions installées, cache, journaux | Oui, pour tout effacer |
+| `%USERPROFILE%\Music\Echo` | Morceaux téléchargés | Selon le besoin |
+| `HKCU\Software\Classes\echo` | Association du protocole `echo://` | `reg delete HKCU\Software\Classes\echo /f` |
+
+## 4. Tests de robustesse (Phase 4)
+
+| Attaque / panne | Méthode | Résultat | Test de non-régression |
+|---|---|---|---|
+| Manifeste binaire malformé | Fuzzing 20 000 itérations | Erreur claire, aucun plantage | `AxmlParserTest` |
+| Archive `.eapk` piégée (bombe zip, entrées énormes) | Archive générée | Refusée avant décompression | `ExtensionLoadingTest` |
+| Dex corrompu | Octets aléatoires | Erreur « extension invalide » | `ExtensionLoadingTest` |
+| Fichier audio corrompu | WAV tronqué | Erreur affichée, lecture suivante | `MpvEngineTest` |
+| Liens `echo://` hostiles | Chemins `..`, encodage invalide, 5 000 caractères, aléatoire | Ignorés | `DeepLinksTest` |
+| Noms de fichiers Windows | `CON`, `:`, `?`, emoji coupés | Noms sûrs | `DownloadManagerTest` |
+| Fichiers d'état corrompus | JSON invalide | Mis de côté, démarrage normal | `KeyValueStoreTest`, `DownloadManagerTest` |
+| Coupure réseau | À faire sur PC | | |
+| Disque plein | À faire sur PC | | |

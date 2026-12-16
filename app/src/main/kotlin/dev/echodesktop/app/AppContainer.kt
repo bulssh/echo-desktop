@@ -50,12 +50,16 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
     val fileExtensions = FileExtensionSource(paths)
     val builtins = BuiltinExtensions(this)
+    /** Embedded browser, created lazily (Chromium is downloaded on first use). */
+    val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
+
     val extensions = ExtensionManager(
         sources = listOf(builtins, fileExtensions),
         settings = settings.app,
         extensionSettings = settings,
         users = users,
         events = events,
+        webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
     )
     val streamProxy = StreamProxy(http)
 
@@ -113,5 +117,6 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         runCatching { kotlinx.coroutines.runBlocking { player?.saveNow() } }
         runCatching { engine?.close() }
         runCatching { streamProxy.close() }
+        runCatching { web.close() }
     }
 }

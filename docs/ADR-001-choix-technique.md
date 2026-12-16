@@ -44,7 +44,7 @@ Rust est excellent pour un binaire natif léger, mais ici **toute** la valeur fo
 | `core` | Modèles applicatifs, logique (file d'attente, aléatoire, radio, Unified, réglages), interfaces des services | `common-jvm` |
 | `extensions` | Lecture `.eapk`, analyse du manifeste binaire, conversion dex→JVM, chargeur isolé, couche de compatibilité Android, dépôt d'extensions, mises à jour | `core`, dex2jar |
 | `playback` | Moteur libmpv (JNA), proxy HTTP local des flux, cache, minuterie, effets | `core` |
-| `data` | Persistance SQLite (SQLDelight), réglages JSON, secrets chiffrés DPAPI | `core` |
+| `data` | Réglages et état en JSON (écritures atomiques), secrets chiffrés AES-GCM avec clé protégée par DPAPI | `core` |
 | `platform-windows` | SMTC, boutons de miniature, Jump List, toasts, DPAPI, chemins `%LOCALAPPDATA%` | `core`, JNA, DLL native Rust |
 | `app` | UI Compose (écrans, navigation, thème, gestes trackpad), injection Koin, point d'entrée, packaging MSI | tous |
 
@@ -63,7 +63,7 @@ Séparation UI / logique / données : l'UI (`app`) ne parle qu'à des ViewModels
 | Widevine (Spotify MP4) | **Non pris en charge** | CDM Widevine | Aucun CDM utilisable légalement hors navigateur certifié ; les flux non-DRM restent disponibles |
 | Connexion WebView | **JCEF** (`me.friwi:jcefmaven`), binaires Chromium téléchargés au premier usage | JavaFX WebView (pas d'interception d'en-têtes), WebView2 via JNA | Interception requêtes / cookies nécessaire à `WebViewRequest` ; garde le `.msi` léger |
 | Contrôles média Windows (SMTC), miniature, Jump List | Petite DLL **Rust** (`windows` crate) appelée via JNA | COM/WinRT en JNA pur | WinRT très verbeux en JNA ; Rust + `windows-rs` donne un code court et sûr |
-| Persistance | SQLite via SQLDelight ; réglages JSON (kotlinx.serialization) | Room KMP | SQL explicite, migrations testables |
+| Persistance | Fichiers JSON (kotlinx.serialization) écrits de façon atomique ; fichiers corrompus mis de côté (`.corrupt`) | SQLite / SQLDelight | Volume de données faible (réglages, file, téléchargements, index local) : pas besoin d'une base ; révisé le 16/12 |
 | Secrets (jetons de connexion) | Chiffrés avec **DPAPI** (`Crypt32Util`, JNA) | Fichier en clair | Exigence « aucune donnée sensible en clair » |
 | Images | Coil 3 | — | Même bibliothèque que l'amont |
 | Injection | Koin | — | Même bibliothèque que l'amont |
@@ -71,6 +71,14 @@ Séparation UI / logique / données : l'UI (`app`) ne parle qu'à des ViewModels
 | Tests | JUnit 5 + kotlin-test, Compose UI test, fuzzing Jazzer sur AXML / `.eapk` / paroles | — | — |
 | Qualité | detekt + ktlint (strict), OWASP Dependency-Check, gitleaks, `cargo audit` pour la DLL | — | Exigences Phase 2 |
 | Packaging | `packageMsi` (jpackage + WiX 3) sur runner `windows-latest`, `perUserInstall = true`, raccourci menu Démarrer, `upgradeUuid` fixe | Installateur MSIX | MSIX demande une signature ; MSI demandé |
+
+### Révision du 16/12 : vérificateur de bytecode
+
+Le bytecode produit par dex2jar est correct à l'exécution mais certaines méthodes sont refusées par le vérificateur strict de la JVM (« Bad type on operand stack », « Call to wrong <init> »). Les extensions réelles (Deezer, Spotify, EchoDown) ne se chargent qu'avec `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote`. Ce réglage ne concerne que les classes hors du chemin de démarrage (code des extensions) ; l'isolation repose sur le chargeur de classes dédié, les dossiers privés et le fait que l'utilisateur n'installe que des extensions de confiance (avertissement affiché).
+
+### Révision du 16/12 : contrôles média Windows
+
+Plutôt qu'une DLL Rust pour SMTC, on active l'intégration native de libmpv (`media-controls=yes`, mpv ≥ 0.39) : superposition Windows, écran verrouillé et touches multimédia. Les commandes « suivant / précédent » sont renvoyées au lecteur par `keybind` + `script-message`.
 
 ## 5. Conséquences
 
