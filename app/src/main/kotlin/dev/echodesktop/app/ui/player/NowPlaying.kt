@@ -93,7 +93,7 @@ fun NowPlaying(
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))))
                 Row(Modifier.fillMaxSize()) {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(24.dp)) {
-                        val size = min(maxWidth, maxHeight - 260.dp).coerceAtLeast(120.dp)
+                        val size = min(maxWidth, maxHeight - 340.dp).coerceAtLeast(120.dp)
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(Modifier.fillMaxWidth()) {
                                 IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, tr("Close the player (Esc)")) }
@@ -197,7 +197,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
-    val duration = engine.durationMs ?: track?.duration ?: 0L
+    val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
     var seeking by remember { mutableStateOf<Float?>(null) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Slider(
@@ -209,7 +209,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
         Row(Modifier.fillMaxWidth()) {
             Text(formatDuration(engine.positionMs), style = MaterialTheme.typography.labelSmall)
             Box(Modifier.weight(1f))
-            Text(formatDuration(duration), style = MaterialTheme.typography.labelSmall)
+            Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp)) {
             if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {

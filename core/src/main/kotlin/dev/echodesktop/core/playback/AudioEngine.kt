@@ -14,6 +14,8 @@ data class EngineSource(
     val externalAudio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
     val isVideo: Boolean = false,
+    /** A live stream (radio): no fixed duration, no seeking. */
+    val isLive: Boolean = false,
 )
 
 /** Snapshot of the low-level player state. Times are in milliseconds. */

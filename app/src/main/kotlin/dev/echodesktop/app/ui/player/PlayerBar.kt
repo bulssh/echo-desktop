@@ -64,7 +64,7 @@ fun PlayerBar(
     val item = state.current ?: return
     val track = state.loadedTrack ?: item.track
     var seeking by remember { mutableStateOf<Float?>(null) }
-    val duration = engine.durationMs ?: track.duration ?: 0L
+    val duration = if (state.isLive) 0L else engine.durationMs ?: track.duration ?: 0L
 
     Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth()) {
@@ -112,7 +112,7 @@ fun PlayerBar(
                     }
                 }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text("${formatDuration(engine.positionMs)} / ${formatDuration(duration)}", style = MaterialTheme.typography.bodySmall)
+                    Text(if (state.isLive) tr("Live") else "${formatDuration(engine.positionMs)} / ${formatDuration(duration)}", style = MaterialTheme.typography.bodySmall)
                     Slider(
                         value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },
                         modifier = Modifier.width(120.dp).padding(horizontal = 8.dp).onPointerEvent(PointerEventType.Scroll) {

@@ -34,6 +34,7 @@ object SourceResolver {
             mainSource.copy(
                 externalAudio = extraAudio.map { url(it, registry).url },
                 isVideo = video.isNotEmpty(),
+                isLive = main.isLive,
             )
         } else {
             url(StreamSelection.source(playable, preference)!!, registry)
@@ -43,7 +44,7 @@ object SourceResolver {
     private fun url(source: Streamable.Source, registry: StreamRegistry): EngineSource = when (source) {
         is Streamable.Source.Raw -> {
             val provider = source.streamProvider ?: throw UnsupportedStreamException("Stream is not available")
-            EngineSource(registry.register(provider), isVideo = source.isVideo)
+            EngineSource(registry.register(provider), isVideo = source.isVideo, isLive = source.isLive)
         }
         is Streamable.Source.Http -> {
             val request = source.request
@@ -52,11 +53,11 @@ object SourceResolver {
                 request.body != null || request.headers.isNotEmpty()
             when {
                 request.url.startsWith("file:", ignoreCase = true) ->
-                    EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo)
+                    EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo, isLive = source.isLive)
                 source.type != Streamable.SourceType.Progressive ->
-                    EngineSource(request.url, headers = request.headers, isVideo = source.isVideo)
-                needsProxy -> EngineSource(registry.register(request), isVideo = source.isVideo)
-                else -> EngineSource(request.url, isVideo = source.isVideo)
+                    EngineSource(request.url, headers = request.headers, isVideo = source.isVideo, isLive = source.isLive)
+                needsProxy -> EngineSource(registry.register(request), isVideo = source.isVideo, isLive = source.isLive)
+                else -> EngineSource(request.url, isVideo = source.isVideo, isLive = source.isLive)
             }
         }
     }

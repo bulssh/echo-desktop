@@ -215,4 +215,5 @@ internal val French: Map<String, String> = mapOf(
     "{} is required" to "{} est obligatoire",
     "{} is not valid" to "{} n'est pas valide",
     "This extension is not compatible with this version" to "Cette extension n'est pas compatible avec cette version",
+    "Live" to "En direct",
 )
