@@ -1,0 +1,35 @@
+# Correctness-oriented configuration: bug patterns, exception handling, coroutines and
+# performance are errors; pure formatting is left to the compiler and code review.
+config:
+  validation: true
+  warningsAsErrors: true
+
+build:
+  maxIssues: 0
+
+style:
+  active: false
+comments:
+  active: false
+naming:
+  active: false
+complexity:
+  active: false
+
+potential-bugs:
+  active: true
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: false   # Extension calls must catch everything (no silent crash); documented in the code.
+  InstanceOfCheckForException:
+    active: false   # catch (Throwable) + rethrow of fatal JVM errors is deliberate around extension code.
+  SwallowedException:
+    active: true
+    ignoredExceptionTypes: ['CancellationException', 'IOException', 'NumberFormatException']
+coroutines:
+  active: true
+performance:
+  active: true
+empty-blocks:
+  active: true

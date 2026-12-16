@@ -42,7 +42,7 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
     PlaylistClient, RadioClient, LyricsClient, ShareClient, LikeClient {
 
     override suspend fun getSettingItems(): List<Setting> = emptyList()
-    override fun setSettings(settings: Settings) {}
+    override fun setSettings(settings: Settings) = Unit // No settings of its own.
 
     private fun sources() = others().filter { it.isEnabled && it.id != ID }
 

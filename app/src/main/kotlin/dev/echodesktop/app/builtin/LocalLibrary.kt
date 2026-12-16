@@ -98,7 +98,7 @@ class LocalLibrary(private val indexFile: File) {
         LocalTrack(file.absolutePath, file.nameWithoutExtension, UNKNOWN_ARTIST, file.parentFile?.name ?: UNKNOWN_ALBUM,
             UNKNOWN_ARTIST, null, null, null, null, null, file.lastModified(), file.length())
     } catch (e: StackOverflowError) {
-        log.warn("Malformed tags in {}", file.name)
+        log.warn("Malformed tags in {}: {}", file.name, e.javaClass.simpleName)
         null
     }
 

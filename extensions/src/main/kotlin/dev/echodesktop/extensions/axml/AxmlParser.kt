@@ -20,7 +20,7 @@ data class XmlElement(
 data class XmlAttribute(val namespace: String?, val name: String, val value: String?)
 
 /** Thrown when a binary XML document is malformed or exceeds safety limits. */
-class AxmlFormatException(message: String) : Exception(message)
+class AxmlFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Minimal, defensive parser for the Android binary XML format (AXML) used by
@@ -58,7 +58,7 @@ object AxmlParser {
     fun parse(bytes: ByteArray): XmlElement = try {
         parseUnchecked(bytes)
     } catch (e: IndexOutOfBoundsException) {
-        throw AxmlFormatException("truncated document: ${e.message}")
+        throw AxmlFormatException("truncated document: ${e.message}", e)
     }
 
     private fun parseUnchecked(bytes: ByteArray): XmlElement {

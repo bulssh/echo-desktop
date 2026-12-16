@@ -55,3 +55,21 @@ tasks.register("dependencyList") {
         println("${coords.size} dependencies written to ${output.get().asFile.name}")
     }
 }
+
+// Static analysis (detekt CLI from Maven Central): correctness rule sets, see config/detekt.yml.
+val detektCli: Configuration by configurations.creating
+dependencies { detektCli("io.gitlab.arturbosch.detekt:detekt-cli:1.23.8") }
+tasks.register<JavaExec>("detekt") {
+    group = "verification"
+    description = "Runs detekt on all Kotlin sources."
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    classpath = detektCli
+    val sources = subprojects.map { it.file("src/main/kotlin") }.filter { it.isDirectory }
+    inputs.files(sources)
+    args(
+        "--input", sources.joinToString(","),
+        "--config", file("config/detekt.yml").path,
+        "--build-upon-default-config",
+        "--jvm-target", "21",
+    )
+}

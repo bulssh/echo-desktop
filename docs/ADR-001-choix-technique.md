@@ -91,7 +91,7 @@ Plutôt qu'une DLL Rust pour SMTC, on active l'intégration native de libmpv (`m
 | OWASP Dependency-Check | Audit OSV (`osv_audit.py` sur la liste des dépendances résolues) en CI | Dependency-Check exige une clé d'API NVD ; OSV couvre les avis GitHub et Maven |
 | Fuzzing Jazzer | Fuzzing à graine fixe dans les tests JUnit (AXML, liens, proxy HTTP) | Reproductible en CI sans outil supplémentaire |
 | Proxy de flux sur `com.sun.net.httpserver` | Petit serveur HTTP sur socket local (une requête par connexion) | Le serveur du JDK gardait la connexion ouverte quand un flux était coupé : le lecteur restait bloqué (bug trouvé en phase 4) |
-| detekt + ktlint | Compilation stricte (`allWarningsAsErrors`, `-Xlint:all -Werror`) ; detekt : voir `PROGRESS.md` | — |
+| detekt + ktlint | Compilation stricte (`allWarningsAsErrors`, `-Xlint:all -Werror`) + detekt (règles de correction : bugs, exceptions, coroutines, performance ; `config/detekt.yml`) bloquant en CI | Les règles de pur formatage auraient produit des centaines de remarques sans gain de fiabilité |
 
 ## 5. Conséquences
 
