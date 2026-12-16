@@ -92,6 +92,16 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
     }
 
+    init {
+        // Downloaded tracks are played from disk rather than streamed.
+        player?.downloadedFile = { extensionId, trackId ->
+            downloads.tasks.value.lastOrNull {
+                it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed &&
+                    it.context.extensionId == extensionId && it.context.track.id == trackId
+            }?.file?.let(::File)
+        }
+    }
+
     /** Loads every track of an album or playlist (used by downloads and "play all"). */
     suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track> {
         val ext = extensions.music.value.find { it.id == extensionId } ?: error("Extension $extensionId is not available")

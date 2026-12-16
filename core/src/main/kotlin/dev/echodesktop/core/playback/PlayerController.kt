@@ -27,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,6 +81,12 @@ class PlayerController(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
     val engineState get() = engine.state
+
+    /**
+     * Finds an already downloaded copy of a track (extension id, track id). When one exists it is
+     * played instead of streaming, which also works offline.
+     */
+    var downloadedFile: (String, String) -> File? = { _, _ -> null }
 
     private var loadJob: Job? = null
     private var sleepJob: Job? = null
@@ -182,7 +189,7 @@ class PlayerController(
     fun setRepeat(mode: RepeatMode) = command { queue.repeat = mode; publish() }
 
     fun changeServer(index: Int) = command {
-        _state.value = _state.value.copy(serverIndex = index)
+        _state.update { it.copy(serverIndex = index) }
         startCurrent(engine.state.value.positionMs, !engine.state.value.isPaused, keepServer = true)
     }
 
@@ -195,12 +202,12 @@ class PlayerController(
 
     private suspend fun loadRadio(extensionId: String, item: EchoMediaItem, context: EchoMediaItem?): List<Track>? {
         val extension = musicExtension(extensionId) ?: return null
-        _state.value = _state.value.copy(radioLoading = true)
+        _state.update { it.copy(radioLoading = true) }
         val result = extension.getAs<RadioClient, List<Track>> {
             val radio = radio(item, context)
             loadTracks(loadRadio(radio)).loadAll()
         }
-        _state.value = _state.value.copy(radioLoading = false)
+        _state.update { it.copy(radioLoading = false) }
         return result.getOrElse { events.errors.emit(it); null }?.takeIf { it.isNotEmpty() }
     }
 
@@ -211,7 +218,7 @@ class PlayerController(
         val extension = musicExtension(item.extensionId) ?: return@launch
         val target = !(_state.value.liked ?: false)
         extension.getAs<LikeClient, Unit> { likeItem(_state.value.loadedTrack ?: item.track, target) }
-            .onSuccess { _state.value = _state.value.copy(liked = target) }
+            .onSuccess { _state.update { it.copy(liked = target) } }
             .onFailure { events.errors.emit(it) }
     }
 
@@ -220,21 +227,21 @@ class PlayerController(
     fun setSleepTimer(durationMs: Long?) {
         sleepJob?.cancel()
         if (durationMs == null || durationMs <= 0) {
-            _state.value = _state.value.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = false)
+            _state.update { it.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = false) }
             return
         }
         val endsAt = clock() + durationMs
-        _state.value = _state.value.copy(sleepTimerEndsAt = endsAt, sleepAtEndOfTrack = false)
+        _state.update { it.copy(sleepTimerEndsAt = endsAt, sleepAtEndOfTrack = false) }
         sleepJob = scope.launch {
             delay(durationMs)
             engine.pause()
-            _state.value = _state.value.copy(sleepTimerEndsAt = null)
+            _state.update { it.copy(sleepTimerEndsAt = null) }
         }
     }
 
     fun sleepAtEndOfTrack() {
         sleepJob?.cancel()
-        _state.value = _state.value.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = true)
+        _state.update { it.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = true) }
     }
 
     // ---- Internals ------------------------------------------------------------------------------
@@ -254,11 +261,20 @@ class PlayerController(
 
     private var lastPosition = 0L
 
-    private fun publish(loadedTrack: Track? = _state.value.loadedTrack.takeIf { it?.id == queue.current?.track?.id }) {
-        _state.value = _state.value.copy(
-            items = queue.items, index = queue.index, shuffle = queue.isShuffled, repeat = queue.repeat,
-            loadedTrack = loadedTrack,
-        )
+    /** Applies a state change from a track load only while that track is still the current one. */
+    private inline fun setFor(item: QueueItem, crossinline transform: (PlayerUiState) -> PlayerUiState) =
+        _state.update { if (it.current?.uid == item.uid) transform(it) else it }
+
+    private fun publish() {
+        val items = queue.items
+        val index = queue.index
+        val currentId = queue.current?.track?.id
+        _state.update {
+            it.copy(
+                items = items, index = index, shuffle = queue.isShuffled, repeat = queue.repeat,
+                loadedTrack = it.loadedTrack.takeIf { t -> t?.id == currentId },
+            )
+        }
         scope.launch { persist() }
     }
 
@@ -278,10 +294,20 @@ class PlayerController(
         loadJob?.cancel()
         markJob?.cancel()
         val item = queue.current ?: return
-        if (!keepServer) _state.value = _state.value.copy(serverIndex = 0)
-        _state.value = _state.value.copy(isLoading = true, error = null, liked = null, chapters = emptyList())
+        if (!keepServer) _state.update { it.copy(serverIndex = 0) }
+        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList()) }
         loadJob = scope.launch {
             try {
+                val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) {
+                    runCatching { downloadedFile(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile && it.canRead() }
+                } else null
+                if (local != null) {
+                    log.info("Playing the downloaded copy of {}", item.track.id)
+                    engine.load(EngineSource(local.absolutePath), startMs, play)
+                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false) }
+                    onTrackStarted(item, item.track)
+                    return@launch
+                }
                 val extension = musicExtension(item.extensionId) ?: return@launch
                 val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
                 if (track.isPlayable != Track.Playable.Yes) {
@@ -301,11 +327,11 @@ class PlayerController(
                         as? Streamable.Media.Subtitle
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
-                _state.value = _state.value.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0))
+                setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
                 val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
-                _state.value = _state.value.copy(liked = liked)
+                setFor(item) { it.copy(liked = liked) }
                 val chapters = extension.getIf<TrackChapterClient, List<Chapter>> { getChapters(track) }.getOrNull().orEmpty()
-                _state.value = _state.value.copy(chapters = Chapters.sanitize(chapters))
+                setFor(item) { it.copy(chapters = Chapters.sanitize(chapters)) }
                 onTrackStarted(item, track)
             } catch (e: CancellationException) {
                 throw e
@@ -332,7 +358,7 @@ class PlayerController(
 
     private suspend fun onLoadFailure(item: QueueItem, error: Throwable) {
         log.warn("Cannot play {}: {}", item.track.title, error.message)
-        _state.value = _state.value.copy(isLoading = false, error = error.message)
+        setFor(item) { it.copy(isLoading = false, error = error.message) }
         handleError(item, error.message ?: error.javaClass.simpleName, error)
     }
 
@@ -360,7 +386,7 @@ class PlayerController(
             EngineEvent.Ended -> mutex.withLock {
                 consecutiveErrors = 0
                 if (_state.value.sleepAtEndOfTrack) {
-                    _state.value = _state.value.copy(sleepAtEndOfTrack = false)
+                    _state.update { it.copy(sleepAtEndOfTrack = false) }
                     queue.nextIndex(auto = true)?.let { queue.jumpTo(it); publish(); startCurrent(0, false) }
                 } else {
                     advance(auto = true)
@@ -474,6 +500,7 @@ class PlayerController(
         const val KEY_UNMETERED_QUALITY = "unmetered_stream_quality"
         const val KEY_KEEP_QUEUE = "keep_queue"
         const val KEY_AUTO_RADIO = "auto_start_radio"
+        const val KEY_PREFER_DOWNLOADS = "prefer_downloads"
         private const val RESTART_THRESHOLD_MS = 3_000L
         private const val MAX_CONSECUTIVE_ERRORS = 3
         private const val TICK_MS = 1_000L
