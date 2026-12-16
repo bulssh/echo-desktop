@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import dev.echodesktop.core.playback.mix.TrackMixConfig
+import dev.echodesktop.core.playback.mix.TrackMixer
 import org.slf4j.LoggerFactory
 import java.io.File
 
@@ -60,6 +62,9 @@ data class PlayerUiState(
     val isLive: Boolean = false,
     /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
     val streamLabel: String? = null,
+    /** TrackMix (endless radio from a track) is running / starting. */
+    val trackMix: Boolean = false,
+    val trackMixLoading: Boolean = false,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
@@ -145,6 +150,7 @@ class PlayerController(
 
     fun play(extensionId: String, tracks: List<Track>, startIndex: Int = 0, context: EchoMediaItem? = null, shuffle: Boolean = false) =
         command {
+            endTrackMix()
             queue.set(tracks.map { QueueItem(extensionId, it, context) }, startIndex, shuffle)
             publish()
             startCurrent(0, true)
@@ -172,10 +178,10 @@ class PlayerController(
     }
 
     fun move(from: Int, to: Int) = command { queue.move(from, to); publish() }
-    fun clear() = command { queue.clear(); stopEngine(); publish() }
+    fun clear() = command { endTrackMix(); queue.clear(); stopEngine(); publish() }
     fun jumpTo(position: Int) = command { if (queue.jumpTo(position)) { publish(); startCurrent(0, true) } }
 
-    fun next() = command { log.debug("User: next"); advance(auto = false) }
+    fun next() = command { log.debug("User: next"); noteTrackMixSkip(); advance(auto = false) }
 
     fun previous() = command {
         log.debug("User: previous")
@@ -224,6 +230,90 @@ class PlayerController(
         }
         _state.update { it.copy(radioLoading = false) }
         return result.getOrElse { events.errors.emit(it); null }?.takeIf { it.isNotEmpty() }
+    }
+
+    // ---- TrackMix -----------------------------------------------------------------------------
+
+    /** Endless mix engine (see docs/TRACKMIX.md). The app adds the local library as a provider. */
+    val trackMixer = TrackMixer(
+        musicExtensions = { extensions.music.value },
+        history = { history.items.value },
+        config = { TrackMixConfig(preferLocal = settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) },
+    )
+    private var trackMixJob: Job? = null
+
+    /** Starts a TrackMix from the current track, or stops the running one. */
+    fun toggleTrackMix() {
+        val s = _state.value
+        if (s.trackMix || s.trackMixLoading) {
+            log.debug("User: TrackMix off")
+            trackMixJob?.cancel()
+            endTrackMix()
+            return
+        }
+        val seed = s.current ?: return
+        log.debug("User: TrackMix from {}", seed.track.id)
+        trackMixJob?.cancel()
+        _state.update { it.copy(trackMixLoading = true) }
+        val seedTrack = s.loadedTrack?.takeIf { it.id == seed.track.id } ?: seed.track
+        trackMixJob = scope.launch {
+            val batch = try {
+                trackMixer.start(seed.copy(track = seedTrack))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("TrackMix failed to start", e)
+                emptyList()
+            }
+            if (batch.isEmpty()) {
+                trackMixer.stop()
+                _state.update { it.copy(trackMixLoading = false, trackMix = false) }
+                events.errors.emit(IllegalStateException("TrackMix: no similar track found"))
+                return@launch
+            }
+            command {
+                if (!trackMixer.isActive) return@command
+                queue.repeat = RepeatMode.Off
+                queue.replaceUpcoming(batch)
+                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
+                publish()
+                // Nothing was playing (or the seed was the last track and ended): start the mix.
+                if (engine.state.value.isIdle) startCurrent(0, true)
+            }
+        }
+    }
+
+    /** Ends the mix (new queue, cleared queue, user toggle). The queued tracks stay. */
+    private fun endTrackMix() {
+        if (!trackMixer.isActive && !_state.value.trackMix && !_state.value.trackMixLoading) return
+        trackMixJob?.cancel()
+        trackMixer.stop()
+        _state.update { it.copy(trackMix = false, trackMixLoading = false) }
+    }
+
+    /** A mix track skipped before the threshold is negative feedback for the next picks. */
+    private fun noteTrackMixSkip() {
+        val current = queue.current ?: return
+        if (trackMixer.isMixItem(current.uid) && engine.state.value.positionMs < TrackMixConfig().skipThresholdMs) {
+            trackMixer.onSkipped(current)
+        }
+    }
+
+    /** Keeps a few mix tracks ahead of the current one (endless radio). */
+    private fun refillTrackMix() {
+        if (!trackMixer.isActive || trackMixJob?.isActive == true) return
+        val upcoming = queue.items.drop(queue.index + 1).count { trackMixer.isMixItem(it.uid) }
+        if (upcoming >= TrackMixer.REFILL_AT) return
+        trackMixJob = scope.launch {
+            val more = runCatching { trackMixer.refill() }.onFailure { if (it is CancellationException) throw it; log.warn("TrackMix refill failed", it) }
+                .getOrNull().orEmpty()
+            if (more.isEmpty()) return@launch
+            command {
+                if (!trackMixer.isActive) return@command
+                queue.addLast(more)
+                publish()
+            }
+        }
     }
 
     // ---- Like ---------------------------------------------------------------------------------
@@ -407,6 +497,7 @@ class PlayerController(
             EngineEvent.Loaded -> Unit
             EngineEvent.Ended -> mutex.withLock {
                 consecutiveErrors = 0
+                queue.current?.let { trackMixer.onCompleted(it) }
                 if (_state.value.sleepAtEndOfTrack) {
                     _state.update { it.copy(sleepAtEndOfTrack = false) }
                     queue.nextIndex(auto = true)?.let { queue.jumpTo(it); publish(); startCurrent(0, false) }
@@ -468,6 +559,7 @@ class PlayerController(
     val history = PlayHistory(File(queueFile.absoluteFile.parentFile, "history.json"))
 
     private fun onTrackStarted(item: QueueItem, track: Track) {
+        refillTrackMix()
         // The queued track (not the loaded one, whose streamables may carry session tokens).
         runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) }
         log.info("Track started: {} [{}] from {}", track.title, track.id, item.extensionId)

@@ -31,6 +31,8 @@ object LineIcons {
     val Previous = icon("prev", "m19 5-10 7 10 7zM6 5v14")
     val Shuffle = icon("shuffle", "M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 3M3 18h3c1 0 3-2 4-4m4-4c1-2 3-4 4-4h3m-4-3 4 3-4 4")
     val Repeat = icon("repeat", "m17 3 4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3")
+    /** TrackMix: a sound wave with a spark (endless mix from a track). */
+    val TrackMix = icon("trackmix", "M2 13h3l2.5-5 3 10 3-13 2.5 8h1.5", "M19 3v4m-2-2h4")
     val Volume = icon("volume", "M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12")
     val Mute = icon("mute", "M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5")
     val Lyrics = icon("lyrics", "M5 4h14v16H5zM8 8h8M8 12h8M8 16h4")
