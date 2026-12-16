@@ -128,7 +128,8 @@ fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
                 summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-        if (maxWidth < 620.dp) {
+        val available = maxWidth
+        if (available < 620.dp) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 text(Modifier.fillMaxWidth())
                 content()
@@ -136,7 +137,7 @@ fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 text(Modifier.weight(1f).padding(end = 16.dp))
-                androidx.compose.foundation.layout.Box(Modifier.widthIn(max = maxWidth * 0.62f)) { content() }
+                androidx.compose.foundation.layout.Box(Modifier.widthIn(max = available * 0.62f)) { content() }
             }
         }
     }
