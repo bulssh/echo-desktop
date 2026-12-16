@@ -26,9 +26,9 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 6 // 6: all kotlin mangled names (e.g. equals_impl0)
+    const val VERSION = 7 // 7: constructors removed by R8 (new Object() instead of new Foo())
 
-    private fun rewriteNatives(root: java.nio.file.Path) {
+    private fun rewriteNatives(root: java.nio.file.Path, constructors: TrivialConstructorFix) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
         val jarInterfaces = HashMap<String, Boolean>()
         val instantiated = HashSet<String>()
@@ -51,6 +51,7 @@ object DexConverter {
                     .onFailure { log.warn("Cannot {} of {}: {}", what, path, it.toString()) }
                     .getOrNull()?.let { bytes = it; dirty = true }
             }
+            pass("add removed constructors") { constructors.addMissingConstructors(it) }
             pass("fix Kotlin names") { KotlinNameFixer.fix(it) }
             pass("fix interface calls") { interfaceFixer.fix(it) }
             pass("fix abstract flag") { InstantiatedAbstractFixer.fix(it, instantiated) }
@@ -95,9 +96,10 @@ object DexConverter {
         try {
             FileSystems.newFileSystem(tmp.toPath(), mapOf("create" to "true")).use { fs ->
                 val root = fs.getPath("/")
+                val constructors = TrivialConstructorFix()
                 eapk.readDexFiles().forEach { dex ->
                     Dex2jar.random = Random(0)
-                    Dex2jar.from(dex)
+                    Dex2jar.from(constructors.reader(com.googlecode.d2j.reader.MultiDexFileReader.open(dex)))
                         .withExceptionHandler(handler)
                         .reUseReg(false)
                         .topoLogicalSort()
@@ -106,7 +108,7 @@ object DexConverter {
                         .computeFrames(true)
                         .doTranslate(root)
                 }
-                rewriteNatives(root)
+                rewriteNatives(root, constructors)
                 eapk.forEachResource { name, bytes ->
                     val path = fs.getPath("/", name)
                     path.parent?.let { Files.createDirectories(it) }
