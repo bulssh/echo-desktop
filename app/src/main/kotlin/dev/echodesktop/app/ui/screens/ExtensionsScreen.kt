@@ -70,6 +70,8 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
     val errors by container.extensions.loadErrors.collectAsState()
     var installing by remember { mutableStateOf(false) }
     var link by remember { mutableStateOf("") }
+    var repo by remember { mutableStateOf<List<dev.echodesktop.extensions.update.RepoEntry>?>(null) }
+    var selected by remember { mutableStateOf(emptySet<String>()) }
     val checking by container.extensionUpdates.checking.collectAsState()
     val updates by container.extensionUpdates.available.collectAsState()
 
@@ -111,6 +113,50 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                     installing = false
                 }
             }) { Text(tr("Install from link")) }
+            OutlinedButton(enabled = link.isNotBlank() && !installing, onClick = {
+                installing = true
+                scope.launch {
+                    runCatching { container.extensionUpdates.repository(link.trim()) }
+                        .onSuccess { repo = it; selected = emptySet() }
+                        .onFailure { container.events.errors.emit(it) }
+                    installing = false
+                }
+            }) { Text(tr("Open repository")) }
+        }
+        repo?.let { entries ->
+            // Extension repository (JSON list): pick the extensions to install; installed ones are marked.
+            val installedIds = container.extensions.all.collectAsState().value.map { it.id }.toSet()
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Repository") + " (${entries.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { selected = entries.filter { it.id !in installedIds }.map { it.id }.toSet() }) { Text(tr("Select all")) }
+                        TextButton(onClick = { repo = null }) { Text(tr("Close")) }
+                    }
+                    if (entries.isEmpty()) Text(tr("This repository lists no extension."))
+                    entries.forEach { e ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.Checkbox(e.id in selected, onCheckedChange = { on -> selected = if (on) selected + e.id else selected - e.id })
+                            Column(Modifier.weight(1f)) {
+                                Text(e.name, fontWeight = FontWeight.Medium)
+                                e.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            }
+                            if (e.id in installedIds) Text(tr("Installed"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Button(enabled = selected.isNotEmpty() && !installing, onClick = {
+                        installing = true
+                        scope.launch {
+                            entries.filter { it.id in selected }.forEach { e ->
+                                runCatching { container.extensionUpdates.installFromLink(e.updateUrl) }
+                                    .onFailure { container.events.errors.emit(IllegalStateException("${e.name}: ${it.message}", it)) }
+                            }
+                            selected = emptySet()
+                            installing = false
+                        }
+                    }) { Text(tr("Install selected") + " (${selected.size})") }
+                }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExtensionType.entries.forEach { t -> FilterChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
