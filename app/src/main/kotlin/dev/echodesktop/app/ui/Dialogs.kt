@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.clickable
@@ -42,6 +45,7 @@ sealed interface DialogRequest {
     data class CreatePlaylist(val extensionId: String, val thenAdd: EchoMediaItem? = null) : DialogRequest
     data class EditPlaylist(val extensionId: String, val playlist: Playlist, val onDone: () -> Unit) : DialogRequest
     data class Confirm(val title: String, val text: String, val action: () -> Unit) : DialogRequest
+    data class AddTracks(val extensionId: String, val playlist: Playlist, val tracks: List<Track>, val onDone: () -> Unit) : DialogRequest
 }
 
 @Composable
@@ -62,7 +66,74 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
             if (r.thenAdd == null && created != null) actions.navigator.open(Screen.Media(r.extensionId, created))
         }
         is DialogRequest.EditPlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, r.playlist, close) { r.onDone() }
+        is DialogRequest.AddTracks -> AddTracksDialog(container, r, close)
     }
+}
+
+/** Playlist editor: search the extension and add tracks at the end of the playlist. */
+@Composable
+private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val ext = container.extensions.music.value.find { it.id == r.extensionId }
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var playlistTracks by remember { mutableStateOf(r.tracks) }
+    var added by remember { mutableStateOf(0) }
+    fun search() {
+        val q = query.trim().takeIf { it.isNotEmpty() } ?: return
+        searching = true
+        scope.launch {
+            ext?.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<Track>> {
+                val data = loadSearchFeed(q).getPagedData(null)
+                val shelves = data.pagedData.loadPage(null).data
+                shelves.flatMap { shelf ->
+                    when (shelf) {
+                        is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Tracks -> shelf.list
+                        is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Items -> shelf.list.filterIsInstance<Track>()
+                        is dev.brahmkshatriya.echo.common.models.Shelf.Item -> listOfNotNull(shelf.media as? Track)
+                        else -> emptyList()
+                    }
+                }.distinctBy { it.id }.take(50)
+            }?.onSuccess { results = it }?.onFailure { container.events.errors.emit(it) }
+            searching = false
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { close(); if (added > 0) r.onDone() },
+        title = { Text(tr("Add tracks to") + " \"${r.playlist.title}\"") },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    query, { if (it.length <= 500) query = it }, singleLine = true,
+                    placeholder = { Text(tr("Search")) },
+                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                        if (e.key == androidx.compose.ui.input.key.Key.Enter && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) { search(); true } else false
+                    },
+                )
+                if (searching) CircularProgressIndicator()
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    results.forEach { t ->
+                        val inPlaylist = playlistTracks.any { it.id == t.id }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(t.title, maxLines = 1)
+                                Text(t.artists.joinToString(", ") { it.name }, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, maxLines = 1)
+                            }
+                            TextButton(enabled = !inPlaylist, onClick = {
+                                scope.launch {
+                                    ext?.getAs<PlaylistEditClient, Unit> { addTracksToPlaylist(r.playlist, playlistTracks, playlistTracks.size, listOf(t)) }
+                                        ?.onSuccess { playlistTracks = playlistTracks + t; added++ }
+                                        ?.onFailure { container.events.errors.emit(it) }
+                                }
+                            }) { Text(if (inPlaylist) tr("Added") else tr("Add")) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { close(); if (added > 0) r.onDone() }) { Text(tr("Done")) } },
+    )
 }
 
 @Composable
