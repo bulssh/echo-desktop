@@ -1,0 +1,319 @@
+package dev.echodesktop.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.brahmkshatriya.echo.common.MusicExtension
+import dev.echodesktop.app.AppInfo
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.LineIcons
+
+/** Search typed in the top bar, shared with the search page. One per window. */
+object SearchModel {
+    var query by mutableStateOf("")
+    private val submitted = mutableStateMapOf<String, String>()
+
+    /** Incremented to ask the top bar field for the keyboard focus (Ctrl+K, Ctrl+F). */
+    var focusRequests by mutableIntStateOf(0)
+        private set
+
+    fun submitted(extensionId: String): String? = submitted[extensionId]
+
+    fun submit(extensionId: String, text: String) {
+        val q = text.trim().take(500)
+        if (q.isEmpty()) return
+        query = q
+        submitted[extensionId] = q
+    }
+
+    fun requestFocus() { focusRequests++ }
+}
+
+/** Left column: brand, destinations and the music source in use. */
+@Composable
+fun Sidebar(
+    navigator: Navigator,
+    current: MusicExtension?,
+    musicList: List<MusicExtension>,
+    onSelect: (MusicExtension) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.width(232.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 12.dp),
+    ) {
+        Row(Modifier.padding(start = 12.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(Modifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(AppInfo.NAME.substringBefore(' '), fontSize = 23.sp, fontWeight = FontWeight(730), letterSpacing = (-1.2).sp)
+        }
+        NavEntry(navigator, Screen.Home, tr("Home"), LineIcons.Home)
+        NavEntry(navigator, Screen.Search, tr("Search"), LineIcons.Search) { SearchModel.requestFocus() }
+        SectionLabel(tr("Your music"))
+        NavEntry(navigator, Screen.Library, tr("Library"), LineIcons.Heart)
+        NavEntry(navigator, Screen.Downloads, tr("Available offline"), LineIcons.Check)
+        SectionLabel(tr("Application"))
+        NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle)
+        NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings)
+        Spacer(Modifier.weight(1f))
+        HorizontalDivider(Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        SourcePicker(current, musicList, onSelect)
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = 0.9.sp, modifier = Modifier.padding(start = 12.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: ImageVector, onOpened: () -> Unit = {}) {
+    val selected = navigator.top == screen
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 1.5.dp).clip(RoundedCornerShape(6.dp))
+            .background(
+                when {
+                    selected -> colors.surfaceContainerHighest
+                    hovered -> colors.surfaceContainerHigh
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(interaction)
+            .clickable { navigator.root(screen); onOpened() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp),
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = if (selected) colors.primary else if (hovered) colors.onSurface else colors.onSurfaceVariant)
+        Text(label, fontWeight = FontWeight(550), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (selected || hovered) colors.onSurface else colors.onSurfaceVariant)
+    }
+}
+
+/** Music source in use; a click lists the other enabled music extensions. */
+@Composable
+private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(top = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(enabled = list.size > 1) { open = true }
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (current != null) {
+                Cover(current.metadata.icon, 22.dp, circle = true)
+            } else {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(current?.name ?: tr("Choose an extension"), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (current != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error))
+                    Text(
+                        if (list.size > 1) tr("Music source · change") else tr("Music source"),
+                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
+                }
+            }
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            list.forEach { ext ->
+                DropdownMenuItem(
+                    text = { Text(ext.name) },
+                    leadingIcon = { Cover(ext.metadata.icon, 22.dp, circle = true) },
+                    trailingIcon = { if (ext.id == current?.id) Icon(LineIcons.Check, null, Modifier.size(16.dp)) },
+                    onClick = { open = false; onSelect(ext) },
+                )
+            }
+        }
+    }
+}
+
+/** The pulse drawn next to the application name. */
+@Composable
+fun BrandMark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
+    Canvas(modifier) {
+        val s = size.minDimension / 32f
+        val points = listOf(3f to 16f, 6f to 16f, 9f to 7f, 14f to 25f, 19f to 7f, 23f to 16f, 29f to 16f)
+        val path = Path().apply {
+            points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * s, y * s) else lineTo(x * s, y * s) }
+        }
+        drawPath(path, color, style = Stroke(width = 2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Top bar: history arrows, the search field (Ctrl+K) and the current page's source. */
+@Composable
+fun TopBar(navigator: Navigator, current: MusicExtension?) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
+        HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
+        Spacer(Modifier.width(4.dp))
+        SearchField(navigator, current, Modifier.widthIn(max = 420.dp).weight(1f, fill = false))
+        Spacer(Modifier.weight(1f))
+        if (current != null) {
+            Row(
+                Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Cover(current.metadata.icon, 14.dp, circle = true)
+                Text(current.name, fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(34.dp).clip(RoundedCornerShape(5.dp))
+            .background(if (hovered && enabled) colors.surfaceContainerHigh else Color.Transparent)
+            .hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, Modifier.size(19.dp), tint = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.4f))
+    }
+}
+
+@Composable
+private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val focus = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(SearchModel.focusRequests) { if (SearchModel.focusRequests > 0) runCatching { focus.requestFocus() } }
+    fun submit() {
+        val id = current?.id ?: return
+        SearchModel.submit(id, SearchModel.query)
+        if (navigator.top != Screen.Search) navigator.root(Screen.Search)
+    }
+    Row(
+        modifier.height(40.dp).clip(RoundedCornerShape(6.dp))
+            .background(colors.surfaceContainer)
+            .border(1.dp, if (focused) colors.primary else colors.outline, RoundedCornerShape(6.dp))
+            .padding(horizontal = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(LineIcons.Search, null, Modifier.size(19.dp), tint = colors.onSurfaceVariant)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (SearchModel.query.isEmpty()) {
+                Text(
+                    if (current != null) tr("Tracks, artists, albums…") else tr("Choose an extension"),
+                    color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = SearchModel.query,
+                onValueChange = { v ->
+                    if (v.length <= 500) SearchModel.query = v
+                    if (navigator.top != Screen.Search) navigator.root(Screen.Search)
+                },
+                singleLine = true,
+                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
+                    .onPreviewKeyEventEnter { submit() },
+            )
+        }
+        if (SearchModel.query.isNotEmpty()) {
+            Icon(
+                LineIcons.Close, tr("Clear"),
+                Modifier.size(16.dp).clip(CircleShape).clickable { SearchModel.query = "" },
+                tint = colors.onSurfaceVariant,
+            )
+        }
+        Text(
+            "Ctrl K", fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1,
+            modifier = Modifier.border(1.dp, colors.outline, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** Runs [action] when Enter is pressed in a field (desktop fields ignore the IME action). */
+private fun Modifier.onPreviewKeyEventEnter(action: () -> Unit): Modifier =
+    onPreviewKeyEvent { e ->
+        if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) {
+            action(); true
+        } else {
+            false
+        }
+    }

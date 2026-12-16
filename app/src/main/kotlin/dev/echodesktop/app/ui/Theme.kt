@@ -1,6 +1,13 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -17,8 +24,27 @@ data class ThemeSettings(
     val amoled: Boolean = false,
 ) {
     companion object {
-        val DEFAULT_ACCENT = Color(0xFF7C4DFF)
+        val DEFAULT_ACCENT = Color(0xFFA7CBFF)
     }
+}
+
+/** Neutral dark palette of the interface (graphite surfaces, thin lines, one soft accent). */
+object Tones {
+    val Background = Color(0xFF101113)
+    val Side = Color(0xFF151619)
+    val Surface = Color(0xFF1C1E22)
+    val SurfaceHover = Color(0xFF24262A)
+    val Selected = Color(0xFF262A31)
+    val Line = Color(0xFF2C2E33)
+    val Field = Color(0xFF1A1C20)
+    val FieldLine = Color(0xFF34363C)
+    val PlayerBar = Color(0xFF17191C)
+    val PlayerLine = Color(0xFF36383D)
+    val Text = Color(0xFFF1F2F4)
+    val Muted = Color(0xFFA5A9B0)
+    val Green = Color(0xFF8BD5A7)
+    val Amber = Color(0xFFF0C27B)
+    val Red = Color(0xFFFFA5A5)
 }
 
 fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
@@ -29,42 +55,94 @@ fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     }
     val a = settings.accent
     return if (dark) {
-        val bg = if (settings.amoled) Color.Black else lerp(Color(0xFF121212), a, 0.06f)
+        val bg = if (settings.amoled) Color.Black else Tones.Background
+        val side = if (settings.amoled) Color.Black else Tones.Side
         darkColorScheme(
-            primary = lerp(a, Color.White, 0.25f),
-            onPrimary = Color.Black,
-            primaryContainer = lerp(a, Color.Black, 0.45f),
-            onPrimaryContainer = Color.White,
-            secondary = lerp(a, Color.White, 0.45f),
-            secondaryContainer = lerp(a, Color.Black, 0.6f),
-            onSecondaryContainer = Color.White,
+            primary = a,
+            onPrimary = lerp(a, Color.Black, 0.85f),
+            primaryContainer = Tones.Selected,
+            onPrimaryContainer = Tones.Text,
+            secondary = lerp(a, Color.White, 0.3f),
+            onSecondary = lerp(a, Color.Black, 0.85f),
+            secondaryContainer = lerp(Tones.Selected, a, 0.18f),
+            onSecondaryContainer = Tones.Text,
+            tertiary = Tones.Green,
             background = bg,
+            onBackground = Tones.Text,
             surface = bg,
-            surfaceVariant = lerp(bg, a, 0.12f),
-            surfaceContainer = lerp(bg, a, 0.08f),
-            surfaceContainerHigh = lerp(bg, a, 0.14f),
+            onSurface = Tones.Text,
+            surfaceVariant = Tones.Surface,
+            onSurfaceVariant = Tones.Muted,
+            surfaceContainerLowest = bg,
+            surfaceContainerLow = side,
+            surfaceContainer = Tones.Surface,
+            surfaceContainerHigh = Tones.SurfaceHover,
+            surfaceContainerHighest = Tones.Selected,
+            outline = Tones.FieldLine,
+            outlineVariant = Tones.Line,
+            error = Tones.Red,
+            inverseSurface = Color(0xFFE6EBF2),
+            inverseOnSurface = Color(0xFF15181C),
         )
     } else {
-        val bg = lerp(Color.White, a, 0.03f)
+        val bg = Color(0xFFF7F8FA)
         lightColorScheme(
-            primary = lerp(a, Color.Black, 0.1f),
+            primary = lerp(a, Color.Black, 0.45f),
             onPrimary = Color.White,
-            primaryContainer = lerp(a, Color.White, 0.75f),
-            onPrimaryContainer = Color.Black,
-            secondary = lerp(a, Color.Black, 0.3f),
+            primaryContainer = lerp(a, Color.White, 0.7f),
+            onPrimaryContainer = Color(0xFF15181C),
+            secondary = lerp(a, Color.Black, 0.5f),
             secondaryContainer = lerp(a, Color.White, 0.8f),
             background = bg,
             surface = bg,
-            surfaceVariant = lerp(bg, a, 0.1f),
-            surfaceContainer = lerp(bg, a, 0.06f),
-            surfaceContainerHigh = lerp(bg, a, 0.12f),
+            surfaceVariant = Color(0xFFECEEF1),
+            onSurfaceVariant = Color(0xFF5B6068),
+            surfaceContainerLow = Color(0xFFEFF1F4),
+            surfaceContainer = Color.White,
+            surfaceContainerHigh = Color(0xFFE6E9ED),
+            surfaceContainerHighest = Color(0xFFDDE3EC),
+            outline = Color(0xFFC9CDD3),
+            outlineVariant = Color(0xFFDDE0E4),
+            inverseSurface = Color(0xFF1C1E22),
+            inverseOnSurface = Color(0xFFF1F2F4),
         )
     }
 }
 
+/** Type scale of the mock-up: large tight titles, small dense body text. */
+private val AppTypography = Typography().let { t ->
+    fun TextStyle.with(size: Int, weight: Int, spacing: Float = 0f, line: Int? = null) = copy(
+        fontSize = size.sp, fontWeight = FontWeight(weight), letterSpacing = spacing.sp,
+        lineHeight = line?.sp ?: (size * 1.3f).sp,
+    )
+    t.copy(
+        displaySmall = t.displaySmall.with(34, 700, -1f),
+        headlineLarge = t.headlineLarge.with(32, 700, -0.9f),
+        headlineMedium = t.headlineMedium.with(29, 700, -0.9f),
+        headlineSmall = t.headlineSmall.with(24, 700, -0.6f),
+        titleLarge = t.titleLarge.with(20, 680, -0.4f),
+        titleMedium = t.titleMedium.with(15, 620),
+        titleSmall = t.titleSmall.with(13, 620),
+        bodyLarge = t.bodyLarge.with(14, 400, line = 20),
+        bodyMedium = t.bodyMedium.with(13, 400, line = 19),
+        bodySmall = t.bodySmall.with(12, 400, line = 16),
+        labelLarge = t.labelLarge.with(13, 600),
+        labelMedium = t.labelMedium.with(12, 550),
+        labelSmall = t.labelSmall.with(11, 600, 0.3f),
+    )
+}
+
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(12.dp),
+)
+
 @Composable
 fun EchoTheme(settings: ThemeSettings, systemDark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colorScheme(settings, systemDark), content = content)
+    MaterialTheme(colorScheme = colorScheme(settings, systemDark), typography = AppTypography, shapes = AppShapes, content = content)
 }
 
 /** Persists the theme choices in the application settings. */

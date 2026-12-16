@@ -136,7 +136,10 @@ fun main(args: Array<String>) {
                     e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
                     e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
-                    e.isCtrlPressed && e.key == Key.F -> { navigator.root(Screen.Search); true }
+                    e.isCtrlPressed && (e.key == Key.F || e.key == Key.K) -> {
+                        if (navigator.top != Screen.Search) navigator.root(Screen.Search)
+                        dev.echodesktop.app.ui.SearchModel.requestFocus(); true
+                    }
                     e.isCtrlPressed && e.key == Key.Comma -> { navigator.root(Screen.Settings); true }
                     e.key == Key.MediaPlayPause || (e.key == Key.Spacebar && !e.isCtrlPressed) -> { player?.togglePlay(); player != null }
                     e.key == Key.MediaNext || (e.isCtrlPressed && e.key == Key.DirectionRight) -> { player?.next(); player != null }

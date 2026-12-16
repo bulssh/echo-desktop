@@ -83,72 +83,59 @@ fun ExtensionFeedScreen(
     actions: AppActions,
     currentTrackId: String?,
     title: String,
+    subtitle: String? = null,
     emptyText: String = "Nothing here yet",
     extraHeader: @Composable () -> Unit = {},
+    quickFirstShelf: Boolean = false,
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
     LaunchedEffect(state) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr(title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-            extraHeader()
-        }
-    }, emptyText = emptyText)
+        PageTitle(tr(title), subtitle, trailing = extraHeader)
+    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf)
 }
 
 @Composable
 fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
     ExtensionFeedScreen(
-        extension, actions, currentTrackId, "Home",
+        extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
         emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
+        quickFirstShelf = true,
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
 
 @Composable
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
-    ExtensionFeedScreen(extension, actions, currentTrackId, "Library", extraHeader = {
+    ExtensionFeedScreen(extension, actions, currentTrackId, "Library", subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
         if (actions.client(extension.id) is PlaylistEditClient) {
             OutlinedButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
         }
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
-/** Last search of each extension, kept while the app runs so that "Back" returns to the results. */
-private val lastSearches = java.util.concurrent.ConcurrentHashMap<String, String>()
-
 @Composable
 fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: List<String>, onSearched: (String) -> Unit) {
-    var query by remember(extension.id) { mutableStateOf(lastSearches[extension.id].orEmpty()) }
-    var submitted by remember(extension.id) { mutableStateOf(lastSearches[extension.id]) }
-    LaunchedEffect(extension.id, submitted) { submitted?.let { lastSearches[extension.id] = it } }
-    val focus = remember { FocusRequester() }
-    // Focus the field only for a new search, so that keys like Space keep controlling the player.
-    LaunchedEffect(Unit) { if (submitted == null) runCatching { focus.requestFocus() } }
+    // The field is in the top bar (SearchModel); this page shows suggestions, history and results.
+    val model = dev.echodesktop.app.ui.SearchModel
+    val query = model.query
+    val q = model.submitted(extension.id)
+    LaunchedEffect(extension.id, q) { if (q != null) onSearched(q) }
+    LaunchedEffect(Unit) { if (q == null) model.requestFocus() }
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { if (it.length <= 500) query = it },
-            singleLine = true,
-            placeholder = { Text(tr("Search in {}", extension.name)) },
-            modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus).onPreviewKeyEvent {
-                if (it.key == Key.Enter && query.isNotBlank()) { submitted = query.trim(); onSearched(query.trim()); true } else false
-            },
-        )
-        val q = submitted
         // Suggestions from the extension (QuickSearchClient), refreshed 300 ms after the last keystroke.
         var suggestions by remember(extension.id) { mutableStateOf<List<QuickSearchItem>>(emptyList()) }
         LaunchedEffect(extension.id, query, q) {
-            if (q != null && query.trim() == q) { suggestions = emptyList(); return@LaunchedEffect }
+            if (query.isBlank() || (q != null && query.trim() == q)) { suggestions = emptyList(); return@LaunchedEffect }
             kotlinx.coroutines.delay(300)
             suggestions = extension.getIf<QuickSearchClient, List<QuickSearchItem>> { quickSearch(query.trim()) }
-                .getOrNull().orEmpty().take(12)
+                .getOrNull().orEmpty().take(10)
         }
         if (suggestions.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 suggestions.forEach { s ->
                     TextButton(onClick = {
                         when (s) {
-                            is QuickSearchItem.Query -> { query = s.query; submitted = s.query; onSearched(s.query) }
+                            is QuickSearchItem.Query -> model.submit(extension.id, s.query)
                             is QuickSearchItem.Media -> actions.open(extension.id, s.media)
                         }
                     }) { Text(if (s is QuickSearchItem.Media) "${s.title}  ·  ${s.media::class.simpleName}" else s.title, maxLines = 1) }
@@ -156,17 +143,43 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             }
         }
         if (q == null) {
-            if (suggestions.isEmpty()) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                history.take(15).forEach { h ->
-                    OutlinedButton(onClick = { query = h; submitted = h }) { Text(h) }
+            if (suggestions.isEmpty()) {
+                Column(Modifier.padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
+                    Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (history.isNotEmpty()) {
+                        Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            history.take(15).forEach { h ->
+                                OutlinedButton(onClick = { model.submit(extension.id, h) }, shape = MaterialTheme.shapes.small) { Text(h) }
+                            }
+                        }
+                    }
                 }
             }
         } else {
             val scope = rememberCoroutineScope()
             val state = remember(extension.id, q) { FeedState(scope) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
             LaunchedEffect(state) { state.load() }
-            FeedView(state, extension.id, actions, currentTrackId)
+            FeedView(state, extension.id, actions, currentTrackId, header = { PageTitle(tr("Results for “{}”", q)) })
         }
+    }
+}
+
+/** Page title in the style of the mock-up: large, tight, with an optional muted line below. */
+@Composable
+fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+        trailing()
     }
 }
 
@@ -175,9 +188,7 @@ fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, action
     val scope = rememberCoroutineScope()
     val state = remember(feed) { FeedState(scope) { feed } }
     LaunchedEffect(state) { state.load() }
-    FeedView(state, extensionId, actions, currentTrackId, header = {
-        Text(tr(title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-    })
+    FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) })
 }
 
 /** Album, artist, playlist, radio or user page. */
@@ -213,14 +224,17 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     LaunchedEffect(state) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
         Column {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
-                Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 300.dp else 200.dp, circle = loaded is Artist)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(loaded.javaClass.simpleName.uppercase(), style = MaterialTheme.typography.labelMedium)
-                    Text(loaded.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    loaded.subtitleWithE?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    loaded.description?.takeIf { it.isNotBlank() }?.let { Text(it.take(400), style = MaterialTheme.typography.bodySmall) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
+                Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else 196.dp, circle = loaded is Artist,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr(loaded.javaClass.simpleName).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(loaded.title, style = MaterialTheme.typography.headlineLarge, maxLines = 2)
+                    loaded.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    loaded.description?.takeIf { it.isNotBlank() }?.let {
+                        Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                    }
+                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val list = tracks.orEmpty()
                         Button(onClick = { actions.playTracks(extension.id, list, 0, loaded) }, enabled = list.isNotEmpty()) { Text(tr("Play")) }
                         OutlinedButton(onClick = { actions.playTracks(extension.id, list, 0, loaded, shuffle = true) }, enabled = list.isNotEmpty()) { Text(tr("Shuffle")) }
@@ -248,7 +262,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                 var sort by remember(item) { mutableStateOf(TrackSort.Original) }
                 var reversed by remember(item) { mutableStateOf(false) }
                 val list = remember(original, sort, reversed) { sort.apply(original, reversed) }
-                if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("{} tracks", original.size) + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
                     Box {
@@ -263,11 +277,12 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                 }
                 // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
                 val editable = sort == TrackSort.Original && !reversed
+                if (list.isNotEmpty()) dev.echodesktop.app.ui.components.TrackTableHeader(Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
                 list.forEachIndexed { i, t ->
                     dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
                         onClick = { actions.playTracks(extension.id, list, i, loaded) },
                         actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
-                        modifier = Modifier.padding(horizontal = 8.dp))
+                        modifier = Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
                 }
             } ?: Box(Modifier.fillMaxWidth().padding(16.dp))
         }

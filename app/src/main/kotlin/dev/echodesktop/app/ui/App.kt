@@ -20,28 +20,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,11 +42,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isForwardPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.echodesktop.app.AppContainer
-import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.friendlyTitle
 import dev.echodesktop.app.ui.player.LyricsView
 import dev.echodesktop.app.ui.player.NowPlaying
@@ -177,19 +161,11 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else if (abs(dy) > 0f) swipe = 0f
                 },
         ) {
-            NavigationRail(header = {
-                IconButton(enabled = navigator.canGoBack, onClick = { navigator.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back (Alt+Left)")) }
-            }) {
-                RailItem(navigator, Screen.Home, tr("Home"), Icons.Default.Home)
-                RailItem(navigator, Screen.Search, tr("Search"), Icons.Default.Search)
-                RailItem(navigator, Screen.Library, tr("Library"), Icons.Default.Star)
-                RailItem(navigator, Screen.Downloads, tr("Downloads"), Icons.Default.Done)
-                RailItem(navigator, Screen.Extensions, tr("Extensions"), Icons.Default.Build)
-                RailItem(navigator, Screen.Settings, tr("Settings"), Icons.Default.Settings)
-            }
-            VerticalDivider()
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                ExtensionSwitcher(current, musicList, onSelect = { container.extensions.select(it) })
+            Sidebar(navigator, current, musicList, onSelect = { container.extensions.select(it) })
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background)) {
+                TopBar(navigator, current)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Box(Modifier.weight(1f)) {
                     val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
                     if (prefs.backgroundGradient) {
@@ -220,8 +196,8 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 }
             }
             if (showQueue && container.player != null) {
-                VerticalDivider()
-                Box(Modifier.width(380.dp).fillMaxHeight()) {
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
                 }
             }
@@ -258,34 +234,6 @@ private fun Content(
                     val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
                     MediaScreen(ext, screen.item, actions, currentTrackId)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RailItem(navigator: Navigator, screen: Screen, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    NavigationRailItem(
-        selected = navigator.top == screen,
-        onClick = { navigator.root(screen) },
-        icon = { Icon(icon, label) },
-        label = { Text(label) },
-    )
-}
-
-@Composable
-private fun ExtensionSwitcher(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit) {
-    if (list.size <= 1 && current != null) return
-    var open by remember { mutableStateOf(false) }
-    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-        TextButton(onClick = { open = true }) {
-            current?.let { Cover(it.metadata.icon, 24.dp, circle = true) }
-            Text("  " + (current?.name ?: tr("Choose an extension")), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmall)
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            list.forEach { ext ->
-                DropdownMenuItem(text = { Text(ext.name) }, leadingIcon = { Cover(ext.metadata.icon, 24.dp, circle = true) }, onClick = { open = false; onSelect(ext) })
             }
         }
     }

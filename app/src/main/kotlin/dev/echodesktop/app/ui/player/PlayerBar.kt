@@ -2,6 +2,24 @@ package dev.echodesktop.app.ui.player
 
 import dev.echodesktop.app.i18n.tr
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import dev.echodesktop.app.ui.Tones
+import dev.echodesktop.app.ui.components.LineIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,64 +84,139 @@ fun PlayerBar(
     var seeking by remember { mutableStateOf<Float?>(null) }
     val duration = if (state.isLive) 0L else engine.durationMs ?: track.duration ?: 0L
 
-    Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.fillMaxWidth()) {
-            Slider(
-                value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                onValueChange = { seeking = it },
-                onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
-                modifier = Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 8.dp),
-                enabled = duration > 0,
-            )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(track.cover, 56.dp, Modifier.clickable(onClick = onOpenNowPlaying))
-                    Column(Modifier.weight(1f)) {
-                        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                        Text(track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.clickable(onClick = onOpenArtist))
-                        state.error?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
-                    }
-                    if (state.liked != null) {
-                        IconButton(onClick = { player.toggleLike() }) {
-                            Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like")
-                        }
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.5f
+    Column(Modifier.fillMaxWidth().background(if (dark) Tones.PlayerBar else colors.surfaceContainerLow)) {
+        HorizontalDivider(color = if (dark) Tones.PlayerLine else colors.outlineVariant)
+        Row(
+            Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            // Left: cover, title and artists, like.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Cover(track.cover, 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = RoundedCornerShape(5.dp))
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight(650),
+                        modifier = Modifier.clickable(onClick = onOpenNowPlaying))
+                    Text(track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontSize = 11.sp, color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 3.dp).clickable(onClick = onOpenArtist))
+                    state.error?.let {
+                        Text(tr(it), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
-                        Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
-                    FilledIconButton(onClick = { player.togglePlay() }) {
+                if (state.liked != null) {
+                    BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, "Like", active = state.liked == true) { player.toggleLike() }
+                }
+            }
+            // Centre: transport and position.
+            Column(Modifier.weight(1.35f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle) { player.setShuffle(!state.shuffle) }
+                    BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(colors.inverseSurface).clickable { player.togglePlay() },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         when {
-                            state.isLoading || engine.isBuffering -> CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
-                            engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
-                            else -> Text("❚❚", fontWeight = FontWeight.Bold)
+                            state.isLoading || engine.isBuffering ->
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.inverseOnSurface)
+                            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp).padding(start = 2.dp), tint = colors.inverseOnSurface)
+                            else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                         }
                     }
-                    IconButton(onClick = { player.next() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next") }
-                    TextButton(onClick = {
-                        player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
-                    }) {
-                        Icon(Icons.Default.Refresh, null, tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
-                        if (state.repeat == RepeatMode.One) Text("1")
+                    BarButton(LineIcons.Next, tr("Next")) { player.next() }
+                    Box {
+                        BarButton(LineIcons.Repeat, tr("Repeat"), active = state.repeat != RepeatMode.Off) {
+                            player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
+                        }
+                        if (state.repeat == RepeatMode.One) {
+                            Text("1", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.align(Alignment.TopEnd))
+                        }
                     }
                 }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (state.isLive) tr("Live") else "${formatDuration(engine.positionMs)} / ${formatDuration(duration)}", style = MaterialTheme.typography.bodySmall)
-                    Slider(
-                        value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },
-                        modifier = Modifier.width(120.dp).padding(horizontal = 8.dp).onPointerEvent(PointerEventType.Scroll) {
-                            val dy = it.changes.first().scrollDelta.y
-                            onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
-                        },
-                    )
-                    TextButton(onClick = onMiniPlayer) { Text(tr("Mini")) }
-                    IconButton(onClick = onToggleQueue) { Icon(Icons.AutoMirrored.Filled.List, "Queue, lyrics and details") }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (state.isLive) {
+                        Spacer(Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(colors.error))
+                            Text(tr("Live"), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        val position = seeking?.let { (it * duration).toLong() } ?: engine.positionMs
+                        Text(formatDuration(position), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
+                        ThinSlider(
+                            value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                            onValueChange = { seeking = it },
+                            onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
+                            enabled = duration > 0,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(formatDuration(duration), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp))
+                    }
                 }
+            }
+            // Right: mini player, queue and lyrics panel, volume.
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                BarButton(LineIcons.MiniPlayer, tr("Mini player")) { onMiniPlayer() }
+                BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
+                BarButton(LineIcons.Expand, tr("Full screen player (F11)")) { onOpenNowPlaying() }
+                BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
+                ThinSlider(
+                    value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },
+                    modifier = Modifier.width(96.dp).onPointerEvent(PointerEventType.Scroll) {
+                        val dy = it.changes.first().scrollDelta.y
+                        onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
+                    },
+                )
             }
         }
     }
+}
+
+/** Round icon button of the player bar; the accent colour marks an active mode. */
+@Composable
+private fun BarButton(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier.size(32.dp).clip(CircleShape).hoverable(interaction).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, Modifier.size(19.dp), tint = when {
+            active -> colors.primary
+            hovered -> colors.onSurface
+            else -> colors.onSurfaceVariant
+        })
+    }
+}
+
+/** Slim progress bar with a small round handle, as in the mock-up. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThinSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    Slider(
+        value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, enabled = enabled,
+        modifier = modifier.height(18.dp), interactionSource = interaction,
+        thumb = {
+            Box(Modifier.size(12.dp).clip(CircleShape).background(if (enabled) colors.secondary else colors.onSurfaceVariant))
+        },
+        track = { st ->
+            val fraction = ((st.value - st.valueRange.start) / (st.valueRange.endInclusive - st.valueRange.start)).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(colors.outline)) {
+                Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(if (enabled) colors.secondary else colors.onSurfaceVariant))
+            }
+        },
+    )
 }

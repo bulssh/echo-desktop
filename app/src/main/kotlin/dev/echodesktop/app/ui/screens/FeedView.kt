@@ -47,6 +47,17 @@ import dev.echodesktop.app.ui.components.ErrorBox
 import dev.echodesktop.app.ui.components.MediaCard
 import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.app.ui.components.TrackTableHeader
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.parseHex
 
 /** Renders a feed of shelves with tabs, infinite scrolling and error handling. */
@@ -58,6 +69,7 @@ fun FeedView(
     currentTrackId: String?,
     header: @Composable (() -> Unit)? = null,
     emptyText: String = "Nothing here yet",
+    quickFirstShelf: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -73,9 +85,10 @@ fun FeedView(
             if (header != null) item("header") { header() }
             if (state.tabs.size > 1) {
                 item("tabs") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(state.tabs) { _, tab ->
-                            FilterChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) })
+                            FilterChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) },
+                                shape = MaterialTheme.shapes.small)
                         }
                     }
                 }
@@ -84,21 +97,25 @@ fun FeedView(
             if (buttons?.showPlayAndShuffle == true) {
                 item("play-buttons") {
                     val tracks = buttons.customTrackList ?: state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
-                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty()) { Text(tr("Play")) }
-                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text(tr("Shuffle")) }
+                    Row(Modifier.padding(horizontal = 32.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Play")) }
+                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Shuffle")) }
                     }
                 }
             }
             val trackItems = state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
-            itemsIndexed(state.items) { _, shelf ->
-                ShelfView(shelf, extensionId, actions, currentTrackId, trackItems)
+            itemsIndexed(state.items) { i, shelf ->
+                if (quickFirstShelf && i == 0 && shelf is Shelf.Lists.Items && shelf.list.size >= 3) {
+                    QuickTiles(shelf, extensionId, actions)
+                } else {
+                    ShelfView(shelf, extensionId, actions, currentTrackId, trackItems)
+                }
             }
             item("footer") {
                 when {
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = 32.dp, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -113,11 +130,11 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             val media = shelf.media
             if (media is Track) {
                 val index = siblingTracks.indexOf(media)
-                TrackRow(media, null, media.id == currentTrackId,
+                TrackRow(media, index.takeIf { it >= 0 }, media.id == currentTrackId,
                     onClick = { actions.playTracks(extensionId, siblingTracks, index.coerceAtLeast(0), null) },
-                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 8.dp))
+                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 24.dp))
             } else {
-                Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 32.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(media.cover, 56.dp, circle = media is dev.brahmkshatriya.echo.common.models.Artist)
                     Column {
@@ -130,26 +147,28 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
         is Shelf.Category -> CategoryChip(shelf) { shelf.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } }
         is Shelf.Lists.Tracks -> Column {
             SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+            TrackTableHeader(Modifier.padding(horizontal = 24.dp))
             shelf.list.take(if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10).forEachIndexed { i, track ->
                 TrackRow(track, i, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, shelf.list, i, null) },
-                    actions = actions.actionsFor(extensionId, track), modifier = Modifier.padding(horizontal = 8.dp))
+                    actions = actions.actionsFor(extensionId, track), modifier = Modifier.padding(horizontal = 24.dp))
             }
         }
         is Shelf.Lists.Items -> Column {
             SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
             val rowState = rememberLazyListState()
             Column {
-                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     itemsIndexed(shelf.list) { _, item ->
-                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = actions.actionsFor(extensionId, item))
+                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = actions.actionsFor(extensionId, item),
+                            onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
                     }
                 }
-                HorizontalScrollbar(rememberScrollbarAdapter(rowState), Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                HorizontalScrollbar(rememberScrollbarAdapter(rowState), Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp))
             }
         }
         is Shelf.Lists.Categories -> Column {
             SectionTitle(shelf.title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(shelf.list) { _, category ->
                     CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
                 }
@@ -160,8 +179,52 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
 
 @Composable
 private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
-    val color = category.backgroundColor?.let(::parseHex) ?: MaterialTheme.colorScheme.secondaryContainer
-    Surface(color = color, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(4.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Text(category.title, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), fontWeight = FontWeight.SemiBold)
+    val color = category.backgroundColor?.let(::parseHex) ?: MaterialTheme.colorScheme.surfaceContainer
+    Surface(color = color, shape = RoundedCornerShape(6.dp), modifier = Modifier.padding(4.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Text(category.title, Modifier.padding(horizontal = 18.dp, vertical = 16.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    }
+}
+
+/** First shelf of the home page as wide tiles (cover, title, play), three per row. */
+@Composable
+private fun QuickTiles(shelf: Shelf.Lists.Items, extensionId: String, actions: AppActions) {
+    Column {
+        SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+        Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            shelf.list.take(6).chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { item -> QuickTile(item, extensionId, actions, Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem, extensionId: String, actions: AppActions, modifier: Modifier) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.height(64.dp).clip(RoundedCornerShape(6.dp))
+            .background(if (hovered) colors.surfaceContainerHigh else colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))
+            .hoverable(interaction)
+            .clickable { actions.open(extensionId, item) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(item.cover, 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
+        Text(item.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Box(
+            Modifier.padding(end = 10.dp).size(30.dp).clip(RoundedCornerShape(50))
+                .background(if (hovered) colors.primary else Color.Transparent)
+                .clickable { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
+        }
     }
 }

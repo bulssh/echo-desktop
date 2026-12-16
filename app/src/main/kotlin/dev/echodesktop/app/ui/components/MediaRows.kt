@@ -2,6 +2,19 @@ package dev.echodesktop.app.ui.components
 
 import dev.echodesktop.app.i18n.tr
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,29 +60,60 @@ fun formatDuration(ms: Long?): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
+/** Album, playlist or artist card: square cover, title, muted subtitle, play button on hover. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>) {
+fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp = 172.dp, onPlay: (() -> Unit)? = null) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
     ContextMenuArea(items = { actions.map { ContextMenuItem(it.label, it.run) } }) {
         Column(
-            Modifier.width(160.dp).clip(RoundedCornerShape(12.dp))
+            Modifier.width(width).clip(RoundedCornerShape(6.dp))
                 .hoverable(interaction)
-                .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() })
-                .padding(8.dp),
+                .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
         ) {
-            Cover(item.cover, 144.dp, circle = item is Artist, modifier = if (hovered) Modifier.padding(0.dp) else Modifier)
-            Spacer(Modifier.padding(top = 6.dp))
-            Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Box {
+                Cover(item.cover, width, circle = item is Artist, shape = RoundedCornerShape(5.dp))
+                if (hovered) {
+                    Box(Modifier.matchParentSize().clip(if (item is Artist) RoundedCornerShape(50) else RoundedCornerShape(5.dp))
+                        .background(Color.Black.copy(alpha = 0.15f)))
+                    if (onPlay != null) {
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).padding(9.dp).size(40.dp).clip(CircleShape)
+                                .background(colors.primary).clickable(onClick = onPlay),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(LineIcons.Play, tr("Play"), Modifier.size(17.dp).padding(start = 2.dp), tint = colors.onPrimary) }
+                    }
+                }
+            }
+            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 10.dp))
             item.subtitleWithE?.let {
                 Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
             }
         }
     }
 }
 
+/** Column headers of a track table (#, title, album, duration). */
+@Composable
+fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("#", Modifier.width(38.dp), color = muted, fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text(tr("Title"), Modifier.weight(1f).padding(start = 12.dp), color = muted, fontSize = 11.sp)
+            if (showAlbum) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = 11.sp)
+            Text(tr("Duration"), Modifier.width(56.dp), color = muted, fontSize = 11.sp, textAlign = TextAlign.End)
+            Spacer(Modifier.width(44.dp))
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** One row of a track table: number, cover, title and artists, album, duration, menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackRow(
@@ -79,36 +123,59 @@ fun TrackRow(
     onClick: () -> Unit,
     actions: List<ItemAction>,
     modifier: Modifier = Modifier,
+    showAlbum: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    var menu by remember { mutableStateOf(false) }
     ContextMenuArea(items = { actions.map { ContextMenuItem(it.label, it.run) } }) {
-        Row(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                .hoverable(interaction)
-                .combinedClickable(onClick = onClick)
-                .then(if (hovered) Modifier.padding(0.dp) else Modifier)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (index != null) {
-                Text("${index + 1}", modifier = Modifier.widthIn(min = 28.dp), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Cover(track.cover, 44.dp)
-            Column(Modifier.weight(1f)) {
-                Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal)
-                val subtitle = track.subtitle ?: track.artists.joinToString(", ") { it.name }
-                if (subtitle.isNotBlank()) {
-                    Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+                    .background(if (hovered) colors.surfaceContainer else Color.Transparent)
+                    .hoverable(interaction)
+                    .combinedClickable(onClick = onClick)
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
+                        isCurrent -> Icon(LineIcons.Volume, null, Modifier.size(15.dp), tint = colors.primary)
+                        index != null -> Text("${index + 1}", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    }
+                }
+                Row(Modifier.weight(1f).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(track.cover, 38.dp, shape = RoundedCornerShape(4.dp))
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
+                            color = if (isCurrent) colors.primary else colors.onSurface, fontWeight = FontWeight(580))
+                        val subtitle = track.subtitle ?: track.artists.joinToString(", ") { it.name }
+                        if (subtitle.isNotBlank()) {
+                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = colors.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp))
+                        }
+                    }
+                }
+                if (showAlbum) {
+                    Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontSize = 12.sp, color = colors.onSurfaceVariant)
+                }
+                Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = 12.sp, color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.End)
+                Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                    if (actions.isNotEmpty() && (hovered || menu)) {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(5.dp)).clickable { menu = true }, contentAlignment = Alignment.Center) {
+                            Icon(LineIcons.More, tr("More"), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                        }
+                    }
+                    DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                        actions.forEach { a -> DropdownMenuItem(text = { Text(a.label) }, onClick = { menu = false; a.run() }) }
+                    }
                 }
             }
-            Text(formatDuration(track.duration), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider(color = colors.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }
@@ -161,10 +228,16 @@ fun friendlyTitle(error: Throwable): String = when {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(start = 32.dp, end = 24.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onMore != null) {
-            Text(tr("See all"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onMore).padding(8.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(5.dp)).clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("See all"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(LineIcons.Right, null, Modifier.size(15.dp).padding(start = 4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
