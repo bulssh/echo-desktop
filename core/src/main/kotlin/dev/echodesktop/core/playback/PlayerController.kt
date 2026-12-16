@@ -16,8 +16,9 @@ import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import dev.echodesktop.core.extensions.ExtensionManager
+import dev.echodesktop.core.security.SealedFiles
+import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.core.settings.KeyValueStore
-import dev.echodesktop.core.util.AtomicFiles
 import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
 import dev.brahmkshatriya.echo.common.models.Chapter
 import kotlinx.coroutines.CancellationException
@@ -78,6 +79,8 @@ class PlayerController(
     private val queueFile: File,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Encrypts the saved queue (tracks may carry extension tokens in request headers). */
+    private val cipher: SecretCipher? = null,
 ) {
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
@@ -484,14 +487,15 @@ class PlayerController(
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
         val snapshot = mutex.withLock { queue.snapshot(engine.state.value.positionMs) }
         runCatching {
-            AtomicFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray())
+            SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
         }.onFailure { log.warn("Cannot save the queue", it) }
     }
 
     /** Restores the last queue (paused) if "keep queue" is enabled. */
     suspend fun restore() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
-        val bytes = runCatching { AtomicFiles.readOrNull(queueFile) }.getOrNull() ?: return
+        val bytes = runCatching { SealedFiles.readOrNull(queueFile, cipher) }
+            .onFailure { log.warn("Saved queue cannot be read, ignoring it", it) }.getOrNull() ?: return
         val snapshot = runCatching { json.decodeFromString(QueueSnapshot.serializer(), bytes.decodeToString()) }
             .getOrElse { log.warn("Saved queue is unreadable, ignoring it", it); return }
         mutex.withLock {
