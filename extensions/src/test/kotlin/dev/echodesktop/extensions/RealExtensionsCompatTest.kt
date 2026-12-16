@@ -38,6 +38,7 @@ class RealExtensionsCompatTest {
                 } catch (e: Throwable) {
                     if (isRequired) throw e
                     println("  NOT COMPATIBLE (report only): $e")
+                    generateSequence(e) { it.cause }.last().stackTrace.take(8).forEach { println("        at $it") }
                 }
             }
         }
