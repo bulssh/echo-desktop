@@ -14,6 +14,7 @@ sealed interface Screen {
     data object Search : Screen
     data object Library : Screen
     data object Downloads : Screen
+    data object History : Screen
     data object Extensions : Screen
     data object Settings : Screen
     data class Media(val extensionId: String, val item: EchoMediaItem) : Screen
@@ -37,14 +38,21 @@ class Navigator {
     /** Top-level destination the current page belongs to. */
     val top: Screen get() = stack.first()
 
+    private val log = org.slf4j.LoggerFactory.getLogger(Navigator::class.java)
+
+    /** Page name for the logs: the destination type only, never titles or ids. */
+    private fun Screen.logName() = this::class.simpleName ?: "Screen"
+
     fun open(screen: Screen) {
         if (screen == current) return
+        log.debug("Navigate: open {} (depth {})", screen.logName(), stack.size + 1)
         forwardStack.clear()
         stack += screen
         current = screen
     }
 
     fun root(screen: Screen) {
+        log.debug("Navigate: root {}", screen.logName())
         forwardStack.clear()
         stack.clear()
         stack += screen
@@ -53,6 +61,7 @@ class Navigator {
 
     fun back(): Boolean {
         if (stack.size <= 1) return false
+        log.debug("Navigate: back from {}", current.logName())
         forwardStack += stack.removeAt(stack.lastIndex)
         current = stack.last()
         return true

@@ -46,7 +46,7 @@ data class DownloadTask(
     val createdAt: Long = 0,
     @kotlinx.serialization.Transient val progress: Progress = Progress(),
 ) {
-    enum class Status { Queued, Running, Completed, Failed, Cancelled }
+    enum class Status { Queued, Running, Paused, Completed, Failed, Cancelled }
     enum class Step { Waiting, Loading, Downloading, Merging, Tagging, Moving, Done }
 
     val title: String get() = context.track.title
@@ -121,6 +121,7 @@ class DownloadManager(
         val added = contexts.filter { (it.extensionId to it.track.id) !in existing }.map {
             DownloadTask(UUID.randomUUID().toString(), downloader.id, it, createdAt = now)
         }
+        log.info("Download requested from {}: {} track(s), {} new", extensionId, contexts.size, added.size)
         if (added.isEmpty()) return@launch
         _tasks.update { it + added }
         save()
@@ -128,9 +129,27 @@ class DownloadManager(
     }
 
     fun cancel(id: String) = scope.launch {
+        log.debug("Download {} cancelled", id)
         jobsLock.withLock { jobs.remove(id) }?.cancel()
         updateTask(id) { if (it.status == DownloadTask.Status.Completed) it else it.copy(status = DownloadTask.Status.Cancelled) }
     }
+
+    /** Stops a waiting or running download; [retry] (resume) starts it again from the beginning. */
+    fun pause(id: String) = scope.launch {
+        log.debug("Download {} paused", id)
+        jobsLock.withLock { jobs.remove(id) }?.cancel()
+        updateTask(id) { if (it.status == DownloadTask.Status.Queued || it.status == DownloadTask.Status.Running) it.copy(status = DownloadTask.Status.Paused) else it }
+    }
+
+    /** Bulk actions of the downloads page, on the selected tasks (or every task). */
+    fun pauseAll(ids: Collection<String>) = ids.forEach { pause(it) }
+    fun cancelAll(ids: Collection<String>) = ids.forEach { cancel(it) }
+    fun retryAll(ids: Collection<String>) {
+        val retriable = _tasks.value.filter { it.id in ids && it.status != DownloadTask.Status.Completed && it.status != DownloadTask.Status.Running }
+        log.info("Retrying {} download(s)", retriable.size)
+        retriable.forEach { retry(it.id) }
+    }
+    fun removeAll(ids: Collection<String>) = ids.forEach { remove(it) }
 
     fun retry(id: String) = scope.launch {
         // A finished job may still be unregistering itself.
@@ -153,7 +172,7 @@ class DownloadManager(
     }
 
     fun clearFinished() = scope.launch {
-        _tasks.update { list -> list.filter { it.status == DownloadTask.Status.Queued || it.status == DownloadTask.Status.Running } }
+        _tasks.update { list -> list.filter { it.status in ACTIVE } }
         save()
     }
 
@@ -194,7 +213,10 @@ class DownloadManager(
         semaphoreFor(downloader).withPermit {
             try {
                 updateTask(id) { it.copy(status = DownloadTask.Status.Running, step = DownloadTask.Step.Loading, error = null) }
+                val started = clock()
+                log.debug("Download {} started with {}", task.id, downloader.id)
                 val file = process(id, task, downloader)
+                log.info("Download {} done in {} s ({} KB)", task.id, (clock() - started) / 1000, file.length() / 1024)
                 updateTask(id) { it.copy(status = DownloadTask.Status.Completed, step = DownloadTask.Step.Done, file = file.absolutePath) }
                 runCatching { onCompleted?.invoke(file) }.onFailure { log.warn("Post-download hook failed", it) }
             } catch (e: CancellationException) {
@@ -263,6 +285,11 @@ class DownloadManager(
         Files.move(file.toPath(), target.toPath())
         return target
     }
+
+    companion object {
+        /** Tasks that are not finished: kept by "Clear finished". */
+        val ACTIVE = setOf(DownloadTask.Status.Queued, DownloadTask.Status.Running, DownloadTask.Status.Paused)
+    }
 }
 
 class NoDownloaderException : Exception("No downloader extension is enabled. Install one, or enable the built-in downloader.")
@@ -284,4 +311,5 @@ object FileNames {
         }
         return s
     }
+
 }

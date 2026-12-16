@@ -1,0 +1,182 @@
+package dev.echodesktop.app.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.components.LineIcons
+import kotlinx.coroutines.delay
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** One entry of the notification centre (top right). Errors keep their full detail. */
+data class Notice(
+    val id: Long,
+    val time: LocalTime,
+    val error: Boolean,
+    val title: String,
+    val detail: String,
+    val action: Pair<String, () -> Unit>? = null,
+)
+
+/** Errors and messages: a short toast at the top right, then kept in the bell's list. */
+object NotificationCenter {
+    private const val MAX = 100
+    private var next = 0L
+    val items = mutableStateListOf<Notice>()
+    var unread by mutableIntStateOf(0)
+    var toast by mutableStateOf<Notice?>(null)
+
+    fun post(error: Boolean, title: String, detail: String, action: Pair<String, () -> Unit>? = null) {
+        val notice = Notice(next++, LocalTime.now(), error, title, detail, action)
+        items.add(0, notice)
+        while (items.size > MAX) items.removeAt(items.lastIndex)
+        unread++
+        toast = notice
+    }
+
+    /** Full technical detail of an error: message and cause chain, without stack frames. */
+    fun describe(e: Throwable): String = generateSequence(e) { it.cause }.take(6)
+        .joinToString("\n") { "${it.javaClass.simpleName}: ${it.message ?: "-"}" }
+}
+
+private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+/** Bell of the top bar, with the unread count and the list of past notifications. */
+@Composable
+fun NotificationBell() {
+    var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Box {
+        Box(
+            Modifier.size(34.dp).clip(CircleShape).clickable(onClickLabel = tr("Notifications")) { open = !open; NotificationCenter.unread = 0 },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(LineIcons.Bell, tr("Notifications"), Modifier.size(19.dp), tint = colors.onSurfaceVariant)
+            if (NotificationCenter.unread > 0) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset((-4).dp, 4.dp).size(8.dp).clip(CircleShape)
+                        .background(if (NotificationCenter.items.firstOrNull()?.error == true) colors.error else colors.primary),
+                )
+            }
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.width(420.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Notifications"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (NotificationCenter.items.isNotEmpty()) TextButton(onClick = { NotificationCenter.items.clear() }) { Text(tr("Clear all")) }
+            }
+            if (NotificationCenter.items.isEmpty()) {
+                Text(tr("No notifications"), color = colors.onSurfaceVariant, modifier = Modifier.padding(14.dp))
+            } else {
+                LazyColumn(Modifier.heightIn(max = 460.dp).width(420.dp)) {
+                    items(NotificationCenter.items, key = { it.id }) { NoticeRow(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeRow(n: Notice) {
+    val colors = MaterialTheme.colorScheme
+    val clipboard = LocalClipboardManager.current
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
+            Text(n.title, fontSize = 13.sp, fontWeight = FontWeight(600), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(n.time.format(clock), fontSize = 11.sp, color = colors.onSurfaceVariant)
+        }
+        if (n.detail.isNotBlank()) {
+            SelectionContainer {
+                Text(
+                    n.detail, fontSize = 11.sp, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 23.dp, top = 3.dp),
+                )
+            }
+        }
+        if (expanded) {
+            Row(Modifier.padding(start = 15.dp)) {
+                TextButton(onClick = { clipboard.setText(AnnotatedString("${n.time.format(clock)} ${n.title}\n${n.detail}")) }) { Text(tr("Copy")) }
+                n.action?.let { (label, run) -> TextButton(onClick = run) { Text(label) } }
+            }
+        }
+    }
+}
+
+/** Short toast at the top right, under the top bar; the bell keeps the full detail. */
+@Composable
+fun NotificationToast(modifier: Modifier = Modifier) {
+    val toast = NotificationCenter.toast
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            delay(if (toast.error) 6000 else 3500)
+            if (NotificationCenter.toast == toast) NotificationCenter.toast = null
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    AnimatedVisibility(toast != null, modifier, enter = slideInHorizontally { it / 3 } + fadeIn(), exit = fadeOut()) {
+        val n = toast ?: return@AnimatedVisibility
+        Row(
+            Modifier.width(360.dp).shadow(12.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+                .background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(if (n.error) colors.error else colors.tertiary))
+            Column(Modifier.weight(1f)) {
+                Text(n.title, fontSize = 13.sp, fontWeight = FontWeight(600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (n.detail.isNotBlank()) {
+                    Text(n.detail.lineSequence().first(), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            n.action?.let { (label, run) -> TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label) } }
+            Icon(LineIcons.Close, tr("Close"), Modifier.size(16.dp).clip(CircleShape).clickable { NotificationCenter.toast = null }, tint = colors.onSurfaceVariant)
+        }
+    }
+}
+

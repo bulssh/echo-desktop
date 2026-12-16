@@ -32,14 +32,36 @@ object SourceResolver {
             val extraAudio = if (video.isNotEmpty()) listOfNotNull(StreamSelection.source(audio, preference)) else emptyList()
             val mainSource = url(main, registry)
             mainSource.copy(
+                label = qualityLabel(StreamSelection.source(audio, preference) ?: main),
                 externalAudio = extraAudio.map { url(it, registry).url },
                 isVideo = video.isNotEmpty(),
                 isLive = main.isLive,
             )
         } else {
-            url(StreamSelection.source(playable, preference)!!, registry)
+            val chosen = StreamSelection.source(playable, preference)!!
+            url(chosen, registry).copy(label = qualityLabel(chosen))
         }
     }
+
+    private val formats = Regex("\\b(flac|alac|wav|aiff|hi-?res|lossless|mp3|aac|m4a|opus|ogg|vorbis|webm|\\d{2,4}\\s?kbps)\\b", RegexOption.IGNORE_CASE)
+
+    /**
+     * Technical badge for the player bar: the format the extension names in the source title
+     * (FLAC, MP3, AAC, OPUS…), else the bitrate in kbps; streams of 700+ kbps are lossless.
+     */
+    fun qualityLabel(source: Streamable.Source): String? {
+        val named = source.title?.let { formats.find(it)?.value }
+        val kbps = source.quality.takeIf { it > 0 }
+        return when {
+            named != null && kbps != null && kbps < LOSSLESS_KBPS && !named.contains("kbps", true) -> "${named.uppercase()} $kbps"
+            named != null -> named.uppercase().replace("KBPS", "kbps")
+            kbps == null -> null
+            kbps >= LOSSLESS_KBPS -> "FLAC"
+            else -> "$kbps kbps"
+        }
+    }
+
+    private const val LOSSLESS_KBPS = 700
 
     private fun url(source: Streamable.Source, registry: StreamRegistry): EngineSource = when (source) {
         is Streamable.Source.Raw -> {

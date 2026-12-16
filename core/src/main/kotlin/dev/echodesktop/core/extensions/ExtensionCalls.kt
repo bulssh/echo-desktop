@@ -27,19 +27,26 @@ object ExtensionCalls {
     @Volatile
     var callTimeoutMs: Long = 120_000
 
-    suspend fun <R> Extension<*>.get(block: suspend ExtensionClient.() -> R): Result<R> = try {
-        Result.success(
-            withContext(Dispatchers.IO) {
+    suspend fun <R> Extension<*>.get(block: suspend ExtensionClient.() -> R): Result<R> {
+        val started = System.nanoTime()
+        fun elapsed() = (System.nanoTime() - started) / 1_000_000
+        return try {
+            val value = withContext(Dispatchers.IO) {
                 withTimeout(callTimeoutMs) { instance.value().getOrThrow().block() }
-            },
-        )
-    } catch (e: TimeoutCancellationException) {
-        Result.failure(Exception("${metadata.name} did not answer in time", e).toAppException(this))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        if (e is VirtualMachineError && e !is OutOfMemoryError && e !is StackOverflowError) throw e
-        Result.failure(e.toAppException(this))
+            }
+            log.debug("Extension call {} ok in {} ms", metadata.id, elapsed())
+            Result.success(value)
+        } catch (e: TimeoutCancellationException) {
+            log.warn("Extension call {} timed out after {} ms", metadata.id, elapsed())
+            Result.failure(Exception("${metadata.name} did not answer in time", e).toAppException(this))
+        } catch (e: CancellationException) {
+            log.debug("Extension call {} cancelled after {} ms", metadata.id, elapsed())
+            throw e
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError && e !is OutOfMemoryError && e !is StackOverflowError) throw e
+            log.debug("Extension call {} failed in {} ms: {}: {}", metadata.id, elapsed(), e.javaClass.simpleName, e.message)
+            Result.failure(e.toAppException(this))
+        }
     }
 
     suspend inline fun <reified C, R> Extension<*>.getAs(crossinline block: suspend C.() -> R): Result<R> = get {

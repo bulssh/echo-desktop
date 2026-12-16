@@ -13,6 +13,8 @@ data class EngineSource(
     /** Extra audio-only streams merged with [url] (separate audio/video sources). */
     val externalAudio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
+    /** Badge shown next to the title: "FLAC", "320 kbps", "Local"… (display only). */
+    val label: String? = null,
     val isVideo: Boolean = false,
     /** A live stream (radio): no fixed duration, no seeking. */
     val isLive: Boolean = false,
@@ -43,6 +45,10 @@ data class AudioEffects(
     /** Gain in dB for each band of [EQ_BANDS_HZ]. */
     val equalizerDb: List<Int> = List(EQ_BANDS_HZ.size) { 0 },
     val equalizerEnabled: Boolean = false,
+    /** Professional parametric equalizer, applied after the simple one. */
+    val parametric: ParametricEq = ParametricEq(),
+    /** Measures the output level for the waveform visualizer (costs a little CPU, off by default). */
+    val visualizer: Boolean = false,
 ) {
     companion object {
         val EQ_BANDS_HZ = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
@@ -73,6 +79,9 @@ interface AudioEngine : AutoCloseable {
 
     /** Title shown by the operating system media controls. */
     fun setNowPlaying(title: String?, artist: String?) {}
+
+    /** Output level of the last audio frame, 0..1 (needs [AudioEffects.visualizer]); null when unknown. */
+    fun level(): Float? = null
 }
 
 enum class RemoteCommand { PlayPause, Play, Pause, Stop, Next, Previous }

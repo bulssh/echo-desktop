@@ -3,10 +3,12 @@ package dev.echodesktop.app.ui.player
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -79,13 +81,16 @@ fun PlayerBar(
 ) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
-    val item = state.current ?: return
-    val track = state.loadedTrack ?: item.track
+    // The bar stays visible with an empty state, so the layout never jumps when playback starts.
+    val track = state.loadedTrack ?: state.current?.track
     var seeking by remember { mutableStateOf<Float?>(null) }
-    val duration = if (state.isLive) 0L else engine.durationMs ?: track.duration ?: 0L
+    val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
 
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.5f
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // Below ~1000 dp the secondary buttons and the volume slider make room for the transport.
+    val compact = maxWidth < 1000.dp
     Column(Modifier.fillMaxWidth().background(if (dark) Tones.PlayerBar else colors.surfaceContainerLow)) {
         HorizontalDivider(color = if (dark) Tones.PlayerLine else colors.outlineVariant)
         Row(
@@ -95,10 +100,23 @@ fun PlayerBar(
         ) {
             // Left: cover, title and artists, like.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (track == null) {
+                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(5.dp)).background(colors.surfaceContainer), contentAlignment = Alignment.Center) {
+                        Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight(650))
+                        Text(tr("Pick a track to start listening"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            fontSize = 11.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
+                    }
+                } else {
                 Cover(track.cover, 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = RoundedCornerShape(5.dp))
                 Column(Modifier.weight(1f, fill = false)) {
-                    Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight(650),
-                        modifier = Modifier.clickable(onClick = onOpenNowPlaying))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight(650),
+                            modifier = Modifier.weight(1f, fill = false).clickable(onClick = onOpenNowPlaying))
+                        state.streamLabel?.let { QualityBadge(it) }
+                    }
                     Text(track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = 11.sp, color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 3.dp).clickable(onClick = onOpenArtist))
@@ -107,7 +125,8 @@ fun PlayerBar(
                     }
                 }
                 if (state.liked != null) {
-                    BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, "Like", active = state.liked == true) { player.toggleLike() }
+                    BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"), active = state.liked == true) { player.toggleLike() }
+                }
                 }
             }
             // Centre: transport and position.
@@ -122,7 +141,7 @@ fun PlayerBar(
                         when {
                             state.isLoading || engine.isBuffering ->
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.inverseOnSurface)
-                            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp).padding(start = 2.dp), tint = colors.inverseOnSurface)
+                            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                             else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                         }
                     }
@@ -160,11 +179,11 @@ fun PlayerBar(
             }
             // Right: mini player, queue and lyrics panel, volume.
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                BarButton(LineIcons.MiniPlayer, tr("Mini player")) { onMiniPlayer() }
+                if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player")) { onMiniPlayer() }
                 BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
-                BarButton(LineIcons.Expand, tr("Full screen player (F11)")) { onOpenNowPlaying() }
+                if (!compact) BarButton(LineIcons.Expand, tr("Full screen player (F11)")) { onOpenNowPlaying() }
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
-                ThinSlider(
+                if (!compact) ThinSlider(
                     value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },
                     modifier = Modifier.width(96.dp).onPointerEvent(PointerEventType.Scroll) {
                         val dy = it.changes.first().scrollDelta.y
@@ -174,6 +193,19 @@ fun PlayerBar(
             }
         }
     }
+    }
+}
+
+/** Technical quality of the stream in use: lossless in green, lossy bitrates in grey. */
+@Composable
+private fun QualityBadge(label: String) {
+    val colors = MaterialTheme.colorScheme
+    val lossless = listOf("FLAC", "ALAC", "WAV", "AIFF", "LOSSLESS", "HI-RES", "HIRES").any { label.uppercase().contains(it) }
+    val tint = if (lossless) Tones.Green else colors.onSurfaceVariant
+    Text(
+        label, fontSize = 9.sp, fontWeight = FontWeight(700), color = tint, maxLines = 1, letterSpacing = 0.4.sp,
+        modifier = Modifier.border(1.dp, tint.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+    )
 }
 
 /** Round icon button of the player bar; the accent colour marks an active mode. */

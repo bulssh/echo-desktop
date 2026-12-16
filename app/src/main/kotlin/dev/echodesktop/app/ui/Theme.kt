@@ -4,6 +4,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.FontHinting
+import androidx.compose.ui.text.FontRasterizationSettings
+import androidx.compose.ui.text.FontSmoothing
+import androidx.compose.ui.text.PlatformParagraphStyle
+import androidx.compose.ui.text.PlatformSpanStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,11 +116,22 @@ fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     }
 }
 
+/**
+ * Sharp text: subpixel (ClearType-like) anti-aliasing, light hinting so glyph stems land on
+ * whole pixels at 100–150 % scaling, and subpixel positioning so spacing stays even at any
+ * scale. Skia's default on Windows is greyscale anti-aliasing, which looks soft.
+ */
+@OptIn(ExperimentalTextApi::class)
+val SharpText = PlatformTextStyle(
+    PlatformSpanStyle(),
+    PlatformParagraphStyle(FontRasterizationSettings(FontSmoothing.SubpixelAntiAlias, FontHinting.Slight, true, false)),
+)
+
 /** Type scale of the mock-up: large tight titles, small dense body text. */
 private val AppTypography = Typography().let { t ->
     fun TextStyle.with(size: Int, weight: Int, spacing: Float = 0f, line: Int? = null) = copy(
         fontSize = size.sp, fontWeight = FontWeight(weight), letterSpacing = spacing.sp,
-        lineHeight = line?.sp ?: (size * 1.3f).sp,
+        lineHeight = line?.sp ?: (size * 1.3f).sp, platformStyle = SharpText,
     )
     t.copy(
         displaySmall = t.displaySmall.with(34, 700, -1f),
@@ -142,7 +160,11 @@ private val AppShapes = Shapes(
 
 @Composable
 fun EchoTheme(settings: ThemeSettings, systemDark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colorScheme(settings, systemDark), typography = AppTypography, shapes = AppShapes, content = content)
+    MaterialTheme(colorScheme = colorScheme(settings, systemDark), typography = AppTypography, shapes = AppShapes) {
+        // Right-click menus in the app's colours, with icons, instead of the default white box.
+        val menu = androidx.compose.runtime.remember { dev.echodesktop.app.ui.components.EchoContextMenu() }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalContextMenuRepresentation provides menu, content = content)
+    }
 }
 
 /** Persists the theme choices in the application settings. */

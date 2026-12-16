@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -79,6 +80,7 @@ fun NowPlaying(
     onClose: () -> Unit,
     onOpenArtist: () -> Unit,
     showVideo: Boolean = false,
+    visualizer: Boolean = false,
 ) {
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
@@ -110,6 +112,13 @@ fun NowPlaying(
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.clickable(onClick = onOpenArtist))
+                            if (visualizer) {
+                                val engineState by player.engineState.collectAsState()
+                                dev.echodesktop.app.ui.components.Waveform(
+                                    player::level, active = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.width(size).height(44.dp),
+                                )
+                            }
                             TransportControls(player, wide = true)
                         }
                     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -114,13 +115,29 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
     }
 }
 
+/**
+ * Title (and summary) with its control. Side by side when there is room, stacked on narrow
+ * windows so that the text never gets squeezed into a single column of letters.
+ */
 @Composable
 fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium)
-            summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val text = @Composable { modifier: Modifier ->
+            Column(modifier) {
+                Text(title, fontWeight = FontWeight.Medium)
+                summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
-        content()
+        if (maxWidth < 620.dp) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                text(Modifier.fillMaxWidth())
+                content()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                text(Modifier.weight(1f).padding(end = 16.dp))
+                androidx.compose.foundation.layout.Box(Modifier.widthIn(max = maxWidth * 0.62f)) { content() }
+            }
+        }
     }
 }

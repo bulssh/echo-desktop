@@ -188,6 +188,16 @@ class MpvEngine(
         }
     }
 
+    override fun level(): Float? {
+        if (closed.get()) return null
+        val text = lib.mpv_get_property_string(ctx, "af-metadata/${AudioFilters.VISUALIZER_LABEL}") ?: return null
+        return try {
+            AudioFilters.levelFromAstats(text.getString(0, "UTF-8"))
+        } finally {
+            lib.mpv_free(text)
+        }
+    }
+
     override fun setNowPlaying(title: String?, artist: String?) {
         val text = listOfNotNull(title, artist).joinToString(" — ").filter { it >= ' ' }.take(300)
         property("force-media-title", text)
