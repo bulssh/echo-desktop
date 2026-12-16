@@ -33,3 +33,25 @@ subprojects {
         }
     }
 }
+
+// Resolved runtime dependencies of every module, for the vulnerability audit in CI
+// (.github/scripts/osv_audit.py). Run: ./gradlew dependencyList
+tasks.register("dependencyList") {
+    group = "verification"
+    description = "Writes build/dependencies.txt (group:artifact:version of all runtime dependencies)."
+    val output = layout.buildDirectory.file("dependencies.txt")
+    outputs.file(output)
+    notCompatibleWithConfigurationCache("reads configurations of all projects")
+    doLast {
+        val coords = sortedSetOf<String>()
+        subprojects.forEach { p ->
+            val configuration = p.configurations.findByName("runtimeClasspath") ?: return@forEach
+            configuration.incoming.resolutionResult.allComponents.forEach { c ->
+                val id = c.moduleVersion ?: return@forEach
+                if (id.group.isNotEmpty() && id.group != "dev.echodesktop") coords += "${id.group}:${id.name}:${id.version}"
+            }
+        }
+        output.get().asFile.writeText(coords.joinToString("\n", postfix = "\n"))
+        println("${coords.size} dependencies written to ${output.get().asFile.name}")
+    }
+}
