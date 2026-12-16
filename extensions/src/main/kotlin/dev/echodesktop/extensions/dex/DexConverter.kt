@@ -26,12 +26,17 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 2
+    const val VERSION = 3 // 3: keeps META-INF/services, fixes kotlin *_impl names
 
     private fun rewriteNatives(root: java.nio.file.Path) {
         Files.walk(root).use { paths ->
             paths.filter { it.toString().endsWith(".class") }.toList().forEach { path ->
-                val rewritten = runCatching { NativeRewriter.rewrite(Files.readAllBytes(path)) }
+                val original = Files.readAllBytes(path)
+                val fixed = runCatching { KotlinNameFixer.fix(original) }
+                    .onFailure { log.warn("Cannot fix Kotlin names of {}: {}", path, it.toString()) }
+                    .getOrNull()
+                if (fixed != null) Files.write(path, fixed)
+                val rewritten = runCatching { NativeRewriter.rewrite(fixed ?: original) }
                     .onFailure { log.warn("Cannot rewrite native methods of {}: {}", path, it.toString()) }
                     .getOrNull()
                 if (rewritten != null) Files.write(path, rewritten)

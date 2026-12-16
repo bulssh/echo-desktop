@@ -78,6 +78,8 @@ class EapkFile private constructor(
         internal fun isJavaResource(name: String): Boolean {
             if (name.contains("..") || name.startsWith("/") || name.contains('\\')) return false
             if (DEX_NAME.matches(name)) return false
+            // ServiceLoader registrations are needed (e.g. Ktor finds its HTTP engine this way).
+            if (name.startsWith("META-INF/services/")) return name.length > "META-INF/services/".length && !name.endsWith("/")
             val excludedPrefixes = listOf("res/", "lib/", "assets/", "META-INF/", "kotlin/", "r/")
             if (excludedPrefixes.any { name.startsWith(it) }) return false
             return name != "AndroidManifest.xml" && name != "resources.arsc" && !name.endsWith(".class")
