@@ -1,10 +1,10 @@
-package dev.echodesktop.extensions
+package dev.echodesktop.extensions.axml
 
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Test helper: writes Android binary XML documents (subset used by manifests). */
+/** Writes Android binary XML documents (the subset used by extension manifests). Used by tests and by [dev.echodesktop.extensions.eapk.EapkPacker]. */
 class AxmlWriter(private val utf8: Boolean = true) {
     sealed interface Value
     data class Str(val value: String) : Value

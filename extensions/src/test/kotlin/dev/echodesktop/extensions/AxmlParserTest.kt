@@ -1,5 +1,6 @@
 package dev.echodesktop.extensions
 
+import dev.echodesktop.extensions.axml.AxmlWriter
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.echodesktop.extensions.axml.AxmlFormatException
 import dev.echodesktop.extensions.axml.AxmlParser
