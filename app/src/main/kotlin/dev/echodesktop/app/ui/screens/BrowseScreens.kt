@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui.screens
 
+import androidx.compose.material3.TextButton
+import dev.brahmkshatriya.echo.common.models.QuickSearchItem
+import dev.brahmkshatriya.echo.common.clients.QuickSearchClient
 import dev.echodesktop.app.i18n.tr
 
 import kotlinx.coroutines.launch
@@ -122,8 +125,28 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             },
         )
         val q = submitted
+        // Suggestions from the extension (QuickSearchClient), refreshed 300 ms after the last keystroke.
+        var suggestions by remember(extension.id) { mutableStateOf<List<QuickSearchItem>>(emptyList()) }
+        LaunchedEffect(extension.id, query, q) {
+            if (q != null && query.trim() == q) { suggestions = emptyList(); return@LaunchedEffect }
+            kotlinx.coroutines.delay(300)
+            suggestions = extension.getIf<QuickSearchClient, List<QuickSearchItem>> { quickSearch(query.trim()) }
+                .getOrNull().orEmpty().take(12)
+        }
+        if (suggestions.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                suggestions.forEach { s ->
+                    TextButton(onClick = {
+                        when (s) {
+                            is QuickSearchItem.Query -> { query = s.query; submitted = s.query; onSearched(s.query) }
+                            is QuickSearchItem.Media -> actions.open(extension.id, s.media)
+                        }
+                    }) { Text(if (s is QuickSearchItem.Media) "${s.title}  ·  ${s.media::class.simpleName}" else s.title, maxLines = 1) }
+                }
+            }
+        }
         if (q == null) {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (suggestions.isEmpty()) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 history.take(15).forEach { h ->
                     OutlinedButton(onClick = { query = h; submitted = h }) { Text(h) }
                 }
