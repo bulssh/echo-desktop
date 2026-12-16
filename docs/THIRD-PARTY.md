@@ -6,6 +6,7 @@
 | Kotlin, kotlinx.coroutines, kotlinx.serialization | Langage et bibliothèques | Apache 2.0 |
 | Compose Multiplatform (JetBrains) | Interface | Apache 2.0 |
 | OkHttp / Okio | Réseau | Apache 2.0 |
+| JSON-java (org.json) | API org.json d'Android pour les extensions | Domaine public |
 | Coil 3 | Chargement d'images | Apache 2.0 |
 | dex2jar (de.femtopedia) | Conversion dex → JVM des extensions | Apache 2.0 |
 | JNA / JNA Platform | Accès à libmpv et aux API Windows (DPAPI, registre) | Apache 2.0 / LGPL 2.1 |

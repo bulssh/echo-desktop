@@ -79,7 +79,11 @@ class RealExtensionsCompatTest {
     /** Diagnostic: shows where an abstract class is instantiated in the converted code. */
     private fun dumpInstantiation(dir: File, error: InstantiationError) {
         val frame = error.stackTrace.firstOrNull() ?: return
-        val target = error.message?.replace('.', '/') ?: return
+        dumpMethod(dir, frame.className, frame.methodName, error.message)
+    }
+
+    /** Diagnostic: prints the type and call instructions of a converted method. */
+    private fun dumpMethod(dir: File, className: String, methodName: String, alsoClass: String? = null) {
         File(dir, "code").listFiles { f -> f.extension == "jar" }.orEmpty().forEach { jar ->
             java.util.zip.ZipFile(jar).use { zip ->
                 fun node(name: String) = zip.getEntry("$name.class")?.let { entry ->
@@ -87,16 +91,18 @@ class RealExtensionsCompatTest {
                         org.objectweb.asm.ClassReader(zip.getInputStream(entry).readBytes()).accept(it, 0)
                     }
                 }
-                val base = node(target) ?: return@use
-                println("        $target access=0x${Integer.toHexString(base.access)} super=${base.superName}")
-                val cls = node(frame.className.replace('.', '/')) ?: return@use
-                println("        ${cls.name} access=0x${Integer.toHexString(cls.access)} super=${cls.superName}")
-                cls.methods.filter { it.name == frame.methodName }.forEach { m ->
+                alsoClass?.replace('.', '/')?.let(::node)?.let { base ->
+                    println("        ${base.name} access=0x${Integer.toHexString(base.access)} super=${base.superName} itf=${base.interfaces}")
+                }
+                val cls = node(className.replace('.', '/')) ?: return@use
+                println("        ${cls.name} access=0x${Integer.toHexString(cls.access)} super=${cls.superName} itf=${cls.interfaces}")
+                cls.methods.filter { it.name == methodName }.forEach { m ->
                     m.instructions.forEach { insn ->
                         when (insn) {
                             is org.objectweb.asm.tree.TypeInsnNode -> println("          op${insn.opcode} ${insn.desc}")
                             is org.objectweb.asm.tree.MethodInsnNode ->
                                 println("          op${insn.opcode} ${insn.owner}.${insn.name}${insn.desc}")
+                            is org.objectweb.asm.tree.FieldInsnNode -> println("          op${insn.opcode} ${insn.owner}.${insn.name}")
                             else -> Unit
                         }
                     }
@@ -119,6 +125,10 @@ class RealExtensionsCompatTest {
             val jvm = generateSequence(e) { it.cause }.any { it is LinkageError || it is ClassCastException || it is AbstractMethodError }
             println("    smoke $name: ${if (jvm) "JVM ERROR" else "failed"}: $root")
             if (jvm) root.stackTrace.take(10).forEach { println("        at $it") }
+            if (root is IncompatibleClassChangeError) {
+                root.stackTrace.firstOrNull { it.classLoaderName?.startsWith("extension") == true }
+                    ?.let { dumpMethod(dir, it.className, it.methodName) }
+            }
             null
         }
         val shelves = step("search") {

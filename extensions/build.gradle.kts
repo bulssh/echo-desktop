@@ -8,6 +8,7 @@ dependencies {
     api(libs.echo.common)
     api(libs.kotlinx.coroutines.core)
     api(libs.okhttp)
+    api(libs.org.json)
     implementation(libs.dex2jar.translator)
     implementation(libs.slf4j.api)
 

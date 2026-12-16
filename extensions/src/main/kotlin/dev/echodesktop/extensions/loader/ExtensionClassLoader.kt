@@ -36,6 +36,8 @@ class ExtensionClassLoader(
             "okhttp3.",
             "okio.",
             "com.google.protobuf.",
+            // Part of Android, so extensions do not bundle it.
+            "org.json.",
             "org.jetbrains.annotations.",
             "org.intellij.lang.annotations.",
         )
