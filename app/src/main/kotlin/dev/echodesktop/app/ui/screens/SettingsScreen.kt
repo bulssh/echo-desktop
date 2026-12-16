@@ -29,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,6 +121,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
             }
+            Toggle(tr("Play downloaded copies first"), tr("Downloaded tracks are played from disk, also offline"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
+                store.putBoolean(PlayerController.KEY_PREFER_DOWNLOADS, it)
+            }
         }
 
         Section(tr("Audio effects")) {
@@ -181,12 +187,33 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
                 OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
             }
+            var used by remember { mutableStateOf(dev.echodesktop.app.ImageCache.usedBytes()) }
+            Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · ${used / (1024 * 1024)} MB") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val current = dev.echodesktop.app.ImageCache.sizeMb(store)
+                    dev.echodesktop.app.ImageCache.SIZES_MB.forEach { mb ->
+                        FilterChip(current == mb, onClick = { store.putInt(dev.echodesktop.app.ImageCache.KEY_CACHE_SIZE, mb) }, label = { Text("$mb MB") })
+                    }
+                    OutlinedButton(onClick = {
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            dev.echodesktop.app.ImageCache.clear()
+                            used = dev.echodesktop.app.ImageCache.usedBytes()
+                        }
+                    }) { Text(tr("Clear cache")) }
+                }
+            }
             Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Section(tr("About")) {
-            Text("${AppInfo.NAME} ${AppInfo.VERSION}")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val about = "${AppInfo.NAME} ${AppInfo.VERSION} · ${System.getProperty("os.name")} ${System.getProperty("os.arch")} · Java ${System.getProperty("java.version")}"
+                Text(about)
+                OutlinedButton(onClick = {
+                    java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(about), null)
+                }) { Text(tr("Copy")) }
+            }
             Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall)
             Text("Data folder: ${container.paths.root}", style = MaterialTheme.typography.bodySmall)
         }

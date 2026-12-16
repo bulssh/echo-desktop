@@ -1,0 +1,43 @@
+package dev.echodesktop.app
+
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import dev.echodesktop.core.settings.KeyValueStore
+import okio.Path.Companion.toOkioPath
+import java.io.File
+
+/**
+ * Disk cache for cover art in `%LOCALAPPDATA%\EchoDesktop\cache\images` (LRU, size chosen in the
+ * settings: Android's `cache_size`). Audio is streamed and not cached on disk.
+ */
+object ImageCache {
+    const val KEY_CACHE_SIZE = "cache_size"
+    val SIZES_MB = listOf(100, 250, 500, 1000)
+    private const val DEFAULT_MB = 250
+
+    private var disk: DiskCache? = null
+
+    fun sizeMb(settings: KeyValueStore): Int =
+        settings.getInt(KEY_CACHE_SIZE)?.takeIf { it in SIZES_MB } ?: DEFAULT_MB
+
+    fun install(dir: File, settings: KeyValueStore) {
+        val cache = DiskCache.Builder()
+            .directory(dir.toOkioPath())
+            .maxSizeBytes(sizeMb(settings) * 1024L * 1024L)
+            .build()
+        disk = cache
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context)
+                .diskCache { cache }
+                .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
+                .build()
+        }
+    }
+
+    /** Bytes currently used on disk. */
+    fun usedBytes(): Long = disk?.size ?: 0
+
+    fun clear() = disk?.clear()
+}
