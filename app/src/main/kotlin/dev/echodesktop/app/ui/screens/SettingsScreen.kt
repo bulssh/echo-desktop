@@ -101,6 +101,18 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Player colours from the cover"), "Full-screen player (F11)", store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
+            Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
+                store.putBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS, it)
+            }
+            Toggle(tr("Background gradient"), null, store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BG_GRADIENT) ?: true) {
+                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BG_GRADIENT, it)
+            }
+            Toggle(tr("Scroll bar"), null, store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR) ?: true) {
+                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR, it)
+            }
+            Toggle(tr("Big cover"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER) ?: false) {
+                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER, it)
+            }
             Toggle(tr("Interface colours from the cover"), tr("The accent colour follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER, it)
             }

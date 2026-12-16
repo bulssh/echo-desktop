@@ -31,6 +31,9 @@ class Navigator {
 
     val canGoBack: Boolean get() = stack.size > 1
 
+    /** Depth of the current page in the back stack; used to animate forward / back transitions. */
+    val depth: Int get() = stack.size
+
     /** Top-level destination the current page belongs to. */
     val top: Screen get() = stack.first()
 

@@ -1,5 +1,15 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Box
@@ -70,6 +80,7 @@ import kotlin.math.abs
 
 const val KEY_DYNAMIC_PLAYER = "dynamic_player"
 const val KEY_APP_COLOR_FROM_COVER = "player_app_color"
+const val KEY_ANIMATIONS = "animations"
 
 /** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
 private const val SWIPE_BACK_THRESHOLD = 12f
@@ -167,7 +178,29 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 ExtensionSwitcher(current, musicList, onSelect = { container.extensions.select(it) })
                 Box(Modifier.weight(1f)) {
-                    Content(container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                    val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
+                    if (prefs.backgroundGradient) {
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 600f)))
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalUiPrefs provides prefs) {
+                    if (prefs.animations) {
+                        // Pages slide in from the right when opened and from the left when going back.
+                        AnimatedContent(
+                            targetState = navigator.current to navigator.depth,
+                            transitionSpec = {
+                                val forward = targetState.second >= initialState.second
+                                val dir = if (forward) 1 else -1
+                                (slideInHorizontally(tween(220)) { w -> dir * w / 8 } + fadeIn(tween(220)))
+                                    .togetherWith(slideOutHorizontally(tween(180)) { w -> -dir * w / 8 } + fadeOut(tween(180)))
+                            },
+                            contentKey = { it.first },
+                        ) { (screen, _) ->
+                            Content(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                        }
+                    } else {
+                        Content(navigator.current, container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                    }
+                    }
                 }
             }
             if (showQueue && container.player != null) {
@@ -182,6 +215,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
 
 @Composable
 private fun Content(
+    screen: Screen,
     container: AppContainer,
     navigator: Navigator,
     actions: AppActions,
@@ -191,7 +225,7 @@ private fun Content(
     currentTrackId: String?,
 ) {
     val history by searchHistory.items.collectAsState()
-    when (val screen = navigator.current) {
+    when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator)
         Screen.Settings -> SettingsScreen(container, themeStore)
         Screen.Downloads -> DownloadsScreen(container)

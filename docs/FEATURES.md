@@ -27,7 +27,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | A4 | Recherche | Suggestions rapides, historique par extension, suppression, aperçu | — | Identique, + raccourci `Ctrl+K` / `Ctrl+F` | 🟨 |
 | A5 | Bibliothèque | Onglets, tri, création de playlist | — | Identique | 🟨 |
 | A6 | Moteur de flux générique | Onglets, rangées de boutons, pagination, grille/liste, rafraîchir | Paging3, SwipeRefresh | Pagination Compose, rafraîchir par bouton, `F5` et geste trackpad | 🟨 |
-| A7 | Tri des flux | Titre, sous-titre, durée, date, date d'ajout, artistes, albums, nb pistes, inversé | — | Identique | ⬜ |
+| A7 | Tri des flux | Titre, sous-titre, durée, date, date d'ajout, artistes, albums, nb pistes, inversé | — | Identique | 🟨 |
 | A8 | Sélecteur d'extension musicale | Mémorise la dernière extension | — | Identique | 🟨 |
 | A9 | Panneau Réglages global | Lecteur, Apparence, Autres, Téléchargements, Extensions, langue, liens | BottomSheet | Écran Réglages avec sections | 🟨 |
 | A10 | Messages (snackbar) avec action | `MessageFlowProvider` | Snackbar | Snackbar Compose | 🟨 |
@@ -40,7 +40,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | A17 | Animations de défilement | Option | — | Identique | ⬜ |
 | A18 | Mise en page adaptative | Insets, paysage | Window insets | Fenêtre redimensionnable, mises en page compacte/large | 🔁 |
 | A19 | Images de couverture | Cache mémoire + disque 100 Mo, flou, recadrage | Coil | Coil 3 (multiplateforme) | 🟨 |
-| A20 | **Navigation trackpad / souris / clavier** | (absent sur Android) | — | Défilement fluide, balayages, zoom pincé sur pochettes, raccourcis clavier, focus visible | ⬜ (nouveau) |
+| A20 | **Navigation trackpad / souris / clavier** | (absent sur Android) | — | Défilement fluide, balayages, zoom pincé sur pochettes, raccourcis clavier, focus visible (fait : balayage 2 doigts = précédent/suivant, boutons latéraux souris, raccourcis clavier, pincement = zoom pochette, glisser-déposer de la file) | 🟨 |
 
 ## B. Pages média
 
@@ -56,7 +56,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | B8 | Éditer une playlist | Nom, description, réordonner par glisser, retirer, annuler, couverture, confidentialité | Identique, glisser-déposer souris, sélecteur de fichier Windows pour la couverture | 🟨 |
 | B9 | Ajouter des pistes depuis l'éditeur | Recherche intégrée | Identique | ⬜ |
 | B10 | Ajouter à des playlists (multi-sélection) | — | Identique | 🟨 |
-| B11 | Chapitres | Liste + saut | Identique | ⬜ |
+| B11 | Chapitres | Liste + saut | Identique | 🟨 |
 
 ## C. Interface du lecteur
 
@@ -64,10 +64,10 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 |---|---|---|---|---|
 | C1 | Mini-lecteur ↔ lecteur complet | Panneau repliable | Barre de lecture fixe + vue plein écran | 🟨 |
 | C2 | Contrôles | Barre de progression avec tampon, lecture/pause, suivant/précédent, aléatoire, répétition (off/tout/un), J'aime, Plus | Identique + molette sur volume/position | 🟨 |
-| C3 | Carrousel de pochettes | Balayage pour changer de piste | Balayage horizontal trackpad / flèches | ⬜ |
+| C3 | Carrousel de pochettes | Balayage pour changer de piste | Balayage horizontal trackpad / flèches | 🟨 |
 | C4 | Double-tap pour avancer/reculer | Geste | Double-clic + `←`/`→` | 🔁 |
 | C5 | Couleurs dynamiques du lecteur | Palette extraite de la pochette | Identique (extraction de palette maison) | 🟨 |
-| C6 | Thème d'application suivant la pochette | `player_app_color` | Identique | ⬜ |
+| C6 | Thème d'application suivant la pochette | `player_app_color` | Identique | 🟨 |
 | C7 | Fond flou + Ken Burns | Option `show_background` | Identique (flou Skia) | 🟨 |
 | C8 | Vidéo / fond vidéo | `Streamable` vidéo | Rendu vidéo du moteur (libmpv) dans la fenêtre | ⬜ |
 | C9 | « Lecture depuis… » | Lien vers le contexte, clic artiste | Identique | 🟨 |
@@ -77,7 +77,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | C13 | Onglets File / Paroles / Infos | Mémorise le dernier onglet | Panneau latéral à onglets | 🟨 |
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
 | C15 | Sous-titres | — | Identique | ⬜ |
-| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | Identique | ⬜ |
+| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | Identique | 🟨 |
 | C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse/hauteur + égaliseur 10 bandes + bass boost via filtres libmpv ; l'égaliseur système Android n'existe pas | 🟨 |
 
 ## D. Moteur de lecture
@@ -99,8 +99,8 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | D13 | Boutons matériels / Bluetooth | MEDIA_BUTTON | — | Touches multimédia du clavier et casques via SMTC | 🟨 |
 | D14 | Pipeline de flux | Résolution des `Streamable` (HTTP, DASH/HLS, brut, fusion audio+vidéo, sous-titres) + cache | Media3 DataSource | Proxy HTTP local (127.0.0.1, jeton) qui sert les flux bruts et ajoute les en-têtes ; libmpv lit l'URL locale ; cache disque | 🟨 |
 | D15 | Qualité de flux | Haute / moyenne / basse, + réglage réseau non limité, + par extension | Connectivity | Identique ; réseau limité détecté via API Windows (connexion facturée à l'usage) | 🟨 |
-| D16 | Cache de lecture | 200–1000 Mo, LRU | SimpleCache | Cache disque LRU dans `%LOCALAPPDATA%` | ⬜ |
-| D17 | Priorité aux fichiers téléchargés | — | — | Identique | ⬜ |
+| D16 | Cache de lecture | 200–1000 Mo, LRU | SimpleCache | Cache disque LRU dans `%LOCALAPPDATA%` (adapté : cache disque LRU des pochettes, taille réglable ; l'audio reste en flux) | 🔁 |
+| D17 | Priorité aux fichiers téléchargés | — | — | Identique | 🟨 |
 | D18 | Persistance de la file et reprise | `keep_queue` | Media3 | Identique (sauvegarde atomique sur disque) | 🟨 |
 | D19 | Aléatoire (ordre d'origine conservé) | ShufflePlayer | — | Identique | 🟨 |
 | D20 | Répétition off / tout / un | — | — | Identique | 🟨 |
@@ -137,7 +137,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | F4 | Chargement du code (DexClassLoader) | Bytecode Dalvik | Dalvik | **Conversion dex → bytecode JVM** à l'installation (dex2jar), chargement isolé par `URLClassLoader` + couche de compatibilité Android minimale (`Application`, `ActivityThread`, `Environment`, `LruCache`…) | 🟨 |
 | F5 | Lecture du manifeste | id, nom, version, auteur, icône, URL de mise à jour, classe | PackageManager | Analyseur maison du manifeste binaire (AXML) | 🟨 |
 | F6 | Installation depuis fichier, lien, code court, liste de dépôt | Sélecteur de fichiers, `v.gd/<code>` | PackageInstaller | Sélecteur de fichiers Windows, glisser-déposer, lien / code court, listes de dépôt | 🟨 |
-| F7 | Liste de dépôt d'extensions (JSON) | Tout sélectionner, état « installé » | — | Identique | ⬜ |
+| F7 | Liste de dépôt d'extensions (JSON) | Tout sélectionner, état « installé » | — | Identique | 🟨 |
 | F8 | Fenêtre de confirmation d'installation | Nom, auteur, type, version | — | Identique + empreinte SHA-256 | 🟨 |
 | F9 | Liens supportés (ouvrir par défaut) | ApkLinkParser | App links | Liens interceptés via le protocole `echo://` et le collage d'URL | 🔁 |
 | F10 | Ouvrir un `.eapk` depuis l'explorateur | ExtensionOpenerActivity | Intents | Association de fichier `.eapk` dans l'installateur | 🟨 |
@@ -156,7 +156,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | F23 | Cycle de vie (`onInitialize`, `onExtensionSelected`) | — | — | Identique | 🟨 |
 | F24 | Cache et préférences par extension | — | SharedPreferences | Fichiers JSON par extension | 🟨 |
 | F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Jump List de la barre des tâches Windows | 🔁 |
-| F26 | **Isolation des extensions** | (aucune sur Android hors processus) | — | Chargeur de classes isolé, liste blanche de paquets partagés, dossier de données dédié, journalisation des erreurs ; voir ADR | ⬜ (nouveau) |
+| F26 | **Isolation des extensions** | (aucune sur Android hors processus) | — | Chargeur de classes isolé, liste blanche de paquets partagés, dossier de données dédié, journalisation des erreurs ; voir ADR | 🟨 |
 
 ## G. Extensions intégrées
 
@@ -184,7 +184,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | H10 | `stream_quality`, `unmetered_stream_quality` | Qualité | Identique | 🟨 |
 | H11 | `keep_queue`, `close_player`, `skip_silence`, `auto_start_radio` | Comportement | Identique | ⬜ |
 | H12 | `offload` | Déchargement audio | Sans objet (voir D4) | ⛔ |
-| H13 | `cache_size` | Taille du cache | Identique | ⬜ |
+| H13 | `cache_size` | Taille du cache | Identique | 🔁 |
 | H14 | `check_for_updates` | Mises à jour app + extensions | Identique | 🟨 |
 | H15 | `export`, `import` | Export / import des réglages JSON | Identique (sans données sensibles) | 🟨 |
 | H16 | `language` | 36 langues + système | Identique (traductions reprises de l'amont) | ⬜ |
@@ -199,7 +199,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | I3 | Gestion des nouveaux intents | singleTop | — | Instance unique : un 2ᵉ lancement transmet ses arguments à la fenêtre existante | 🟨 |
 | I4 | Permissions à l'exécution | Notifications, audio, stockage | Runtime perms | Pas de permissions sur Windows ; dossiers choisis explicitement par l'utilisateur | 🟨 |
 | I5 | Mise à jour de l'application | GitHub releases / nightly | PackageInstaller | Vérification de la dernière Release du dépôt ; téléchargement du `.msi` et lancement sur confirmation | 🔁 |
-| I6 | Version / architecture copiables | — | — | Identique | ⬜ |
+| I6 | Version / architecture copiables | — | — | Identique | 🟨 |
 | I7 | Widgets d'écran d'accueil (3 formats) | Pochette, titre, contrôles, J'aime, répétition | AppWidget | Pas de widgets d'écran d'accueil sur Windows : **mini-lecteur compact « toujours au premier plan »** + contrôles SMTC + boutons de miniature | 🟨 |
 | I8 | Traductions (38 dossiers) | — | — | Reprises des `strings.xml` amont | ⬜ |
 | I9 | Rapports de plantage | Firebase Crashlytics (optionnel à la compilation) | Firebase | **Aucune télémétrie** ; journaux locaux dans `%LOCALAPPDATA%\Echo\logs` | 🟨 |

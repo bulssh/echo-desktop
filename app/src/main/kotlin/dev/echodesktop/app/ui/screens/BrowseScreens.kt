@@ -205,7 +205,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     FeedView(state, extension.id, actions, currentTrackId, header = {
         Column {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
-                Cover(loaded.cover, 200.dp, circle = loaded is Artist)
+                Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 300.dp else 200.dp, circle = loaded is Artist)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(loaded.javaClass.simpleName.uppercase(), style = MaterialTheme.typography.labelMedium)
                     Text(loaded.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)

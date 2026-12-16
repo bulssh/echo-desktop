@@ -100,7 +100,7 @@ fun FeedView(
                 }
             }
         }
-        VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxSize().padding(end = 2.dp).then(Modifier))
+        if (dev.echodesktop.app.ui.LocalUiPrefs.current.scrollbar) VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxSize().padding(end = 2.dp).then(Modifier))
     }
 }
 
