@@ -203,7 +203,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | I7 | Widgets d'écran d'accueil (3 formats) | Pochette, titre, contrôles, J'aime, répétition | AppWidget | Pas de widgets d'écran d'accueil sur Windows : **mini-lecteur compact « toujours au premier plan »** + contrôles SMTC + boutons de miniature | 🟨 |
 | I8 | Traductions (38 dossiers) | — | — | Reprises des `strings.xml` amont | ⬜ |
 | I9 | Rapports de plantage | Firebase Crashlytics (optionnel à la compilation) | Firebase | **Aucune télémétrie** ; journaux locaux dans `%LOCALAPPDATA%\Echo\logs` | 🟨 |
-| I10 | Gestion des caches | Lecture, images, APK temporaires | — | Identique + bouton « Vider le cache » | ⬜ |
+| I10 | Gestion des caches | Lecture, images, APK temporaires | — | Identique + bouton « Vider le cache » | 🟨 |
 | I11 | Injection de dépendances | Koin | — | Koin (multiplateforme) | 🟨 |
 | I12 | FileProvider | Partage de fichiers | — | Sans objet | ⛔ Sans objet |
 | I13 | Interface edge-to-edge, Material 3, couleurs dynamiques | — | — | Material 3 Compose, couleur d'accent Windows | 🟨 |
