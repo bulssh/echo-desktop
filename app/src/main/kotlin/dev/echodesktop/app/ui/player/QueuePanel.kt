@@ -14,8 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.draw.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.ui.components.Cover
@@ -63,17 +70,38 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                     }
                     LazyColumn(state = listState) {
                         itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Drag the handle to reorder: the row follows the pointer and lands where it is dropped.
+                            var offset by remember(item.uid) { mutableStateOf(0f) }
+                            var rowHeight by remember { mutableStateOf(1) }
+                            val dragging = offset != 0f
+                            Row(
+                                Modifier.onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
+                                    .zIndex(if (dragging) 1f else 0f)
+                                    .graphicsLayer { translationY = offset },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Default.Menu, tr("Drag to reorder"),
+                                    Modifier.padding(start = 4.dp)
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .pointerInput(item.uid, state.items.size) {
+                                            detectDragGestures(
+                                                onDragEnd = {
+                                                    val target = (i + (offset / rowHeight).roundToInt()).coerceIn(0, state.items.lastIndex)
+                                                    offset = 0f
+                                                    if (target != i) player.move(i, target)
+                                                },
+                                                onDragCancel = { offset = 0f },
+                                            ) { change, amount -> change.consume(); offset += amount.y }
+                                        },
+                                )
                                 TrackRow(item.track, null, i == state.index, onClick = { player.jumpTo(i) },
                                     actions = listOf(
                                         ItemAction(tr("Remove")) { player.remove(i) },
                                         ItemAction(tr("Move up")) { player.move(i, i - 1) },
                                         ItemAction(tr("Move down")) { player.move(i, i + 1) },
                                     ), modifier = Modifier.weight(1f))
-                                Column {
-                                    IconButton(onClick = { player.move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
-                                    IconButton(onClick = { player.move(i, i + 1) }, enabled = i < state.items.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
-                                }
+                                IconButton(onClick = { player.remove(i) }) { Icon(Icons.Default.Close, tr("Remove")) }
                             }
                         }
                     }
