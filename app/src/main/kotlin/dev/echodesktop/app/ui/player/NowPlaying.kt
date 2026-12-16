@@ -140,7 +140,6 @@ private class VideoCanvas(private val player: PlayerController) : java.awt.Canva
 @Composable
 private fun VideoSurface(player: PlayerController, modifier: Modifier) {
     androidx.compose.ui.awt.SwingPanel(
-        background = Color.Black,
         factory = { VideoCanvas(player) },
         modifier = modifier,
     )
