@@ -35,6 +35,8 @@ dependencies {
 }
 
 val appVersion = providers.gradleProperty("app.version").get()
+// Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
+val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 
 tasks.jar {
     manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
@@ -60,7 +62,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Echo Desktop"
-            packageVersion = appVersion
+            packageVersion = msiVersion
             description = "Extension-based music player"
             vendor = "Echo Desktop"
             copyright = "Echo Desktop contributors. UPL / GPLv3."

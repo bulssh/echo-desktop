@@ -149,8 +149,12 @@ jobs:
         shell: bash
         run: |
           version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; fi
-          ./gradlew --no-daemon -Papp.version="$version" :app:packageMsi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          # Each build gets a higher Windows Installer version, so a newer MSI installs over an older one.
+          base="${version%%-*}"
+          msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
+          echo "version=$version msi=$msi_version"
+          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageMsi
           msi=$(ls app/build/compose/binaries/main/msi/*.msi | head -n1)
           mkdir -p dist
           cp "$msi" "dist/EchoDesktop-$version-x64.msi"
