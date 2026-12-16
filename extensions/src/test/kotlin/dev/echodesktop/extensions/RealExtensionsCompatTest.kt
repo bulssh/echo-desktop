@@ -33,7 +33,12 @@ class RealExtensionsCompatTest {
                 val m = eapk.manifest
                 println("${file.name}: id=${m.id} type=${m.type} class=${m.className} version=${m.version}")
                 val folders = ExtensionFolders(File(dir, "${m.id}/files"), File(dir, "${m.id}/cache"), File(dir, "${m.id}/ext"))
-                val (client, loader) = ExtensionInstantiator(File(dir, "code")).instantiate(eapk, folders)
+                val (client, loader) = try {
+                    ExtensionInstantiator(File(dir, "code")).instantiate(eapk, folders)
+                } catch (e: Exception) {
+                    println("  FAILED TO LOAD: " + generateSequence<Throwable>(e) { it.cause }.joinToString(" <- ") { it.toString() })
+                    throw e
+                }
                 loader.use {
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
                     println("  ${settings.size} setting item(s); interfaces=" +

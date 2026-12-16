@@ -77,5 +77,8 @@ val fixtureDex by tasks.registering(JavaExec::class) {
 
 tasks.test {
     dependsOn(fixtureDex)
+    // Same JVM options as the packaged application (see ADR-001 §4: Dalvik-verified code
+    // translated by dex2jar is not always accepted by the stricter JVM verifier).
+    jvmArgs("-XX:+UnlockDiagnosticVMOptions", "-XX:-BytecodeVerificationRemote")
     systemProperty("fixture.dex", layout.buildDirectory.file("fixture/classes.dex").get().asFile.absolutePath)
 }
