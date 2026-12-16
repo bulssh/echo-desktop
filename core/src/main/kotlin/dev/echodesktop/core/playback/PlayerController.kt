@@ -84,6 +84,17 @@ class PlayerController(
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
         scope.launch {
+            engine.remoteCommands.collect { cmd ->
+                when (cmd) {
+                    RemoteCommand.PlayPause -> togglePlay()
+                    RemoteCommand.Play -> engine.play()
+                    RemoteCommand.Pause, RemoteCommand.Stop -> engine.pause()
+                    RemoteCommand.Next -> next()
+                    RemoteCommand.Previous -> previous()
+                }
+            }
+        }
+        scope.launch {
             engine.state.distinctUntilChangedBy { it.isPaused }.collect { s ->
                 if (_state.value.current != null) notifyTrackers { onPlayingStateChanged(details(), !s.isPaused) }
             }
@@ -383,6 +394,7 @@ class PlayerController(
 
     private fun onTrackStarted(item: QueueItem, track: Track) {
         val details = TrackDetails(item.extensionId, track, item.context, 0, track.duration)
+        engine.setNowPlaying(track.title, track.artists.joinToString(", ") { it.name }.ifEmpty { null })
         notifyTrackers { onTrackChanged(details) }
         markJob = scope.launch {
             extensions.tracker.value.filter { it.isEnabled }.forEach { tracker ->

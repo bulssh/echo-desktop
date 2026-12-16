@@ -7,6 +7,7 @@ import dev.echodesktop.core.playback.AudioFilters
 import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.core.playback.EngineState
+import dev.echodesktop.core.playback.RemoteCommand
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,6 +29,8 @@ class MpvEngine(
     cacheDir: java.io.File? = null,
     /** mpv audio output driver; null lets mpv choose (WASAPI on Windows). */
     audioOutput: String? = null,
+    /** Publish playback to the system media controls (SMTC on Windows). */
+    mediaControls: Boolean = false,
 ) : AudioEngine {
     private val log = LoggerFactory.getLogger(MpvEngine::class.java)
     private val lib = MpvLibrary.load()
@@ -37,6 +40,8 @@ class MpvEngine(
     private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 64)
     override val state: StateFlow<EngineState> = _state.asStateFlow()
     override val events: SharedFlow<EngineEvent> = _events.asSharedFlow()
+    private val _remote = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 16)
+    override val remoteCommands: SharedFlow<RemoteCommand> = _remote.asSharedFlow()
 
     @Volatile
     private var loading = false
@@ -62,6 +67,8 @@ class MpvEngine(
         option("audio-client-name", "Echo")
         option("user-agent", "EchoDesktop")
         audioOutput?.let { option("ao", it) }
+        // Windows media overlay, media keys and lock screen (mpv >= 0.39, ignored elsewhere).
+        if (mediaControls) option("media-controls", "yes")
         cacheDir?.let {
             it.mkdirs()
             option("cache-dir", it.absolutePath)
@@ -73,6 +80,8 @@ class MpvEngine(
         observe(4, "paused-for-cache", MpvLibrary.FORMAT_FLAG)
         observe(5, "idle-active", MpvLibrary.FORMAT_FLAG)
         observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
+        // System media keys are routed back to the player (next / previous need the queue).
+        REMOTE_KEYS.forEach { (key, cmd) -> command("keybind", key, "script-message echo-remote ${cmd.name}") }
         Thread(::eventLoop, "mpv-events").apply { isDaemon = true }.start()
     }
 
@@ -155,8 +164,20 @@ class MpvEngine(
                 MpvLibrary.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(isBuffering = false) }
                 MpvLibrary.EVENT_END_FILE -> event.data?.let { onEndFile(MpvEventEndFile(it)) }
                 MpvLibrary.EVENT_PROPERTY_CHANGE -> event.data?.let { onProperty(MpvEventProperty(it)) }
+                MpvLibrary.EVENT_CLIENT_MESSAGE -> event.data?.let { onClientMessage(MpvEventClientMessage(it).arguments()) }
             }
         }
+    }
+
+    private fun onClientMessage(args: List<String>) {
+        if (args.size == 2 && args[0] == "echo-remote") {
+            RemoteCommand.entries.find { it.name == args[1] }?.let { _remote.tryEmit(it) }
+        }
+    }
+
+    override fun setNowPlaying(title: String?, artist: String?) {
+        val text = listOfNotNull(title, artist).joinToString(" — ").filter { it >= ' ' }.take(300)
+        property("force-media-title", text)
     }
 
     private fun onEndFile(end: MpvEventEndFile) {
@@ -183,6 +204,13 @@ class MpvEngine(
                 _state.update { it.copy(bufferedMs = (data.getDouble(0) * 1000).roundToLong()) }
             }
         }
+    }
+
+    private companion object {
+        val REMOTE_KEYS = listOf(
+            "PLAYPAUSE" to RemoteCommand.PlayPause, "PLAY" to RemoteCommand.Play, "PAUSE" to RemoteCommand.Pause,
+            "STOP" to RemoteCommand.Stop, "NEXT" to RemoteCommand.Next, "PREV" to RemoteCommand.Previous,
+        )
     }
 
     override fun close() {

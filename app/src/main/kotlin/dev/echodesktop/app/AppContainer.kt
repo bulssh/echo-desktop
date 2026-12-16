@@ -58,7 +58,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
 
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
-        MpvEngine(File(paths.cache, "mpv"))
+        MpvEngine(File(paths.cache, "mpv"), mediaControls = true)
     } catch (e: Throwable) {
         log.error("Audio engine unavailable", e)
         null

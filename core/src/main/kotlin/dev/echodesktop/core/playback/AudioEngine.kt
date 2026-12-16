@@ -1,6 +1,8 @@
 package dev.echodesktop.core.playback
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** What the engine should open. Progressive and raw sources are served by the local stream proxy. */
@@ -63,4 +65,12 @@ interface AudioEngine : AutoCloseable {
 
     /** Native window handle for video output, or null to disable video. */
     fun setVideoWindow(handle: Long?)
+
+    /** Commands coming from the operating system (media keys, Windows media overlay). */
+    val remoteCommands: Flow<RemoteCommand> get() = emptyFlow()
+
+    /** Title shown by the operating system media controls. */
+    fun setNowPlaying(title: String?, artist: String?) {}
 }
+
+enum class RemoteCommand { PlayPause, Play, Pause, Stop, Next, Previous }

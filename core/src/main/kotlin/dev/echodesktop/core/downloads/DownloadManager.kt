@@ -14,6 +14,8 @@ import dev.echodesktop.core.util.AtomicFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,6 +133,8 @@ class DownloadManager(
     }
 
     fun retry(id: String) = scope.launch {
+        // A finished job may still be unregistering itself.
+        jobsLock.withLock { jobs.remove(id) }?.cancelAndJoin()
         updateTask(id) { it.copy(status = DownloadTask.Status.Queued, step = DownloadTask.Step.Waiting, error = null) }
         start(id)
     }
@@ -201,7 +205,8 @@ class DownloadManager(
                 events.errors.emit(DownloadFailedException(task.title, e))
             }
         }
-        jobsLock.withLock { jobs.remove(id) }
+        val self = currentCoroutineContext()[Job]
+        jobsLock.withLock { if (jobs[id] === self) jobs.remove(id) }
     }
 
     private suspend fun process(id: String, task: DownloadTask, downloader: Extension<*>): File {

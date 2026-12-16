@@ -224,11 +224,11 @@ private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -
             var invalid by remember { mutableStateOf<String?>(null) }
             form.inputFields.forEach { field ->
                 val state = states.getValue(field.key)
-                val label: @Composable () -> Unit = { Text(field.label + if (field.isRequired) " *" else "") }
+                val labelText = field.label + if (field.isRequired) " *" else ""
                 if (field.type == LoginClient.InputField.Type.Password) {
-                    OutlinedSecureTextField(state, label = label, inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                    OutlinedSecureTextField(state, label = { Text(labelText) }, inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
                 } else {
-                    OutlinedTextField(state, label = label, lineLimits = TextFieldLineLimits.SingleLine,
+                    OutlinedTextField(state, label = { Text(labelText) }, lineLimits = TextFieldLineLimits.SingleLine,
                         inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
                 }
             }
