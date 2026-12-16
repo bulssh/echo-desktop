@@ -23,7 +23,7 @@ class TrivialConstructorFixTest {
     @Test
     fun `the removed empty constructor is added back and the class can be created`() {
         val fix = TrivialConstructorFix()
-        fix.types += "test/ByLength"
+        fix.constructors["test/ByLength"] = mutableMapOf("()V" to "java/lang/Object")
         val fixed = assertNotNull(fix.addMissingConstructors(comparatorWithoutConstructor()))
         val cls = object : ClassLoader(javaClass.classLoader) {
             fun load() = defineClass("test.ByLength", fixed, 0, fixed.size)

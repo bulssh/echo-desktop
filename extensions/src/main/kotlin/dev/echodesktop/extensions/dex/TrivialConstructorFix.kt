@@ -13,20 +13,23 @@ import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * R8 removes empty constructors: `new Foo()` becomes `new-instance Foo` followed by a call to
- * `Object.<init>()` on the new object, which Android accepts. dex2jar turns that pair into
- * `new Object()`, so the extension gets a plain Object where it expects a Comparator, a serializer...
- * (IncompatibleClassChangeError "Class java.lang.Object does not implement the requested interface").
+ * R8 removes constructors that only call the parent one: `new Foo(x)` becomes `new-instance Foo`
+ * followed by a call to the parent's `<init>(x)` (e.g. `Object.<init>()`), which Android accepts.
+ * dex2jar turns that pair into `new Parent(x)`, so the extension gets a plain Object where it
+ * expects a Comparator or a serializer ("Class java.lang.Object does not implement the requested
+ * interface"), or an abstract parent cannot be created (InstantiationError).
  *
- * [reader] rewrites those calls to `Foo.<init>()` before the conversion and records Foo in [types];
- * [addMissingConstructors] then gives each recorded class the empty constructor R8 removed.
+ * [reader] rewrites those calls to `Foo.<init>(x)` before the conversion and records them in
+ * [constructors]; [addMissingConstructors] then gives Foo the constructor R8 removed, which calls
+ * the parent's one.
  */
 class TrivialConstructorFix {
-    /** Internal names of the classes whose empty constructor was removed. */
-    val types: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** Removed constructors: class internal name -> (descriptor -> internal name of the parent called). */
+    val constructors = ConcurrentHashMap<String, MutableMap<String, String>>()
 
     fun reader(delegate: BaseDexFileReader): BaseDexFileReader = object : BaseDexFileReader by delegate {
         override fun accept(dv: DexFileVisitor) = delegate.accept(wrap(dv))
@@ -61,9 +64,9 @@ class TrivialConstructorFix {
             val direct = op == Op.INVOKE_DIRECT || op == Op.INVOKE_DIRECT_RANGE
             if (direct && method.name == "<init>" && args.isNotEmpty()) {
                 val type = pending.remove(args[0])
-                if (type != null && type != OBJECT && method.owner == OBJECT && args.size == 1) {
-                    types += type.removePrefix("L").removeSuffix(";")
-                    return super.visitMethodStmt(op, args, Method(type, "<init>", arrayOf(), "V"))
+                if (type != null && type != method.owner && !type.startsWith("[")) {
+                    constructors.getOrPut(internal(type)) { ConcurrentHashMap() }[method.desc] = internal(method.owner)
+                    return super.visitMethodStmt(op, args, Method(type, "<init>", method.parameterTypes, "V"))
                 }
             }
             super.visitMethodStmt(op, args, method)
@@ -78,11 +81,12 @@ class TrivialConstructorFix {
         override fun visitFieldStmt(op: Op, a: Int, b: Int, field: Field) { pending.remove(a); super.visitFieldStmt(op, a, b, field) }
     }
 
-    /** Adds the empty constructor to [bytes] when its class is one of [types] and has none. */
+    /** Adds to [bytes] the constructors R8 removed from its class, or null when none is missing. */
     fun addMissingConstructors(bytes: ByteArray): ByteArray? {
         val reader = ClassReader(bytes)
-        if (reader.className !in types || reader.access and Opcodes.ACC_INTERFACE != 0) return null
-        var hasEmpty = false
+        val wanted = constructors[reader.className] ?: return null
+        if (reader.access and Opcodes.ACC_INTERFACE != 0) return null
+        val existing = HashSet<String>()
         reader.accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visitMethod(
@@ -92,26 +96,33 @@ class TrivialConstructorFix {
                     signature: String?,
                     exceptions: Array<out String>?,
                 ): MethodVisitor? {
-                    if (name == "<init>" && descriptor == "()V") hasEmpty = true
+                    if (name == "<init>" && descriptor != null) existing += descriptor
                     return null
                 }
             },
             ClassReader.SKIP_CODE,
         )
-        if (hasEmpty) return null
+        val missing = wanted.filterKeys { it !in existing }
+        if (missing.isEmpty()) return null
         val writer = ClassWriter(reader, 0)
         reader.accept(writer, 0)
-        val mv = writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC, "<init>", "()V", null, null)
-        mv.visitCode()
-        mv.visitVarInsn(Opcodes.ALOAD, 0)
-        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, reader.superName ?: "java/lang/Object", "<init>", "()V", false)
-        mv.visitInsn(Opcodes.RETURN)
-        mv.visitMaxs(1, 1)
-        mv.visitEnd()
+        missing.forEach { (descriptor, parent) ->
+            val args = Type.getArgumentTypes(descriptor)
+            val mv = writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC, "<init>", descriptor, null, null)
+            mv.visitCode()
+            mv.visitVarInsn(Opcodes.ALOAD, 0)
+            var slot = 1
+            args.forEach { t -> mv.visitVarInsn(t.getOpcode(Opcodes.ILOAD), slot); slot += t.size }
+            // The parent may not be the direct superclass (R8 output): fine without the strict verifier.
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, parent, "<init>", descriptor, false)
+            mv.visitInsn(Opcodes.RETURN)
+            mv.visitMaxs(slot, slot)
+            mv.visitEnd()
+        }
         return writer.toByteArray()
     }
 
     private companion object {
-        const val OBJECT = "Ljava/lang/Object;"
+        fun internal(descriptor: String) = descriptor.removePrefix("L").removeSuffix(";")
     }
 }
