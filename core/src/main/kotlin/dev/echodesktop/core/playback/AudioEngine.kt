@@ -1,0 +1,64 @@
+package dev.echodesktop.core.playback
+
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** What the engine should open. Headers are applied by the stream proxy, never by the engine. */
+data class EngineSource(
+    val url: String,
+    /** Extra audio-only streams merged with [url] (separate audio/video sources). */
+    val externalAudio: List<String> = emptyList(),
+    val subtitles: List<String> = emptyList(),
+    val isVideo: Boolean = false,
+)
+
+/** Snapshot of the low-level player state. Times are in milliseconds. */
+data class EngineState(
+    val positionMs: Long = 0,
+    val durationMs: Long? = null,
+    val bufferedMs: Long = 0,
+    val isPaused: Boolean = true,
+    val isBuffering: Boolean = false,
+    val isIdle: Boolean = true,
+)
+
+sealed interface EngineEvent {
+    data object Loaded : EngineEvent
+    data object Ended : EngineEvent
+    data class Error(val message: String) : EngineEvent
+}
+
+/** Audio-effect settings applied by the engine. */
+data class AudioEffects(
+    val speed: Double = 1.0,
+    val pitchWithSpeed: Boolean = false,
+    val skipSilence: Boolean = false,
+    val bassBoostDb: Int = 0,
+    /** Gain in dB for each band of [EQ_BANDS_HZ]. */
+    val equalizerDb: List<Int> = List(EQ_BANDS_HZ.size) { 0 },
+    val equalizerEnabled: Boolean = false,
+) {
+    companion object {
+        val EQ_BANDS_HZ = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        const val MIN_SPEED = 0.1
+        const val MAX_SPEED = 64.0
+        const val MAX_GAIN_DB = 15
+    }
+}
+
+/** Platform media engine (libmpv on desktop). Implementations must be thread-safe. */
+interface AudioEngine : AutoCloseable {
+    val state: StateFlow<EngineState>
+    val events: SharedFlow<EngineEvent>
+
+    fun load(source: EngineSource, startMs: Long = 0, play: Boolean = true)
+    fun play()
+    fun pause()
+    fun stop()
+    fun seekTo(positionMs: Long)
+    fun setVolume(percent: Int)
+    fun setEffects(effects: AudioEffects)
+
+    /** Native window handle for video output, or null to disable video. */
+    fun setVideoWindow(handle: Long?)
+}

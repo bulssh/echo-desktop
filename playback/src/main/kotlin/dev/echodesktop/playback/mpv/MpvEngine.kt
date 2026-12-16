@@ -1,0 +1,187 @@
+package dev.echodesktop.playback.mpv
+
+import com.sun.jna.Pointer
+import dev.echodesktop.core.playback.AudioEffects
+import dev.echodesktop.core.playback.AudioEngine
+import dev.echodesktop.core.playback.AudioFilters
+import dev.echodesktop.core.playback.EngineEvent
+import dev.echodesktop.core.playback.EngineSource
+import dev.echodesktop.core.playback.EngineState
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import org.slf4j.LoggerFactory
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToLong
+
+/**
+ * [AudioEngine] backed by libmpv. One mpv instance per engine; events are read on a
+ * dedicated daemon thread and published as flows.
+ */
+class MpvEngine(
+    /** Folder used by mpv for its own cache; null keeps everything in memory. */
+    cacheDir: java.io.File? = null,
+    /** mpv audio output driver; null lets mpv choose (WASAPI on Windows). */
+    audioOutput: String? = null,
+) : AudioEngine {
+    private val log = LoggerFactory.getLogger(MpvEngine::class.java)
+    private val lib = MpvLibrary.load()
+    private val ctx: Pointer = lib.mpv_create() ?: error("mpv_create failed")
+    private val closed = AtomicBoolean(false)
+    private val _state = MutableStateFlow(EngineState())
+    private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 64)
+    override val state: StateFlow<EngineState> = _state.asStateFlow()
+    override val events: SharedFlow<EngineEvent> = _events.asSharedFlow()
+
+    @Volatile
+    private var loading = false
+
+    init {
+        option("vid", "no")
+        option("video", "no")
+        option("idle", "yes")
+        option("keep-open", "no")
+        option("audio-display", "no")
+        option("terminal", "no")
+        option("input-default-bindings", "no")
+        option("input-vo-keyboard", "no")
+        option("osc", "no")
+        option("ytdl", "no") // Extensions resolve streams; never run external tools.
+        option("load-scripts", "no")
+        option("config", "no")
+        option("cache", "yes")
+        option("demuxer-max-bytes", "64MiB")
+        option("demuxer-max-back-bytes", "32MiB")
+        option("network-timeout", "30")
+        option("gapless-audio", "weak")
+        option("audio-client-name", "Echo")
+        option("user-agent", "EchoDesktop")
+        audioOutput?.let { option("ao", it) }
+        cacheDir?.let {
+            it.mkdirs()
+            option("cache-dir", it.absolutePath)
+        }
+        check(lib.mpv_initialize(ctx) >= 0) { "mpv_initialize failed" }
+        observe(1, "time-pos", MpvLibrary.FORMAT_DOUBLE)
+        observe(2, "duration", MpvLibrary.FORMAT_DOUBLE)
+        observe(3, "pause", MpvLibrary.FORMAT_FLAG)
+        observe(4, "paused-for-cache", MpvLibrary.FORMAT_FLAG)
+        observe(5, "idle-active", MpvLibrary.FORMAT_FLAG)
+        observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
+        Thread(::eventLoop, "mpv-events").apply { isDaemon = true }.start()
+    }
+
+    private fun option(name: String, value: String) {
+        val rc = lib.mpv_set_option_string(ctx, name, value)
+        if (rc < 0) log.warn("mpv option {}={} rejected: {}", name, value, lib.mpv_error_string(rc))
+    }
+
+    private fun property(name: String, value: String) {
+        if (closed.get()) return
+        val rc = lib.mpv_set_property_string(ctx, name, value)
+        if (rc < 0) log.warn("mpv property {} rejected: {}", name, lib.mpv_error_string(rc))
+    }
+
+    private fun observe(id: Long, name: String, format: Int) {
+        lib.mpv_observe_property(ctx, id, name, format)
+    }
+
+    private fun command(vararg args: String) {
+        if (closed.get()) return
+        val rc = lib.mpv_command(ctx, arrayOf(*args, null))
+        if (rc < 0) log.warn("mpv command {} failed: {}", args.firstOrNull(), lib.mpv_error_string(rc))
+    }
+
+    override fun load(source: EngineSource, startMs: Long, play: Boolean) {
+        require(source.url.isNotBlank()) { "empty url" }
+        loading = true
+        property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
+        property("pause", if (play) "no" else "yes")
+        property("vid", if (source.isVideo) "auto" else "no")
+        _state.update { it.copy(positionMs = startMs, durationMs = null, isBuffering = true, isIdle = false) }
+        command("loadfile", source.url, "replace")
+        source.externalAudio.forEach { command("audio-add", it, "select") }
+        source.subtitles.forEach { command("sub-add", it, "auto") }
+    }
+
+    override fun play() = property("pause", "no")
+    override fun pause() = property("pause", "yes")
+    override fun stop() = command("stop")
+
+    override fun seekTo(positionMs: Long) {
+        command("seek", String.format(Locale.ROOT, "%.3f", positionMs.coerceAtLeast(0) / 1000.0), "absolute")
+        _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0)) }
+    }
+
+    override fun setVolume(percent: Int) = property("volume", percent.coerceIn(0, 100).toString())
+
+    override fun setEffects(effects: AudioEffects) {
+        property("speed", AudioFilters.speed(effects))
+        property("audio-pitch-correction", if (effects.pitchWithSpeed) "no" else "yes")
+        property("af", AudioFilters.chain(effects))
+    }
+
+    override fun setVideoWindow(handle: Long?) {
+        property("wid", handle?.toString() ?: "-1")
+    }
+
+    private fun eventLoop() {
+        while (!closed.get()) {
+            val event = try {
+                MpvEvent(lib.mpv_wait_event(ctx, 1.0))
+            } catch (e: Throwable) {
+                log.error("mpv event loop failure", e)
+                break
+            }
+            when (event.event_id) {
+                MpvLibrary.EVENT_NONE -> Unit
+                MpvLibrary.EVENT_SHUTDOWN -> break
+                MpvLibrary.EVENT_FILE_LOADED -> {
+                    loading = false
+                    property("start", "none")
+                    _events.tryEmit(EngineEvent.Loaded)
+                }
+                MpvLibrary.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(isBuffering = false) }
+                MpvLibrary.EVENT_END_FILE -> event.data?.let { onEndFile(MpvEventEndFile(it)) }
+                MpvLibrary.EVENT_PROPERTY_CHANGE -> event.data?.let { onProperty(MpvEventProperty(it)) }
+            }
+        }
+    }
+
+    private fun onEndFile(end: MpvEventEndFile) {
+        when (end.reason) {
+            MpvLibrary.END_REASON_EOF -> _events.tryEmit(EngineEvent.Ended)
+            MpvLibrary.END_REASON_ERROR -> {
+                loading = false
+                val message = lib.mpv_error_string(end.error)
+                log.warn("Playback error: {}", message)
+                _events.tryEmit(EngineEvent.Error(message))
+            }
+        }
+    }
+
+    private fun onProperty(p: MpvEventProperty) {
+        val data = p.data
+        when (p.name) {
+            "time-pos" -> if (data != null) _state.update { it.copy(positionMs = (data.getDouble(0) * 1000).roundToLong()) }
+            "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
+            "pause" -> if (data != null) _state.update { it.copy(isPaused = data.getInt(0) != 0) }
+            "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }
+            "idle-active" -> if (data != null) _state.update { it.copy(isIdle = data.getInt(0) != 0 && !loading) }
+            "demuxer-cache-time" -> if (data != null) {
+                _state.update { it.copy(bufferedMs = (data.getDouble(0) * 1000).roundToLong()) }
+            }
+        }
+    }
+
+    override fun close() {
+        if (closed.compareAndSet(false, true)) {
+            lib.mpv_terminate_destroy(ctx)
+        }
+    }
+}
