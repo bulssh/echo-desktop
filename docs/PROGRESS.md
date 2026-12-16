@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 01:35 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 60 %. Global ≈ 35 % |
+| Fait depuis le dernier point | Chargeur `.eapk` (dex→JVM, shims Android, isolation par extension) ; CI Windows + Linux + gitleaks + compatibilité réelle (Deezer, Spotify, EchoDown se chargent) ; gestionnaire d'extensions, réglages et comptes chiffrés (AES-GCM, clé protégée par DPAPI sous Windows) ; moteur libmpv + proxy local ; contrôleur de lecture (file, aléatoire, répétition, radio, trackers, minuteur, reprise) ; interface Compose (accueil, bibliothèque, recherche, pages média, lecteur, file/paroles, extensions, connexion par formulaire, réglages, égaliseur) ; extension hors-ligne intégrée ; gestionnaire de téléchargements + téléchargeur intégré |
+| Nature de la réflexion en cours | Vérification de la compilation de l'interface en CI (l'environnement de dev ne peut pas télécharger les dépendances `androidx` de Compose) ; ensuite intégration Windows et MSI |
+| Points bloquants | Aucun bloquant dur. À demander : quel `.eapk` YouTube Music est utilisé (le public `echo-youtube-extension-old` vise une ancienne API) ; mettre `main` comme branche par défaut |
+| Temps restant estimé | ≈ 3 jours de travail effectif (échéance 20/12) |
+| Outils / dépendances nécessaires | JDK 21, Gradle 8.14, Compose 1.13, dex2jar 2.4, libmpv (à embarquer dans le MSI), ffmpeg (optionnel, HLS/DASH et EchoDown), JCEF (connexion web), WiX (runner Windows CI) |
+
 ## Point d'étape — 2026-12-15 23:05 (fin de Phase 0)
 
 | Élément | Contenu |
@@ -16,11 +27,17 @@
 | Date | Phase | Résumé |
 |---|---|---|
 | 2026-12-15 | 0 | Étude, inventaire, choix technique |
+| 2026-12-15/16 (nuit) | 1 | Extensions, cœur, lecture, interface, téléchargements |
 
 ## Reprise (pour la prochaine session)
 
 1. Lire `docs/ADR-001-choix-technique.md` §3–4 (architecture et décisions).
 2. Lire le dernier point d'étape ci-dessus et la section « Prochaines étapes ».
+3. L'application ne compile pas localement dans l'environnement cloud (Google Maven bloqué) : vérifier la compilation de `:app` via la CI (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`).
+4. Les extensions converties exigent les options JVM `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote` (déjà dans les tests et dans `app/build.gradle.kts`).
 
 ### Prochaines étapes
-- Phase 1 : squelette Gradle (`core`, `extensions`, `playback`, `data`, `platform-windows`, `app`), CI GitHub Actions.
+- Intégration Windows : instance unique, protocole `echo://` et association `.eapk`, contrôles média système (SMTC), notifications.
+- Connexion web des extensions (JCEF) ; shim `ffmpeg-kit` pour EchoDown.
+- Job CI `packageMsi` (windows-latest) avec libmpv embarqué ; Release GitHub.
+- Phases 2 à 5 : durcissement, `docs/TESTS.md`, tests de robustesse, MSI.
