@@ -1,0 +1,71 @@
+package dev.echodesktop.core
+
+import dev.brahmkshatriya.echo.common.models.NetworkRequest
+import dev.brahmkshatriya.echo.common.models.Streamable
+import dev.echodesktop.core.playback.QualityPreference
+import dev.echodesktop.core.playback.SourceResolver
+import dev.echodesktop.core.playback.StreamRegistry
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class SourceResolverTest {
+    private val registry = object : StreamRegistry {
+        val registered = mutableListOf<Any>()
+        override fun register(provider: Streamable.InputProvider) = "http://proxy/raw".also { registered += provider }
+        override fun register(request: NetworkRequest) = "http://proxy/http".also { registered += request }
+        override fun clear() = registered.clear()
+    }
+
+    private fun http(url: String, q: Int, headers: Map<String, String> = emptyMap(), type: Streamable.SourceType = Streamable.SourceType.Progressive) =
+        Streamable.Source.Http(NetworkRequest(url, headers), type, quality = q)
+
+    @Test
+    fun `picks quality according to preference`() {
+        val server = Streamable.Media.Server(listOf(http("https://a/1", 1), http("https://a/3", 3), http("https://a/2", 2)), false)
+        assertEquals("https://a/3", SourceResolver.resolve(server, QualityPreference.Highest, registry).url)
+        assertEquals("https://a/2", SourceResolver.resolve(server, QualityPreference.Medium, registry).url)
+        assertEquals("https://a/1", SourceResolver.resolve(server, QualityPreference.Lowest, registry).url)
+    }
+
+    @Test
+    fun `progressive with headers goes through the proxy, hls keeps headers`() {
+        val proxied = SourceResolver.resolve(Streamable.Media.Server(listOf(http("https://a", 1, mapOf("A" to "b"))), false), QualityPreference.Medium, registry)
+        assertEquals("http://proxy/http", proxied.url)
+        val hls = SourceResolver.resolve(
+            Streamable.Media.Server(listOf(http("https://a.m3u8", 1, mapOf("A" to "b"), Streamable.SourceType.HLS)), false),
+            QualityPreference.Medium, registry,
+        )
+        assertEquals(mapOf("A" to "b"), hls.headers)
+    }
+
+    @Test
+    fun `drm only and dangerous urls are refused`() {
+        val drm = Streamable.Source.Http(
+            NetworkRequest("https://a"), decryption = Streamable.Decryption.Widevine(NetworkRequest("https://lic"), false),
+        )
+        val e = assertFailsWith<SourceResolver.UnsupportedStreamException> {
+            SourceResolver.resolve(Streamable.Media.Server(listOf(drm), false), QualityPreference.Medium, registry)
+        }
+        assertTrue(e.message!!.contains("DRM"))
+        listOf("javascript:alert(1)", "ftp://x", "https://a\r\nHost: evil", "C:\\\\x").forEach { url ->
+            assertFailsWith<SourceResolver.UnsupportedStreamException> {
+                SourceResolver.resolve(Streamable.Media.Server(listOf(http(url, 1)), false), QualityPreference.Medium, registry)
+            }
+        }
+        assertFailsWith<SourceResolver.UnsupportedStreamException> {
+            SourceResolver.resolve(Streamable.Media.Server(emptyList(), false), QualityPreference.Medium, registry)
+        }
+    }
+
+    @Test
+    fun `merged audio and video sources`() {
+        val video = Streamable.Source.Http(NetworkRequest("https://v"), quality = 2, isVideo = true)
+        val audio = http("https://a", 1)
+        val source = SourceResolver.resolve(Streamable.Media.Server(listOf(video, audio), true), QualityPreference.Medium, registry)
+        assertEquals("https://v", source.url)
+        assertEquals(listOf("https://a"), source.externalAudio)
+        assertTrue(source.isVideo)
+    }
+}

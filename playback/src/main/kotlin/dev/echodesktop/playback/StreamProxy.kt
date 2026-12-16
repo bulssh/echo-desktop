@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
 import dev.brahmkshatriya.echo.common.models.Streamable
+import dev.echodesktop.core.playback.StreamRegistry
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.OkHttpClient
@@ -26,7 +27,7 @@ import java.util.concurrent.Executors
  * Security: bound to 127.0.0.1 only, every stream has an unguessable 128-bit token,
  * unknown paths get 404, and only GET/HEAD are accepted from the engine.
  */
-class StreamProxy(private val http: OkHttpClient = OkHttpClient()) : AutoCloseable {
+class StreamProxy(private val http: OkHttpClient = OkHttpClient()) : StreamRegistry, AutoCloseable {
     private val log = LoggerFactory.getLogger(StreamProxy::class.java)
     private val random = SecureRandom()
     private val routes = ConcurrentHashMap<String, Route>()
@@ -45,9 +46,9 @@ class StreamProxy(private val http: OkHttpClient = OkHttpClient()) : AutoCloseab
 
     val port: Int get() = server.address.port
 
-    fun register(provider: Streamable.InputProvider): String = add(RawRoute(provider))
-    fun register(request: NetworkRequest): String = add(HttpRoute(request))
-    fun clear() = routes.clear()
+    override fun register(provider: Streamable.InputProvider): String = add(RawRoute(provider))
+    override fun register(request: NetworkRequest): String = add(HttpRoute(request))
+    override fun clear() = routes.clear()
 
     private fun add(route: Route): String {
         if (routes.size > MAX_ROUTES) routes.clear() // Bounded: old streams are never reused.
