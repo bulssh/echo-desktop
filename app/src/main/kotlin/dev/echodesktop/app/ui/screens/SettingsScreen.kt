@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
@@ -53,8 +58,12 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 
-private val ACCENTS = listOf(0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
-private val QUALITIES = listOf("highest", "medium", "lowest")
+private val ACCENTS = listOf(0xFFA7CBFF, 0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
+private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): String = when (q) {
+    dev.echodesktop.core.playback.QualityPreference.Highest -> tr("Max (lossless if available)")
+    dev.echodesktop.core.playback.QualityPreference.Lowest, dev.echodesktop.core.playback.QualityPreference.Medium -> tr("Minimum (data saver)")
+    else -> "${q.capKbps} kbps"
+}
 
 @Composable
 fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
@@ -65,17 +74,20 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
     val effects by container.audio.effects.collectAsState()
     @Suppress("UNUSED_EXPRESSION") changes
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp).widthIn(max = 980.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium)
 
         Section(tr("Appearance")) {
             Labeled(tr("Theme"), null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { m -> FilterChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) }) }
                 }
             }
             Labeled(tr("Language"), null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val current = store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system"
                     dev.echodesktop.app.i18n.I18n.languages.forEach { (code, name) ->
                         FilterChip(current == code, onClick = {
@@ -86,7 +98,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 }
             }
             Labeled(tr("Accent colour"), null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ACCENTS.forEach { argb ->
                         val c = Color(argb)
                         Box(
@@ -119,11 +131,12 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Playback")) {
-            Labeled(tr("Stream quality"), tr("Preferred quality when a source offers several")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QUALITIES.forEach { q ->
-                        FilterChip(store.getString(PlayerController.KEY_QUALITY) == q || (q == "highest" && store.getString(PlayerController.KEY_QUALITY) == null),
-                            onClick = { store.putString(PlayerController.KEY_QUALITY, q) }, label = { Text(q) })
+            Labeled(tr("Stream quality"), tr("Highest bitrate allowed when a source offers several; lossless only with Max")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val selected = dev.echodesktop.core.playback.QualityPreference.from(store.getString(PlayerController.KEY_QUALITY))
+                    dev.echodesktop.core.playback.QualityPreference.choices.forEach { q ->
+                        FilterChip(selected == q, onClick = { store.putString(PlayerController.KEY_QUALITY, q.key) }, shape = MaterialTheme.shapes.small,
+                            label = { Text(qualityLabel(q)) })
                     }
                 }
             }
@@ -139,7 +152,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Show video"), tr("Video of tracks that have one, in the full-window player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO, it)
             }
-            Toggle(tr("Play downloaded copies first"), tr("Downloaded tracks are played from disk, also offline"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
+            Toggle(tr("Prefer local files to streaming"), tr("When a track has a local copy (download), it is played from disk instead of streamed"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
                 store.putBoolean(PlayerController.KEY_PREFER_DOWNLOADS, it)
             }
         }
@@ -154,23 +167,25 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 Slider(effects.bassBoostDb.toFloat(), { container.audio.setEffects(effects.copy(bassBoostDb = it.toInt())) },
                     valueRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat(), modifier = Modifier.width(260.dp))
             }
-            Toggle(tr("Equalizer"), null, effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
-            if (effects.equalizerEnabled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-                            Text("${effects.equalizerDb[i]} dB", style = MaterialTheme.typography.labelSmall)
-                            Slider(
-                                effects.equalizerDb[i].toFloat(),
-                                { v -> container.audio.setEffects(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.toInt() })) },
-                                valueRange = -AudioEffects.MAX_GAIN_DB.toFloat()..AudioEffects.MAX_GAIN_DB.toFloat(),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
+            Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
+            if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }
+            Toggle(
+                tr("Waveform visualizer"),
+                tr("Live waveform of the sound in the sidebar and the full screen player (a little more CPU)"),
+                effects.visualizer,
+            ) { container.audio.setEffects(effects.copy(visualizer = it)) }
+        }
+
+        Section(tr("Advanced audio")) {
+            Toggle(
+                tr("Parametric equalizer (professional)"),
+                tr("Free bands (bell, shelves, filters) with frequency, gain and Q; AutoEQ / Equalizer APO files"),
+                effects.parametric.enabled,
+            ) { container.audio.setEffects(effects.copy(parametric = effects.parametric.copy(enabled = it))) }
+            if (effects.parametric.enabled) {
+                ParametricEqualizer(effects.parametric, onChange = { container.audio.setEffects(effects.copy(parametric = it)) }) { msg ->
+                    scope.launch { container.events.messages.emit(Message(msg)) }
                 }
-                OutlinedButton(onClick = { container.audio.setEffects(effects.copy(equalizerDb = List(AudioEffects.EQ_BANDS_HZ.size) { 0 })) }) { Text(tr("Reset equalizer")) }
             }
         }
 
@@ -181,7 +196,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Data")) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val d = FileDialog(null as Frame?, "Export settings", FileDialog.SAVE).apply { file = "echo-settings.json"; isVisible = true }
                     val f = d.files?.firstOrNull() ?: return@OutlinedButton
@@ -207,7 +222,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             }
             var used by remember { mutableStateOf(dev.echodesktop.app.ImageCache.usedBytes()) }
             Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · ${used / (1024 * 1024)} MB") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val current = dev.echodesktop.app.ImageCache.sizeMb(store)
                     dev.echodesktop.app.ImageCache.SIZES_MB.forEach { mb ->
                         FilterChip(current == mb, onClick = { store.putInt(dev.echodesktop.app.ImageCache.KEY_CACHE_SIZE, mb) }, label = { Text("$mb MB") })
@@ -244,19 +259,21 @@ private fun openFolder(dir: File) {
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            HorizontalDivider()
-            content()
-        }
+    Column(Modifier.fillMaxWidth()) {
+        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { content() }
     }
 }
 
 @Composable
 private fun Toggle(title: String, summary: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(title)
             summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

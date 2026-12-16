@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -46,10 +47,10 @@ fun Cover(
                     }
                 }
                 .build()
-            AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = ContentScale.Crop)
+            AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
         }
         is ImageHolder.ResourceUriImageHolder ->
-            AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = ContentScale.Crop)
+            AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
         is ImageHolder.HexColorImageHolder -> Box(base.background(parseHex(image.hex)))
         else -> Box(base, contentAlignment = Alignment.Center) {
             Icon(

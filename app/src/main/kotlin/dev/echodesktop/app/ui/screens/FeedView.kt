@@ -32,6 +32,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +61,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.parseHex
+
+private const val CATEGORY_PREVIEW = 24
 
 /** Renders a feed of shelves with tabs, infinite scrolling and error handling. */
 @Composable
@@ -167,11 +171,25 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             }
         }
         is Shelf.Lists.Categories -> Column {
-            SectionTitle(shelf.title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(shelf.list) { _, category ->
+            // A grid that wraps (countries, genres, languages…), not one endless line.
+            val list = remember(shelf) { shelf.list.filter { it.title.isNotBlank() } }
+            var expanded by remember(shelf) { mutableStateOf(false) }
+            val shown = if (expanded) list else list.take(CATEGORY_PREVIEW)
+            SectionTitle(shelf.title + if (list.size > CATEGORY_PREVIEW) "  ·  ${list.size}" else "",
+                onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                shown.forEach { category ->
                     CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
                 }
+            }
+            if (list.size > CATEGORY_PREVIEW) {
+                OutlinedButton(
+                    onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                ) { Text(if (expanded) tr("Show less") else tr("Show all ({})", list.size)) }
             }
         }
     }

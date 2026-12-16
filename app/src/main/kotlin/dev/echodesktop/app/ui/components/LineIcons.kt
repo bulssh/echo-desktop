@@ -24,7 +24,8 @@ object LineIcons {
     val Plus = icon("plus", "M12 5v14M5 12h14")
     val Left = icon("left", "m15 6-6 6 6 6")
     val Right = icon("right", "m9 6 6 6-6 6")
-    val Play = icon("play", "m9 5 11 7-11 7z", filled = true)
+    // Triangle placed so that its visual centre (between centroid and box centre) is the icon centre.
+    val Play = icon("play", "M7.5 5.5 18.5 12l-11 6.5z", filled = true)
     val Pause = icon("pause", "M8 5h2v14H8zM15 5h2v14h-2z", filled = true)
     val Next = icon("next", "m5 5 10 7-10 7zM18 5v14")
     val Previous = icon("prev", "m19 5-10 7 10 7zM6 5v14")
@@ -43,6 +44,13 @@ object LineIcons {
     val Puzzle = icon("extensions", "M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3h-3a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z")
     val Expand = icon("expand", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")
     val MiniPlayer = icon("mini", "M3 5h18v14H3zM12 12h7v5h-7z")
+    val Bell = icon("bell", "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21a2 2 0 0 0 4 0")
+    val PlayNext = icon("play_next", "M4 6h11M4 12h11M4 18h7m6-4 4 3-4 3z")
+    val QueueAdd = icon("queue_add", "M4 6h12M4 12h12M4 18h8m8-3v6m-3-3h6")
+    val Radio = icon("radio", "M4 9h16v11H4zM7 9l10-5M14 13h3M14 16h3", circle(9f, 14.5f, 2.5f))
+    val Link = icon("link", "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1")
+    val Library = icon("library", "M4 4v16M9 4v16M14 4l5 16")
+    val Cloud = icon("cloud", "M7 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13 1.4A4.5 4.5 0 0 1 18 18z")
 
     /** Path data of a circle, for the icons drawn with circles. */
     private fun circle(cx: Float, cy: Float, r: Float) =

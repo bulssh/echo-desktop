@@ -68,4 +68,14 @@ class SourceResolverTest {
         assertEquals(listOf("https://a"), source.externalAudio)
         assertTrue(source.isVideo)
     }
+
+    @Test
+    fun `quality badge uses the named format, else the bitrate`() {
+        val flac = Streamable.Source.Http(NetworkRequest("https://a"), quality = 0, title = "FLAC 16-bit")
+        assertEquals("FLAC", SourceResolver.qualityLabel(flac))
+        assertEquals("320 kbps", SourceResolver.qualityLabel(http("https://b", 320)))
+        assertEquals("FLAC", SourceResolver.qualityLabel(http("https://c", 1411)))
+        assertEquals("MP3 128", SourceResolver.qualityLabel(Streamable.Source.Http(NetworkRequest("https://d"), quality = 128, title = "mp3")))
+        assertEquals(null, SourceResolver.qualityLabel(http("https://e", 0)))
+    }
 }

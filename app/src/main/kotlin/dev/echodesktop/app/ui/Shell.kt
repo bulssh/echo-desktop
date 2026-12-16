@@ -9,6 +9,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -107,32 +110,64 @@ fun Sidebar(
     musicList: List<MusicExtension>,
     onSelect: (MusicExtension) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    spinning: Boolean = false,
+    playlists: List<dev.brahmkshatriya.echo.common.models.Playlist> = emptyList(),
+    onOpenPlaylist: (dev.brahmkshatriya.echo.common.models.Playlist) -> Unit = {},
+    onNewPlaylist: (() -> Unit)? = null,
+    waveform: (@Composable () -> Unit)? = null,
 ) {
+    // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.
     Column(
-        modifier.width(232.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 12.dp),
+        modifier.width(if (compact) 68.dp else 248.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(start = if (compact) 10.dp else 14.dp, end = if (compact) 10.dp else 14.dp, top = 22.dp, bottom = 12.dp),
     ) {
-        Row(Modifier.padding(start = 12.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(Modifier.size(28.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(AppInfo.NAME.substringBefore(' '), fontSize = 23.sp, fontWeight = FontWeight(730), letterSpacing = (-1.2).sp)
+        Row(Modifier.padding(start = if (compact) 8.dp else 12.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+            dev.echodesktop.app.ui.components.VinylMark(Modifier.size(28.dp), spinning = spinning)
+            if (!compact) {
+                Spacer(Modifier.width(12.dp))
+                Text(AppInfo.NAME.substringBefore(' '), fontSize = 23.sp, fontWeight = FontWeight(730), letterSpacing = (-1.2).sp)
+            }
         }
-        NavEntry(navigator, Screen.Home, tr("Home"), LineIcons.Home)
-        NavEntry(navigator, Screen.Search, tr("Search"), LineIcons.Search) { SearchModel.requestFocus() }
-        SectionLabel(tr("Your music"))
-        NavEntry(navigator, Screen.Library, tr("Library"), LineIcons.Heart)
-        NavEntry(navigator, Screen.Downloads, tr("Available offline"), LineIcons.Check)
-        SectionLabel(tr("Application"))
-        NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle)
-        NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings)
-        Spacer(Modifier.weight(1f))
+        NavEntry(navigator, Screen.Home, tr("Home"), LineIcons.Home, compact)
+        NavEntry(navigator, Screen.Search, tr("Search"), LineIcons.Search, compact) { SearchModel.requestFocus() }
+        SectionLabel(tr("Your music"), compact)
+        NavEntry(navigator, Screen.Library, tr("Library"), LineIcons.Heart, compact)
+        NavEntry(navigator, Screen.Downloads, tr("Available offline"), LineIcons.Check, compact)
+        SectionLabel(tr("Application"), compact)
+        NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
+        NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)
+        // Quick access to the playlists of the current source; the list scrolls on its own.
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (playlists.isNotEmpty() || onNewPlaylist != null) {
+                if (compact) {
+                    SectionLabel("", true)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SectionLabel(tr("Playlists"), false) }
+                        if (onNewPlaylist != null) {
+                            Box(
+                                Modifier.padding(top = 16.dp).size(26.dp).clip(RoundedCornerShape(5.dp)).clickable(onClickLabel = tr("New playlist"), onClick = onNewPlaylist),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(LineIcons.Plus, tr("New playlist"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    }
+                }
+            }
+            playlists.forEach { PlaylistEntry(it, compact) { onOpenPlaylist(it) } }
+        }
+        if (waveform != null && !compact) Box(Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) { waveform() }
         HorizontalDivider(Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        SourcePicker(current, musicList, onSelect)
+        SourcePicker(current, musicList, onSelect, compact)
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, compact: Boolean) {
+    if (compact) {
+        HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        return
+    }
     Text(
         text.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 0.9.sp, modifier = Modifier.padding(start = 12.dp, top = 24.dp, bottom = 8.dp),
@@ -140,7 +175,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: ImageVector, onOpened: () -> Unit = {}) {
+private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: ImageVector, compact: Boolean, onOpened: () -> Unit = {}) {
     val selected = navigator.top == screen
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -160,15 +195,17 @@ private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = if (selected) colors.primary else if (hovered) colors.onSurface else colors.onSurfaceVariant)
-        Text(label, fontWeight = FontWeight(550), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (selected || hovered) colors.onSurface else colors.onSurfaceVariant)
+        Icon(icon, if (compact) label else null, Modifier.size(20.dp), tint = if (selected) colors.primary else if (hovered) colors.onSurface else colors.onSurfaceVariant)
+        if (!compact) {
+            Text(label, fontWeight = FontWeight(550), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (selected || hovered) colors.onSurface else colors.onSurfaceVariant)
+        }
     }
 }
 
 /** Music source in use; a click lists the other enabled music extensions. */
 @Composable
-private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit) {
+private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, compact: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.padding(top = 10.dp)) {
         Row(
@@ -182,7 +219,7 @@ private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, o
             } else {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             }
-            Column(Modifier.weight(1f)) {
+            if (!compact) Column(Modifier.weight(1f)) {
                 Text(current?.name ?: tr("Choose an extension"), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(if (current != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error))
@@ -221,7 +258,7 @@ fun BrandMark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorS
 
 /** Top bar: history arrows, the search field (Ctrl+K) and the current page's source. */
 @Composable
-fun TopBar(navigator: Navigator, current: MusicExtension?) {
+fun TopBar(navigator: Navigator, current: MusicExtension?, trailing: @Composable () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 26.dp),
@@ -244,6 +281,7 @@ fun TopBar(navigator: Navigator, current: MusicExtension?) {
                 Text(current.name, fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
             }
         }
+        trailing()
     }
 }
 
@@ -299,7 +337,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
                 state = SearchModel.input,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = InputTransformation.maxLengthTrim(500),
-                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
+                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp, platformStyle = SharpText),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = { submit() },
@@ -330,3 +368,57 @@ private fun Modifier.onPreviewKeyEventEnter(action: () -> Unit): Modifier =
             false
         }
     }
+
+/** Avatar of the account in use for the current source; a click opens its accounts. */
+@Composable
+fun AccountBadge(container: dev.echodesktop.app.AppContainer, current: MusicExtension?, navigator: Navigator) {
+    if (current == null) return
+    val type = current.metadata.type
+    val currentUsers by container.users.currentUsers.collectAsState(emptyMap())
+    val userId = currentUsers[type to current.id]
+    var user by remember { mutableStateOf<dev.brahmkshatriya.echo.common.models.User?>(null) }
+    LaunchedEffect(current.id, userId) {
+        user = if (userId == null) null else runCatching { container.users.users(type, current.id) }.getOrNull()?.find { it.id == userId }
+    }
+    val colors = MaterialTheme.colorScheme
+    val label = user?.name ?: tr("Log in")
+    Box(
+        Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHighest)
+            .clickable(onClickLabel = label) { navigator.open(Screen.Login(type, current.id)) },
+        contentAlignment = Alignment.Center,
+    ) {
+        val u = user
+        when {
+            u?.cover != null -> Cover(u.cover, 32.dp, circle = true)
+            u != null -> Text(u.name.take(1).uppercase(), fontSize = 13.sp, fontWeight = FontWeight(650))
+            else -> Icon(LineIcons.User, label, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playlist, compact: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(6.dp))
+            .background(if (hovered) colors.surfaceContainerHigh else Color.Transparent)
+            .hoverable(interaction).clickable(onClick = onClick).padding(horizontal = if (compact) 6.dp else 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(5.dp)).background(colors.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            if (playlist.cover != null) Cover(playlist.cover, 34.dp, shape = RoundedCornerShape(5.dp))
+            else Icon(LineIcons.Music, if (compact) playlist.title else null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+        }
+        if (!compact) {
+            Column(Modifier.weight(1f)) {
+                Text(playlist.title, fontSize = 13.sp, fontWeight = FontWeight(550), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                playlist.trackCount?.let {
+                    Text(tr("{} tracks", it.toString()), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+    }
+}

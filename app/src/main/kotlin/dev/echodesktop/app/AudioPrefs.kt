@@ -35,6 +35,9 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         store.putInt(KEY_BASS, e.bassBoostDb)
         store.putBoolean(KEY_EQ_ENABLED, e.equalizerEnabled)
         store.putString(KEY_EQ, e.equalizerDb.joinToString(","))
+        store.putBoolean(KEY_PEQ_ENABLED, e.parametric.enabled)
+        store.putString(KEY_PEQ, e.parametric.encode())
+        store.putBoolean(KEY_VISUALIZER, e.visualizer)
         engine?.setEffects(e)
     }
 
@@ -49,6 +52,8 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
                 bassBoostDb = store.getInt(KEY_BASS) ?: 0,
                 equalizerDb = bands ?: List(AudioEffects.EQ_BANDS_HZ.size) { 0 },
                 equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED) ?: false,
+                parametric = dev.echodesktop.core.playback.ParametricEq.decode(store.getString(KEY_PEQ), store.getBoolean(KEY_PEQ_ENABLED) ?: false),
+                visualizer = store.getBoolean(KEY_VISUALIZER) ?: false,
             ),
         )
     }
@@ -61,11 +66,15 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         const val KEY_BASS = "bass_boost"
         const val KEY_EQ = "equalizer_bands"
         const val KEY_EQ_ENABLED = "equalizer_enabled"
+        const val KEY_PEQ = "parametric_eq"
+        const val KEY_PEQ_ENABLED = "parametric_eq_enabled"
+        const val KEY_VISUALIZER = "waveform_visualizer"
 
         fun sanitize(e: AudioEffects): AudioEffects = e.copy(
             speed = e.speed.takeIf { it.isFinite() }?.coerceIn(AudioEffects.MIN_SPEED, AudioEffects.MAX_SPEED) ?: 1.0,
             bassBoostDb = e.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB),
             equalizerDb = e.equalizerDb.map { it.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB) },
+            parametric = e.parametric.sanitized(),
         )
     }
 }

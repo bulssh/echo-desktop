@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -39,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +49,19 @@ import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Track
 
 /** Actions offered in the context menu (right click, long press or Menu key). */
-data class ItemAction(val label: String, val run: () -> Unit)
+data class ItemAction(val label: String, val icon: ImageVector? = null, val destructive: Boolean = false, val run: () -> Unit) {
+    val isSeparator get() = label.isEmpty()
+
+    companion object {
+        /** Thin line between groups of a context menu. */
+        val Separator = ItemAction("") {}
+    }
+}
+
+/** Context menu entries (icons and separators), without a separator at either end. */
+fun List<ItemAction>.menuItems(): List<androidx.compose.foundation.ContextMenuItem> =
+    dropWhile { it.isSeparator }.dropLastWhile { it.isSeparator }
+        .map { IconMenuItem(it.label, it.icon, it.destructive, it.run) }
 
 fun formatDuration(ms: Long?): String {
     if (ms == null || ms < 0) return ""
@@ -67,7 +79,7 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
-    ContextMenuArea(items = { actions.map { ContextMenuItem(it.label, it.run) } }) {
+    ContextMenuArea(items = { actions.menuItems() }) {
         Column(
             Modifier.width(width).clip(RoundedCornerShape(6.dp))
                 .hoverable(interaction)
@@ -83,7 +95,7 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
                             Modifier.align(Alignment.BottomEnd).padding(9.dp).size(40.dp).clip(CircleShape)
                                 .background(colors.primary).clickable(onClick = onPlay),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(LineIcons.Play, tr("Play"), Modifier.size(17.dp).padding(start = 2.dp), tint = colors.onPrimary) }
+                        ) { Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.onPrimary) }
                     }
                 }
             }
@@ -92,6 +104,9 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
             item.subtitleWithE?.let {
                 Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
+            }
+            if (item is Track || item is dev.brahmkshatriya.echo.common.models.Album || item is dev.brahmkshatriya.echo.common.models.Playlist) {
+                AvailabilityLabel(LocalAvailability.current.isLocal(item.id, item !is Track), Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -129,7 +144,7 @@ fun TrackRow(
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
-    ContextMenuArea(items = { actions.map { ContextMenuItem(it.label, it.run) } }) {
+    ContextMenuArea(items = { actions.menuItems() }) {
         Column(modifier.fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
@@ -158,6 +173,9 @@ fun TrackRow(
                         }
                     }
                 }
+                if (LocalAvailability.current.isLocal(track.id, false)) {
+                    Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = dev.echodesktop.app.ui.Tones.Green)
+                }
                 if (showAlbum) {
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = 12.sp, color = colors.onSurfaceVariant)
@@ -171,7 +189,9 @@ fun TrackRow(
                         }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                        actions.forEach { a -> DropdownMenuItem(text = { Text(a.label) }, onClick = { menu = false; a.run() }) }
+                        actions.filterNot { it.isSeparator }.forEach { a ->
+                            DropdownMenuItem(text = { Text(a.label) }, leadingIcon = a.icon?.let { i -> { Icon(i, null, Modifier.size(17.dp)) } }, onClick = { menu = false; a.run() })
+                        }
                     }
                 }
             }

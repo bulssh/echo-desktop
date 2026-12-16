@@ -36,6 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -103,7 +109,21 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
         emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
         quickFirstShelf = true,
+        extraHeader = { HistoryLink(actions) },
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
+
+/** "History" link at the top right of the home page. */
+@Composable
+private fun HistoryLink(actions: AppActions) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.navigator.open(Screen.History) }.padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+        Text(tr("History"), fontSize = 13.sp, color = colors.onSurfaceVariant)
+    }
+}
 
 @Composable
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =

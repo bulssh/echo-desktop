@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,20 +15,21 @@ import androidx.compose.animation.togetherWith
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isBackPressed
@@ -61,6 +64,9 @@ import dev.echodesktop.app.ui.screens.NoExtension
 import dev.echodesktop.app.ui.screens.SearchScreen
 import dev.echodesktop.app.ui.screens.SettingsScreen
 import dev.echodesktop.app.ui.screens.DownloadsScreen
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import kotlin.math.abs
 
 const val KEY_DYNAMIC_PLAYER = "dynamic_player"
@@ -75,36 +81,55 @@ private const val SWIPE_BACK_THRESHOLD = 12f
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun App(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
-    val snackbar = remember { SnackbarHostState() }
     val current by container.extensions.current.collectAsState()
     val musicList by container.extensions.music.collectAsState()
     val lyricsList by container.extensions.lyrics.collectAsState()
     val volume by container.audio.volume.collectAsState()
+    val effects by container.audio.effects.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {
-        container.events.messages.collect { snackbar.showSnackbar(tr(it.message), duration = SnackbarDuration.Short) }
+        container.events.messages.collect { NotificationCenter.post(false, tr(it.message), "") }
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->
             // Every error shown to the user is also logged (messages only, never credentials).
             org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
             val login = loginTarget(e)
-            val result = snackbar.showSnackbar(
-                tr(friendlyTitle(e)) + ": " + dev.echodesktop.app.ui.components.errorText(e).take(200),
-                actionLabel = if (login != null) tr("Log in") else null,
-                withDismissAction = true, duration = SnackbarDuration.Long,
+            // Errors go to the notification centre (top right): a short toast, then the full detail under the bell.
+            NotificationCenter.post(
+                true, tr(friendlyTitle(e)),
+                dev.echodesktop.app.ui.components.errorText(e).take(300) + "\n\n" + NotificationCenter.describe(e),
+                action = login?.let { l -> tr("Log in") to { navigator.open(Screen.Login(l.type, l.id)); Unit } },
             )
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed && login != null) {
-                navigator.open(Screen.Login(login.type, login.id))
-            }
         }
     }
 
     DialogHost(container, actions)
+    val downloadTasks by container.downloads.tasks.collectAsState()
+    val availability = remember(downloadTasks) {
+        val done = downloadTasks.filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed }
+        dev.echodesktop.app.ui.components.Availability(
+            done.map { it.context.track.id }.toSet(),
+            done.mapNotNull { it.context.context?.id }.toSet(),
+        )
+    }
+    // Playlists of the current source for the sidebar; reloaded after each dialog (new playlist, edits).
+    val openDialog by actions.dialog.collectAsState()
+    var sidebarPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    LaunchedEffect(current?.id, openDialog == null) {
+        val ext = current
+        if (ext == null) {
+            sidebarPlaylists = emptyList()
+            return@LaunchedEffect
+        }
+        if (openDialog != null) return@LaunchedEffect
+        sidebarPlaylists = ext.getIf<PlaylistEditClient, List<Pair<Playlist, Boolean>>> { listEditablePlaylists(null) }
+            .getOrNull()?.map { it.first }.orEmpty()
+    }
     val nowPlaying by actions.nowPlayingOpen.collectAsState()
     val theme by themeStore.settings.collectAsState()
     val settingsVersion by container.settings.app.changes.collectAsState()
@@ -126,11 +151,11 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
+            visualizer = effects.visualizer,
         )
         return
     }
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             container.player?.let { p ->
                 PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
@@ -139,8 +164,12 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             }
         },
     ) { padding ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        // Narrow windows: icon-only sidebar, and the queue floats over the page instead of squeezing it.
+        val compactSidebar = maxWidth < 1000.dp
+        val queueOverlay = maxWidth < 1180.dp
         Row(
-            Modifier.fillMaxSize().padding(padding)
+            Modifier.fillMaxSize()
                 .onPointerEvent(PointerEventType.Press) { e ->
                     // Mouse "back" and "forward" side buttons.
                     if (e.buttons.isBackPressed) navigator.back()
@@ -161,18 +190,42 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else if (abs(dy) > 0f) swipe = 0f
                 },
         ) {
-            Sidebar(navigator, current, musicList, onSelect = { container.extensions.select(it) })
-            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background)) {
-                TopBar(navigator, current)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Box(Modifier.weight(1f)) {
-                    val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
-                    if (prefs.backgroundGradient) {
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 600f)))
+            val engine = container.player?.engineState?.collectAsState()?.value
+            Sidebar(
+                navigator, current, musicList, onSelect = { container.extensions.select(it) },
+                compact = compactSidebar, spinning = playerState?.value?.current != null && engine?.isPaused == false,
+                playlists = sidebarPlaylists,
+                waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
+                    {
+                        dev.echodesktop.app.ui.components.Waveform(
+                            container.player::level, active = engine?.isPaused == false, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48,
+                        )
                     }
+                } else null,
+                onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
+                onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
+                    { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
+                },
+            )
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
+            // The top bar has no background of its own: the page (and its gradient) shows through it.
+            Column(
+                Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background).let {
+                    if (prefs.backgroundGradient) {
+                        it.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 700f))
+                    } else it
+                },
+            ) {
+                TopBar(navigator, current) {
+                    NotificationBell()
+                    AccountBadge(container, current, navigator)
+                }
+                Box(Modifier.weight(1f)) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         LocalUiPrefs provides prefs,
+                        dev.echodesktop.app.ui.components.LocalAvailability provides availability,
                         dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
                     ) {
                     if (prefs.animations) {
@@ -182,8 +235,9 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                             transitionSpec = {
                                 val forward = targetState.second >= initialState.second
                                 val dir = if (forward) 1 else -1
-                                (slideInHorizontally(tween(220)) { w -> dir * w / 8 } + fadeIn(tween(220)))
-                                    .togetherWith(slideOutHorizontally(tween(180)) { w -> -dir * w / 8 } + fadeOut(tween(180)))
+                                // Short and decelerating: the new page is there at once and settles in place.
+                                (slideInHorizontally(tween(170, easing = LinearOutSlowInEasing)) { w -> dir * w / 28 } + fadeIn(tween(120)))
+                                    .togetherWith(fadeOut(tween(70)))
                             },
                             contentKey = { it.first },
                         ) { (screen, _) ->
@@ -195,12 +249,22 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     }
                 }
             }
-            if (showQueue && container.player != null) {
+            if (showQueue && container.player != null && !queueOverlay) {
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Box(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
                 }
             }
+        }
+        NotificationToast(Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 20.dp))
+        if (showQueue && container.player != null && queueOverlay) {
+            Box(
+                Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
+                    .shadow(18.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
+            }
+        }
         }
     }
 }
@@ -221,6 +285,7 @@ private fun Content(
         Screen.Extensions -> ExtensionsScreen(container, navigator)
         Screen.Settings -> SettingsScreen(container, themeStore)
         Screen.Downloads -> DownloadsScreen(container)
+        Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
         is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
         is Screen.Login -> LoginScreen(container, screen.type, screen.id)
         else -> {

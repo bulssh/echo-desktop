@@ -46,6 +46,8 @@ fun main(args: Array<String>) {
     paths.logs.mkdirs()
     // Must be set before the first logger is created (used by logback.xml).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
+    // A short id per run, on every log line, to tell sessions apart in the files.
+    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
     // Native libraries shipped with the installer (libmpv) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
         val current = System.getProperty("jna.library.path")
@@ -61,7 +63,9 @@ fun main(args: Array<String>) {
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
     val log = LoggerFactory.getLogger("EchoDesktop")
-    log.info("Starting {} {} (Java {}, {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"), System.getProperty("os.name"))
+    log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
+        System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
+    logEnvironment(log)
 
     val container = try {
         val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
@@ -151,6 +155,20 @@ fun main(args: Array<String>) {
             },
         ) {
             window.minimumSize = java.awt.Dimension(800, 560)
+            // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
+            val engineNow = container.player?.engineState?.collectAsState()?.value
+            val spinning = container.player?.state?.collectAsState()?.value?.current != null && engineNow?.isPaused == false
+            LaunchedEffect(spinning) {
+                dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
+                if (!spinning) return@LaunchedEffect
+                val frames = TaskbarVinyl.frames()
+                var shown = -1
+                while (true) {
+                    val step = (dev.echodesktop.app.ui.components.VinylSpin.angleAt() / TaskbarVinyl.STEP).toInt() % frames.size
+                    if (step != shown) { window.iconImages = frames[step]; shown = step }
+                    kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
+                }
+            }
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->
                     windowVisible = true
@@ -186,6 +204,33 @@ fun main(args: Array<String>) {
     }
 }
 
+/** Frames of the turning taskbar icon, drawn once on first playback, off the UI thread. */
+private object TaskbarVinyl {
+    const val STEP = 15f
+    const val TICK_MS = 75L
+    private val sizes = listOf(16, 20, 24, 32, 40, 48, 64)
+    @Volatile private var cache: List<List<java.awt.Image>>? = null
+
+    suspend fun frames(): List<List<java.awt.Image>> = cache ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        (0 until (360 / STEP).toInt()).map { i -> sizes.map { dev.echodesktop.app.ui.components.VinylArt.frame(it, i * STEP) } }
+    }.also { cache = it }
+}
+
 private fun appIcon(): BitmapPainter? = runCatching {
     AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
 }.getOrNull()
+
+/** Machine facts useful to troubleshoot (no user data): memory, CPUs, screens and scaling, locale. */
+private fun logEnvironment(log: org.slf4j.Logger) = runCatching {
+    val rt = Runtime.getRuntime()
+    log.info("CPUs {}, max heap {} MB, locale {}, time zone {}", rt.availableProcessors(), rt.maxMemory() / 1_048_576,
+        java.util.Locale.getDefault(), java.time.ZoneId.systemDefault())
+    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.forEachIndexed { i, d ->
+            val mode = d.displayMode
+            val scale = d.defaultConfiguration.defaultTransform.scaleX
+            log.info("Screen {}: {}x{} @ {} Hz, scale {}%", i, mode.width, mode.height, mode.refreshRate, (scale * 100).toInt())
+        }
+    }
+    log.info("Rendering API: {}", System.getProperty("skiko.renderApi") ?: "default")
+}.onFailure { log.debug("Environment details unavailable", it) }

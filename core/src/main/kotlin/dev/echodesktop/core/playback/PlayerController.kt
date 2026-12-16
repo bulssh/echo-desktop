@@ -24,6 +24,7 @@ import dev.brahmkshatriya.echo.common.models.Chapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,8 @@ data class PlayerUiState(
     val hasVideo: Boolean = false,
     /** The current stream is live (radio): the player shows "Live" instead of a duration. */
     val isLive: Boolean = false,
+    /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
+    val streamLabel: String? = null,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
@@ -175,9 +178,10 @@ class PlayerController(
     fun clear() = command { queue.clear(); stopEngine(); publish() }
     fun jumpTo(position: Int) = command { if (queue.jumpTo(position)) { publish(); startCurrent(0, true) } }
 
-    fun next() = command { advance(auto = false) }
+    fun next() = command { log.debug("User: next"); advance(auto = false) }
 
     fun previous() = command {
+        log.debug("User: previous")
         if (engine.state.value.positionMs > RESTART_THRESHOLD_MS) {
             engine.seekTo(0)
         } else {
@@ -187,16 +191,20 @@ class PlayerController(
 
     fun togglePlay() {
         val s = engine.state.value
+        log.debug("User: play/pause (paused={}, idle={})", s.isPaused, s.isIdle)
         if (s.isIdle && _state.value.current != null) command { startCurrent(lastPosition, true) }
         else if (s.isPaused) engine.play() else engine.pause()
     }
 
-    fun seekTo(ms: Long) = engine.seekTo(ms)
+    fun seekTo(ms: Long) {
+        log.debug("User: seek to {} ms", ms)
+        engine.seekTo(ms)
+    }
 
     /** Native window that receives the video of the current stream, or null to stop drawing video. */
     fun setVideoWindow(handle: Long?) = engine.setVideoWindow(handle)
-    fun setShuffle(enabled: Boolean) = command { queue.setShuffle(enabled); publish() }
-    fun setRepeat(mode: RepeatMode) = command { queue.repeat = mode; publish() }
+    fun setShuffle(enabled: Boolean) = command { log.debug("User: shuffle {}", enabled); queue.setShuffle(enabled); publish() }
+    fun setRepeat(mode: RepeatMode) = command { log.debug("User: repeat {}", mode); queue.repeat = mode; publish() }
 
     fun changeServer(index: Int) = command {
         _state.update { it.copy(serverIndex = index) }
@@ -305,7 +313,7 @@ class PlayerController(
         markJob?.cancel()
         val item = queue.current ?: return
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
-        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false) }
+        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) {
@@ -314,7 +322,7 @@ class PlayerController(
                 if (local != null) {
                     log.info("Playing the downloaded copy of {}", item.track.id)
                     engine.load(EngineSource(local.absolutePath), startMs, play)
-                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false) }
+                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
                     onTrackStarted(item, item.track)
                     return@launch
                 }
@@ -337,7 +345,7 @@ class PlayerController(
                         as? Streamable.Media.Subtitle
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
-                setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive) }
+                setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label) }
                 setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
                 val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
                 setFor(item) { it.copy(liked = liked) }
@@ -347,6 +355,12 @@ class PlayerController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A quick skip cancels this load; some extensions turn the interruption into their own
+                // error ("Song not available"). A load that is no longer current must stay silent.
+                if (!isActive || queue.current?.uid != item.uid) {
+                    log.debug("Ignoring the failure of a superseded load of {}: {}", item.track.id, e.message)
+                    return@launch
+                }
                 onLoadFailure(item, e)
             }
         }
@@ -450,7 +464,16 @@ class PlayerController(
         }
     }
 
+    /** Output level 0..1 for the waveform visualizer, when enabled in the audio effects. */
+    fun level(): Float? = runCatching { engine.level() }.getOrNull()
+
+    /** Listening history (the "History" page), saved next to the queue. */
+    val history = PlayHistory(File(queueFile.absoluteFile.parentFile, "history.json"))
+
     private fun onTrackStarted(item: QueueItem, track: Track) {
+        // The queued track (not the loaded one, whose streamables may carry session tokens).
+        runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) }
+        log.info("Track started: {} [{}] from {}", track.title, track.id, item.extensionId)
         val details = TrackDetails(item.extensionId, track, item.context, 0, track.duration)
         engine.setNowPlaying(track.title, track.artists.joinToString(", ") { it.name }.ifEmpty { null })
         notifyTrackers { onTrackChanged(details) }
