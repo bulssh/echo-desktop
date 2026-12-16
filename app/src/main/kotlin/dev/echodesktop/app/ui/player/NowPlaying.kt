@@ -98,7 +98,7 @@ fun NowPlaying(
                             Row(Modifier.fillMaxWidth()) {
                                 IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "Close the player (Esc)") }
                                 item.context?.let { ctx ->
-                                    Text("Playing from ${ctx.title}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
+                                    Text(tr("Playing from {}", ctx.title), Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                             if (showVideo && state.hasVideo) {

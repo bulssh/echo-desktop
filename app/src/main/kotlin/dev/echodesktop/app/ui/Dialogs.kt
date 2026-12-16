@@ -149,7 +149,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
     }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Add \"${r.item.title}\" to playlists") },
+        title = { Text(tr("Add \"{}\" to playlists", r.item.title)) },
         text = {
             val list = playlists
             if (list == null) CircularProgressIndicator()
@@ -197,7 +197,7 @@ private fun PlaylistMetadataDialog(
     val ext = container.extensions.music.value.find { it.id == extensionId }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(if (existing == null) "New playlist" else "Edit playlist") },
+        title = { Text(tr(if (existing == null) "New playlist" else "Edit playlist")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
@@ -213,7 +213,7 @@ private fun PlaylistMetadataDialog(
                     close()
                     result?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
                 }
-            }) { Text(if (existing == null) "Create" else "Save") }
+            }) { Text(tr(if (existing == null) "Create" else "Save")) }
         },
         dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )

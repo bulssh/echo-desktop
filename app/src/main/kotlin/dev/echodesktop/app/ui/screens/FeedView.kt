@@ -56,6 +56,7 @@ fun FeedView(
     actions: AppActions,
     currentTrackId: String?,
     header: @Composable (() -> Unit)? = null,
+    emptyText: String = "Nothing here yet",
 ) {
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -96,7 +97,7 @@ fun FeedView(
                 when {
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    state.items.isEmpty() -> Text(tr("Nothing here yet"), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

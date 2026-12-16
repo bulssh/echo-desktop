@@ -84,6 +84,15 @@ class ExtensionUpdaterTest {
     }
 
     @Test
+    fun `repository lists of unknown length are parsed`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().chunkedBody("""[{"id":"x","name":"X","updateUrl":"https://github.com/a/b"}]""", 7).build())
+            assertEquals(listOf("x"), updater.repository(server.url("/list.json").toString()).map { it.id })
+        }
+    }
+
+    @Test
     fun `a connection cut during a download leaves no partial file`(@TempDir dir: File) = runBlocking {
         MockWebServer().use { server ->
             server.start()

@@ -111,7 +111,10 @@ class ExtensionUpdater(
         http.newCall(request).execute().use { response ->
             if (response.code == 403 || response.code == 429) throw IOException("The update server is rate limiting requests, try again later")
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            val text = response.body.source().readUtf8(MAX_JSON.toLong().coerceAtMost(response.body.contentLength().takeIf { it > 0 } ?: MAX_JSON.toLong()))
+            // The length is often unknown (chunked or compressed answers): read up to the limit.
+            val source = response.body.source()
+            if (source.request(MAX_JSON + 1L)) throw IOException("Answer too large")
+            val text = source.buffer.readUtf8()
             json.parseToJsonElement(text)
         }
     }

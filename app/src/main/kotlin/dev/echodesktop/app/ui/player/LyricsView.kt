@@ -78,7 +78,7 @@ fun LyricsView(player: PlayerController, sources: List<Extension<*>>) {
         loading -> CircularProgressIndicator(Modifier.padding(24.dp))
         lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> Column {
-            source?.let { Text("Lyrics from $it", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall) }
+            source?.let { Text(tr("Lyrics from {}", it), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall) }
             LazyColumn(state = listState) {
                 itemsIndexed(lines!!) { i, line ->
                     Text(

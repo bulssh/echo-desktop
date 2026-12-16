@@ -24,4 +24,10 @@ object I18n {
 
 fun tr(text: String) = I18n.tr(text)
 
+/** Translates [template] then fills its `{}` placeholders in order with [args]. */
+fun tr(template: String, vararg args: Any?): String {
+    var i = 0
+    return Regex("\\{}").replace(I18n.tr(template)) { Regex.escapeReplacement(args.getOrNull(i++)?.toString() ?: "") }
+}
+
 const val KEY_LANGUAGE = "language"

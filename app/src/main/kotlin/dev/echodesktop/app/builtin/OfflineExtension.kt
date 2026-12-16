@@ -94,9 +94,8 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
     override suspend fun loadHomeFeed(): Feed<Shelf> {
         ensureScanned(false)
         val tracks = library.tracks
-        if (tracks.isEmpty()) {
-            throw ClientException.NotSupported("No music found. Add your music folders in the extension settings")
-        }
+        // An empty library is a normal first-run state: the home page shows a hint instead of an error.
+        if (tracks.isEmpty()) return emptyList<Shelf>().toFeed()
         val recent = tracks.sortedByDescending { it.modified }.take(30).map { it.toTrack() }
         return listOf<Shelf>(
             Shelf.Lists.Tracks("recent", "Recently added", recent),

@@ -233,7 +233,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 }) { Text(tr("Copy")) }
             }
             Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall)
-            Text("Data folder: ${container.paths.root}", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

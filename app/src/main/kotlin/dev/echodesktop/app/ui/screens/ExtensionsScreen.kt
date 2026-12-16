@@ -95,10 +95,10 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                 }
                 val f = dialog.files?.firstOrNull()
                 if (f != null) install(f)
-            }) { Text(if (installing) "Installing…" else "Install from file") }
+            }) { Text(tr(if (installing) "Installing…" else "Install from file")) }
             OutlinedButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
             OutlinedButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {
-                Text(if (checking) "Checking…" else "Check for updates")
+                Text(tr(if (checking) "Checking…" else "Check for updates"))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +169,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExtensionType.entries.forEach { t -> FilterChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
-        if (list.isEmpty()) Text("No ${type.name.lowercase()} extension installed.")
+        if (list.isEmpty()) Text(tr("No extension of this type installed."))
         list.forEachIndexed { i, ext ->
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -188,7 +188,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                     }) { Icon(Icons.Default.KeyboardArrowDown, "Lower priority") }
                     updates[ext.id]?.let { u ->
                         Button(onClick = { scope.launch { runCatching { container.extensionUpdates.update(ext.id) }.onFailure { container.events.errors.emit(it) } } }) {
-                            Text("Update to ${u.version}")
+                            Text(tr("Update to {}", u.version))
                         }
                     }
                     TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text(tr("Settings")) }
@@ -221,7 +221,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: 
             Cover(ext.metadata.icon, 64.dp, circle = true)
             Column {
                 Text(ext.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${ext.version} by ${ext.metadata.author}")
+                Text(tr("{} by {}", ext.version, ext.metadata.author))
                 Text(ext.metadata.description, style = MaterialTheme.typography.bodySmall)
                 ext.metadata.repoUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             }
@@ -261,7 +261,7 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
         client = ext.instance.value().getOrNull()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Accounts for ${ext.name}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(tr("Accounts for {}", ext.name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         val currentId = current[type to id]
         users.forEach { user ->
             Card(Modifier.fillMaxWidth()) {

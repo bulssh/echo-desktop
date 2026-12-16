@@ -39,9 +39,9 @@ fun DownloadsScreen(container: AppContainer) {
             OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
             OutlinedButton(onClick = { container.downloads.clearFinished() }) { Text(tr("Clear finished")) }
         }
-        Text("Files are saved in ${container.paths.downloads} and appear in the Offline extension.",
+        Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (tasks.isEmpty()) Text("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click).")
+        if (tasks.isEmpty()) Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click)."))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(tasks.sortedByDescending { it.createdAt }, key = { it.id }) { task -> DownloadRow(container, task) }
         }

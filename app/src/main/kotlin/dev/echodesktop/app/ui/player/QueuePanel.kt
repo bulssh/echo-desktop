@@ -66,7 +66,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                     val listState = rememberLazyListState()
                     LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
                     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${state.items.size} tracks", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(tr("{} tracks", state.items.size), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
                     }
                     LazyColumn(state = listState) {
@@ -114,8 +114,8 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                         Cover(track.cover, 320.dp)
                         Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(track.artists.joinToString(", ") { it.name })
-                        track.album?.let { Text("Album: ${it.title}") }
-                        if (track.genres.isNotEmpty()) Text("Genres: ${track.genres.joinToString()}")
+                        track.album?.let { Text(tr("Album: {}", it.title)) }
+                        if (track.genres.isNotEmpty()) Text(tr("Genres: {}", track.genres.joinToString()))
                         track.isrc?.let { Text("ISRC: $it") }
                         track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         val servers = track.servers

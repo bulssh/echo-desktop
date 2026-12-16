@@ -75,7 +75,7 @@ class MpvEngine(
         if (mediaControls) option("media-controls", "yes")
         cacheDir?.let {
             it.mkdirs()
-            option("cache-dir", it.absolutePath)
+            option("demuxer-cache-dir", it.absolutePath)
         }
         check(lib.mpv_initialize(ctx) >= 0) { "mpv_initialize failed" }
         observe(1, "time-pos", MpvLibrary.FORMAT_DOUBLE)

@@ -21,7 +21,10 @@ sealed class AppException : Exception() {
         override val extension: Metadata,
         val operation: String,
     ) : AppException() {
-        override val message: String get() = "$operation is not supported in ${extension.name}"
+        // Some extensions put a full sentence in "operation" instead of an operation name.
+        override val message: String get() =
+            if (operation.contains(':') || operation.trim().split(' ').size > 4) "$operation (${extension.name})"
+            else "$operation is not supported in ${extension.name}"
     }
 
     class Other(override val cause: Throwable, override val extension: Metadata) : AppException() {

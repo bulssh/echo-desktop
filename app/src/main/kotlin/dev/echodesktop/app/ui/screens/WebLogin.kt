@@ -36,7 +36,7 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
         while (running) { status = container.web.status; delay(300) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("${ext.name} signs in through its website.", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("{} signs in through its website.", ext.name), style = MaterialTheme.typography.bodyMedium)
         Text(tr("The first time, the embedded browser (about 100 MB) is downloaded. Your password is typed on the service's own page and never stored by Echo."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(enabled = !running, onClick = {
@@ -57,6 +57,6 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
                 }.onFailure { container.events.errors.emit(it) }
                 running = false
             }
-        }) { Text(if (running) "Waiting for sign-in… $status" else "Open sign-in window") }
+        }) { Text(if (running) tr("Waiting for sign-in…") + " $status" else tr("Open sign-in window")) }
     }
 }

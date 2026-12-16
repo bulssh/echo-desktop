@@ -83,6 +83,7 @@ fun ExtensionFeedScreen(
     actions: AppActions,
     currentTrackId: String?,
     title: String,
+    emptyText: String = "Nothing here yet",
     extraHeader: @Composable () -> Unit = {},
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
@@ -91,15 +92,18 @@ fun ExtensionFeedScreen(
     LaunchedEffect(state) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text(tr(title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             extraHeader()
         }
-    })
+    }, emptyText = emptyText)
 }
 
 @Composable
 fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
-    ExtensionFeedScreen(extension, actions, currentTrackId, "Home") { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
+    ExtensionFeedScreen(
+        extension, actions, currentTrackId, "Home",
+        emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
+    ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
 
 @Composable
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
@@ -120,7 +124,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             value = query,
             onValueChange = { if (it.length <= 500) query = it },
             singleLine = true,
-            placeholder = { Text("Search in ${extension.name}") },
+            placeholder = { Text(tr("Search in {}", extension.name)) },
             modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus).onPreviewKeyEvent {
                 if (it.key == Key.Enter && query.isNotBlank()) { submitted = query.trim(); onSearched(query.trim()); true } else false
             },
@@ -167,7 +171,7 @@ fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, action
     val state = remember(feed) { FeedState(scope) { feed } }
     LaunchedEffect(state) { state.load() }
     FeedView(state, extensionId, actions, currentTrackId, header = {
-        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        Text(tr(title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
     })
 }
 
@@ -240,7 +244,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                 var reversed by remember(item) { mutableStateOf(false) }
                 val list = remember(original, sort, reversed) { sort.apply(original, reversed) }
                 if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${original.size} tracks · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(tr("{} tracks", original.size) + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
                     Box {
                         TextButton(onClick = { open = true }) { Text(tr("Sort") + ": " + tr(sort.label)) }
@@ -292,5 +296,5 @@ private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions
         scope.launch {
             extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f }.onFailure { actions.reportError(it) }
         }
-    }) { Text(if (f) "Following" else "Follow") }
+    }) { Text(tr(if (f) "Following" else "Follow")) }
 }

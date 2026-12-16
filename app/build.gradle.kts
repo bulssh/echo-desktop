@@ -36,6 +36,10 @@ dependencies {
 
 val appVersion = providers.gradleProperty("app.version").get()
 
+tasks.jar {
+    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
+}
+
 compose.desktop {
     application {
         mainClass = "dev.echodesktop.app.MainKt"
@@ -47,6 +51,7 @@ compose.desktop {
             "-XX:+UseG1GC",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
+            "-Decho.version=$appVersion",
             // Embedded Chromium (JCEF) for web logins.
             "--add-exports=java.base/java.lang=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",

@@ -106,9 +106,11 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->
+            // Every error shown to the user is also logged (messages only, never credentials).
+            org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
             val login = loginTarget(e)
             val result = snackbar.showSnackbar(
-                tr(friendlyTitle(e)) + (e.message?.let { ": " + it.take(200) } ?: ""),
+                tr(friendlyTitle(e)) + ": " + (e.message ?: e.javaClass.simpleName).take(200),
                 actionLabel = if (login != null) tr("Log in") else null,
                 withDismissAction = true, duration = SnackbarDuration.Long,
             )
@@ -278,7 +280,7 @@ private fun ExtensionSwitcher(current: MusicExtension?, list: List<MusicExtensio
     Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
         TextButton(onClick = { open = true }) {
             current?.let { Cover(it.metadata.icon, 24.dp, circle = true) }
-            Text("  " + (current?.name ?: "Choose an extension"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text("  " + (current?.name ?: tr("Choose an extension")), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleSmall)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
