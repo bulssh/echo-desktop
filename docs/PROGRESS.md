@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 02:40 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 90 % (≈ 120 fonctionnalités sur ≈ 140 marquées 🟨 ou 🔁). Phase 4 démarrée. Phase 5 : MSI construit, installé, lancé et désinstallé en CI. Global ≈ 60 % |
+| Fait depuis le dernier point | Smoke test MSI corrigé (dossier des logs fixé avant le premier logger) ; file réordonnable par glisser-déposer ; suggestions de recherche ; tri des listes ; chapitres (saut auto / à la demande) ; pochette : balayage trackpad = titre suivant/précédent, pincement = zoom ; couleurs de l'interface selon la pochette ; lecture prioritaire des titres téléchargés ; dépôts d'extensions (sélection multiple) ; cache disque des pochettes (taille réglable) ; transitions animées ; options d'apparence (dégradé, barre de défilement, grande pochette) ; « Se connecter » depuis une erreur ; zone de notification (option) ; ajout de titres depuis l'éditeur de playlist. **Bugs trouvés et corrigés** : course dans le lecteur (l'index de la file pouvait être écrasé, tests ajoutés) ; proxy de flux qui laissait le lecteur bloqué après une coupure réseau (réécrit, reprise par requête Range, tests ajoutés) |
+| Nature de la réflexion en cours | Phase 4 (coupure réseau ✓, disque plein, chemins longs/Unicode), puis `TESTS.md`, vidéo de fond (libmpv dans la fenêtre) |
+| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 1,5 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés (`jdk.httpserver` n'est plus nécessaire dans le runtime embarqué) |
+
 ## Point d'étape — 2026-12-16 02:10 (Paris)
 
 | Élément | Contenu |
