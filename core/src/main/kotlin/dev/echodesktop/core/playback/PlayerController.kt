@@ -53,6 +53,8 @@ data class PlayerUiState(
     val error: String? = null,
     /** Chapters of the current track (TrackChapterClient), sorted by start time. */
     val chapters: List<Chapter> = emptyList(),
+    /** The current stream has a video track (shown in the full player when enabled). */
+    val hasVideo: Boolean = false,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
@@ -185,6 +187,9 @@ class PlayerController(
     }
 
     fun seekTo(ms: Long) = engine.seekTo(ms)
+
+    /** Native window that receives the video of the current stream, or null to stop drawing video. */
+    fun setVideoWindow(handle: Long?) = engine.setVideoWindow(handle)
     fun setShuffle(enabled: Boolean) = command { queue.setShuffle(enabled); publish() }
     fun setRepeat(mode: RepeatMode) = command { queue.repeat = mode; publish() }
 
@@ -295,7 +300,7 @@ class PlayerController(
         markJob?.cancel()
         val item = queue.current ?: return
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
-        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList()) }
+        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false) }
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) {
@@ -327,6 +332,7 @@ class PlayerController(
                         as? Streamable.Media.Subtitle
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
+                setFor(item) { it.copy(hasVideo = source.isVideo) }
                 setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
                 val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
                 setFor(item) { it.copy(liked = liked) }

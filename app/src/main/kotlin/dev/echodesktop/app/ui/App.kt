@@ -82,6 +82,7 @@ import kotlin.math.abs
 const val KEY_DYNAMIC_PLAYER = "dynamic_player"
 const val KEY_APP_COLOR_FROM_COVER = "player_app_color"
 const val KEY_ANIMATIONS = "animations"
+const val KEY_SHOW_VIDEO = "show_video"
 
 /** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
 private const val SWIPE_BACK_THRESHOLD = 12f
@@ -138,6 +139,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             sidePanel = { QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { actions.nowPlayingOpen.value = false }) },
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
+            showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
         )
         return
     }

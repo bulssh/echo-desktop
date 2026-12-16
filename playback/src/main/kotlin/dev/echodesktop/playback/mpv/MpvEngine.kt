@@ -115,7 +115,9 @@ class MpvEngine(
         loading = true
         property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
         property("pause", if (play) "no" else "yes")
-        property("vid", if (source.isVideo) "auto" else "no")
+        currentIsVideo = source.isVideo
+        // Video is only decoded when a window is attached; otherwise mpv would open its own window.
+        property("vid", if (source.isVideo && videoWindow != null) "auto" else "no")
         command("change-list", "http-header-fields", "clr", "")
         source.headers.forEach { (k, v) ->
             if (k.none { it == '\r' || it == '\n' || it == ':' } && v.none { it == '\r' || it == '\n' }) {
@@ -145,8 +147,15 @@ class MpvEngine(
         property("af", AudioFilters.chain(effects))
     }
 
+    @Volatile private var videoWindow: Long? = null
+    @Volatile private var currentIsVideo = false
+
     override fun setVideoWindow(handle: Long?) {
+        // The video output is closed before the window changes, so mpv never draws into a destroyed window.
+        property("vid", "no")
+        videoWindow = handle
         property("wid", handle?.toString() ?: "-1")
+        if (handle != null && currentIsVideo) property("vid", "auto")
     }
 
     private fun eventLoop() {

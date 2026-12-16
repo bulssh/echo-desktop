@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import androidx.compose.foundation.layout.size
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
@@ -77,6 +78,7 @@ fun NowPlaying(
     sidePanel: @Composable () -> Unit,
     onClose: () -> Unit,
     onOpenArtist: () -> Unit,
+    showVideo: Boolean = false,
 ) {
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
@@ -99,7 +101,11 @@ fun NowPlaying(
                                     Text("Playing from ${ctx.title}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
-                            CoverCarousel(player, track.cover, size)
+                            if (showVideo && state.hasVideo) {
+                                VideoSurface(player, Modifier.size(size))
+                            } else {
+                                CoverCarousel(player, track.cover, size)
+                            }
                             Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -112,6 +118,32 @@ fun NowPlaying(
             }
         }
     }
+}
+
+/** Canvas whose native window is lent to the media engine while it exists. */
+private class VideoCanvas(private val player: PlayerController) : java.awt.Canvas() {
+    init { background = java.awt.Color.BLACK }
+
+    override fun addNotify() {
+        super.addNotify()
+        runCatching { player.setVideoWindow(com.sun.jna.Native.getComponentID(this)) }
+    }
+
+    override fun removeNotify() {
+        // Detach before the window is destroyed.
+        runCatching { player.setVideoWindow(null) }
+        super.removeNotify()
+    }
+}
+
+/** Video of the current stream, drawn by libmpv in a native child window. */
+@Composable
+private fun VideoSurface(player: PlayerController, modifier: Modifier) {
+    androidx.compose.ui.awt.SwingPanel(
+        background = Color.Black,
+        factory = { VideoCanvas(player) },
+        modifier = modifier,
+    )
 }
 
 /** Horizontal scroll distance (trackpad two-finger swipe) that changes the track. */

@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":playback"))
     implementation(project(":data"))
     implementation(project(":platform-windows"))
+    implementation(libs.jna)
 
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
