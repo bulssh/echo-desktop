@@ -78,17 +78,17 @@ private fun DownloadRow(container: AppContainer, task: DownloadTask) {
 }
 
 private fun statusText(task: DownloadTask): String = when (task.status) {
-    DownloadTask.Status.Queued -> "Waiting"
+    DownloadTask.Status.Queued -> tr("Waiting")
     DownloadTask.Status.Running -> when (task.step) {
         DownloadTask.Step.Downloading -> {
             val p = task.progress
-            "Downloading " + mb(p.progress) + (if (p.size > 0) " / " + mb(p.size) else "") + (if (p.speed > 0) " · ${mb(p.speed)}/s" else "")
+            tr("Downloading") + " " + mb(p.progress) + (if (p.size > 0) " / " + mb(p.size) else "") + (if (p.speed > 0) " · ${mb(p.speed)}/s" else "")
         }
-        else -> task.step.name
+        else -> tr(task.step.name)
     }
-    DownloadTask.Status.Completed -> "Done · ${task.file}"
-    DownloadTask.Status.Failed -> "Failed: ${task.error}"
-    DownloadTask.Status.Cancelled -> "Cancelled"
+    DownloadTask.Status.Completed -> tr("Done") + " · ${task.file}"
+    DownloadTask.Status.Failed -> tr("Failed: {}", task.error)
+    DownloadTask.Status.Cancelled -> tr("Cancelled")
 }
 
 private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)

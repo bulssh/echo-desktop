@@ -71,7 +71,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         Section(tr("Appearance")) {
             Labeled(tr("Theme"), null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { m -> FilterChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(m.name) }) }
+                    ThemeMode.entries.forEach { m -> FilterChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) }) }
                 }
             }
             Labeled(tr("Language"), null) {
@@ -98,7 +98,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 }
             }
             Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
-            Toggle(tr("Player colours from the cover"), "Full-screen player (F11)", store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
+            Toggle(tr("Player colours from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
             Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
@@ -119,7 +119,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Playback")) {
-            Labeled(tr("Stream quality"), "Preferred quality when a source offers several") {
+            Labeled(tr("Stream quality"), tr("Preferred quality when a source offers several")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QUALITIES.forEach { q ->
                         FilterChip(store.getString(PlayerController.KEY_QUALITY) == q || (q == "highest" && store.getString(PlayerController.KEY_QUALITY) == null),
@@ -127,7 +127,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
             }
-            Toggle(tr("Restore the queue on start"), "Resume where you left off", store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
+            Toggle(tr("Restore the queue on start"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
             }
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
@@ -145,12 +145,12 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Audio effects")) {
-            Labeled("Speed: ${"%.2f".format(effects.speed)}×", null) {
+            Labeled(tr("Speed: {}", "%.2f×".format(effects.speed)), null) {
                 Slider(effects.speed.toFloat(), { container.audio.setEffects(effects.copy(speed = (it * 20).toInt() / 20.0)) }, valueRange = 0.25f..3f, modifier = Modifier.width(260.dp))
             }
             Toggle(tr("Change pitch with speed"), null, effects.pitchWithSpeed) { container.audio.setEffects(effects.copy(pitchWithSpeed = it)) }
             Toggle(tr("Skip silence"), null, effects.skipSilence) { container.audio.setEffects(effects.copy(skipSilence = it)) }
-            Labeled("Bass boost: ${effects.bassBoostDb} dB", null) {
+            Labeled(tr("Bass boost: {} dB", effects.bassBoostDb), null) {
                 Slider(effects.bassBoostDb.toFloat(), { container.audio.setEffects(effects.copy(bassBoostDb = it.toInt())) },
                     valueRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat(), modifier = Modifier.width(260.dp))
             }
@@ -175,7 +175,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Extensions")) {
-            Toggle(tr("Check for extension updates"), "Regularly, from the extension's update link", store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
+            Toggle(tr("Check for extension updates"), tr("Regularly, from the extension's update link"), store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
             }
         }

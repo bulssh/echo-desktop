@@ -146,9 +146,9 @@ private fun SleepTimer(player: PlayerController) {
     val endsAt = state.sleepTimerEndsAt
     Text(
         when {
-            state.sleepAtEndOfTrack -> "Stops at the end of this track"
-            endsAt != null -> "Stops in ${dev.echodesktop.app.ui.components.formatDuration((endsAt - now).coerceAtLeast(0))}"
-            else -> "Off"
+            state.sleepAtEndOfTrack -> tr("Stops at the end of this track")
+            endsAt != null -> tr("Stops in {}", dev.echodesktop.app.ui.components.formatDuration((endsAt - now).coerceAtLeast(0)))
+            else -> tr("Off")
         },
         style = MaterialTheme.typography.bodySmall,
     )

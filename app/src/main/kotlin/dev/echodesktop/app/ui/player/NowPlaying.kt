@@ -96,7 +96,7 @@ fun NowPlaying(
                         val size = min(maxWidth, maxHeight - 260.dp).coerceAtLeast(120.dp)
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(Modifier.fillMaxWidth()) {
-                                IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "Close the player (Esc)") }
+                                IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, tr("Close the player (Esc)")) }
                                 item.context?.let { ctx ->
                                     Text(tr("Playing from {}", ctx.title), Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
                                 }

@@ -181,11 +181,11 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                     IconButton(enabled = i > 0, onClick = {
                         val ids = list.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
-                    }) { Icon(Icons.Default.KeyboardArrowUp, "Higher priority") }
+                    }) { Icon(Icons.Default.KeyboardArrowUp, tr("Higher priority")) }
                     IconButton(enabled = i < list.lastIndex, onClick = {
                         val ids = list.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
-                    }) { Icon(Icons.Default.KeyboardArrowDown, "Lower priority") }
+                    }) { Icon(Icons.Default.KeyboardArrowDown, tr("Lower priority")) }
                     updates[ext.id]?.let { u ->
                         Button(onClick = { scope.launch { runCatching { container.extensionUpdates.update(ext.id) }.onFailure { container.events.errors.emit(it) } } }) {
                             Text(tr("Update to {}", u.version))

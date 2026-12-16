@@ -102,7 +102,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {
-        container.events.messages.collect { snackbar.showSnackbar(it.message, duration = SnackbarDuration.Short) }
+        container.events.messages.collect { snackbar.showSnackbar(tr(it.message), duration = SnackbarDuration.Short) }
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->
@@ -178,7 +178,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 },
         ) {
             NavigationRail(header = {
-                IconButton(enabled = navigator.canGoBack, onClick = { navigator.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back (Alt+Left)") }
+                IconButton(enabled = navigator.canGoBack, onClick = { navigator.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back (Alt+Left)")) }
             }) {
                 RailItem(navigator, Screen.Home, tr("Home"), Icons.Default.Home)
                 RailItem(navigator, Screen.Search, tr("Search"), Icons.Default.Search)
