@@ -63,6 +63,10 @@ class RealExtensionsCompatTest {
                         println("  ffmpeg-kit initialised with the desktop bridge")
                     }
                     client.setSettings(dev.echodesktop.core.settings.KeyValueStore(File(dir, "${m.id}.json")))
+                    // Same start sequence as the application: providers, then onInitialize.
+                    (client as? dev.brahmkshatriya.echo.common.providers.MusicExtensionsProvider)
+                        ?.takeIf { it.requiredMusicExtensions.isEmpty() }?.setMusicExtensions(emptyList())
+                    runBlocking { withTimeout(30_000) { client.onInitialize() } }
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
                     println("  ${settings.size} setting item(s); interfaces=" +
                         client.javaClass.allInterfaces().joinToString { it.simpleName })
