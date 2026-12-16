@@ -106,14 +106,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MPV_REPO: shinchiro/mpv-winbuild-cmake
+          # Pinned build; update both values together.
+          MPV_TAG: "20261210"
+          MPV_SHA256: 9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
         run: |
           set -euo pipefail
-          tag=$(gh release view --repo "$MPV_REPO" --json tagName -q .tagName)
-          echo "libmpv release: $tag"
-          gh release download "$tag" --repo "$MPV_REPO" --pattern 'mpv-dev-x86_64-2*.7z' --dir "$RUNNER_TEMP/mpv"
+          gh release download "$MPV_TAG" --repo "$MPV_REPO" --pattern 'mpv-dev-x86_64-2*.7z' --dir "$RUNNER_TEMP/mpv"
           archive=$(ls "$RUNNER_TEMP"/mpv/*.7z | head -n1)
           echo "archive: $(basename "$archive")"
-          sha256sum "$archive"
+          echo "$MPV_SHA256 *$archive" | sha256sum -c -
           7z e -y "$archive" libmpv-2.dll -o"app/resources/windows-x64" > /dev/null
           ls -l app/resources/windows-x64
       - name: Build MSI
@@ -140,8 +141,11 @@ jobs:
           Start-Sleep -Seconds 25
           if ($app.HasExited) { throw "application exited early with code $($app.ExitCode)" }
           Stop-Process -Id $app.Id -Force
-          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log | Select-Object -First 1
-          if ($log) { Get-Content $log.FullName -Tail 40 }
+          Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName }
+          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $log) { throw "no log file written" }
+          Get-Content $log.FullName -Tail 60
+          if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
           if (Test-Path $exe.FullName) { throw "files left after uninstall" }
