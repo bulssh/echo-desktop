@@ -37,6 +37,9 @@ import org.slf4j.bridge.SLF4JBridgeHandler
 import java.io.File
 import javax.swing.JOptionPane
 
+/** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
+const val KEY_CLOSE_PLAYER = "close_player"
+
 fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
@@ -88,12 +91,38 @@ fun main(args: Array<String>) {
         val history = remember { SearchHistory(container.settings.app) }
         val theme by themeStore.settings.collectAsState()
         val windowState = rememberWindowState(size = DpSize(1280.dp, 800.dp))
+        // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
+        val settingsVersionTray by container.settings.app.changes.collectAsState()
+        val keepInTray = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) == false } && androidx.compose.ui.window.isTraySupported
+        var windowVisible by remember { mutableStateOf(true) }
+        val quit = {
+            container.close()
+            instance.close()
+            exitApplication()
+        }
+        if (keepInTray) {
+            val trayIcon = remember { appIcon() }
+            if (trayIcon != null) {
+                androidx.compose.ui.window.Tray(
+                    icon = trayIcon,
+                    tooltip = AppInfo.NAME,
+                    onAction = { windowVisible = true },
+                    menu = {
+                        Item(dev.echodesktop.app.i18n.tr("Show"), onClick = { windowVisible = true })
+                        container.player?.let { p ->
+                            Item(dev.echodesktop.app.i18n.tr("Play / pause"), onClick = { p.togglePlay() })
+                            Item(dev.echodesktop.app.i18n.tr("Next"), onClick = { p.next() })
+                            Item(dev.echodesktop.app.i18n.tr("Previous"), onClick = { p.previous() })
+                        }
+                        Separator()
+                        Item(dev.echodesktop.app.i18n.tr("Quit"), onClick = quit)
+                    },
+                )
+            }
+        }
         Window(
-            onCloseRequest = {
-                container.close()
-                instance.close()
-                exitApplication()
-            },
+            onCloseRequest = { if (keepInTray) windowVisible = false else quit() },
+            visible = windowVisible,
             state = windowState,
             title = AppInfo.NAME,
             icon = remember { appIcon() },
@@ -120,6 +149,7 @@ fun main(args: Array<String>) {
             window.minimumSize = java.awt.Dimension(800, 560)
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->
+                    windowVisible = true
                     requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
                 }
             }

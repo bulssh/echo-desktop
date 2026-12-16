@@ -133,6 +133,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
             }
+            Toggle(tr("Stop when the window is closed"), tr("When off, Echo keeps playing in the notification area (tray)"), store.getBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER) ?: true) {
+                store.putBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER, it)
+            }
             Toggle(tr("Play downloaded copies first"), tr("Downloaded tracks are played from disk, also offline"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
                 store.putBoolean(PlayerController.KEY_PREFER_DOWNLOADS, it)
             }
