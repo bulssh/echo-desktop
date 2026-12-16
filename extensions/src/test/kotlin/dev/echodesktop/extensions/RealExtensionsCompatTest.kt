@@ -38,7 +38,9 @@ class RealExtensionsCompatTest {
                 } catch (e: Throwable) {
                     if (isRequired) throw e
                     println("  NOT COMPATIBLE (report only): $e")
-                    generateSequence(e) { it.cause }.last().stackTrace.take(8).forEach { println("        at $it") }
+                    val root = generateSequence(e) { it.cause }.last()
+                    root.stackTrace.take(8).forEach { println("        at $it") }
+                    if (root is InstantiationError) dumpInstantiation(dir, root)
                 }
             }
         }
@@ -71,6 +73,35 @@ class RealExtensionsCompatTest {
                     println("  ${settings.size} setting item(s); interfaces=" +
                         client.javaClass.allInterfaces().joinToString { it.simpleName })
                 }
+    }
+
+    /** Diagnostic: shows where an abstract class is instantiated in the converted code. */
+    private fun dumpInstantiation(dir: File, error: InstantiationError) {
+        val frame = error.stackTrace.firstOrNull() ?: return
+        val target = error.message?.replace('.', '/') ?: return
+        File(dir, "code").listFiles { f -> f.extension == "jar" }.orEmpty().forEach { jar ->
+            java.util.zip.ZipFile(jar).use { zip ->
+                fun node(name: String) = zip.getEntry("$name.class")?.let { entry ->
+                    org.objectweb.asm.tree.ClassNode().also {
+                        org.objectweb.asm.ClassReader(zip.getInputStream(entry).readBytes()).accept(it, 0)
+                    }
+                }
+                val base = node(target) ?: return@use
+                println("        $target access=0x${Integer.toHexString(base.access)} super=${base.superName}")
+                val cls = node(frame.className.replace('.', '/')) ?: return@use
+                println("        ${cls.name} access=0x${Integer.toHexString(cls.access)} super=${cls.superName}")
+                cls.methods.filter { it.name == frame.methodName }.forEach { m ->
+                    m.instructions.forEach { insn ->
+                        when (insn) {
+                            is org.objectweb.asm.tree.TypeInsnNode -> println("          op${insn.opcode} ${insn.desc}")
+                            is org.objectweb.asm.tree.MethodInsnNode ->
+                                println("          op${insn.opcode} ${insn.owner}.${insn.name}${insn.desc}")
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** Lists the Android / ffmpeg-kit APIs used by the extension, to size the shims. */
