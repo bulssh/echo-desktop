@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.TrackSort
 import androidx.compose.material3.TextButton
 import dev.brahmkshatriya.echo.common.models.QuickSearchItem
 import dev.brahmkshatriya.echo.common.clients.QuickSearchClient
@@ -232,13 +233,30 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     }
                 }
             }
-            tracks?.let { list ->
-                val total = list.sumOf { it.duration ?: 0 }
-                if (list.isNotEmpty()) Text("${list.size} tracks · ${formatDuration(total)}", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            tracks?.let { original ->
+                val total = original.sumOf { it.duration ?: 0 }
+                var sort by remember(item) { mutableStateOf(TrackSort.Original) }
+                var reversed by remember(item) { mutableStateOf(false) }
+                val list = remember(original, sort, reversed) { sort.apply(original, reversed) }
+                if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${original.size} tracks · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { open = true }) { Text(tr("Sort") + ": " + tr(sort.label)) }
+                        androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }) {
+                            TrackSort.entries.forEach { s ->
+                                androidx.compose.material3.DropdownMenuItem(text = { Text(tr(s.label)) }, onClick = { sort = s; open = false })
+                            }
+                        }
+                    }
+                    TextButton(onClick = { reversed = !reversed }) { Text(if (reversed) "↑" else "↓") }
+                }
+                // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
+                val editable = sort == TrackSort.Original && !reversed
                 list.forEachIndexed { i, t ->
                     dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
                         onClick = { actions.playTracks(extension.id, list, i, loaded) },
-                        actions = actions.actionsFor(extension.id, t) + playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ },
+                        actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
                         modifier = Modifier.padding(horizontal = 8.dp))
                 }
             } ?: Box(Modifier.fillMaxWidth().padding(16.dp))
