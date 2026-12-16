@@ -3,6 +3,7 @@ package dev.echodesktop.app
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.echodesktop.app.builtin.BuiltinDownloader
 import dev.echodesktop.app.builtin.LocalLibrary
+import dev.echodesktop.app.builtin.UnifiedExtension
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionSource
@@ -22,11 +23,14 @@ class BuiltinExtensions(container: AppContainer) : ExtensionSource {
         }
     }
 
+    val unified: Lazy<ExtensionClient> = lazy { UnifiedExtension { container.extensions.music.value } }
+
     private val state = MutableStateFlow<List<Result<ExtensionEntry>>?>(null)
     override val extensions: StateFlow<List<Result<ExtensionEntry>>?> = state
 
     override suspend fun refresh() {
         state.value = listOf(
+            Result.success(UnifiedExtension.metadata to unified),
             Result.success(OfflineExtension.metadata to offline),
             Result.success(BuiltinDownloader.metadata to downloader),
         )
