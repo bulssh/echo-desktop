@@ -37,6 +37,7 @@ Exécutés sur le PC Windows du demandeur le 16/12/2026 (MSI de la CI), en pilot
 | U13 | Navigation trackpad | Balayage à deux doigts gauche/droite, boutons latéraux de souris, Alt+← | Retour / avant dans l'historique | ⬜ |
 | U14 | Reprise | Fermer pendant la lecture, relancer | File et position restaurées | ⬜ |
 | U15 | Lien `echo://` | `Win+R` → `echo://music/offline` | Fenêtre au premier plan, extension sélectionnée | ⬜ |
+| U18 | Version v0.1.0 (release) | Installer le MSI de la release par-dessus la version précédente, puis lire une playlist YouTube Music, rechercher et parcourir les extensions | Mise à jour sans perte de données, lecture et recherche fonctionnelles | ✅ le 16/12 au soir (le tout premier titre lu après le démarrage a échoué une fois, « loading failed », puis a été lu normalement en le relançant) |
 | U17 | Plein écran et mini-lecteur | F11, Échap, bouton mini-lecteur | Bascule fluide, mini-lecteur au premier plan | ✅ |
 | U16 | Désinstallation | Paramètres → Applications → Désinstaller | Programme supprimé ; données utilisateur listées ci-dessous conservées | ✅ (désinstallation puis réinstallation : réglages et extensions retrouvés). **Bug trouvé et corrigé** : mise à jour refusée à version égale, chaque build a maintenant une version MSI croissante |
 

@@ -217,4 +217,5 @@ internal val French: Map<String, String> = mapOf(
     "This extension is not compatible with this version" to "Cette extension n'est pas compatible avec cette version",
     "Live" to "En direct",
     "mini player" to "mini-lecteur",
+    "loading failed" to "le flux n'a pas pu être lu (titre suivant)",
 )

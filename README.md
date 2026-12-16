@@ -15,6 +15,8 @@ Licence : UPL (GPLv3 + obligation de code public en cas de distribution), hérit
 
 ## Installation, mise à jour, désinstallation
 
+Windows affiche une version de la forme `0.1.<n° de build>` (par exemple 0.1.60 pour la release v0.1.0) : Windows Installer n'accepte une mise à jour que si ce numéro augmente.
+
 | Étape | Ce qui se passe |
 |---|---|
 | Installation | Double-clic sur `EchoDesktop-<version>-x64.msi`. Installation pour l'utilisateur courant, **sans droits administrateur**, dans `%LOCALAPPDATA%\Echo Desktop`, avec un raccourci dans le menu Démarrer. L'installateur n'est pas signé : SmartScreen affiche un avertissement (« Informations complémentaires » → « Exécuter quand même »). Vérifier d'abord le SHA-256 avec `Get-FileHash` et `SHA256SUMS.txt`. |
