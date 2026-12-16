@@ -26,7 +26,7 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 5 // 5: instantiated abstract classes without abstract methods
+    const val VERSION = 6 // 6: all kotlin mangled names (e.g. equals_impl0)
 
     private fun rewriteNatives(root: java.nio.file.Path) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }

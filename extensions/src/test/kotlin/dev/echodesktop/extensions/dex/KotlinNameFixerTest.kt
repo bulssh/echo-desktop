@@ -45,6 +45,13 @@ class KotlinNameFixerTest {
     }
 
     @Test
+    fun `names with a suffix after impl are restored`() {
+        assertEquals("equals-impl0", KotlinNameFixer.realName("kotlin/UByte", "equals_impl0"))
+        assertEquals("box-impl", KotlinNameFixer.realName("kotlin/UByte", "box_impl"))
+        assertNull(KotlinNameFixer.realName("kotlin/UByte", "no_such_method"))
+    }
+
+    @Test
     fun `other classes are left alone`() {
         assertNull(KotlinNameFixer.fix(classCalling("com/example/Lib", "constructor_impl")))
         assertNull(KotlinNameFixer.fix(classCalling("kotlin/Result", "getOrNull")))
