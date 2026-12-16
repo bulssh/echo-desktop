@@ -26,15 +26,18 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 4 // 4: interface calls use InterfaceMethodref
+    const val VERSION = 5 // 5: instantiated abstract classes without abstract methods
 
     private fun rewriteNatives(root: java.nio.file.Path) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
         val jarInterfaces = HashMap<String, Boolean>()
+        val instantiated = HashSet<String>()
         classes.forEach { path ->
-            runCatching { InterfaceCallFixer.isInterfaceClass(Files.readAllBytes(path)) }.getOrNull()?.let {
+            val bytes = Files.readAllBytes(path)
+            runCatching { InterfaceCallFixer.isInterfaceClass(bytes) }.getOrNull()?.let {
                 jarInterfaces[path.toString().removePrefix("/").removeSuffix(".class")] = it
             }
+            runCatching { InstantiatedAbstractFixer.instantiated(bytes) }.getOrNull()?.let { instantiated += it }
         }
         val hostCache = HashMap<String, Boolean?>()
         val interfaceFixer = InterfaceCallFixer { owner ->
@@ -50,6 +53,7 @@ object DexConverter {
             }
             pass("fix Kotlin names") { KotlinNameFixer.fix(it) }
             pass("fix interface calls") { interfaceFixer.fix(it) }
+            pass("fix abstract flag") { InstantiatedAbstractFixer.fix(it, instantiated) }
             pass("rewrite native methods") { NativeRewriter.rewrite(it) }
             if (dirty) Files.write(path, bytes)
         }
