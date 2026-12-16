@@ -1,0 +1,116 @@
+# Compte rendu — Echo Desktop (portage Windows d'Echo)
+
+> Version intermédiaire du 16/12/2026 (fin de la session de nuit). Elle sera complétée à la fin du projet (validation sur PC, release v0.1.0).
+
+## 1. Objectif en une phrase
+
+Faire tourner sur Windows 10/11 le lecteur de musique Android **Echo**, avec **ses extensions existantes, sans modification par leurs auteurs**, et le livrer sous forme d'installateur `.msi`.
+
+## 2. Le problème de fond, expliqué simplement
+
+Echo n'héberge aucune musique : ce sont des **extensions** (Deezer, Spotify, YouTube Music, EchoDown…) qui savent parler aux services. Ces extensions sont distribuées en `.eapk`, c'est-à-dire des **applications Android** :
+
+| Ce que contient un `.eapk` | Problème sur Windows |
+|---|---|
+| Code au format **dex** (Dalvik, Android) | Une JVM de PC ne sait exécuter que du bytecode **Java** (`.class`) |
+| Manifeste en **XML binaire** Android | Illisible sans un analyseur dédié |
+| Appels à des classes Android (`Context`, `Uri`, `Log`…) | Ces classes n'existent pas sur PC |
+| Parfois du code natif (`ffmpeg-kit` dans EchoDown) | Bibliothèques `.so` Android, inutilisables sous Windows |
+
+La solution retenue : **convertir** les extensions au moment de l'installation et leur fournir une **petite couche Android** de remplacement.
+
+```mermaid
+flowchart LR
+    A[".eapk (APK Android)"] --> B["Analyse du manifeste<br/>(XML binaire, analyseur maison)"]
+    B --> C["Conversion dex → .class<br/>(dex2jar)"]
+    C --> D["Réécriture du natif<br/>(ASM : ffmpeg-kit → ffmpeg.exe)"]
+    D --> E["Cache .jar<br/>(empreinte SHA-256)"]
+    E --> F["Chargeur de classes isolé<br/>+ couche Android (shims)"]
+    F --> G["Extension prête :<br/>accueil, recherche, lecture…"]
+```
+
+## 3. Choix techniques (résumé de l'ADR-001)
+
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| Langage / interface | **Kotlin/JVM 21 + Compose Desktop** | Même langage et même API d'extensions que l'original ; seule option qui exécute les extensions telles quelles |
+| Moteur audio | **libmpv** (une DLL) | HLS/DASH, en-têtes HTTP, égaliseur, vitesse, contrôles média Windows intégrés |
+| Connexion aux comptes | **Chromium intégré (JCEF)**, téléchargé au premier besoin | Les extensions ont besoin de lire cookies et en-têtes ; garde le `.msi` léger |
+| Secrets | **AES-GCM**, clé protégée par **DPAPI** Windows | Exigence « aucune donnée sensible en clair » |
+| Stockage | Fichiers **JSON** écrits de façon atomique | Peu de données ; un fichier corrompu est mis de côté sans bloquer le démarrage |
+| Installateur | `jpackage` + WiX (**MSI par utilisateur**) | Pas de droits administrateur ; raccourci menu Démarrer |
+
+## 4. Architecture
+
+```mermaid
+flowchart TB
+    subgraph app["app — interface Compose"]
+        UI["Écrans, navigation, trackpad, thème, FR/EN"]
+        Builtin["Extensions intégrées : Unified, Hors-ligne, Téléchargeur"]
+    end
+    subgraph core["core — logique"]
+        Player["Lecteur : file, aléatoire, radio, chapitres, minuteur"]
+        Ext["Gestionnaire d'extensions"]
+        DL["Téléchargements"]
+        Cfg["Configuration (app.json + config.json)"]
+    end
+    subgraph extensions["extensions — chargement .eapk"]
+        Loader["Analyse, conversion, isolation, mises à jour"]
+    end
+    subgraph playback["playback — audio"]
+        Mpv["libmpv (JNA)"]
+        Proxy["Proxy local 127.0.0.1"]
+    end
+    subgraph data["data — stockage"]
+        Store["Réglages, comptes chiffrés"]
+    end
+    subgraph win["platform-windows"]
+        DPAPI["DPAPI, protocole echo://"]
+    end
+    UI --> Player & Ext & DL
+    Player --> Mpv & Proxy
+    Ext --> Loader
+    Store --> DPAPI
+    app --> data
+```
+
+Règle suivie : **l'interface n'a pas de logique métier** ; elle appelle `core`, qui ne connaît ni Compose ni Windows.
+
+## 5. Ce qui est fait
+
+| Domaine | État |
+|---|---|
+| Fonctionnalités Android portées | ≈ 125 sur ≈ 140 (voir `FEATURES.md` : 🟨 fait, 🔁 adapté) |
+| Extensions réelles | Deezer, Spotify, EchoDown **se chargent** (testé en CI à chaque push) ; Unified intégrée |
+| Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
+| Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
+| Qualité | CI GitHub Actions à chaque push : compilation stricte, tests Linux + Windows, detekt, audit des dépendances (OSV), détection de secrets (gitleaks), compatibilité des vraies extensions, **construction + installation + lancement + désinstallation du MSI** |
+
+## 6. Ce que les tests de robustesse ont révélé
+
+La phase 4 consistait à **essayer de casser l'application**. Trois vrais bugs sont sortis, tous corrigés avec un test qui empêche leur retour :
+
+| Bug | Symptôme pour l'utilisateur | Cause | Correction |
+|---|---|---|---|
+| Coupure réseau pendant l'écoute | Lecture **figée sans fin** | Le serveur HTTP du JDK gardait la connexion du lecteur ouverte | Proxy réécrit : reprise automatique au bon octet (requête `Range`), sinon erreur immédiate |
+| « Suivant » pendant un chargement | Mauvais titre surligné dans la file | Deux tâches modifiaient l'état en même temps (« mise à jour perdue ») | Mises à jour atomiques + test |
+| Disque plein pendant un téléchargement | Fichiers temporaires laissés sur le disque | Pas de nettoyage en cas d'échec | Nettoyage systématique (jamais dans la bibliothèque de l'utilisateur) |
+
+Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TESTS.md`.
+
+## 7. Limites connues
+
+| Limite | Raison |
+|---|---|
+| Flux protégés par **Widevine** (certains MP4 Spotify) | Aucun module DRM utilisable hors navigateur certifié |
+| Android Auto, widgets Android | Sans équivalent Windows |
+| **Vidéo** de fond | Pas encore branchée dans la fenêtre (le son fonctionne) |
+| Installateur **non signé** | Windows SmartScreen affiche un avertissement (« Informations complémentaires » → « Exécuter quand même ») |
+| Extensions dans le même processus | Une extension malveillante aurait les droits de l'utilisateur : n'installer que des extensions de confiance (avertissement affiché) |
+
+## 8. Ce qui reste
+
+1. Scénarios utilisateur sur le PC Windows (`TESTS.md` §3) avec les extensions de Yanis.
+2. Vidéo de fond (libmpv dans la fenêtre).
+3. Tag `v0.1.0` → Release GitHub privée avec notes et SHA-256.
+4. Version finale de ce compte rendu.

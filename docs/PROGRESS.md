@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 06:10 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 92 %, Phase 2 ≈ 85 %, Phase 4 ≈ 80 %, Phase 5 : MSI validé en CI (release à faire). Global ≈ 70 % |
+| Fait depuis le dernier point | Phase 4 : disque plein, dossier non inscriptible, chemins longs Unicode, fuzzing du proxy (bug de fichiers temporaires corrigé) ; audit des dépendances OSV en CI ; detekt (règles de correction) bloquant en CI ; configuration hors du code (`app.json` + `%LOCALAPPDATA%\EchoDesktop\config.json`) ; ADR mis à jour ; `COMPTE-RENDU.md` (version intermédiaire) ; MSI reconstruit et vérifié avec toutes les nouveautés |
+| Nature de la réflexion en cours | Vidéo de fond ; scénarios utilisateur sur le PC ; release v0.1.0 |
+| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 1 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés ; detekt-cli 1.23.8 (Maven Central) |
+
 ## Point d'étape — 2026-12-16 02:40 (Paris)
 
 | Élément | Contenu |
@@ -58,7 +69,13 @@
 3. L'application ne compile pas localement dans l'environnement cloud (Google Maven bloqué) : vérifier la compilation de `:app` via la CI (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`).
 4. Les extensions converties exigent les options JVM `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote` (déjà dans les tests et dans `app/build.gradle.kts`).
 
-### Prochaines étapes
+### Prochaines étapes (reprise du 16/12 au soir)
+- Scénarios utilisateur sur le PC (U1–U16 de `TESTS.md`) avec les extensions de Yanis ; installer le MSI de la dernière CI (artefact `echo-desktop-msi`).
+- Vidéo de fond : `SwingPanel` + `Canvas`, `MpvEngine.setVideoWindow(hwnd)`, couper la vidéo avant de détruire la fenêtre.
+- Tag `v0.1.0` (le job `package` publie la Release avec notes et SHA-256).
+- Finaliser `COMPTE-RENDU.md`.
+
+### Anciennes étapes
 - Intégration Windows : instance unique, protocole `echo://` et association `.eapk`, contrôles média système (SMTC), notifications.
 - Connexion web des extensions (JCEF) ; shim `ffmpeg-kit` pour EchoDown.
 - Job CI `packageMsi` (windows-latest) avec libmpv embarqué ; Release GitHub.
