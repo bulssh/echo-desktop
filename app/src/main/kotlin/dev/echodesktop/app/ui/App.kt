@@ -69,6 +69,7 @@ import dev.echodesktop.app.ui.screens.DownloadsScreen
 import kotlin.math.abs
 
 const val KEY_DYNAMIC_PLAYER = "dynamic_player"
+const val KEY_APP_COLOR_FROM_COVER = "player_app_color"
 
 /** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
 private const val SWIPE_BACK_THRESHOLD = 12f
@@ -140,6 +141,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 .onPointerEvent(PointerEventType.Scroll) { e ->
                     // Two-finger horizontal swipe on a trackpad goes back / forward.
                     val c = e.changes.firstOrNull() ?: return@onPointerEvent
+                    if (c.isConsumed) return@onPointerEvent
                     val dx = c.scrollDelta.x
                     val dy = c.scrollDelta.y
                     if (abs(dx) > abs(dy) * 2) {

@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -119,7 +121,16 @@ fun main(args: Array<String>) {
                     requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
                 }
             }
-            EchoTheme(theme, isSystemInDarkTheme()) {
+            // Optional: the whole interface takes the dominant colour of the current cover.
+            val settingsVersion by container.settings.app.changes.collectAsState()
+            val coverColours = remember(settingsVersion) { container.settings.app.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false }
+            val playing = container.player?.state?.collectAsState()?.value
+            val cover = (playing?.loadedTrack ?: playing?.current?.track)?.cover
+            var coverAccent by remember { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+            LaunchedEffect(cover, coverColours) {
+                coverAccent = if (coverColours && cover != null) dev.echodesktop.app.ui.player.Palette.dominant(cover) else null
+            }
+            EchoTheme(coverAccent?.let { theme.copy(accent = it) } ?: theme, isSystemInDarkTheme()) {
                 App(container, navigator, actions, themeStore, history)
             }
         }

@@ -83,6 +83,8 @@ internal val French: Map<String, String> = mapOf(
     "Remove from playlist" to "Retirer de la playlist",
     "Remove" to "Retirer",
     "Drag to reorder" to "Glisser pour réordonner",
+    "Interface colours from the cover" to "Couleurs de l'interface selon la pochette",
+    "The accent colour follows the track being played" to "La couleur d'accent suit le titre en cours",
     "Reset equalizer" to "Réinitialiser l'égaliseur",
     "Restore the queue on start" to "Restaurer la file au démarrage",
     "Resume where you left off" to "Reprendre là où vous en étiez",

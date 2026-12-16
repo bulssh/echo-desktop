@@ -40,6 +40,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
@@ -89,7 +99,7 @@ fun NowPlaying(
                                     Text("Playing from ${ctx.title}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
-                            Cover(track.cover, size, shape = androidx.compose.foundation.shape.RoundedCornerShape(4))
+                            CoverCarousel(player, track.cover, size)
                             Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -101,6 +111,52 @@ fun NowPlaying(
                 }
             }
         }
+    }
+}
+
+/** Horizontal scroll distance (trackpad two-finger swipe) that changes the track. */
+private const val SWIPE_TRACK_THRESHOLD = 14f
+
+/**
+ * Large cover of the full player.
+ * - Two-finger horizontal swipe (or Shift + wheel) changes the track, the cover follows the fingers.
+ * - Pinch on a precision touchpad (sent by Windows as Ctrl + wheel) zooms the cover; double-click resets.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: androidx.compose.ui.unit.Dp) {
+    var swipe by remember { mutableFloatStateOf(0f) }
+    var zoom by remember(cover) { mutableFloatStateOf(1f) }
+    val shown by animateFloatAsState(swipe * 6f)
+    Box(
+        Modifier
+            .onPointerEvent(PointerEventType.Scroll) { e ->
+                val c = e.changes.firstOrNull() ?: return@onPointerEvent
+                val dx = c.scrollDelta.x
+                val dy = c.scrollDelta.y
+                when {
+                    e.keyboardModifiers.isCtrlPressed -> { zoom = (zoom * (1f - dy * 0.1f)).coerceIn(1f, 3f); c.consume() }
+                    abs(dx) > abs(dy) -> {
+                        swipe += dx
+                        c.consume()
+                        when {
+                            swipe > SWIPE_TRACK_THRESHOLD -> { player.next(); swipe = 0f }
+                            swipe < -SWIPE_TRACK_THRESHOLD -> { player.previous(); swipe = 0f }
+                        }
+                    }
+                    else -> swipe = 0f
+                }
+            }
+            .onPointerEvent(PointerEventType.Exit) { swipe = 0f }
+            .pointerInput(cover) { detectTapGestures(onDoubleTap = { zoom = 1f }) }
+            .graphicsLayer {
+                translationX = -shown
+                alpha = 1f - (abs(shown) / 400f).coerceAtMost(0.5f)
+                scaleX = zoom
+                scaleY = zoom
+            },
+    ) {
+        Cover(cover, size, shape = androidx.compose.foundation.shape.RoundedCornerShape(4))
     }
 }
 
