@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 02:10 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 80 % (89 fonctionnalités sur ≈ 140 marquées 🟨 dans `FEATURES.md`). Phase 5 : MSI déjà construit et testé en CI. Global ≈ 50 % |
+| Fait depuis le dernier point | Interface compilée et verte en CI (Windows + Linux) ; MSI par utilisateur construit, installé, lancé 25 s et désinstallé automatiquement en CI (libmpv épinglé par SHA-256) ; contrôles média Windows (SMTC via mpv) ; instance unique, liens `echo://`, ouverture de `.eapk` et de fichiers audio ; connexion web par Chromium intégré (JCEF) ; mises à jour d'extensions + installation par lien ; playlists, j'aime, suivre ; EchoDown : code natif ffmpeg-kit réécrit vers `ffmpeg.exe` ; extension Unified ; lecteur plein écran + mini-lecteur toujours visible ; couleurs tirées de la pochette |
+| Nature de la réflexion en cours | Fonctionnalités restantes (traduction FR, minuterie dans l'interface, sous-titres/vidéo, chapitres, file glisser-déposer), puis durcissement (phase 2) et tests de robustesse (phase 4) |
+| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 2 jours de travail effectif |
+| Outils / dépendances nécessaires | Inchangés ; `ffmpeg.exe` optionnel (EchoDown, HLS) à placer à côté de l'application ou dans le PATH |
+
 ## Point d'étape — 2026-12-16 01:35 (Paris)
 
 | Élément | Contenu |
