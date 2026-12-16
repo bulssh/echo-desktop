@@ -41,6 +41,7 @@ class RealExtensionsCompatTest {
                     val root = generateSequence(e) { it.cause }.last()
                     root.stackTrace.take(8).forEach { println("        at $it") }
                     if (root is InstantiationError) dumpInstantiation(dir, root)
+                    if (root is NoSuchMethodError) dumpConstructors(root)
                 }
             }
         }
@@ -84,6 +85,38 @@ class RealExtensionsCompatTest {
     }
 
     private var currentEapk: File? = null
+
+    /** Diagnostic: constructors of the class named by a NoSuchMethodError, in the jar and in the dex. */
+    private fun dumpConstructors(error: NoSuchMethodError) {
+        val className = error.message?.substringBefore(':')?.trim() ?: return
+        val internal = className.replace('.', '/')
+        File(dir, "code").listFiles { f -> f.extension == "jar" }.orEmpty().forEach { jar ->
+            java.util.zip.ZipFile(jar).use { zip ->
+                val entry = zip.getEntry("$internal.class")
+                println("        jar ${jar.name}: $internal present=${entry != null}")
+                entry ?: return@use
+                val cls = org.objectweb.asm.tree.ClassNode()
+                org.objectweb.asm.ClassReader(zip.getInputStream(entry).readBytes()).accept(cls, 0)
+                println("        access=0x${Integer.toHexString(cls.access)} super=${cls.superName} itf=${cls.interfaces}")
+                cls.methods.forEach { println("          jar method 0x${Integer.toHexString(it.access)} ${it.name}${it.desc}") }
+            }
+        }
+        val owner = "L$internal;"
+        currentEapk?.let { EapkFile.open(it) }?.readDexFiles()?.forEachIndexed { i, dex ->
+            com.googlecode.d2j.reader.MultiDexFileReader.open(dex).accept(object : com.googlecode.d2j.visitors.DexFileVisitor() {
+                override fun visit(access: Int, name: String?, sup: String?, itf: Array<out String>?): com.googlecode.d2j.visitors.DexClassVisitor? {
+                    if (name != owner) return null
+                    println("        dex#$i class access=0x${Integer.toHexString(access)} super=$sup")
+                    return object : com.googlecode.d2j.visitors.DexClassVisitor() {
+                        override fun visitMethod(acc: Int, method: com.googlecode.d2j.Method): com.googlecode.d2j.visitors.DexMethodVisitor? {
+                            println("          dex method 0x${Integer.toHexString(acc)} ${method.name}${method.desc}")
+                            return null
+                        }
+                    }
+                }
+            })
+        }
+    }
 
     /** Diagnostic: prints the Dalvik object creations and calls of a method, before conversion. */
     private fun dumpDex(eapk: File?, className: String, methodName: String) {

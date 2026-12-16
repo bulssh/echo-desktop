@@ -18,7 +18,7 @@ jaudiotagger = "3.0.1"
 
 [libraries]
 # org.json is part of Android: extensions use it, the desktop provides it.
-org-json = { module = "org.json:json", version = "20250517" }
+org-json = { module = "org.json:json", version = "20261213" }
 echo-common = { module = "dev.brahmkshatriya.echo:common-jvm", version.ref = "echoCommon" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
