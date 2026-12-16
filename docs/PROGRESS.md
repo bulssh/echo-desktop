@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-16 10:40 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 93 %, Phase 2 ≈ 85 %, Phase 4 ≈ 85 %, Phase 5 : MSI validé en CI (release à faire). Global ≈ 72 % |
+| Fait depuis le dernier point | Codes de dépôt courts (ex. `extension`) dans l'app et en CI ; la CI télécharge et charge **tout** le dépôt `extension` (35 fichiers `.eapk`, 33 extensions) : **toutes chargent**, dont YouTube Music. Conversion dex → JVM corrigée : fichiers `META-INF/services` conservés (moteur HTTP Ktor), noms Kotlin `_impl`, appels de méthodes d'interface (`InterfaceMethodref`), classes `abstract` instanciées. Le test de compatibilité démarre les extensions comme l'app (fournisseurs puis `onInitialize`) |
+| Nature de la réflexion en cours | Scénarios utilisateur sur le PC ; release v0.1.0 |
+| Points bloquants | Aucun. À faire par le demandeur : mettre `main` par défaut |
+| Temps restant estimé | ≈ 1 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés |
+
 ## Point d'étape — 2026-12-16 06:10 (Paris)
 
 | Élément | Contenu |
