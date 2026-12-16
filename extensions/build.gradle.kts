@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":core"))
     api(libs.echo.common)
     api(libs.kotlinx.coroutines.core)
     api(libs.okhttp)
