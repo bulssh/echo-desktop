@@ -80,6 +80,19 @@ Le bytecode produit par dex2jar est correct à l'exécution mais certaines méth
 
 Plutôt qu'une DLL Rust pour SMTC, on active l'intégration native de libmpv (`media-controls=yes`, mpv ≥ 0.39) : superposition Windows, écran verrouillé et touches multimédia. Les commandes « suivant / précédent » sont renvoyées au lecteur par `keybind` + `script-message`.
 
+### Révision du 16/12 : écarts assumés par rapport au plan initial
+
+| Prévu | Réalisé | Raison |
+|---|---|---|
+| Injection Koin | Conteneur explicite (`AppContainer`) | Une quinzaine de services seulement : un conteneur écrit à la main est plus lisible et sans réflexion |
+| DLL Rust (SMTC, Jump List) | Intégration native de libmpv pour SMTC ; pas de DLL Rust | Moins de code natif à maintenir (voir révision ci-dessus) |
+| `config/app.json` + `%APPDATA%\Echo\config.json` | Ressource `app.json` + `%LOCALAPPDATA%\EchoDesktop\config.json` (clés partielles, bornées) | Toutes les données de l'application sont sous `%LOCALAPPDATA%\EchoDesktop` (un seul dossier à documenter et à supprimer) |
+| Journaux dans `%LOCALAPPDATA%\Echo\logs` | `%LOCALAPPDATA%\EchoDesktop\logs` | Idem |
+| OWASP Dependency-Check | Audit OSV (`osv_audit.py` sur la liste des dépendances résolues) en CI | Dependency-Check exige une clé d'API NVD ; OSV couvre les avis GitHub et Maven |
+| Fuzzing Jazzer | Fuzzing à graine fixe dans les tests JUnit (AXML, liens, proxy HTTP) | Reproductible en CI sans outil supplémentaire |
+| Proxy de flux sur `com.sun.net.httpserver` | Petit serveur HTTP sur socket local (une requête par connexion) | Le serveur du JDK gardait la connexion ouverte quand un flux était coupé : le lecteur restait bloqué (bug trouvé en phase 4) |
+| detekt + ktlint | Compilation stricte (`allWarningsAsErrors`, `-Xlint:all -Werror`) ; detekt : voir `PROGRESS.md` | — |
+
 ## 5. Conséquences
 
 - ✅ Les extensions existantes fonctionnent **sans modification** par leurs auteurs.
