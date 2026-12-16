@@ -64,6 +64,14 @@ class ExtensionInstantiator(
             throw InvalidExtensionException("cannot start extension ${manifest.id}: $cause", cause)
         } catch (e: LinkageError) {
             loader.close()
+            val missing = e.message.orEmpty().replace('/', '.')
+            if (e is NoClassDefFoundError && missing.startsWith("dev.brahmkshatriya.echo.common.")) {
+                throw InvalidExtensionException(
+                    "extension ${manifest.id} was built for another version of the Echo extension API " +
+                        "(missing $missing); update the extension",
+                    e,
+                )
+            }
             throw InvalidExtensionException("extension ${manifest.id} is incompatible: $e", e)
         }
     }
