@@ -81,10 +81,33 @@ Règle suivie : **l'interface n'a pas de logique métier** ; elle appelle `core`
 | Domaine | État |
 |---|---|
 | Fonctionnalités Android portées | ≈ 125 sur ≈ 140 (voir `FEATURES.md` : 🟨 fait, 🔁 adapté) |
-| Extensions réelles | Deezer, Spotify, EchoDown **se chargent** (testé en CI à chaque push) ; Unified intégrée |
+| Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
 | Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
 | Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
 | Qualité | CI GitHub Actions à chaque push : compilation stricte, tests Linux + Windows, detekt, audit des dépendances (OSV), détection de secrets (gitleaks), compatibilité des vraies extensions, **construction + installation + lancement + désinstallation du MSI** |
+
+## 5 bis. Faire tourner du code Android sur le PC : les pièges rencontrés
+
+Une extension Echo est un `.eapk` (un APK Android). Son code est en **bytecode Dalvik** (`.dex`), que la JVM du PC ne sait pas lire. L'application le convertit une fois en `.jar` (avec dex2jar), puis corrige automatiquement ce que la conversion casse :
+
+```mermaid
+flowchart LR
+    A[".eapk"] --> B["dex2jar<br/>dex → .jar"]
+    B --> C["Noms Kotlin<br/>_impl → -impl"]
+    C --> D["Appels d'interface<br/>Methodref → InterfaceMethodref"]
+    D --> E["Classes abstraites<br/>instanciées"]
+    E --> F["Bibliothèques natives<br/>ffmpeg-kit → ffmpeg.exe"]
+    F --> G[".jar en cache<br/>+ chargeur isolé"]
+```
+
+| Piège | Extension touchée | Symptôme | Correction |
+|---|---|---|---|
+| Fichiers `META-INF/services` supprimés | YouTube Music (Ktor) | « Failed to find HTTP client engine » | Conservés lors de la conversion |
+| Noms Kotlin modifiés pour Android | SoundCloud, Khinsider | `NoSuchMethodError: constructor_impl` | Renommés vers le vrai nom JVM |
+| Appel d'une méthode d'interface codé comme une méthode de classe | YouTube Music, AsmrOne | `IncompatibleClassChangeError` | Instruction réécrite en appel d'interface |
+| Classe marquée `abstract` mais créée avec `new` | Saavn | `InstantiationError` | Marque retirée si la classe n'a aucune méthode abstraite |
+
+Le dépôt se récupère comme sur Android : bouton **+** puis code court `extension` (résolu en `https://v.gd/extension`, qui renvoie la liste JSON du dépôt).
 
 ## 6. Ce que les tests de robustesse ont révélé
 
