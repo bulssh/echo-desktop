@@ -22,7 +22,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -70,7 +76,11 @@ import dev.echodesktop.app.ui.components.LineIcons
 
 /** Search typed in the top bar, shared with the search page. One per window. */
 object SearchModel {
-    var query by mutableStateOf("")
+    /** Text of the top bar field. */
+    val field = TextFieldState()
+    var query: String
+        get() = field.text.toString()
+        set(value) { field.setTextAndPlaceCursorAtEnd(value) }
     private val submitted = mutableStateMapOf<String, String>()
 
     /** Incremented to ask the top bar field for the keyboard focus (Ctrl+K, Ctrl+F). */
@@ -258,6 +268,12 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(SearchModel.focusRequests) { if (SearchModel.focusRequests > 0) runCatching { focus.requestFocus() } }
+    // Typing opens the search page, where suggestions appear.
+    LaunchedEffect(Unit) {
+        snapshotFlow { SearchModel.field.text.toString() }.drop(1).collect { text ->
+            if (text.isNotEmpty() && navigator.top != Screen.Search) navigator.root(Screen.Search)
+        }
+    }
     fun submit() {
         val id = current?.id ?: return
         SearchModel.submit(id, SearchModel.query)
@@ -280,16 +296,13 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
                 )
             }
             BasicTextField(
-                value = SearchModel.query,
-                onValueChange = { v ->
-                    if (v.length <= 500) SearchModel.query = v
-                    if (navigator.top != Screen.Search) navigator.root(Screen.Search)
-                },
-                singleLine = true,
+                state = SearchModel.field,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                inputTransformation = InputTransformation.maxLength(500),
                 textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
+                onKeyboardAction = { submit() },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
                     .onPreviewKeyEventEnter { submit() },
             )
