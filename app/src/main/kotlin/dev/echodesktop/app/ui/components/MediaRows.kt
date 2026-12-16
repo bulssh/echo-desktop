@@ -117,7 +117,7 @@ fun TrackRow(
 fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr(friendlyTitle(error)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-        Text(error.message ?: error.javaClass.simpleName, style = MaterialTheme.typography.bodySmall)
+        Text(errorText(error), style = MaterialTheme.typography.bodySmall)
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onRetry != null) {
                 androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
@@ -140,6 +140,13 @@ val LocalLoginHandler = androidx.compose.runtime.staticCompositionLocalOf<(dev.b
 /** The extension to log in to when [error] means "not logged in" (searched through the causes). */
 fun loginTarget(error: Throwable): dev.brahmkshatriya.echo.common.models.Metadata? =
     generateSequence(error) { it.cause }.filterIsInstance<dev.echodesktop.core.extensions.AppException.LoginRequired>().firstOrNull()?.extension
+
+/** The error's message, translated for the errors the application itself words. */
+fun errorText(error: Throwable): String = when (error) {
+    is dev.echodesktop.core.extensions.AppException.Unauthorized -> tr("Session expired in {}", error.extension.name)
+    is dev.echodesktop.core.extensions.AppException.LoginRequired -> tr("Login required in {}", error.extension.name)
+    else -> error.message ?: error.javaClass.simpleName
+}
 
 fun friendlyTitle(error: Throwable): String = when {
     error is dev.echodesktop.core.extensions.AppException.Unauthorized -> "Session expired"

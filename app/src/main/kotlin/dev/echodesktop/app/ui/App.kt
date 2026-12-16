@@ -110,7 +110,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
             val login = loginTarget(e)
             val result = snackbar.showSnackbar(
-                tr(friendlyTitle(e)) + ": " + (e.message ?: e.javaClass.simpleName).take(200),
+                tr(friendlyTitle(e)) + ": " + dev.echodesktop.app.ui.components.errorText(e).take(200),
                 actionLabel = if (login != null) tr("Log in") else null,
                 withDismissAction = true, duration = SnackbarDuration.Long,
             )

@@ -208,4 +208,6 @@ internal val French: Map<String, String> = mapOf(
     "Resolving" to "Résolution",
     "Loading" to "Chargement",
     "Moving" to "Déplacement",
+    "Session expired in {}" to "Session expirée dans {}",
+    "Login required in {}" to "Connexion requise dans {}",
 )
