@@ -40,6 +40,7 @@ class RealExtensionsCompatTest {
                     throw e
                 }
                 loader.use {
+                    client.setSettings(dev.echodesktop.core.settings.KeyValueStore(File(dir, "${m.id}.json")))
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
                     println("  ${settings.size} setting item(s); interfaces=" +
                         client.javaClass.allInterfaces().joinToString { it.simpleName })
