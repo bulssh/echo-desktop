@@ -31,6 +31,10 @@ class MpvEngine(
     audioOutput: String? = null,
     /** Publish playback to the system media controls (SMTC on Windows). */
     mediaControls: Boolean = false,
+    /** Read-ahead buffer for network streams (configuration `playback.bufferMb`). */
+    bufferMb: Int = 64,
+    /** Seconds without data before a network stream fails (configuration `playback.networkTimeoutSeconds`). */
+    networkTimeoutSeconds: Int = 30,
 ) : AudioEngine {
     private val log = LoggerFactory.getLogger(MpvEngine::class.java)
     private val lib = MpvLibrary.load()
@@ -60,9 +64,9 @@ class MpvEngine(
         option("load-scripts", "no")
         option("config", "no")
         option("cache", "yes")
-        option("demuxer-max-bytes", "64MiB")
-        option("demuxer-max-back-bytes", "32MiB")
-        option("network-timeout", "30")
+        option("demuxer-max-bytes", "${bufferMb}MiB")
+        option("demuxer-max-back-bytes", "${(bufferMb / 2).coerceAtLeast(4)}MiB")
+        option("network-timeout", networkTimeoutSeconds.toString())
         option("gapless-audio", "weak")
         option("audio-client-name", "Echo")
         option("user-agent", "EchoDesktop")

@@ -1,5 +1,6 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.core.AppConfig
 import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
 import dev.brahmkshatriya.echo.common.clients.DownloadClient
@@ -41,9 +42,15 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
 
     /** Requests from the command line, `echo://` links and later launches. */
     val launchRequests = kotlinx.coroutines.flow.MutableSharedFlow<List<LaunchRequest>>(replay = 1, extraBufferCapacity = 8)
+    /** Operational settings: bundled `app.json`, overridable in `config.json` of the data folder. */
+    val config: AppConfig = AppConfig.load(
+        AppContainer::class.java.getResource("/app.json")?.readText(),
+        File(paths.root, "config.json"),
+    )
+
     val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(config.network.connectTimeoutSeconds.toLong(), TimeUnit.SECONDS)
+        .readTimeout(config.network.readTimeoutSeconds.toLong(), TimeUnit.SECONDS)
         .build()
 
     val settings = StoredSettings(paths, cipher)
@@ -61,11 +68,14 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         events = events,
         webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
     )
-    val streamProxy = StreamProxy(http)
+    val streamProxy = StreamProxy(http, config.playback.resumeAttempts)
 
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
-        MpvEngine(File(paths.cache, "mpv"), mediaControls = true)
+        MpvEngine(
+            File(paths.cache, "mpv"), mediaControls = true,
+            bufferMb = config.playback.bufferMb, networkTimeoutSeconds = config.playback.networkTimeoutSeconds,
+        )
     } catch (e: Throwable) {
         log.error("Audio engine unavailable", e)
         null

@@ -156,7 +156,7 @@ internal val French: Map<String, String> = mapOf(
     "This extension has no settings." to "Cette extension n'a pas de réglages.",
     "Uninstall" to "Désinstaller",
     "Use" to "Utiliser",
-    "Every 2 hours, from the extension's update link" to "Toutes les 2 heures, depuis le lien de mise à jour de l'extension",
+    "Regularly, from the extension's update link" to "Régulièrement, depuis le lien de mise à jour de l'extension",
     "Choose an extension" to "Choisir une extension",
     "Follow" to "Suivre",
     "Following" to "Abonné",

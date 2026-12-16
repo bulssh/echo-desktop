@@ -172,7 +172,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Extensions")) {
-            Toggle(tr("Check for extension updates"), "Every 2 hours, from the extension's update link", store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
+            Toggle(tr("Check for extension updates"), "Regularly, from the extension's update link", store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
             }
         }

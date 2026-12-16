@@ -32,7 +32,11 @@ import java.util.concurrent.Executors
  * Robustness: one request per connection, so a broken stream is reported to the engine by
  * closing the socket (no stalled connection); an upstream cut is resumed with a range request.
  */
-class StreamProxy(private val http: OkHttpClient = OkHttpClient()) : StreamRegistry, AutoCloseable {
+class StreamProxy(
+    private val http: OkHttpClient = OkHttpClient(),
+    /** How many times a cut upstream stream is resumed (configuration `playback.resumeAttempts`). */
+    private val resumeAttempts: Int = RESUME_ATTEMPTS,
+) : StreamRegistry, AutoCloseable {
     private val log = LoggerFactory.getLogger(StreamProxy::class.java)
     private val random = SecureRandom()
     private val routes = ConcurrentHashMap<String, Route>()
@@ -224,7 +228,7 @@ class StreamProxy(private val http: OkHttpClient = OkHttpClient()) : StreamRegis
                 } catch (e: UpstreamException) {
                     written += e.copied
                     runCatching { input.close() }
-                    if (!canResume || attempt >= RESUME_ATTEMPTS || (length >= 0 && written >= length)) throw e
+                    if (!canResume || attempt >= resumeAttempts || (length >= 0 && written >= length)) throw e
                     attempt++
                     log.info("Upstream stream cut after {} bytes, resuming (attempt {})", written, attempt)
                     Thread.sleep(RESUME_BACKOFF_MS shl (attempt - 1))

@@ -30,7 +30,10 @@ class ExtensionUpdater(
     private val http: OkHttpClient,
     /** Tests only: allows plain http to a local server. */
     private val allowHttp: Boolean = false,
+    /** Largest accepted extension file (configurable, never above [MAX_SIZE]). */
+    maxSize: Long = MAX_SIZE,
 ) {
+    private val maxSize = maxSize.coerceIn(1, MAX_SIZE)
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Latest release if its version differs from [currentVersion], else null. */
@@ -76,7 +79,7 @@ class ExtensionUpdater(
         http.newCall(Request.Builder().url(remote.downloadUrl).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Download failed: HTTP ${response.code}")
             val length = response.body.contentLength()
-            if (length > MAX_SIZE) throw IOException("Extension file too large")
+            if (length > maxSize) throw IOException("Extension file too large")
             target.parentFile?.mkdirs()
             // A cut connection or a size violation leaves no partial file behind.
             try { response.body.byteStream().use { input ->
@@ -87,7 +90,7 @@ class ExtensionUpdater(
                         val n = input.read(buffer)
                         if (n < 0) break
                         total += n
-                        if (total > MAX_SIZE) throw IOException("Extension file too large")
+                        if (total > maxSize) throw IOException("Extension file too large")
                         out.write(buffer, 0, n)
                     }
                 }
