@@ -51,6 +51,8 @@ object SourceResolver {
             val needsProxy = request.method != dev.brahmkshatriya.echo.common.models.NetworkRequest.Method.GET ||
                 request.body != null || request.headers.isNotEmpty()
             when {
+                request.url.startsWith("file:", ignoreCase = true) ->
+                    EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo)
                 source.type != Streamable.SourceType.Progressive ->
                     EngineSource(request.url, headers = request.headers, isVideo = source.isVideo)
                 needsProxy -> EngineSource(registry.register(request), isVideo = source.isVideo)

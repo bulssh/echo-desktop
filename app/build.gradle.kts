@@ -1,7 +1,73 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose)
 }
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":extensions"))
+    implementation(project(":playback"))
+    implementation(project(":data"))
+    implementation(project(":platform-windows"))
+
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.jaudiotagger)
+    implementation(libs.slf4j.api)
+    implementation(libs.logback.classic)
+    implementation("org.slf4j:jul-to-slf4j:${libs.versions.slf4j.get()}")
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(kotlin("test"))
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+val appVersion = providers.gradleProperty("app.version").get()
+
+compose.desktop {
+    application {
+        mainClass = "dev.echodesktop.app.MainKt"
+        // dex2jar output is valid but not always accepted by the strict verifier (ADR-001 §4).
+        jvmArgs += listOf(
+            "-XX:+UnlockDiagnosticVMOptions",
+            "-XX:-BytecodeVerificationRemote",
+            "-Xss4m",
+            "-XX:+UseG1GC",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+        )
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi)
+            packageName = "Echo Desktop"
+            packageVersion = appVersion
+            description = "Extension-based music player"
+            vendor = "Echo Desktop"
+            copyright = "Echo Desktop contributors. UPL / GPLv3."
+            licenseFile.set(rootProject.file("LICENSE.md"))
+            modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.httpserver", "jdk.unsupported", "jdk.zipfs", "java.management")
+            appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
+            windows {
+                perUserInstall = true
+                dirChooser = false
+                menu = true
+                menuGroup = "Echo Desktop"
+                shortcut = true
+                upgradeUuid = "6f0f6c43-2b7e-4d6a-9a54-8f3f1f7d8c21"
+                iconFile.set(project.file("icons/echo.ico"))
+            }
+        }
+        buildTypes.release.proguard {
+            isEnabled.set(false)
+        }
+    }
 }

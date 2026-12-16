@@ -1,0 +1,100 @@
+package dev.echodesktop.app
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import dev.echodesktop.app.ui.App
+import dev.echodesktop.app.ui.AppActions
+import dev.echodesktop.app.ui.EchoTheme
+import dev.echodesktop.app.ui.Navigator
+import dev.echodesktop.app.ui.Screen
+import dev.echodesktop.app.ui.SearchHistory
+import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.core.AppPaths
+import dev.echodesktop.core.security.KeyFileCipher
+import dev.echodesktop.core.security.KeyProtector
+import dev.echodesktop.platformwindows.Dpapi
+import org.slf4j.LoggerFactory
+import org.slf4j.bridge.SLF4JBridgeHandler
+import java.io.File
+import javax.swing.JOptionPane
+
+fun main() {
+    val paths = AppPaths.default()
+    paths.logs.mkdirs()
+    // Must be set before the first logger is created (used by logback.xml).
+    System.setProperty("echo.logDir", paths.logs.absolutePath)
+    SLF4JBridgeHandler.removeHandlersForRootLogger()
+    SLF4JBridgeHandler.install()
+    val log = LoggerFactory.getLogger("EchoDesktop")
+    log.info("Starting {} {} (Java {}, {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"), System.getProperty("os.name"))
+
+    val container = try {
+        val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
+        AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), protector))
+    } catch (e: Throwable) {
+        log.error("Fatal start-up error", e)
+        JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+        return
+    }
+    // No silent crash: every uncaught error is logged and shown to the user.
+    Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        log.error("Uncaught exception in {}", thread.name, e)
+        if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
+        container.events.errors.tryEmit(e)
+    }
+    container.start()
+
+    application(exitProcessOnExit = true) {
+        val navigator = remember { Navigator() }
+        val actions = remember { AppActions(container, navigator) }
+        val themeStore = remember { ThemeStore(container.settings.app) }
+        val history = remember { SearchHistory(container.settings.app) }
+        val theme by themeStore.settings.collectAsState()
+        val windowState = rememberWindowState(size = DpSize(1280.dp, 800.dp))
+        Window(
+            onCloseRequest = {
+                container.close()
+                exitApplication()
+            },
+            state = windowState,
+            title = AppInfo.NAME,
+            icon = painterResource("echo.png"),
+            onKeyEvent = { e ->
+                if (e.type != KeyEventType.KeyDown) return@Window false
+                val player = container.player
+                when {
+                    e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
+                    e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
+                    e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    e.isCtrlPressed && e.key == Key.F -> { navigator.root(Screen.Search); true }
+                    e.isCtrlPressed && e.key == Key.Comma -> { navigator.root(Screen.Settings); true }
+                    e.key == Key.MediaPlayPause || (e.key == Key.Spacebar && !e.isCtrlPressed) -> { player?.togglePlay(); player != null }
+                    e.key == Key.MediaNext || (e.isCtrlPressed && e.key == Key.DirectionRight) -> { player?.next(); player != null }
+                    e.key == Key.MediaPrevious || (e.isCtrlPressed && e.key == Key.DirectionLeft) -> { player?.previous(); player != null }
+                    e.isCtrlPressed && e.key == Key.DirectionUp -> { container.audio.setVolume(container.audio.volume.value + 5); true }
+                    e.isCtrlPressed && e.key == Key.DirectionDown -> { container.audio.setVolume(container.audio.volume.value - 5); true }
+                    else -> false
+                }
+            },
+        ) {
+            window.minimumSize = java.awt.Dimension(800, 560)
+            EchoTheme(theme, isSystemInDarkTheme()) {
+                App(container, navigator, actions, themeStore, history)
+            }
+        }
+    }
+}

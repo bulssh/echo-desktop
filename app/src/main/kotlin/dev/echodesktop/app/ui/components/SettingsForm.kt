@@ -1,0 +1,124 @@
+package dev.echodesktop.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.settings.Setting
+import dev.brahmkshatriya.echo.common.settings.SettingCategory
+import dev.brahmkshatriya.echo.common.settings.SettingItem
+import dev.brahmkshatriya.echo.common.settings.SettingList
+import dev.brahmkshatriya.echo.common.settings.SettingMultipleChoice
+import dev.brahmkshatriya.echo.common.settings.SettingOnClick
+import dev.brahmkshatriya.echo.common.settings.SettingSlider
+import dev.brahmkshatriya.echo.common.settings.SettingSwitch
+import dev.brahmkshatriya.echo.common.settings.SettingTextInput
+import dev.brahmkshatriya.echo.common.settings.Settings
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** Renders the settings declared by an extension, bound to its [Settings] store. */
+@Composable
+fun SettingsForm(items: List<Setting>, store: Settings, onChanged: (String) -> Unit, onError: (Throwable) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEach { SettingRow(it, store, onChanged, onError) }
+    }
+}
+
+@Composable
+private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) -> Unit, onError: (Throwable) -> Unit) {
+    val scope = rememberCoroutineScope()
+    when (setting) {
+        is SettingCategory -> Column(Modifier.padding(top = 8.dp)) {
+            Text(setting.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            SettingsForm(setting.items, store, onChanged, onError)
+        }
+        is SettingItem -> Labeled(setting.title, setting.summary) {}
+        is SettingSwitch -> {
+            var value by remember { mutableStateOf(store.getBoolean(setting.key) ?: setting.defaultValue) }
+            Labeled(setting.title, setting.summary) {
+                Switch(value, onCheckedChange = { value = it; store.putBoolean(setting.key, it); onChanged(setting.key) })
+            }
+        }
+        is SettingTextInput -> {
+            var value by remember { mutableStateOf(store.getString(setting.key) ?: setting.defaultValue.orEmpty()) }
+            Column {
+                Text(setting.title, fontWeight = FontWeight.Medium)
+                setting.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                OutlinedTextField(value, onValueChange = { if (it.length <= 4096) { value = it; store.putString(setting.key, it); onChanged(setting.key) } },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+        }
+        is SettingSlider -> {
+            var value by remember { mutableStateOf((store.getInt(setting.key) ?: setting.defaultValue ?: setting.from).coerceIn(setting.from, setting.to)) }
+            Labeled(setting.title, (setting.summary?.let { "$it · " } ?: "") + value) {
+                Slider(value.toFloat(), onValueChange = { value = it.roundToInt() },
+                    onValueChangeFinished = { store.putInt(setting.key, value); onChanged(setting.key) },
+                    valueRange = setting.from.toFloat()..setting.to.toFloat(), modifier = Modifier.padding(start = 16.dp).fillMaxWidth(0.5f))
+            }
+        }
+        is SettingList -> {
+            var value by remember { mutableStateOf(store.getString(setting.key) ?: setting.defaultEntryIndex?.let { setting.entryValues.getOrNull(it) }) }
+            Column {
+                Text(setting.title, fontWeight = FontWeight.Medium)
+                setting.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    setting.entryTitles.zip(setting.entryValues).forEach { (title, v) ->
+                        FilterChip(selected = v == value, onClick = { value = v; store.putString(setting.key, v); onChanged(setting.key) }, label = { Text(title) })
+                    }
+                }
+            }
+        }
+        is SettingMultipleChoice -> {
+            var values by remember {
+                mutableStateOf(store.getStringSet(setting.key) ?: setting.defaultEntryIndices.orEmpty().mapNotNull { setting.entryValues.getOrNull(it) }.toSet())
+            }
+            Column {
+                Text(setting.title, fontWeight = FontWeight.Medium)
+                setting.entryTitles.zip(setting.entryValues).forEach { (title, v) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(v in values, onCheckedChange = {
+                            values = if (it) values + v else values - v
+                            store.putStringSet(setting.key, values)
+                            onChanged(setting.key)
+                        })
+                        Text(title)
+                    }
+                }
+            }
+        }
+        is SettingOnClick -> Labeled(setting.title, setting.summary) {
+            OutlinedButton(onClick = { scope.launch { runCatching { setting.onClick() }.onFailure(onError) } }) { Text("Run") }
+        }
+    }
+}
+
+@Composable
+fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        content()
+    }
+}

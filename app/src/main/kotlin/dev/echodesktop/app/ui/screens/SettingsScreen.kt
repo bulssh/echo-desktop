@@ -1,0 +1,195 @@
+package dev.echodesktop.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.AppInfo
+import dev.echodesktop.app.ui.ThemeMode
+import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.components.Labeled
+import dev.echodesktop.core.playback.AudioEffects
+import dev.echodesktop.core.playback.PlayerController
+import kotlinx.coroutines.launch
+import java.awt.Desktop
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+
+private val ACCENTS = listOf(0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
+private val QUALITIES = listOf("highest", "medium", "lowest")
+
+@Composable
+fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
+    val scope = rememberCoroutineScope()
+    val store = container.settings.app
+    val changes by store.changes.collectAsState()
+    val theme by themeStore.settings.collectAsState()
+    val effects by container.audio.effects.collectAsState()
+    @Suppress("UNUSED_EXPRESSION") changes
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+
+        Section("Appearance") {
+            Labeled("Theme", null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { m -> FilterChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(m.name) }) }
+                }
+            }
+            Labeled("Accent colour", null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ACCENTS.forEach { argb ->
+                        val c = Color(argb)
+                        Box(
+                            Modifier.size(28.dp).clip(CircleShape).background(c)
+                                .clickable { themeStore.setAccent(c) }
+                                .then(if (theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
+                        )
+                    }
+                }
+            }
+            Toggle("Pure black dark theme (AMOLED)", null, theme.amoled) { themeStore.setAmoled(it) }
+        }
+
+        Section("Playback") {
+            Labeled("Stream quality", "Preferred quality when a source offers several") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QUALITIES.forEach { q ->
+                        FilterChip(store.getString(PlayerController.KEY_QUALITY) == q || (q == "highest" && store.getString(PlayerController.KEY_QUALITY) == null),
+                            onClick = { store.putString(PlayerController.KEY_QUALITY, q) }, label = { Text(q) })
+                    }
+                }
+            }
+            Toggle("Restore the queue on start", "Resume where you left off", store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
+                store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
+            }
+            Toggle("Start radio when the queue ends", null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
+                store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
+            }
+        }
+
+        Section("Audio effects") {
+            Labeled("Speed: ${"%.2f".format(effects.speed)}×", null) {
+                Slider(effects.speed.toFloat(), { container.audio.setEffects(effects.copy(speed = (it * 20).toInt() / 20.0)) }, valueRange = 0.25f..3f, modifier = Modifier.width(260.dp))
+            }
+            Toggle("Change pitch with speed", null, effects.pitchWithSpeed) { container.audio.setEffects(effects.copy(pitchWithSpeed = it)) }
+            Toggle("Skip silence", null, effects.skipSilence) { container.audio.setEffects(effects.copy(skipSilence = it)) }
+            Labeled("Bass boost: ${effects.bassBoostDb} dB", null) {
+                Slider(effects.bassBoostDb.toFloat(), { container.audio.setEffects(effects.copy(bassBoostDb = it.toInt())) },
+                    valueRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat(), modifier = Modifier.width(260.dp))
+            }
+            Toggle("Equalizer", null, effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
+            if (effects.equalizerEnabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
+                            Text("${effects.equalizerDb[i]} dB", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                effects.equalizerDb[i].toFloat(),
+                                { v -> container.audio.setEffects(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.toInt() })) },
+                                valueRange = -AudioEffects.MAX_GAIN_DB.toFloat()..AudioEffects.MAX_GAIN_DB.toFloat(),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { container.audio.setEffects(effects.copy(equalizerDb = List(AudioEffects.EQ_BANDS_HZ.size) { 0 })) }) { Text("Reset equalizer") }
+            }
+        }
+
+        Section("Data") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val d = FileDialog(null as Frame?, "Export settings", FileDialog.SAVE).apply { file = "echo-settings.json"; isVisible = true }
+                    val f = d.files?.firstOrNull() ?: return@OutlinedButton
+                    scope.launch {
+                        runCatching { f.writeText(store.exportJson()) }
+                            .onSuccess { container.events.messages.emit(Message("Settings exported")) }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
+                }) { Text("Export settings") }
+                OutlinedButton(onClick = {
+                    val d = FileDialog(null as Frame?, "Import settings", FileDialog.LOAD).apply { isVisible = true }
+                    val f = d.files?.firstOrNull() ?: return@OutlinedButton
+                    scope.launch {
+                        runCatching {
+                            require(f.length() <= 4 * 1024 * 1024) { "This file is too large to be a settings file" }
+                            store.importJson(f.readText())
+                        }.onSuccess { container.events.messages.emit(Message("Settings imported")) }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
+                }) { Text("Import settings") }
+                OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text("Open log folder") }
+                OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text("Open data folder") }
+            }
+            Text("Accounts and extension settings are encrypted on this computer and are not part of the export.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Section("About") {
+            Text("${AppInfo.NAME} ${AppInfo.VERSION}")
+            Text("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE.", style = MaterialTheme.typography.bodySmall)
+            Text("Data folder: ${container.paths.root}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun openFolder(dir: File) {
+    runCatching { dir.mkdirs(); Desktop.getDesktop().open(dir) }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            HorizontalDivider()
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Toggle(title: String, summary: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Switch(checked, onCheckedChange = onChange)
+    }
+}

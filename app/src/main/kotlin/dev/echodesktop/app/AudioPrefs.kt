@@ -1,0 +1,71 @@
+package dev.echodesktop.app
+
+import dev.echodesktop.core.playback.AudioEffects
+import dev.echodesktop.core.playback.AudioEngine
+import dev.echodesktop.core.settings.KeyValueStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Volume and audio effects, persisted in the application settings and applied to the engine. */
+class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngine?) {
+    private val _volume = MutableStateFlow((store.getInt(KEY_VOLUME) ?: 100).coerceIn(0, 100))
+    val volume: StateFlow<Int> = _volume.asStateFlow()
+    private val _effects = MutableStateFlow(load())
+    val effects: StateFlow<AudioEffects> = _effects.asStateFlow()
+
+    fun apply() {
+        engine?.setVolume(_volume.value)
+        engine?.setEffects(_effects.value)
+    }
+
+    fun setVolume(percent: Int) {
+        val v = percent.coerceIn(0, 100)
+        _volume.value = v
+        store.putInt(KEY_VOLUME, v)
+        engine?.setVolume(v)
+    }
+
+    fun setEffects(effects: AudioEffects) {
+        val e = sanitize(effects)
+        _effects.value = e
+        store.putString(KEY_SPEED, e.speed.toString())
+        store.putBoolean(KEY_PITCH, e.pitchWithSpeed)
+        store.putBoolean(KEY_SKIP_SILENCE, e.skipSilence)
+        store.putInt(KEY_BASS, e.bassBoostDb)
+        store.putBoolean(KEY_EQ_ENABLED, e.equalizerEnabled)
+        store.putString(KEY_EQ, e.equalizerDb.joinToString(","))
+        engine?.setEffects(e)
+    }
+
+    private fun load(): AudioEffects {
+        val bands = store.getString(KEY_EQ)?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
+            ?.takeIf { it.size == AudioEffects.EQ_BANDS_HZ.size }
+        return sanitize(
+            AudioEffects(
+                speed = store.getString(KEY_SPEED)?.toDoubleOrNull() ?: 1.0,
+                pitchWithSpeed = store.getBoolean(KEY_PITCH) ?: false,
+                skipSilence = store.getBoolean(KEY_SKIP_SILENCE) ?: false,
+                bassBoostDb = store.getInt(KEY_BASS) ?: 0,
+                equalizerDb = bands ?: List(AudioEffects.EQ_BANDS_HZ.size) { 0 },
+                equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED) ?: false,
+            ),
+        )
+    }
+
+    companion object {
+        const val KEY_VOLUME = "volume"
+        const val KEY_SPEED = "playback_speed"
+        const val KEY_PITCH = "playback_pitch_follows_speed"
+        const val KEY_SKIP_SILENCE = "skip_silence"
+        const val KEY_BASS = "bass_boost"
+        const val KEY_EQ = "equalizer_bands"
+        const val KEY_EQ_ENABLED = "equalizer_enabled"
+
+        fun sanitize(e: AudioEffects): AudioEffects = e.copy(
+            speed = e.speed.takeIf { it.isFinite() }?.coerceIn(AudioEffects.MIN_SPEED, AudioEffects.MAX_SPEED) ?: 1.0,
+            bassBoostDb = e.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB),
+            equalizerDb = e.equalizerDb.map { it.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB) },
+        )
+    }
+}

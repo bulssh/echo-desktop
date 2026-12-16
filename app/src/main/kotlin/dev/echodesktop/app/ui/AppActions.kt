@@ -1,0 +1,87 @@
+package dev.echodesktop.app.ui
+
+import dev.brahmkshatriya.echo.common.clients.AlbumClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistClient
+import dev.brahmkshatriya.echo.common.clients.ShareClient
+import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.components.ItemAction
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.launch
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+
+/** User actions shared by every screen. */
+class AppActions(private val container: AppContainer, val navigator: Navigator) {
+    private val scope get() = container.scope
+    private val player get() = container.player
+
+    private fun requirePlayer() = player ?: run {
+        scope.launch { container.events.messages.emit(Message("Audio engine unavailable: see the log file")) }
+        null
+    }
+
+    fun playTracks(extensionId: String, tracks: List<Track>, start: Int, context: EchoMediaItem?, shuffle: Boolean = false) {
+        requirePlayer()?.play(extensionId, tracks, start, context, shuffle)
+    }
+
+    fun open(extensionId: String, item: EchoMediaItem) {
+        if (item is Track) playTracks(extensionId, listOf(item), 0, null)
+        else navigator.open(Screen.Media(extensionId, item))
+    }
+
+    /** Loads every track of a list item (album, playlist) and plays it. */
+    fun playItem(extensionId: String, item: EchoMediaItem, shuffle: Boolean = false, mode: QueueMode = QueueMode.Replace) {
+        scope.launch {
+            val tracks = loadTracks(extensionId, item) ?: return@launch
+            when (mode) {
+                QueueMode.Replace -> playTracks(extensionId, tracks, 0, item, shuffle)
+                QueueMode.Next -> requirePlayer()?.addNext(extensionId, tracks, item)
+                QueueMode.Last -> requirePlayer()?.addToQueue(extensionId, tracks, item)
+            }
+        }
+    }
+
+    enum class QueueMode { Replace, Next, Last }
+
+    suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track>? {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return null
+        val result = when (item) {
+            is Track -> Result.success(listOf(item))
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }
+            else -> return null
+        }
+        return result.getOrElse { container.events.errors.emit(it); null }
+    }
+
+    fun share(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<ShareClient, String> { onShare(item) }
+            .onSuccess {
+                Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null)
+                container.events.messages.emit(Message("Link copied to the clipboard"))
+            }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    fun actionsFor(extensionId: String, item: EchoMediaItem): List<ItemAction> = buildList {
+        add(ItemAction("Play") { if (item is Track) playTracks(extensionId, listOf(item), 0, null) else playItem(extensionId, item) })
+        if (item is Track || item is Album || item is Playlist) {
+            add(ItemAction("Play next") { playItem(extensionId, item, mode = QueueMode.Next) })
+            add(ItemAction("Add to queue") { playItem(extensionId, item, mode = QueueMode.Last) })
+        }
+        if (item !is Track) add(ItemAction("Open") { navigator.open(Screen.Media(extensionId, item)) })
+        if (item.isRadioSupported) add(ItemAction("Start radio") { player?.startRadio(extensionId, item) })
+        if (item is Track) {
+            item.album?.let { album -> add(ItemAction("Go to album") { navigator.open(Screen.Media(extensionId, album)) }) }
+            item.artists.firstOrNull()?.let { artist -> add(ItemAction("Go to artist") { navigator.open(Screen.Media(extensionId, artist)) }) }
+        }
+        if (item.isShareable) add(ItemAction("Copy link") { share(extensionId, item) })
+    }
+}

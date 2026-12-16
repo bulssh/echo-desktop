@@ -1,0 +1,23 @@
+package dev.echodesktop.app
+
+import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.echodesktop.app.builtin.LocalLibrary
+import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.core.extensions.ExtensionEntry
+import dev.echodesktop.core.extensions.ExtensionSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+
+/** Extensions shipped with the application. */
+class BuiltinExtensions(container: AppContainer) : ExtensionSource {
+    val library = LocalLibrary(File(container.paths.database, "local-library.json"))
+    val offline: Lazy<ExtensionClient> = lazy { OfflineExtension(library, container.paths.musicFolder) }
+
+    private val state = MutableStateFlow<List<Result<ExtensionEntry>>?>(null)
+    override val extensions: StateFlow<List<Result<ExtensionEntry>>?> = state
+
+    override suspend fun refresh() {
+        state.value = listOf(Result.success(OfflineExtension.metadata to offline))
+    }
+}

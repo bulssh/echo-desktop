@@ -1,0 +1,102 @@
+package dev.echodesktop.app.ui.player
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.ItemAction
+import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.core.playback.PlayerController
+
+enum class SidePanelTab { Queue, Lyrics, Info }
+
+@Composable
+fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
+    val state by player.state.collectAsState()
+    var tab by remember { mutableStateOf(SidePanelTab.Queue) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.width(360.dp).fillMaxHeight()) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SidePanelTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.name) }) }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
+                }
+            }
+            when (tab) {
+                SidePanelTab.Queue -> {
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
+                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${state.items.size} tracks", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { player.clear() }) { Text("Clear") }
+                    }
+                    LazyColumn(state = listState) {
+                        itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TrackRow(item.track, null, i == state.index, onClick = { player.jumpTo(i) },
+                                    actions = listOf(
+                                        ItemAction("Remove") { player.remove(i) },
+                                        ItemAction("Move up") { player.move(i, i - 1) },
+                                        ItemAction("Move down") { player.move(i, i + 1) },
+                                    ), modifier = Modifier.weight(1f))
+                                Column {
+                                    IconButton(onClick = { player.move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
+                                    IconButton(onClick = { player.move(i, i + 1) }, enabled = i < state.items.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
+                                }
+                            }
+                        }
+                    }
+                }
+                SidePanelTab.Lyrics -> lyrics()
+                SidePanelTab.Info -> {
+                    val track = state.loadedTrack ?: state.current?.track
+                    if (track == null) Text("Nothing is playing", Modifier.padding(16.dp)) else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Cover(track.cover, 320.dp)
+                        Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(track.artists.joinToString(", ") { it.name })
+                        track.album?.let { Text("Album: ${it.title}") }
+                        if (track.genres.isNotEmpty()) Text("Genres: ${track.genres.joinToString()}")
+                        track.isrc?.let { Text("ISRC: $it") }
+                        track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        val servers = track.servers
+                        if (servers.size > 1) {
+                            Text("Source / quality", fontWeight = FontWeight.SemiBold)
+                            servers.forEachIndexed { i, s ->
+                                FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

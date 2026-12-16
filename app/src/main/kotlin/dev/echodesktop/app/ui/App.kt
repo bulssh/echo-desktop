@@ -1,0 +1,214 @@
+package dev.echodesktop.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isBackPressed
+import androidx.compose.ui.input.pointer.isForwardPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.MusicExtension
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.friendlyTitle
+import dev.echodesktop.app.ui.player.LyricsView
+import dev.echodesktop.app.ui.player.PlayerBar
+import dev.echodesktop.app.ui.player.QueuePanel
+import dev.echodesktop.app.ui.screens.ExtensionDetailsScreen
+import dev.echodesktop.app.ui.screens.ExtensionsScreen
+import dev.echodesktop.app.ui.screens.FeedPageScreen
+import dev.echodesktop.app.ui.screens.HomeScreen
+import dev.echodesktop.app.ui.screens.LibraryScreen
+import dev.echodesktop.app.ui.screens.LoginScreen
+import dev.echodesktop.app.ui.screens.MediaScreen
+import dev.echodesktop.app.ui.screens.NoExtension
+import dev.echodesktop.app.ui.screens.SearchScreen
+import dev.echodesktop.app.ui.screens.SettingsScreen
+import dev.echodesktop.app.ui.screens.DownloadsScreen
+import kotlin.math.abs
+
+/** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
+private const val SWIPE_BACK_THRESHOLD = 12f
+
+/** Root of the user interface. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun App(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
+    val snackbar = remember { SnackbarHostState() }
+    val current by container.extensions.current.collectAsState()
+    val musicList by container.extensions.music.collectAsState()
+    val lyricsList by container.extensions.lyrics.collectAsState()
+    val volume by container.audio.volume.collectAsState()
+    var showQueue by remember { mutableStateOf(false) }
+    var swipe by remember { mutableFloatStateOf(0f) }
+    val playerState = container.player?.state?.collectAsState()
+    val currentTrackId = playerState?.value?.current?.track?.id
+
+    LaunchedEffect(Unit) {
+        container.events.messages.collect { snackbar.showSnackbar(it.message, duration = SnackbarDuration.Short) }
+    }
+    LaunchedEffect(Unit) {
+        container.events.errors.collect { e ->
+            snackbar.showSnackbar(friendlyTitle(e) + (e.message?.let { ": " + it.take(200) } ?: ""), withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            container.player?.let { p ->
+                PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = {
+                    val s = p.state.value
+                    val artist = (s.loadedTrack ?: s.current?.track)?.artists?.firstOrNull()
+                    if (artist != null && s.current != null) navigator.open(Screen.Media(s.current!!.extensionId, artist))
+                })
+            }
+        },
+    ) { padding ->
+        Row(
+            Modifier.fillMaxSize().padding(padding)
+                .onPointerEvent(PointerEventType.Press) { e ->
+                    // Mouse "back" and "forward" side buttons.
+                    if (e.buttons.isBackPressed) navigator.back()
+                    if (e.buttons.isForwardPressed) navigator.forward()
+                }
+                .onPointerEvent(PointerEventType.Scroll) { e ->
+                    // Two-finger horizontal swipe on a trackpad goes back / forward.
+                    val c = e.changes.firstOrNull() ?: return@onPointerEvent
+                    val dx = c.scrollDelta.x
+                    val dy = c.scrollDelta.y
+                    if (abs(dx) > abs(dy) * 2) {
+                        swipe += dx
+                        when {
+                            swipe < -SWIPE_BACK_THRESHOLD -> { navigator.back(); swipe = 0f }
+                            swipe > SWIPE_BACK_THRESHOLD -> { navigator.forward(); swipe = 0f }
+                        }
+                    } else if (abs(dy) > 0f) swipe = 0f
+                },
+        ) {
+            NavigationRail(header = {
+                IconButton(enabled = navigator.canGoBack, onClick = { navigator.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back (Alt+Left)") }
+            }) {
+                RailItem(navigator, Screen.Home, "Home", Icons.Default.Home)
+                RailItem(navigator, Screen.Search, "Search", Icons.Default.Search)
+                RailItem(navigator, Screen.Library, "Library", Icons.Default.Star)
+                RailItem(navigator, Screen.Downloads, "Downloads", Icons.Default.Done)
+                RailItem(navigator, Screen.Extensions, "Extensions", Icons.Default.Build)
+                RailItem(navigator, Screen.Settings, "Settings", Icons.Default.Settings)
+            }
+            VerticalDivider()
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                ExtensionSwitcher(current, musicList, onSelect = { container.extensions.select(it) })
+                Box(Modifier.weight(1f)) {
+                    Content(container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                }
+            }
+            if (showQueue && container.player != null) {
+                VerticalDivider()
+                Box(Modifier.width(380.dp).fillMaxHeight()) {
+                    QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    container: AppContainer,
+    navigator: Navigator,
+    actions: AppActions,
+    themeStore: ThemeStore,
+    searchHistory: SearchHistory,
+    current: MusicExtension?,
+    currentTrackId: String?,
+) {
+    val history by searchHistory.items.collectAsState()
+    when (val screen = navigator.current) {
+        Screen.Extensions -> ExtensionsScreen(container, navigator)
+        Screen.Settings -> SettingsScreen(container, themeStore)
+        Screen.Downloads -> DownloadsScreen(container)
+        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
+        is Screen.Login -> LoginScreen(container, screen.type, screen.id)
+        else -> {
+            if (current == null) return NoExtension { navigator.root(Screen.Extensions) }
+            when (screen) {
+                Screen.Home -> HomeScreen(current, actions, currentTrackId)
+                Screen.Library -> LibraryScreen(current, actions, currentTrackId)
+                Screen.Search -> SearchScreen(current, actions, currentTrackId, history, searchHistory::add)
+                is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId)
+                is Screen.Media -> {
+                    val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
+                    MediaScreen(ext, screen.item, actions, currentTrackId)
+                }
+                else -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailItem(navigator: Navigator, screen: Screen, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    NavigationRailItem(
+        selected = navigator.top == screen,
+        onClick = { navigator.root(screen) },
+        icon = { Icon(icon, label) },
+        label = { Text(label) },
+    )
+}
+
+@Composable
+private fun ExtensionSwitcher(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit) {
+    if (list.size <= 1 && current != null) return
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+        TextButton(onClick = { open = true }) {
+            current?.let { Cover(it.metadata.icon, 24.dp, circle = true) }
+            Text("  " + (current?.name ?: "Choose an extension"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            list.forEach { ext ->
+                DropdownMenuItem(text = { Text(ext.name) }, leadingIcon = { Cover(ext.metadata.icon, 24.dp, circle = true) }, onClick = { open = false; onSelect(ext) })
+            }
+        }
+    }
+}

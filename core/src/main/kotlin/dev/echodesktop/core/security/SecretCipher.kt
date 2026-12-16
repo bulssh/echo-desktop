@@ -14,24 +14,48 @@ interface SecretCipher {
     fun decrypt(encrypted: ByteArray): ByteArray
 }
 
+/** Protects the data key at rest, e.g. with Windows DPAPI (bound to the user account). */
+interface KeyProtector {
+    fun protect(key: ByteArray): ByteArray
+    fun unprotect(blob: ByteArray): ByteArray
+
+    /** No OS protection: the key file relies on file permissions only. */
+    object None : KeyProtector {
+        override fun protect(key: ByteArray) = key
+        override fun unprotect(blob: ByteArray) = blob
+    }
+}
+
 /**
- * Portable fallback: AES-256-GCM with a random key stored next to the data with
- * owner-only permissions. On Windows the DPAPI implementation is used instead, so the
- * key is bound to the Windows account and never written to disk.
+ * AES-256-GCM with a random data key stored in [keyFile]. The key file is wrapped by
+ * [protector]; on Windows this is DPAPI, so copying the file to another account or
+ * computer does not reveal the key. Elsewhere the file gets owner-only permissions.
  */
-class KeyFileCipher(private val keyFile: File) : SecretCipher {
+class KeyFileCipher(private val keyFile: File, private val protector: KeyProtector = KeyProtector.None) : SecretCipher {
     private val random = SecureRandom()
     private val key: SecretKeySpec by lazy { SecretKeySpec(loadOrCreateKey(), "AES") }
 
     private fun loadOrCreateKey(): ByteArray {
-        if (keyFile.isFile) return keyFile.readBytes().also { require(it.size == KEY_BYTES) { "invalid key file" } }
+        if (keyFile.isFile) {
+            val stored = keyFile.readBytes()
+            // A raw key written before OS protection was available is wrapped on first use.
+            if (stored.size == KEY_BYTES && protector != KeyProtector.None) {
+                writeKey(protector.protect(stored))
+                return stored
+            }
+            return protector.unprotect(stored).also { require(it.size == KEY_BYTES) { "invalid key file" } }
+        }
         keyFile.parentFile?.mkdirs()
         val bytes = ByteArray(KEY_BYTES).also(random::nextBytes)
-        keyFile.writeBytes(bytes)
+        writeKey(protector.protect(bytes))
+        return bytes
+    }
+
+    private fun writeKey(content: ByteArray) {
+        dev.echodesktop.core.util.AtomicFiles.write(keyFile, content)
         runCatching {
             Files.setPosixFilePermissions(keyFile.toPath(), setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE))
         }
-        return bytes
     }
 
     override fun encrypt(plain: ByteArray): ByteArray {

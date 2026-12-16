@@ -14,6 +14,7 @@ slf4j = "2.0.17"
 logback = "1.5.21"
 junit = "5.13.4"
 sqlite = "3.50.3.0"
+jaudiotagger = "3.0.1"
 
 [libraries]
 echo-common = { module = "dev.brahmkshatriya.echo:common-jvm", version.ref = "echoCommon" }
@@ -34,6 +35,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
+jaudiotagger = { module = "net.jthink:jaudiotagger", version.ref = "jaudiotagger" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-params = { module = "org.junit.jupiter:junit-jupiter-params" }

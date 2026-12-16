@@ -1,0 +1,247 @@
+package dev.echodesktop.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.Extension
+import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.LoginClient
+import dev.brahmkshatriya.echo.common.clients.SettingsChangeListenerClient
+import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.User
+import dev.brahmkshatriya.echo.common.settings.Setting
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.Navigator
+import dev.echodesktop.app.ui.Screen
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.ErrorBox
+import dev.echodesktop.app.ui.components.SettingsForm
+import dev.echodesktop.core.extensions.ExtensionCalls.get
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.launch
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+
+@Composable
+fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
+    val scope = rememberCoroutineScope()
+    var type by remember { mutableStateOf(ExtensionType.MUSIC) }
+    val list by container.extensions.flowOf(type).collectAsState()
+    val errors by container.extensions.loadErrors.collectAsState()
+    var installing by remember { mutableStateOf(false) }
+
+    fun install(file: File) = scope.launch {
+        installing = true
+        runCatching { container.fileExtensions.install(file) }
+            .onSuccess { container.events.messages.emit(Message("Installed ${it.manifest.name} ${it.manifest.version} (SHA-256 ${it.sha256.take(16)}…)")) }
+            .onFailure { container.events.errors.emit(it) }
+        installing = false
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Extensions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Echo hosts no content. Extensions are third-party code that you install at your own risk: only install files you trust.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = !installing, onClick = {
+                val dialog = FileDialog(null as Frame?, "Install an extension (.eapk)", FileDialog.LOAD).apply {
+                    setFilenameFilter { _, name -> name.endsWith(".eapk", true) || name.endsWith(".apk", true) }
+                    isVisible = true
+                }
+                val f = dialog.files?.firstOrNull()
+                if (f != null) install(f)
+            }) { Text(if (installing) "Installing…" else "Install from file") }
+            OutlinedButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text("Reload") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ExtensionType.entries.forEach { t -> FilterChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+        }
+        if (list.isEmpty()) Text("No ${type.name.lowercase()} extension installed.")
+        list.forEachIndexed { i, ext ->
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cover(ext.metadata.icon, 48.dp, circle = true)
+                    Column(Modifier.weight(1f)) {
+                        Text(ext.name, fontWeight = FontWeight.SemiBold)
+                        Text("${ext.version} · ${ext.metadata.author} · ${ext.metadata.importType.name}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    IconButton(enabled = i > 0, onClick = {
+                        val ids = list.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }
+                        container.extensions.setPriority(type, ids)
+                    }) { Icon(Icons.Default.KeyboardArrowUp, "Higher priority") }
+                    IconButton(enabled = i < list.lastIndex, onClick = {
+                        val ids = list.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }
+                        container.extensions.setPriority(type, ids)
+                    }) { Icon(Icons.Default.KeyboardArrowDown, "Lower priority") }
+                    TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text("Settings") }
+                    Switch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
+                }
+            }
+        }
+        if (errors.isNotEmpty()) {
+            Text("Extensions that could not be loaded", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+            errors.forEach { ErrorBox(it, onRetry = null) }
+        }
+    }
+}
+
+@Composable
+fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: ExtensionType, id: String) {
+    val scope = rememberCoroutineScope()
+    val list by container.extensions.flowOf(type).collectAsState()
+    val ext = list.find { it.id == id } ?: run { Text("Extension not found", Modifier.padding(16.dp)); return }
+    var items by remember(id) { mutableStateOf<List<Setting>?>(null) }
+    var error by remember(id) { mutableStateOf<Throwable?>(null) }
+    var isLogin by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        ext.get { getSettingItems() }.onSuccess { items = it }.onFailure { error = it }
+        isLogin = ext.get { this is LoginClient }.getOrDefault(false)
+    }
+    val store = container.settings.forExtension(type.name, id)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Cover(ext.metadata.icon, 64.dp, circle = true)
+            Column {
+                Text(ext.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("${ext.version} by ${ext.metadata.author}")
+                Text(ext.metadata.description, style = MaterialTheme.typography.bodySmall)
+                ext.metadata.repoUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isLogin) Button(onClick = { navigator.open(Screen.Login(type, id)) }) { Text("Accounts") }
+            if (ext.metadata.importType == dev.brahmkshatriya.echo.common.models.ImportType.File) {
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        runCatching { container.fileExtensions.uninstall(id, deleteData = true) }.onFailure { container.events.errors.emit(it) }
+                        navigator.back()
+                    }
+                }) { Text("Uninstall") }
+            }
+        }
+        error?.let { ErrorBox(it, onRetry = null) }
+        items?.let { settingItems ->
+            if (settingItems.isEmpty()) Text("This extension has no settings.")
+            SettingsForm(settingItems, store, onChanged = { key ->
+                scope.launch { ext.get { (this as? SettingsChangeListenerClient)?.onSettingsChanged(store, key) } }
+            }, onError = { scope.launch { container.events.errors.emit(it) } })
+        }
+    }
+}
+
+/** Account management: custom-input login forms, account switching and logout. */
+@Composable
+fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
+    val scope = rememberCoroutineScope()
+    val list by container.extensions.flowOf(type).collectAsState()
+    val ext: Extension<*> = list.find { it.id == id } ?: return
+    var users by remember { mutableStateOf<List<User>>(emptyList()) }
+    val current by container.users.currentUsers.collectAsState()
+    var client by remember { mutableStateOf<ExtensionClient?>(null) }
+    LaunchedEffect(id) {
+        users = container.users.users(type, id)
+        client = ext.instance.value().getOrNull()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Accounts for ${ext.name}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        val currentId = current[type to id]
+        users.forEach { user ->
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cover(user.cover, 40.dp, circle = true)
+                    Text(user.name + if (user.id == currentId) "  (current)" else "", Modifier.weight(1f))
+                    TextButton(onClick = { scope.launch { container.users.setCurrent(type, id, user.id) } }) { Text("Use") }
+                    TextButton(onClick = { scope.launch { container.users.remove(type, id, user.id); users = container.users.users(type, id) } }) { Text("Log out") }
+                }
+            }
+        }
+        OutlinedButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text("Continue without account (incognito)") }
+        when (val c = client) {
+            is LoginClient.CustomInput -> c.forms.forEach { form ->
+                LoginForm(form) { values ->
+                    scope.launch {
+                        ext.getAs<LoginClient.CustomInput, List<User>> { onLogin(form.key, values) }
+                            .onSuccess { newUsers ->
+                                container.users.saveUsers(type, id, newUsers)
+                                newUsers.firstOrNull()?.let { container.users.setCurrent(type, id, it.id) }
+                                users = container.users.users(type, id)
+                                container.events.messages.emit(Message("Logged in to ${ext.name}"))
+                            }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
+                }
+            }
+            is LoginClient.WebView -> WebLogin(container, ext, type) { users = it }
+            else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -> Unit) {
+    val values = remember(form.key) { mutableStateOf(form.inputFields.associate { it.key to "" }) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(form.label, style = MaterialTheme.typography.titleMedium)
+            var invalid by remember { mutableStateOf<String?>(null) }
+            form.inputFields.forEach { field ->
+                OutlinedTextField(
+                    value = values.value[field.key].orEmpty(),
+                    onValueChange = { if (it.length <= 4096) values.value = values.value + (field.key to it) },
+                    label = { Text(field.label + if (field.isRequired) " *" else "") },
+                    singleLine = true,
+                    visualTransformation = if (field.type == LoginClient.InputField.Type.Password) PasswordVisualTransformation() else VisualTransformation.None,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            invalid?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(onClick = {
+                val problem = form.inputFields.firstNotNullOfOrNull { f ->
+                    val v = values.value[f.key].orEmpty()
+                    when {
+                        f.isRequired && v.isBlank() -> "${f.label} is required"
+                        v.isNotEmpty() && f.regex != null && !f.regex!!.matches(v) -> "${f.label} is not valid"
+                        else -> null
+                    }
+                }
+                invalid = problem
+                if (problem == null) onSubmit(values.value.mapValues { it.value.ifEmpty { null } })
+            }) { Text("Log in") }
+        }
+    }
+}

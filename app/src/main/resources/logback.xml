@@ -1,0 +1,27 @@
+<configuration>
+  <!-- Logs go to %LOCALAPPDATA%\EchoDesktop\logs (path set by the application at startup). -->
+  <property name="LOG_DIR" value="${echo.logDir:-${java.io.tmpdir}/echo-desktop-logs}"/>
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/echo.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/echo.%i.log</fileNamePattern>
+      <minIndex>1</minIndex>
+      <maxIndex>5</maxIndex>
+    </rollingPolicy>
+    <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+      <maxFileSize>5MB</maxFileSize>
+    </triggeringPolicy>
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %replace(%msg){'(?i)(authorization|cookie|token|password)([=:]\s*)\S+', '$1$2***'}%n%replace(%ex){'(?i)(authorization|cookie|token|password)([=:]\s*)\S+', '$1$2***'}%nopex</pattern>
+    </encoder>
+  </appender>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern></encoder>
+  </appender>
+  <logger name="okhttp3" level="WARN"/>
+  <logger name="org.jetbrains.skiko" level="WARN"/>
+  <root level="INFO">
+    <appender-ref ref="FILE"/>
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>
