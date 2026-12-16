@@ -26,23 +26,40 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 3 // 3: keeps META-INF/services, fixes kotlin *_impl names
+    const val VERSION = 4 // 4: interface calls use InterfaceMethodref
 
     private fun rewriteNatives(root: java.nio.file.Path) {
-        Files.walk(root).use { paths ->
-            paths.filter { it.toString().endsWith(".class") }.toList().forEach { path ->
-                val original = Files.readAllBytes(path)
-                val fixed = runCatching { KotlinNameFixer.fix(original) }
-                    .onFailure { log.warn("Cannot fix Kotlin names of {}: {}", path, it.toString()) }
-                    .getOrNull()
-                if (fixed != null) Files.write(path, fixed)
-                val rewritten = runCatching { NativeRewriter.rewrite(fixed ?: original) }
-                    .onFailure { log.warn("Cannot rewrite native methods of {}: {}", path, it.toString()) }
-                    .getOrNull()
-                if (rewritten != null) Files.write(path, rewritten)
+        val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
+        val jarInterfaces = HashMap<String, Boolean>()
+        classes.forEach { path ->
+            runCatching { InterfaceCallFixer.isInterfaceClass(Files.readAllBytes(path)) }.getOrNull()?.let {
+                jarInterfaces[path.toString().removePrefix("/").removeSuffix(".class")] = it
             }
         }
+        val hostCache = HashMap<String, Boolean?>()
+        val interfaceFixer = InterfaceCallFixer { owner ->
+            jarInterfaces[owner] ?: hostCache.getOrPut(owner) { hostIsInterface(owner) }
+        }
+        classes.forEach { path ->
+            var bytes = Files.readAllBytes(path)
+            var dirty = false
+            fun pass(what: String, step: (ByteArray) -> ByteArray?) {
+                runCatching { step(bytes) }
+                    .onFailure { log.warn("Cannot {} of {}: {}", what, path, it.toString()) }
+                    .getOrNull()?.let { bytes = it; dirty = true }
+            }
+            pass("fix Kotlin names") { KotlinNameFixer.fix(it) }
+            pass("fix interface calls") { interfaceFixer.fix(it) }
+            pass("rewrite native methods") { NativeRewriter.rewrite(it) }
+            if (dirty) Files.write(path, bytes)
+        }
     }
+
+    /** Interface status of a class provided by the application (Kotlin, kotlinx, JDK...). */
+    private fun hostIsInterface(owner: String): Boolean? =
+        (DexConverter::class.java.classLoader ?: ClassLoader.getSystemClassLoader())
+            .getResourceAsStream("$owner.class")
+            ?.use { runCatching { InterfaceCallFixer.isInterfaceClass(it.readBytes()) }.getOrNull() }
 
     private val log = LoggerFactory.getLogger(DexConverter::class.java)
 
