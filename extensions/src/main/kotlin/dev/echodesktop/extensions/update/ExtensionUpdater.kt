@@ -65,7 +65,7 @@ class ExtensionUpdater(
 
     /** Parses an extension repository list (array of entries with an update URL). */
     suspend fun repository(url: String): List<RepoEntry> {
-        val list = getJson(url) as? JsonArray ?: throw IOException("Not an extension list")
+        val list = getJson(resolveLink(url)) as? JsonArray ?: throw IOException("Not an extension list")
         return list.take(500).mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
             fun s(k: String) = o[k]?.jsonPrimitive?.content
@@ -104,7 +104,10 @@ class ExtensionUpdater(
 
     private suspend fun getJson(url: String): JsonElement = withContext(Dispatchers.IO) {
         check(url)
-        val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json, application/json").build()
+        val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json, application/json")
+            // Same as Echo for Android: skips the preview page of the link shortener used for repository codes.
+            .apply { if (url.startsWith(SHORT_LINK_BASE)) header("Cookie", "preview=1") }
+            .build()
         http.newCall(request).execute().use { response ->
             if (response.code == 403 || response.code == 429) throw IOException("The update server is rate limiting requests, try again later")
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
@@ -135,6 +138,20 @@ class ExtensionUpdater(
         fun toReleasesApi(url: String): String? = when {
             GITHUB_API.matches(url) -> url
             else -> GITHUB_REPO.matchEntire(url)?.let { "https://api.github.com/repos/${it.groupValues[1]}/${it.groupValues[2]}/releases" }
+        }
+
+        /** Base of repository codes: typing "extension" opens https://v.gd/extension, like Echo for Android. */
+        const val SHORT_LINK_BASE = "https://v.gd/"
+        private val CODE = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+        /** A full https link is kept; a short code becomes its link-shortener URL. */
+        fun resolveLink(input: String): String {
+            val link = input.trim()
+            return when {
+                link.startsWith("https://", ignoreCase = true) || link.startsWith("http://", ignoreCase = true) -> link
+                CODE.matches(link) -> SHORT_LINK_BASE + link
+                else -> throw IllegalArgumentException("Enter an https link or a repository code (letters, digits, - and _)")
+            }
         }
 
         fun requireHttps(url: String) {

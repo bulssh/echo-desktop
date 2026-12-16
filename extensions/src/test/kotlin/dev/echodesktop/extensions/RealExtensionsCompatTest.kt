@@ -29,6 +29,21 @@ class RealExtensionsCompatTest {
         assumeTrue(files.isNotEmpty(), "no extension files found")
         return files.map { file ->
             DynamicTest.dynamicTest(file.name) {
+                // Extensions the owner uses must load; the others of the repository are reported only.
+                val required = System.getenv("ECHO_REQUIRED_EXTENSIONS").orEmpty().split(',')
+                    .map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+                val isRequired = required.isEmpty() || required.any { it in file.name.lowercase() }
+                try {
+                    check(file)
+                } catch (e: Throwable) {
+                    if (isRequired) throw e
+                    println("  NOT COMPATIBLE (report only): $e")
+                }
+            }
+        }
+    }
+
+    private fun check(file: File) {
                 val eapk = EapkFile.open(file)
                 val m = eapk.manifest
                 println("${file.name}: id=${m.id} type=${m.type} class=${m.className} version=${m.version}")
@@ -51,8 +66,6 @@ class RealExtensionsCompatTest {
                     println("  ${settings.size} setting item(s); interfaces=" +
                         client.javaClass.allInterfaces().joinToString { it.simpleName })
                 }
-            }
-        }
     }
 
     /** Lists the Android / ffmpeg-kit APIs used by the extension, to size the shims. */

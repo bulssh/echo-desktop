@@ -103,16 +103,24 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.weight(1f),
-                placeholder = { Text(tr("GitHub repository or .eapk link (https)")) })
+                placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link")) })
             Button(enabled = link.isNotBlank() && !installing, onClick = {
                 installing = true
                 scope.launch {
-                    runCatching { container.extensionUpdates.installFromLink(link) }
-                        .onSuccess { link = "" }
-                        .onFailure { container.events.errors.emit(it) }
+                    val input = link.trim()
+                    if (!input.startsWith("https://", true) && !input.startsWith("http://", true)) {
+                        // A repository code (e.g. "extension"): show the list to choose from, like Echo for Android.
+                        runCatching { container.extensionUpdates.repository(input) }
+                            .onSuccess { repo = it; selected = if (it.size <= 3) it.map { e -> e.id }.toSet() else emptySet() }
+                            .onFailure { container.events.errors.emit(it) }
+                    } else {
+                        runCatching { container.extensionUpdates.installFromLink(input) }
+                            .onSuccess { link = "" }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
                     installing = false
                 }
-            }) { Text(tr("Install from link")) }
+            }) { Text(tr("Add")) }
             OutlinedButton(enabled = link.isNotBlank() && !installing, onClick = {
                 installing = true
                 scope.launch {

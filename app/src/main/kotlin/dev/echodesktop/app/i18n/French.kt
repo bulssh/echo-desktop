@@ -83,6 +83,7 @@ internal val French: Map<String, String> = mapOf(
     "Remove from playlist" to "Retirer de la playlist",
     "Remove" to "Retirer",
     "Drag to reorder" to "Glisser pour réordonner",
+    "Repository code (e.g. extension), GitHub link or .eapk link" to "Code de dépôt (ex. extension), lien GitHub ou lien .eapk",
     "Show video" to "Afficher la vidéo",
     "Video of tracks that have one, in the full-window player" to "Vidéo des titres qui en ont une, dans le lecteur plein écran",
     "Add tracks to" to "Ajouter des titres à",

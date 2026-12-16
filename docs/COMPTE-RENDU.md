@@ -110,7 +110,7 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 
 ## 8. Ce qui reste
 
-1. Scénarios utilisateur sur le PC Windows (`TESTS.md` §3) avec les extensions de Yanis.
+1. Scénarios utilisateur sur le PC Windows (`TESTS.md` §3) avec les extensions du demandeur.
 2. Vérifier la vidéo à l'écran sur le PC.
 3. Tag `v0.1.0` → Release GitHub privée avec notes et SHA-256.
 4. Version finale de ce compte rendu.

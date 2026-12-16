@@ -7,7 +7,7 @@
 | Phase en cours / % estimé | Phase 1 ≈ 92 %, Phase 2 ≈ 85 %, Phase 4 ≈ 80 %, Phase 5 : MSI validé en CI (release à faire). Global ≈ 70 % |
 | Fait depuis le dernier point | Phase 4 : disque plein, dossier non inscriptible, chemins longs Unicode, fuzzing du proxy (bug de fichiers temporaires corrigé) ; audit des dépendances OSV en CI ; detekt (règles de correction) bloquant en CI ; configuration hors du code (`app.json` + `%LOCALAPPDATA%\EchoDesktop\config.json`) ; ADR mis à jour ; `COMPTE-RENDU.md` (version intermédiaire) ; MSI reconstruit et vérifié avec toutes les nouveautés |
 | Nature de la réflexion en cours | Vidéo de fond ; scénarios utilisateur sur le PC ; release v0.1.0 |
-| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Points bloquants | Aucun. À confirmer par le demandeur : quel `.eapk` YouTube Music ; mettre `main` par défaut |
 | Temps restant estimé | ≈ 1 jour de travail effectif |
 | Outils / dépendances nécessaires | Inchangés ; detekt-cli 1.23.8 (Maven Central) |
 
@@ -18,7 +18,7 @@
 | Phase en cours / % estimé | Phase 1 ≈ 90 % (≈ 120 fonctionnalités sur ≈ 140 marquées 🟨 ou 🔁). Phase 4 démarrée. Phase 5 : MSI construit, installé, lancé et désinstallé en CI. Global ≈ 60 % |
 | Fait depuis le dernier point | Smoke test MSI corrigé (dossier des logs fixé avant le premier logger) ; file réordonnable par glisser-déposer ; suggestions de recherche ; tri des listes ; chapitres (saut auto / à la demande) ; pochette : balayage trackpad = titre suivant/précédent, pincement = zoom ; couleurs de l'interface selon la pochette ; lecture prioritaire des titres téléchargés ; dépôts d'extensions (sélection multiple) ; cache disque des pochettes (taille réglable) ; transitions animées ; options d'apparence (dégradé, barre de défilement, grande pochette) ; « Se connecter » depuis une erreur ; zone de notification (option) ; ajout de titres depuis l'éditeur de playlist. **Bugs trouvés et corrigés** : course dans le lecteur (l'index de la file pouvait être écrasé, tests ajoutés) ; proxy de flux qui laissait le lecteur bloqué après une coupure réseau (réécrit, reprise par requête Range, tests ajoutés) |
 | Nature de la réflexion en cours | Phase 4 (coupure réseau ✓, disque plein, chemins longs/Unicode), puis `TESTS.md`, vidéo de fond (libmpv dans la fenêtre) |
-| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Points bloquants | Aucun. À confirmer par le demandeur : quel `.eapk` YouTube Music ; mettre `main` par défaut |
 | Temps restant estimé | ≈ 1,5 jour de travail effectif |
 | Outils / dépendances nécessaires | Inchangés (`jdk.httpserver` n'est plus nécessaire dans le runtime embarqué) |
 
@@ -29,7 +29,7 @@
 | Phase en cours / % estimé | Phase 1 ≈ 80 % (89 fonctionnalités sur ≈ 140 marquées 🟨 dans `FEATURES.md`). Phase 5 : MSI déjà construit et testé en CI. Global ≈ 50 % |
 | Fait depuis le dernier point | Interface compilée et verte en CI (Windows + Linux) ; MSI par utilisateur construit, installé, lancé 25 s et désinstallé automatiquement en CI (libmpv épinglé par SHA-256) ; contrôles média Windows (SMTC via mpv) ; instance unique, liens `echo://`, ouverture de `.eapk` et de fichiers audio ; connexion web par Chromium intégré (JCEF) ; mises à jour d'extensions + installation par lien ; playlists, j'aime, suivre ; EchoDown : code natif ffmpeg-kit réécrit vers `ffmpeg.exe` ; extension Unified ; lecteur plein écran + mini-lecteur toujours visible ; couleurs tirées de la pochette |
 | Nature de la réflexion en cours | Fonctionnalités restantes (traduction FR, minuterie dans l'interface, sous-titres/vidéo, chapitres, file glisser-déposer), puis durcissement (phase 2) et tests de robustesse (phase 4) |
-| Points bloquants | Aucun. À confirmer par Yanis : quel `.eapk` YouTube Music ; mettre `main` par défaut |
+| Points bloquants | Aucun. À confirmer par le demandeur : quel `.eapk` YouTube Music ; mettre `main` par défaut |
 | Temps restant estimé | ≈ 2 jours de travail effectif |
 | Outils / dépendances nécessaires | Inchangés ; `ffmpeg.exe` optionnel (EchoDown, HLS) à placer à côté de l'application ou dans le PATH |
 
@@ -70,7 +70,7 @@
 4. Les extensions converties exigent les options JVM `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote` (déjà dans les tests et dans `app/build.gradle.kts`).
 
 ### Prochaines étapes (reprise du 16/12 au soir)
-- Scénarios utilisateur sur le PC (U1–U16 de `TESTS.md`) avec les extensions de Yanis ; installer le MSI de la dernière CI (artefact `echo-desktop-msi`).
+- Scénarios utilisateur sur le PC (U1–U16 de `TESTS.md`) avec les extensions du demandeur ; installer le MSI de la dernière CI (artefact `echo-desktop-msi`).
 - Vidéo de fond : `SwingPanel` + `Canvas`, `MpvEngine.setVideoWindow(hwnd)`, couper la vidéo avant de détruire la fenêtre.
 - Tag `v0.1.0` (le job `package` publie la Release avec notes et SHA-256).
 - Finaliser `COMPTE-RENDU.md`.

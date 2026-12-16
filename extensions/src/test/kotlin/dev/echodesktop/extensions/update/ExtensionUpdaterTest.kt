@@ -16,6 +16,14 @@ class ExtensionUpdaterTest {
     private val updater = ExtensionUpdater(OkHttpClient(), allowHttp = true)
 
     @Test
+    fun `repository codes become short links like on Android`() {
+        assertEquals("https://v.gd/extension", ExtensionUpdater.resolveLink(" extension "))
+        assertEquals("https://example.com/list.json", ExtensionUpdater.resolveLink("https://example.com/list.json"))
+        assertFailsWith<IllegalArgumentException> { ExtensionUpdater.resolveLink("../etc/passwd") }
+        assertFailsWith<IllegalArgumentException> { ExtensionUpdater.resolveLink("a b") }
+    }
+
+    @Test
     fun `github urls become the releases api`() {
         assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://github.com/a/b"))
         assertEquals("https://api.github.com/repos/a/b/releases", ExtensionUpdater.toReleasesApi("https://github.com/a/b.git"))

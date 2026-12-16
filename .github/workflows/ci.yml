@@ -54,7 +54,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/eapk"
-          for repo in $(jq -r '.repositories[]' config/compat-extensions.json); do
+          repos=$(jq -r '.repositories[]' config/compat-extensions.json)
+          # Repository codes resolve like in Echo for Android: https://v.gd/<code> (cookie preview=1).
+          for code in $(jq -r '.repositoryCodes[]?' config/compat-extensions.json); do
+            list="$RUNNER_TEMP/repo-$code.json"
+            if curl -fsSL --max-time 60 -H "Cookie: preview=1" "https://v.gd/$code" -o "$list" && jq -e 'type == "array"' "$list" >/dev/null; then
+              echo "Repository '$code':"
+              jq -r '.[] | "  \(.id)  \(.name)  \(.updateUrl)"' "$list"
+              repos="$repos $(jq -r '.[].updateUrl' "$list" | sed -nE 's#^https://(api\.)?github\.com/(repos/)?([^/]+/[^/]+).*#\3#p')"
+            else
+              echo "::warning::cannot resolve repository code $code"; head -c 300 "$list" 2>/dev/null || true
+            fi
+          done
+          for repo in $(echo "$repos" | tr ' ' '\n' | sort -u); do
             gh release download --repo "$repo" --pattern '*.eapk' --dir "$RUNNER_TEMP/eapk" --skip-existing \
               || echo "::warning::no .eapk release for $repo"
           done
@@ -68,6 +80,7 @@ jobs:
       - name: Load each extension
         env:
           ECHO_REAL_EXTENSIONS_DIR: ${{ runner.temp }}/eapk
+          ECHO_REQUIRED_EXTENSIONS: deezer,spotify,youtube,ytm,echodown
         run: ./gradlew --no-daemon :extensions:test --tests '*RealExtensionsCompatTest*'
       - name: Upload compatibility report
         if: always()
