@@ -81,7 +81,7 @@ Règle suivie : **l'interface n'a pas de logique métier** ; elle appelle `core`
 | Domaine | État |
 |---|---|
 | Fonctionnalités Android portées | ≈ 125 sur ≈ 140 (voir `FEATURES.md` : 🟨 fait, 🔁 adapté) |
-| Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
+| Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent et passent le parcours recherche → album → playlist → titre sans erreur JVM**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
 | Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
 | Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
 | Qualité | CI GitHub Actions à chaque push : compilation stricte, tests Linux + Windows, detekt, audit des dépendances (OSV), détection de secrets (gitleaks), compatibilité des vraies extensions, **construction + installation + lancement + désinstallation du MSI** |
@@ -107,6 +107,7 @@ flowchart LR
 | Noms Kotlin modifiés pour Android | SoundCloud, Khinsider | `NoSuchMethodError: constructor_impl` | Renommés vers le vrai nom JVM |
 | Appel d'une méthode d'interface codé comme une méthode de classe | YouTube Music, AsmrOne | `IncompatibleClassChangeError` | Instruction réécrite en appel d'interface |
 | Classe marquée `abstract` mais créée avec `new` | Saavn | `InstantiationError` | Marque retirée si la classe n'a aucune méthode abstraite |
+| Constructeur appelé mais absent de la classe (autre forme d'optimisation R8) | Saavn | `NoSuchMethodError: <init>` | Tout constructeur appelé mais manquant est recréé (appel du parent) |
 | Constructeur supprimé par l'optimiseur R8 : `new Foo()` devient « créer Foo, puis appeler le constructeur du parent », accepté par Android | Spotify, SoundCloud | « Object does not implement interface », `InstantiationError` | Appel réécrit vers `Foo.<init>` avant la conversion, et constructeur recréé dans la classe |
 | Bibliothèque fournie par Android (`org.json`) | Bilibili | `ClassNotFoundException` | Fournie par l'application, comme sur Android |
 
