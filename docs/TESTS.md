@@ -58,5 +58,13 @@ Statut : ⬜ à faire · ✅ réussi · ❌ échec (avec ticket) · ⏭️ non a
 | Liens `echo://` hostiles | Chemins `..`, encodage invalide, 5 000 caractères, aléatoire | Ignorés | `DeepLinksTest` |
 | Noms de fichiers Windows | `CON`, `:`, `?`, emoji coupés | Noms sûrs | `DownloadManagerTest` |
 | Fichiers d'état corrompus | JSON invalide | Mis de côté, démarrage normal | `KeyValueStoreTest`, `DownloadManagerTest` |
-| Coupure réseau | À faire sur PC | | |
-| Disque plein | À faire sur PC | | |
+| Coupure réseau pendant la lecture | Serveur de test qui coupe la connexion au milieu du flux | **Bug trouvé** : le lecteur restait bloqué indéfiniment. Corrigé : reprise automatique par requête `Range` (3 essais), sinon fermeture immédiate et erreur affichée | `StreamProxyTest` |
+| Serveur injoignable | Port fermé | Erreur claire, pas de blocage | `StreamProxyTest`, `ExtensionUpdaterTest` |
+| Coupure pendant le téléchargement d'une extension | Connexion coupée à mi-fichier | Erreur, **aucun fichier partiel** (corrigé) | `ExtensionUpdaterTest` |
+| Disque plein pendant une sauvegarde | Écriture qui échoue avec « No space left on device » | Ancien fichier conservé, fichier temporaire supprimé (corrigé) | `AtomicFilesTest` |
+| Dossier non inscriptible | Un fichier à la place du dossier | Échec propre, rien n'est écrasé | `AtomicFilesTest` |
+| Dossier de téléchargements inutilisable | Un fichier à la place du dossier | Tâches en échec avec message ; **fichiers temporaires supprimés** (corrigé : ils restaient sur le disque) | `DownloadManagerTest` |
+| Chemins longs et Unicode | Arborescence > 260 caractères, accents, idéogrammes, emoji | Lecture / écriture correctes (Windows : chemins UTF-16, préfixe long géré par le JDK) | `AtomicFilesTest` (exécuté en CI Windows) |
+| Changement de titre pendant un chargement | « Suivant » pendant que le titre précédent se charge | **Bug trouvé** : la position dans la file pouvait être écrasée. Corrigé (mises à jour atomiques) | `PlayerControllerTest` |
+| Erreur d'une extension en cours de lecture | `loadTrack` qui lève une exception | Erreur affichée, passage au titre suivant | `PlayerControllerTest` |
+| Chapitres hostiles | Négatifs, fin avant début, doublons, noms de 1 000 caractères | Filtrés / tronqués | `ChaptersTest` |
