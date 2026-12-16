@@ -39,6 +39,7 @@ class RealExtensionsCompatTest {
                     println("  FAILED TO LOAD: " + generateSequence<Throwable>(e) { it.cause }.joinToString(" <- ") { it.toString() })
                     throw e
                 }
+                printPlatformReferences(File(dir, "code"), m.id)
                 loader.use {
                     client.setSettings(dev.echodesktop.core.settings.KeyValueStore(File(dir, "${m.id}.json")))
                     val settings = runBlocking { withTimeout(30_000) { client.getSettingItems() } }
@@ -47,6 +48,30 @@ class RealExtensionsCompatTest {
                 }
             }
         }
+    }
+
+    /** Lists the Android / ffmpeg-kit APIs used by the extension, to size the shims. */
+    private fun printPlatformReferences(codeDir: File, id: String) {
+        val refs = sortedSetOf<String>()
+        codeDir.listFiles { f -> f.extension == "jar" && f.name.startsWith("$id-") }.orEmpty().forEach { jar ->
+            java.util.zip.ZipFile(jar).use { zip ->
+                zip.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
+                    val reader = org.objectweb.asm.ClassReader(zip.getInputStream(entry).readBytes())
+                    reader.accept(object : org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        override fun visitMethod(a: Int, n: String?, d: String?, sig: String?, e: Array<out String>?) =
+                            object : org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                                override fun visitMethodInsn(op: Int, owner: String, name: String, desc: String, itf: Boolean) {
+                                    if (owner.startsWith("android/") || owner.startsWith("com/arthenica/")) refs += "$owner.$name$desc"
+                                }
+                                override fun visitFieldInsn(op: Int, owner: String, name: String, desc: String) {
+                                    if (owner.startsWith("android/") || owner.startsWith("com/arthenica/")) refs += "$owner.$name:$desc"
+                                }
+                            }
+                    }, org.objectweb.asm.ClassReader.SKIP_DEBUG)
+                }
+            }
+        }
+        refs.forEach { println("  uses $it") }
     }
 
     private fun Class<*>.allInterfaces(): Set<Class<*>> =
