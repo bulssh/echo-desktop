@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -109,7 +110,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                 SidePanelTab.Lyrics -> lyrics()
                 SidePanelTab.Info -> {
                     val track = state.loadedTrack ?: state.current?.track
-                    if (track == null) Text(tr("Nothing is playing"), Modifier.padding(16.dp)) else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (track == null) Text(tr("Nothing is playing"), Modifier.padding(16.dp)) else Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Cover(track.cover, 320.dp)
                         Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(track.artists.joinToString(", ") { it.name })
