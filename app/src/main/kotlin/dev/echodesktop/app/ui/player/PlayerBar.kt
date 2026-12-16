@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,7 +91,7 @@ fun PlayerBar(
                     TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
                         Text("Shuffle", color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton(onClick = { player.previous() }) { Icon(Icons.Default.KeyboardArrowLeft, "Previous") }
+                    IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
                     FilledIconButton(onClick = { player.togglePlay() }) {
                         when {
                             state.isLoading || engine.isBuffering -> CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
@@ -99,7 +99,7 @@ fun PlayerBar(
                             else -> Text("❚❚", fontWeight = FontWeight.Bold)
                         }
                     }
-                    IconButton(onClick = { player.next() }) { Icon(Icons.Default.KeyboardArrowRight, "Next") }
+                    IconButton(onClick = { player.next() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next") }
                     TextButton(onClick = {
                         player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
                     }) {
@@ -116,7 +116,7 @@ fun PlayerBar(
                             onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
                         },
                     )
-                    IconButton(onClick = onToggleQueue) { Icon(Icons.Default.List, "Queue, lyrics and details") }
+                    IconButton(onClick = onToggleQueue) { Icon(Icons.AutoMirrored.Filled.List, "Queue, lyrics and details") }
                 }
             }
         }

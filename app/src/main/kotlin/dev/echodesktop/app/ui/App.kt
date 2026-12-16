@@ -179,7 +179,6 @@ private fun Content(
                     val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
                     MediaScreen(ext, screen.item, actions, currentTrackId)
                 }
-                else -> Unit
             }
         }
     }

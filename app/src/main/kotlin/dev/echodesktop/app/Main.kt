@@ -10,7 +10,8 @@ import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -72,7 +73,7 @@ fun main() {
             },
             state = windowState,
             title = AppInfo.NAME,
-            icon = painterResource("echo.png"),
+            icon = remember { appIcon() },
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) return@Window false
                 val player = container.player
@@ -98,3 +99,7 @@ fun main() {
         }
     }
 }
+
+private fun appIcon(): BitmapPainter? = runCatching {
+    AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
+}.getOrNull()

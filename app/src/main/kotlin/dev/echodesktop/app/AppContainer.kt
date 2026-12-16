@@ -1,6 +1,19 @@
 package dev.echodesktop.app
 
+import dev.brahmkshatriya.echo.common.Extension
+import dev.brahmkshatriya.echo.common.clients.AlbumClient
+import dev.brahmkshatriya.echo.common.clients.DownloadClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistClient
+import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.downloads.DownloadEnvironment
+import dev.echodesktop.core.downloads.DownloadManager
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.extensions.ExtensionManager
 import dev.echodesktop.core.playback.AudioEngine
@@ -57,12 +70,39 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope)
     }
 
+    val downloads = DownloadManager(
+        env = object : DownloadEnvironment {
+            override suspend fun downloaders(): List<Extension<*>> = extensions.misc.value.filter { ext ->
+                ext.isEnabled && ext.instance.value().getOrNull() is DownloadClient
+            }
+            override suspend fun musicExtension(id: String): Extension<*>? = extensions.music.value.find { it.id == id && it.isEnabled }
+        },
+        events = events,
+        stateFile = File(paths.database, "downloads.json"),
+        downloadsDir = paths.downloads,
+        scope = scope,
+    ).apply {
+        onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
+    }
+
+    /** Loads every track of an album or playlist (used by downloads and "play all"). */
+    suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track> {
+        val ext = extensions.music.value.find { it.id == extensionId } ?: error("Extension $extensionId is not available")
+        return when (item) {
+            is Track -> listOf(item)
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }.getOrThrow()
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }.getOrThrow()
+            else -> throw IllegalArgumentException("This item cannot be downloaded")
+        }
+    }
+
     fun start() {
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
             builtins.refresh()
             audio.apply()
             player?.restore()
+            downloads.resume()
         }
     }
 

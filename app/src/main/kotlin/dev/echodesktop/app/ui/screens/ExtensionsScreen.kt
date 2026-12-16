@@ -1,6 +1,11 @@
 package dev.echodesktop.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
@@ -214,34 +217,38 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
 
 @Composable
 private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -> Unit) {
-    val values = remember(form.key) { mutableStateOf(form.inputFields.associate { it.key to "" }) }
+    val states = remember(form.key) { form.inputFields.associate { it.key to TextFieldState() } }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(form.label, style = MaterialTheme.typography.titleMedium)
             var invalid by remember { mutableStateOf<String?>(null) }
             form.inputFields.forEach { field ->
-                OutlinedTextField(
-                    value = values.value[field.key].orEmpty(),
-                    onValueChange = { if (it.length <= 4096) values.value = values.value + (field.key to it) },
-                    label = { Text(field.label + if (field.isRequired) " *" else "") },
-                    singleLine = true,
-                    visualTransformation = if (field.type == LoginClient.InputField.Type.Password) PasswordVisualTransformation() else VisualTransformation.None,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                val state = states.getValue(field.key)
+                val label: @Composable () -> Unit = { Text(field.label + if (field.isRequired) " *" else "") }
+                if (field.type == LoginClient.InputField.Type.Password) {
+                    OutlinedSecureTextField(state, label = label, inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                } else {
+                    OutlinedTextField(state, label = label, lineLimits = TextFieldLineLimits.SingleLine,
+                        inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                }
             }
             invalid?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(onClick = {
+                val values = states.mapValues { it.value.text.toString() }
                 val problem = form.inputFields.firstNotNullOfOrNull { f ->
-                    val v = values.value[f.key].orEmpty()
+                    val v = values[f.key].orEmpty()
+                    val regex = f.regex
                     when {
                         f.isRequired && v.isBlank() -> "${f.label} is required"
-                        v.isNotEmpty() && f.regex != null && !f.regex!!.matches(v) -> "${f.label} is not valid"
+                        v.isNotEmpty() && regex != null && !regex.matches(v) -> "${f.label} is not valid"
                         else -> null
                     }
                 }
                 invalid = problem
-                if (problem == null) onSubmit(values.value.mapValues { it.value.ifEmpty { null } })
+                if (problem == null) onSubmit(values.mapValues { it.value.ifEmpty { null } })
             }) { Text("Log in") }
         }
     }
 }
+
+private const val MAX_INPUT = 4096

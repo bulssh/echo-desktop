@@ -1,0 +1,271 @@
+package dev.echodesktop.core.downloads
+
+import dev.brahmkshatriya.echo.common.Extension
+import dev.brahmkshatriya.echo.common.clients.DownloadClient
+import dev.brahmkshatriya.echo.common.clients.TrackClient
+import dev.brahmkshatriya.echo.common.models.DownloadContext
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Progress
+import dev.brahmkshatriya.echo.common.models.Streamable
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.util.AtomicFiles
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+
+/** State of one track download. */
+@Serializable
+data class DownloadTask(
+    val id: String,
+    val downloaderId: String,
+    val context: DownloadContext,
+    val status: Status = Status.Queued,
+    val step: Step = Step.Waiting,
+    val error: String? = null,
+    val file: String? = null,
+    val createdAt: Long = 0,
+    @kotlinx.serialization.Transient val progress: Progress = Progress(),
+) {
+    enum class Status { Queued, Running, Completed, Failed, Cancelled }
+    enum class Step { Waiting, Loading, Downloading, Merging, Tagging, Moving, Done }
+
+    val title: String get() = context.track.title
+}
+
+/** Contracts the download manager needs from the rest of the application. */
+interface DownloadEnvironment {
+    /** Enabled downloader extensions (misc extensions implementing [DownloadClient]), by priority. */
+    suspend fun downloaders(): List<Extension<*>>
+    /** Enabled music extension with this id, if any. */
+    suspend fun musicExtension(id: String): Extension<*>?
+}
+
+/**
+ * Port of Echo's downloader: asks a [DownloadClient] extension for the tracks of an item,
+ * then for each track loads it, selects a server and sources, downloads, merges and tags,
+ * and finally moves the file into the downloads folder. State survives restarts.
+ */
+class DownloadManager(
+    private val env: DownloadEnvironment,
+    private val events: AppEvents,
+    private val stateFile: File,
+    private val downloadsDir: File,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val log = LoggerFactory.getLogger(DownloadManager::class.java)
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val _tasks = MutableStateFlow(load())
+    val tasks: StateFlow<List<DownloadTask>> = _tasks.asStateFlow()
+    private val jobs = mutableMapOf<String, Job>()
+    private val jobsLock = Mutex()
+    private val saveLock = Mutex()
+    private var semaphore: Semaphore? = null
+    private var permits = 0
+
+    /** Called after a track was downloaded (e.g. to rescan the local library). */
+    var onCompleted: (suspend (File) -> Unit)? = null
+
+    private fun load(): List<DownloadTask> = runCatching {
+        if (!stateFile.isFile) return emptyList()
+        json.decodeFromString<List<DownloadTask>>(stateFile.readText())
+            // Interrupted downloads restart from the beginning.
+            .map { if (it.status == DownloadTask.Status.Running) it.copy(status = DownloadTask.Status.Queued, step = DownloadTask.Step.Waiting) else it }
+    }.getOrElse {
+        log.warn("Cannot read download state, starting empty", it)
+        runCatching { Files.move(stateFile.toPath(), File(stateFile.path + ".corrupt").toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        emptyList()
+    }
+
+    private suspend fun save() = saveLock.withLock {
+        runCatching { AtomicFiles.write(stateFile, json.encodeToString(_tasks.value).toByteArray()) }
+            .onFailure { log.error("Cannot save download state", it) }
+    }
+
+    /** Restarts queued downloads after an application restart. */
+    fun resume() {
+        _tasks.value.filter { it.status == DownloadTask.Status.Queued }.forEach { start(it.id) }
+    }
+
+    /** Queues every track of [item] (a track, album, playlist...) for download. */
+    fun enqueue(extensionId: String, item: EchoMediaItem, context: EchoMediaItem? = null) = scope.launch {
+        val downloader = env.downloaders().firstOrNull() ?: run {
+            events.errors.emit(NoDownloaderException())
+            return@launch
+        }
+        val contexts = downloader.getAs<DownloadClient, List<DownloadContext>> { getDownloadTracks(extensionId, item, context) }
+            .getOrElse { events.errors.emit(it); return@launch }
+        val now = clock()
+        val existing = _tasks.value.filter { it.status != DownloadTask.Status.Failed && it.status != DownloadTask.Status.Cancelled }
+            .map { it.context.extensionId to it.context.track.id }.toSet()
+        val added = contexts.filter { (it.extensionId to it.track.id) !in existing }.map {
+            DownloadTask(UUID.randomUUID().toString(), downloader.id, it, createdAt = now)
+        }
+        if (added.isEmpty()) return@launch
+        _tasks.update { it + added }
+        save()
+        added.forEach { start(it.id) }
+    }
+
+    fun cancel(id: String) = scope.launch {
+        jobsLock.withLock { jobs.remove(id) }?.cancel()
+        updateTask(id) { if (it.status == DownloadTask.Status.Completed) it else it.copy(status = DownloadTask.Status.Cancelled) }
+    }
+
+    fun retry(id: String) = scope.launch {
+        updateTask(id) { it.copy(status = DownloadTask.Status.Queued, step = DownloadTask.Step.Waiting, error = null) }
+        start(id)
+    }
+
+    /** Removes the entry from the list; the downloaded file is kept unless [deleteFile]. */
+    fun remove(id: String, deleteFile: Boolean = false) = scope.launch {
+        jobsLock.withLock { jobs.remove(id) }?.cancel()
+        val task = _tasks.value.find { it.id == id }
+        if (deleteFile) task?.file?.let { path ->
+            val f = File(path)
+            // Only delete files we created inside the downloads folder.
+            if (f.canonicalPath.startsWith(downloadsDir.canonicalPath + File.separator)) f.delete()
+        }
+        _tasks.update { list -> list.filterNot { it.id == id } }
+        save()
+    }
+
+    fun clearFinished() = scope.launch {
+        _tasks.update { list -> list.filter { it.status == DownloadTask.Status.Queued || it.status == DownloadTask.Status.Running } }
+        save()
+    }
+
+    private suspend fun updateTask(id: String, transform: (DownloadTask) -> DownloadTask) {
+        _tasks.update { list -> list.map { if (it.id == id) transform(it) else it } }
+        save()
+    }
+
+    private fun setProgress(id: String, progress: Progress) {
+        _tasks.update { list -> list.map { if (it.id == id) it.copy(progress = progress) else it } }
+    }
+
+    private fun start(id: String) {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) { run(id) }
+        scope.launch {
+            jobsLock.withLock {
+                if (jobs[id]?.isActive == true) return@launch
+                jobs[id] = job
+            }
+            job.start()
+        }
+    }
+
+    private suspend fun semaphoreFor(downloader: Extension<*>): Semaphore {
+        val wanted = downloader.getAs<DownloadClient, Int> { concurrentDownloads }.getOrDefault(2).coerceIn(1, 8)
+        return jobsLock.withLock {
+            semaphore?.takeIf { permits == wanted } ?: Semaphore(wanted).also { semaphore = it; permits = wanted }
+        }
+    }
+
+    private suspend fun run(id: String) {
+        val task = _tasks.value.find { it.id == id } ?: return
+        val downloader = env.downloaders().find { it.id == task.downloaderId } ?: env.downloaders().firstOrNull()
+        if (downloader == null) {
+            updateTask(id) { it.copy(status = DownloadTask.Status.Failed, error = NoDownloaderException().message) }
+            return
+        }
+        semaphoreFor(downloader).withPermit {
+            try {
+                updateTask(id) { it.copy(status = DownloadTask.Status.Running, step = DownloadTask.Step.Loading, error = null) }
+                val file = process(id, task, downloader)
+                updateTask(id) { it.copy(status = DownloadTask.Status.Completed, step = DownloadTask.Step.Done, file = file.absolutePath) }
+                runCatching { onCompleted?.invoke(file) }.onFailure { log.warn("Post-download hook failed", it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                log.warn("Download {} failed", task.title, e)
+                updateTask(id) { it.copy(status = DownloadTask.Status.Failed, error = e.message ?: e.javaClass.simpleName) }
+                events.errors.emit(DownloadFailedException(task.title, e))
+            }
+        }
+        jobsLock.withLock { jobs.remove(id) }
+    }
+
+    private suspend fun process(id: String, task: DownloadTask, downloader: Extension<*>): File {
+        val music = env.musicExtension(task.context.extensionId)
+            ?: throw IllegalStateException("The extension '${task.context.extensionId}' is not installed or disabled")
+        val track = music.getAs<TrackClient, Track> { loadTrack(task.context.track, true) }.getOrThrow()
+        val context = task.context.copy(track = track)
+        val progress = MutableStateFlow(Progress())
+        val watcher = scope.launch { progress.collect { setProgress(id, it) } }
+        try {
+            val streamable = downloader.getAs<DownloadClient, Streamable> { selectServer(context) }.getOrThrow()
+            val media = music.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(streamable, true) }.getOrThrow()
+            val server = media as? Streamable.Media.Server ?: error("The selected stream is not audio")
+            val sources = downloader.getAs<DownloadClient, List<Streamable.Source>> { selectSources(context, server) }.getOrThrow()
+            require(sources.isNotEmpty()) { "No source to download" }
+            updateTask(id) { it.copy(step = DownloadTask.Step.Downloading) }
+            val files = sources.map { source -> downloader.getAs<DownloadClient, File> { download(progress, context, source) }.getOrThrow() }
+            val merged = if (files.size > 1) {
+                updateTask(id) { it.copy(step = DownloadTask.Step.Merging) }
+                downloader.getAs<DownloadClient, File> { merge(progress, context, files) }.getOrThrow()
+            } else files.single()
+            updateTask(id) { it.copy(step = DownloadTask.Step.Tagging) }
+            val tagged = downloader.getAs<DownloadClient, File> { tag(progress, context, merged) }.getOrThrow()
+            updateTask(id) { it.copy(step = DownloadTask.Step.Moving) }
+            return moveIntoDownloads(tagged, context)
+        } finally {
+            watcher.cancel()
+        }
+    }
+
+    /** Files already inside the downloads folder stay where the downloader put them. */
+    private fun moveIntoDownloads(file: File, context: DownloadContext): File {
+        require(file.isFile) { "The downloader did not produce a file" }
+        val root = downloadsDir.canonicalFile
+        if (file.canonicalPath.startsWith(root.path + File.separator)) return file
+        val folder = File(root, FileNames.safe(context.context?.title ?: context.track.album?.title ?: "Singles"))
+        folder.mkdirs()
+        val ext = file.extension.takeIf { it.length in 1..5 && it.all(Char::isLetterOrDigit) } ?: "audio"
+        val base = FileNames.safe(listOfNotNull(context.sortOrder?.let { "%02d".format(it + 1) }, context.track.title).joinToString(" - "))
+        var target = File(folder, "$base.$ext")
+        var n = 2
+        while (target.exists()) target = File(folder, "$base ($n).$ext").also { n++ }
+        Files.move(file.toPath(), target.toPath())
+        return target
+    }
+}
+
+class NoDownloaderException : Exception("No downloader extension is enabled. Install one, or enable the built-in downloader.")
+class DownloadFailedException(title: String, cause: Throwable) : Exception("Download of \"$title\" failed: ${cause.message}", cause)
+
+/** Makes names safe for Windows file systems. */
+object FileNames {
+    private val reserved = setOf("CON", "PRN", "AUX", "NUL") + (1..9).flatMap { listOf("COM$it", "LPT$it") }
+
+    fun safe(name: String, maxLength: Int = 80): String {
+        var s = name.map { c -> if (c < ' ' || c in "<>:\"/\\|?*") '_' else c }.joinToString("").trim().trimEnd('.', ' ')
+        if (s.isEmpty()) s = "_"
+        if (s.substringBefore('.').uppercase() in reserved) s = "_$s"
+        if (s.length > maxLength) {
+            // Do not cut a surrogate pair in half.
+            var end = maxLength
+            if (Character.isHighSurrogate(s[end - 1])) end--
+            s = s.substring(0, end).trimEnd('.', ' ')
+        }
+        return s
+    }
+}

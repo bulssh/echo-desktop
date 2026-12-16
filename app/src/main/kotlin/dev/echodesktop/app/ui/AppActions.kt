@@ -83,5 +83,13 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             item.artists.firstOrNull()?.let { artist -> add(ItemAction("Go to artist") { navigator.open(Screen.Media(extensionId, artist)) }) }
         }
         if (item.isShareable) add(ItemAction("Copy link") { share(extensionId, item) })
+        if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+            add(ItemAction("Download") { download(extensionId, item) })
+        }
+    }
+
+    fun download(extensionId: String, item: EchoMediaItem) {
+        container.downloads.enqueue(extensionId, item)
+        scope.launch { container.events.messages.emit(Message("Added to downloads: ${item.title}")) }
     }
 }
