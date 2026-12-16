@@ -94,9 +94,37 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                                 FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
                             }
                         }
+                        SleepTimer(player)
                     }
                 }
             }
         }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SleepTimer(player: PlayerController) {
+    val state by player.state.collectAsState()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state.sleepTimerEndsAt) {
+        while (state.sleepTimerEndsAt != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+    }
+    Text("Sleep timer", fontWeight = FontWeight.SemiBold)
+    val endsAt = state.sleepTimerEndsAt
+    Text(
+        when {
+            state.sleepAtEndOfTrack -> "Stops at the end of this track"
+            endsAt != null -> "Stops in ${dev.echodesktop.app.ui.components.formatDuration((endsAt - now).coerceAtLeast(0))}"
+            else -> "Off"
+        },
+        style = MaterialTheme.typography.bodySmall,
+    )
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text("Off") })
+        listOf(15, 30, 45, 60, 90).forEach { m ->
+            FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
+        }
+        FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text("End of track") })
     }
 }
