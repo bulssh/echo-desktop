@@ -72,7 +72,7 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         genres = listOfNotNull(genre),
         albumOrderNumber = trackNumber,
         albumDiscNumber = discNumber,
-        streamables = listOf(Streamable.server(path, 0, extension.uppercase())),
+        streamables = listOf(Streamable.server(path, 0, path.substringAfterLast('.').uppercase())),
         isLikeable = false, isHideable = false, isShareable = false, isSaveable = false,
     )
 
