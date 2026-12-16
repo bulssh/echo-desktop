@@ -73,3 +73,21 @@ Les scénarios encore ⬜ demandent un compte personnel, des fichiers locaux du 
 | Changement de titre pendant un chargement | « Suivant » pendant que le titre précédent se charge | **Bug trouvé** : la position dans la file pouvait être écrasée. Corrigé (mises à jour atomiques) | `PlayerControllerTest` |
 | Erreur d'une extension en cours de lecture | `loadTrack` qui lève une exception | Erreur affichée, passage au titre suivant | `PlayerControllerTest` |
 | Chapitres hostiles | Négatifs, fin avant début, doublons, noms de 1 000 caractères | Filtrés / tronqués | `ChaptersTest` |
+
+## Extension Plex (`plex-extension`)
+
+Faux serveur Plex et faux plex.tv en mémoire (`FakePlex`), réponses au format des vraies API.
+
+| Fonctionnalité | Scénario | Attendu | Statut | Test |
+|---|---|---|---|---|
+| Connexion adresse + jeton | Adresse avec `/` final, jeton entouré d'espaces | Un compte « Maison », jeton et adresse normalisés | ✅ | `PlexExtensionTest` |
+| Connexion compte Plex | Bon / mauvais mot de passe | Serveurs du compte (adresse locale d'abord, `file://` écartée) / message « Identifiants refusés » ; mot de passe jamais conservé | ✅ | `PlexExtensionTest` |
+| Entrées hostiles | `file://`, `javascript:`, `user:pass@`, adresse vide, jeton de 10 000 caractères, ids `../../identity`, `1?x=2` | Refusés avec message clair | ✅ | `PlexExtensionTest` |
+| Jeton expiré | Serveur qui répond 401 | `Unauthorized` (l'application redemande la connexion) | ✅ | `PlexExtensionTest` |
+| Changement de réseau | Première adresse morte | Bascule sur l'adresse suivante | ✅ | `PlexExtensionTest` |
+| Bibliothèque | 120 albums | 3 pages de 50, ordre conservé | ✅ | `PlexExtensionTest` |
+| Recherche | Résultats films et autre bibliothèque mélangés | Musique uniquement | ✅ | `PlexExtensionTest` |
+| Lecture | Titre FLAC | Fichier original, jeton dans l'en-tête seulement (jamais dans l'URL) ; flux vers un autre hôte refusé | ✅ | `PlexExtensionTest` |
+| Réponses invalides | JSON cassé, 404 | Erreur, pas de plantage | ✅ | `PlexExtensionTest` |
+| Chargement réel | `plex.eapk` construit → conversion dex → chargeur isolé de l'application | Connexion et recherche fonctionnent | ✅ | `PlexEapkLoadingTest` |
+| Jetons dans les fichiers d'état | File d'attente / téléchargements sauvegardés | Chiffrés (AES-GCM) ; anciens fichiers en clair toujours relus | ✅ | `SealedFilesTest` |

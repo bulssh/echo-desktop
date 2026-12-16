@@ -167,6 +167,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
 | G5 | Bases de données | extension-db, download-db, Unified | Room | SQLite | 🔁 |
+| G6 | Serveur Plex (ajout Desktop) | Bibliothèques musicales d'un Plex Media Server, comme l'extension Jellyfin | — (aucune extension Echo Plex n'existe) | Extension Echo dédiée, module `plex-extension`, livrée à part en `.eapk` (jamais dans le `.msi`), voir `docs/PLEX.md` | 🟨 |
 
 ## H. Réglages
 
@@ -218,3 +219,5 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | Spotify | Kotlin/JVM pur | `ADSpotifyExtension` : `filesDir`, flux Widevine activés | Flux MP4 protégés **Widevine** | Couche `Application` fournie ; flux Widevine **non lisibles** (pas de CDM utilisable hors navigateur) → l'extension est configurée pour ne proposer que les flux non-Widevine (comportement de son mode JVM par défaut) |
 | YouTube Music | Kotlin/JVM pur | — | — | Directement compatible après conversion dex |
 | EchoDown | Kotlin/JVM pur | `AndroidED` : `cacheDir`, `Environment`, `BitmapFactory`, **ffmpeg-kit** (bibliothèques natives Android) | Fusion et tags via FFmpeg | Couche de compatibilité `Application`/`Environment`, remplacement de `ffmpeg-kit` par un adaptateur `ffmpeg.exe` ; dossier de sortie `Musique\Echo` |
+| Jellyfin | Kotlin/JVM pur (extension tierce, dépôt GitLab) | — | Connexion par formulaire (adresse, utilisateur, mot de passe) | Chargée comme les autres extensions |
+| Plex | Extension développée ici (`plex-extension`) | — | Connexion compte Plex ou adresse + jeton | `.eapk` séparé à installer depuis l'écran Extensions |
