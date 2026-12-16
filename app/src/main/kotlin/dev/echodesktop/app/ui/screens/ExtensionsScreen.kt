@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -226,10 +226,10 @@ private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -
                 val state = states.getValue(field.key)
                 val labelText = field.label + if (field.isRequired) " *" else ""
                 if (field.type == LoginClient.InputField.Type.Password) {
-                    OutlinedSecureTextField(state, label = { Text(labelText) }, inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                    OutlinedSecureTextField(state, label = { Text(labelText) }, inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT), modifier = Modifier.fillMaxWidth())
                 } else {
                     OutlinedTextField(state, label = { Text(labelText) }, lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLength(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                        inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT), modifier = Modifier.fillMaxWidth())
                 }
             }
             invalid?.let { Text(it, color = MaterialTheme.colorScheme.error) }
