@@ -33,11 +33,11 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | A10 | Messages (snackbar) avec action | `MessageFlowProvider` | Snackbar | Snackbar Compose | 🟨 |
 | A11 | Écran d'erreur détaillé | Titres lisibles (pas d'internet, extension périmée, connexion requise…) + trace | — | Identique, trace copiable | 🟨 |
 | A12 | Partage de rapport d'erreur | Envoi de la trace sur paste.rs | OkHttp | Copie dans le presse-papiers par défaut ; envoi en ligne sur action explicite seulement (vie privée) | 🔁 |
-| A13 | Actions « Se connecter / Se reconnecter » depuis une erreur | — | — | Identique | ⬜ |
-| A14 | Transitions animées entre écrans | Container transform | Material | Transitions Compose | ⬜ |
+| A13 | Actions « Se connecter / Se reconnecter » depuis une erreur | — | — | Identique | 🟨 |
+| A14 | Transitions animées entre écrans | Container transform | Material | Transitions Compose | 🟨 |
 | A15 | Retour prédictif | Geste retour animé | Android 14 | Bouton retour, `Alt+←`, bouton souris 4, balayage 2 doigts trackpad | 🔁 |
 | A16 | Barre de défilement rapide | Option `scroll_bar` | lib fastscroll | Barre de défilement Compose (toujours dispo) | 🔁 |
-| A17 | Animations de défilement | Option | — | Identique | ⬜ |
+| A17 | Animations de défilement | Option | — | Identique | 🟨 |
 | A18 | Mise en page adaptative | Insets, paysage | Window insets | Fenêtre redimensionnable, mises en page compacte/large | 🔁 |
 | A19 | Images de couverture | Cache mémoire + disque 100 Mo, flou, recadrage | Coil | Coil 3 (multiplateforme) | 🟨 |
 | A20 | **Navigation trackpad / souris / clavier** | (absent sur Android) | — | Défilement fluide, balayages, zoom pincé sur pochettes, raccourcis clavier, focus visible (fait : balayage 2 doigts = précédent/suivant, boutons latéraux souris, raccourcis clavier, pincement = zoom pochette, glisser-déposer de la file) | 🟨 |
@@ -47,14 +47,14 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | # | Fonctionnalité | Description | Équivalent Desktop | Statut |
 |---|---|---|---|---|
 | B1 | Page média unifiée | Album, Artiste, Playlist, Piste, Radio, Utilisateur : pochette, métadonnées, compteurs, types (EP, Single…) | Identique | 🟨 |
-| B2 | Onglets de détails | Liste des pistes, « Plus de… » | Identique | ⬜ |
+| B2 | Onglets de détails | Liste des pistes, « Plus de… » | Identique | 🟨 |
 | B3 | Boutons d'en-tête | Lire, Aléatoire, Radio, Suivre, Enregistrer, J'aime, Masquer | Identique | 🟨 |
 | B4 | Menu « Plus » (appui long) | Lire, Ajouter ensuite / à la file, Radio, J'aime, Suivre, Enregistrer, Masquer, Partager, Télécharger, Supprimer le téléchargement, Ajouter à une playlist, Éditer / Supprimer playlist, Retirer | Clic droit / appui long trackpad / touche Menu | 🟨 |
 | B5 | Partager | Lien via `ShareClient` | Copie du lien dans le presse-papiers | 🟨 |
 | B6 | Créer une playlist | `PlaylistEditClient.createPlaylist` | Identique | 🟨 |
 | B7 | Supprimer une playlist (confirmation) | — | Identique | 🟨 |
 | B8 | Éditer une playlist | Nom, description, réordonner par glisser, retirer, annuler, couverture, confidentialité | Identique, glisser-déposer souris, sélecteur de fichier Windows pour la couverture | 🟨 |
-| B9 | Ajouter des pistes depuis l'éditeur | Recherche intégrée | Identique | ⬜ |
+| B9 | Ajouter des pistes depuis l'éditeur | Recherche intégrée | Identique | 🟨 |
 | B10 | Ajouter à des playlists (multi-sélection) | — | Identique | 🟨 |
 | B11 | Chapitres | Liste + saut | Identique | 🟨 |
 
@@ -69,14 +69,14 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | C5 | Couleurs dynamiques du lecteur | Palette extraite de la pochette | Identique (extraction de palette maison) | 🟨 |
 | C6 | Thème d'application suivant la pochette | `player_app_color` | Identique | 🟨 |
 | C7 | Fond flou + Ken Burns | Option `show_background` | Identique (flou Skia) | 🟨 |
-| C8 | Vidéo / fond vidéo | `Streamable` vidéo | Rendu vidéo du moteur (libmpv) dans la fenêtre | ⬜ |
+| C8 | Vidéo / fond vidéo | `Streamable` vidéo | Rendu vidéo du moteur (libmpv) dans la fenêtre | 🟨 |
 | C9 | « Lecture depuis… » | Lien vers le contexte, clic artiste | Identique | 🟨 |
 | C10 | File d'attente | Réordonner, retirer, vider, sauter | Glisser-déposer, `Suppr` | 🟨 |
 | C11 | Paroles | Synchronisées et statiques, défilement auto, choix et recherche d'extension de paroles | Identique | 🟨 |
 | C12 | Infos piste | Détails + flux associé | Identique | 🟨 |
 | C13 | Onglets File / Paroles / Infos | Mémorise le dernier onglet | Panneau latéral à onglets | 🟨 |
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
-| C15 | Sous-titres | — | Identique | ⬜ |
+| C15 | Sous-titres | — | Identique | 🟨 |
 | C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | Identique | 🟨 |
 | C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse/hauteur + égaliseur 10 bandes + bass boost via filtres libmpv ; l'égaliseur système Android n'existe pas | 🟨 |
 
@@ -125,7 +125,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | E7 | Base des téléchargements | Room | Room | SQLite (SQLDelight ou Room KMP) | 🟨 |
 | E8 | Extension de téléchargement (MISC, ex. EchoDown) | `DownloadClient` | — | Identique ; **EchoDown** : `ffmpeg-kit` Android remplacé par un `ffmpeg.exe` fourni par l'utilisateur ou téléchargé à la demande (voir ADR) | 🟨 |
 | E9 | Écran Téléchargements | — | — | Identique | 🟨 |
-| E10 | Téléchargements lisibles hors ligne via Unified | — | — | Identique | ⬜ |
+| E10 | Téléchargements lisibles hors ligne via Unified | — | — | Identique | 🟨 |
 
 ## F. Système d'extensions
 
@@ -164,7 +164,7 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 |---|---|---|---|---|---|
 | G1 | Extension Hors ligne (bibliothèque locale) | Accueil, recherche, bibliothèque, pages, radio, J'aime, playlists, filtres (durée min, dossiers exclus, mots-clés, séparateurs d'artistes), arborescence de dossiers | MediaStore | Analyse des dossiers choisis (par défaut `Musique`) avec lecture des tags (jaudiotagger), playlists locales en base | 🟨 |
 | G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Identique | 🟨 |
-| G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | ⬜ |
+| G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
 | G5 | Bases de données | extension-db, download-db, Unified | Room | SQLite | 🔁 |
 
@@ -175,20 +175,20 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | H1 | `theme` | Clair / sombre / système | Identique (suit le thème Windows) | 🟨 |
 | H2 | `custom_theme`, `color` | Couleur d'accent personnalisée | Identique ; « système » = couleur d'accent Windows | 🟨 |
 | H3 | `amoled` | Noir pur | Identique | 🟨 |
-| H4 | `navbar_gradient`, `bg_gradient` | Dégradés | Identique | ⬜ |
+| H4 | `navbar_gradient`, `bg_gradient` | Dégradés | Identique | 🟨 |
 | H5 | `dynamic_player` | Couleurs dynamiques | Identique | 🟨 |
-| H6 | `big_cover` | Grande pochette | Identique | ⬜ |
-| H7 | `scroll_bar`, `show_background` | Barre de défilement, fond | Identique | ⬜ |
-| H8 | `back_anim`, `animations`, `shared_element` | Animations | Identique (back_anim → animation de retour) | ⬜ |
+| H6 | `big_cover` | Grande pochette | Identique | 🟨 |
+| H7 | `scroll_bar`, `show_background` | Barre de défilement, fond | Identique | 🟨 |
+| H8 | `back_anim`, `animations`, `shared_element` | Animations | Identique (back_anim → animation de retour) | 🟨 |
 | H9 | `audio_fx` | Effets audio | Identique (voir C17) | 🟨 |
 | H10 | `stream_quality`, `unmetered_stream_quality` | Qualité | Identique | 🟨 |
-| H11 | `keep_queue`, `close_player`, `skip_silence`, `auto_start_radio` | Comportement | Identique | ⬜ |
+| H11 | `keep_queue`, `close_player`, `skip_silence`, `auto_start_radio` | Comportement | Identique | 🟨 |
 | H12 | `offload` | Déchargement audio | Sans objet (voir D4) | ⛔ |
 | H13 | `cache_size` | Taille du cache | Identique | 🔁 |
 | H14 | `check_for_updates` | Mises à jour app + extensions | Identique | 🟨 |
 | H15 | `export`, `import` | Export / import des réglages JSON | Identique (sans données sensibles) | 🟨 |
 | H16 | `language` | 36 langues + système | Identique (traductions reprises de l'amont) | ⬜ |
-| H17 | Préférences internes | `sleep_timer`, `last_extension`, `priority_<type>`, `search_history`, `last_lyrics_client`, `player_app_color` | Identique | ⬜ |
+| H17 | Préférences internes | `sleep_timer`, `last_extension`, `priority_<type>`, `search_history`, `last_lyrics_client`, `player_app_color` | Identique | 🟨 |
 
 ## I. Niveau application / système
 

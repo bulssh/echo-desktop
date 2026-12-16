@@ -104,13 +104,13 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 |---|---|
 | Flux protégés par **Widevine** (certains MP4 Spotify) | Aucun module DRM utilisable hors navigateur certifié |
 | Android Auto, widgets Android | Sans équivalent Windows |
-| **Vidéo** de fond | Pas encore branchée dans la fenêtre (le son fonctionne) |
+| **Vidéo** dans le lecteur plein écran | Implémentée (option désactivée par défaut), pas encore vérifiée à l'écran sur le PC |
 | Installateur **non signé** | Windows SmartScreen affiche un avertissement (« Informations complémentaires » → « Exécuter quand même ») |
 | Extensions dans le même processus | Une extension malveillante aurait les droits de l'utilisateur : n'installer que des extensions de confiance (avertissement affiché) |
 
 ## 8. Ce qui reste
 
 1. Scénarios utilisateur sur le PC Windows (`TESTS.md` §3) avec les extensions de Yanis.
-2. Vidéo de fond (libmpv dans la fenêtre).
+2. Vérifier la vidéo à l'écran sur le PC.
 3. Tag `v0.1.0` → Release GitHub privée avec notes et SHA-256.
 4. Version finale de ce compte rendu.
