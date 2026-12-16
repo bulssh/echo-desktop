@@ -1,6 +1,5 @@
 package dev.echodesktop.extensions.dex
 
-import com.googlecode.d2j.DexLabel
 import com.googlecode.d2j.Field
 import com.googlecode.d2j.Method
 import com.googlecode.d2j.reader.BaseDexFileReader
@@ -77,7 +76,6 @@ class TrivialConstructorFix {
         override fun visitStmt2R1N(op: Op, a: Int, b: Int, n: Int) { pending.remove(a); super.visitStmt2R1N(op, a, b, n) }
         override fun visitConstStmt(op: Op, a: Int, value: Any?) { pending.remove(a); super.visitConstStmt(op, a, value) }
         override fun visitFieldStmt(op: Op, a: Int, b: Int, field: Field) { pending.remove(a); super.visitFieldStmt(op, a, b, field) }
-        override fun visitLabel(label: DexLabel) { pending.clear(); super.visitLabel(label) }
     }
 
     /** Adds the empty constructor to [bytes] when its class is one of [types] and has none. */

@@ -26,7 +26,7 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 7 // 7: constructors removed by R8 (new Object() instead of new Foo())
+    const val VERSION = 8 // 8: constructors removed by R8 (new Object() instead of new Foo())
 
     private fun rewriteNatives(root: java.nio.file.Path, constructors: TrivialConstructorFix) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
