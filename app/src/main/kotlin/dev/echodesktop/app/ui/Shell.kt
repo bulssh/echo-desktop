@@ -25,7 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.drop
@@ -298,7 +298,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
             BasicTextField(
                 state = SearchModel.input,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = InputTransformation.maxLength(500),
+                inputTransformation = InputTransformation.maxLengthTrim(500),
                 textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
