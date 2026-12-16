@@ -28,7 +28,7 @@ fun MiniPlayer(player: PlayerController) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Cover(track?.cover, 96.dp)
             Column(Modifier.weight(1f)) {
-                Text(track?.title ?: "Nothing playing", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track?.title ?: dev.echodesktop.app.i18n.tr("Nothing playing"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track?.artists?.joinToString(", ") { it.name }.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 TransportControls(player, wide = false)

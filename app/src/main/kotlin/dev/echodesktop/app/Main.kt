@@ -171,8 +171,8 @@ fun main(args: Array<String>) {
         if (mini && container.player != null) {
             Window(
                 onCloseRequest = { actions.miniPlayerOpen.value = false },
-                state = rememberWindowState(size = DpSize(420.dp, 140.dp)),
-                title = "${AppInfo.NAME} — mini player",
+                state = rememberWindowState(size = DpSize(440.dp, 210.dp)),
+                title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
                 alwaysOnTop = true,
                 resizable = false,
                 icon = remember { appIcon() },
