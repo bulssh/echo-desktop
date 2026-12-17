@@ -78,6 +78,7 @@ fun NowPlaying(
     onOpenArtist: () -> Unit,
     showVideo: Boolean = false,
     visualizer: Boolean = false,
+    waveLook: dev.echodesktop.app.ui.components.WaveLook = dev.echodesktop.app.ui.components.WaveLook(),
 ) {
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
@@ -114,7 +115,7 @@ fun NowPlaying(
                                 val engineState by player.engineState.collectAsState()
                                 dev.echodesktop.app.ui.components.Waveform(
                                     player::level, playing = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.width(size).height(44.dp),
+                                    modifier = Modifier.width(size).height(44.dp), look = waveLook, cover = track.cover,
                                 )
                             }
                             TransportControls(player, wide = true)

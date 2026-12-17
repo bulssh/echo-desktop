@@ -136,6 +136,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val nowPlaying by actions.nowPlayingOpen.collectAsState()
     val theme by themeStore.settings.collectAsState()
     val settingsVersion by container.settings.app.changes.collectAsState()
+    val waveLook = remember(settingsVersion) { dev.echodesktop.app.ui.components.WaveLook.read(container.settings.app) }
     val dynamicPlayer = remember(settingsVersion) { container.settings.app.getBoolean(KEY_DYNAMIC_PLAYER) ?: true }
     val openArtist = {
         container.player?.state?.value?.let { s ->
@@ -155,6 +156,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
             visualizer = effects.visualizer,
+            waveLook = waveLook,
         )
         return
     }
@@ -210,7 +212,8 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     {
                         dev.echodesktop.app.ui.components.Waveform(
                             container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48,
+                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
+                            cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState?.value?.current?.track?.cover else null,
                         )
                     }
                 } else null,

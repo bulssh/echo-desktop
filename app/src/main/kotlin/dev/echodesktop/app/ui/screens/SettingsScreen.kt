@@ -184,6 +184,48 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 tr("Live waveform of the sound in the sidebar and the full screen player (a little more CPU)"),
                 effects.visualizer,
             ) { container.audio.setEffects(effects.copy(visualizer = it)) }
+            if (effects.visualizer) {
+                val look = remember(changes) { dev.echodesktop.app.ui.components.WaveLook.read(store) }
+                // Live preview driven by a synthetic beat, only while this page is shown.
+                val start = remember { System.nanoTime() }
+                dev.echodesktop.app.ui.components.Waveform(
+                    level = {
+                        val t = (System.nanoTime() - start) / 1e9
+                        (0.55 + 0.3 * kotlin.math.sin(t * 7.3) * kotlin.math.sin(t * 1.1) + 0.15 * kotlin.math.sin(t * 23.0)).toFloat()
+                    },
+                    playing = true, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.width(360.dp).height(48.dp), bars = 60, look = look,
+                )
+                Labeled(tr("Visualizer style"), null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dev.echodesktop.app.ui.components.WaveStyle.entries.forEach { st ->
+                            FilterChip(look.style == st, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_STYLE, st.name) },
+                                label = { Text(tr(st.label)) })
+                        }
+                    }
+                }
+                Labeled(tr("Visualizer colours"), null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dev.echodesktop.app.ui.components.WaveColors.entries.forEach { wc ->
+                            FilterChip(look.colors == wc, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_COLORS, wc.name) },
+                                label = { Text(tr(wc.label)) })
+                        }
+                    }
+                }
+                if (look.colors == dev.echodesktop.app.ui.components.WaveColors.Fixed) {
+                    Labeled(tr("Fixed colour"), null) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            dev.echodesktop.app.ui.components.WaveLook.SWATCHES.forEach { c ->
+                                Box(
+                                    Modifier.size(28.dp).clip(CircleShape).background(c)
+                                        .clickable { store.putInt(dev.echodesktop.app.ui.components.WaveLook.KEY_FIXED, c.toArgb()) }
+                                        .then(if (look.fixed.toArgb() == c.toArgb()) Modifier.background(Color.Black.copy(alpha = 0.35f)) else Modifier),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         Section(tr("Advanced audio")) {
