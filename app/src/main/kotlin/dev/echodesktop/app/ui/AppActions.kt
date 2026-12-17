@@ -144,6 +144,46 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
     }
 
+    /**
+     * Right-click menu of a playlist in the sidebar: play, shuffle, queue, download, then the
+     * editing actions the extension supports. [onChanged] runs after a rename / delete.
+     */
+    fun playlistMenu(extensionId: String, playlist: Playlist, onChanged: () -> Unit): List<ItemAction> = buildList {
+        add(ItemAction(tr("Play"), LineIcons.Play) { playItem(extensionId, playlist) })
+        add(ItemAction(tr("Shuffle"), LineIcons.Shuffle) { playItem(extensionId, playlist, shuffle = true) })
+        add(ItemAction(tr("Play next"), LineIcons.PlayNext) { playItem(extensionId, playlist, mode = QueueMode.Next) })
+        add(ItemAction(tr("Add to queue"), LineIcons.QueueAdd) { playItem(extensionId, playlist, mode = QueueMode.Last) })
+        if (playlist.isRadioSupported) add(ItemAction(tr("Start radio"), LineIcons.Radio) { player?.startRadio(extensionId, playlist) })
+        add(ItemAction.Separator)
+        add(ItemAction(tr("Open"), LineIcons.Expand) { navigator.open(Screen.Media(extensionId, playlist)) })
+        if (extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+            add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, playlist) })
+        }
+        if (playlist.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, playlist) })
+        val client = client(extensionId)
+        if (client is PlaylistEditClient && playlist.isEditable) {
+            add(ItemAction.Separator)
+            add(ItemAction(tr("Rename / edit…"), LineIcons.Edit) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
+            if (client is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient) {
+                add(ItemAction(tr("Change image…"), LineIcons.Image) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
+            }
+            add(ItemAction(tr("Delete"), LineIcons.Trash, destructive = true) {
+                dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${playlist.title}\"? This cannot be undone.") {
+                    scope.launch {
+                        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+                        ext.getAs<PlaylistEditClient, Unit> { deletePlaylist(playlist) }
+                            .onSuccess {
+                                val screen = navigator.current
+                                if (screen is Screen.Media && screen.item.id == playlist.id) navigator.back()
+                                onChanged()
+                            }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
+                }
+            })
+        }
+    }
+
     private fun toggleLike(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<LikeClient, Boolean> { val liked = isItemLiked(item); likeItem(item, !liked); !liked }

@@ -265,6 +265,10 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         val all = tracks.orEmpty()
                         Button(onClick = { actions.playTracks(extension.id, all, 0, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Play")) }
                         OutlinedButton(onClick = { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr("Shuffle")) }
+                        if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+                            // Asks the quality first (the qualities the tracks really offer), like the track menu.
+                            OutlinedButton(onClick = { actions.download(extension.id, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Download")) }
+                        }
                         if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
                         FollowButton(extension, loaded, actions)
                         val current = loaded

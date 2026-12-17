@@ -313,6 +313,7 @@ internal val French: Map<String, String> = mapOf(
     "The available qualities are not known: the best one will be downloaded." to "Les qualités disponibles sont inconnues : la meilleure sera téléchargée.",
     "Qualities of the first track; each track uses the closest one it offers." to "Qualités du premier titre ; chaque titre prend la plus proche qu'il propose.",
     "Downloaded" to "Téléchargé",
+    "Rename / edit…" to "Renommer / modifier…",
     "Change image…" to "Changer l'image…",
     "New image: {}" to "Nouvelle image : {}",
     "Choose an image" to "Choisir une image",

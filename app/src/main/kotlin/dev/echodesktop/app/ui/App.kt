@@ -122,7 +122,8 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     // Playlists of the current source for the sidebar; reloaded after each dialog (new playlist, edits).
     val openDialog by actions.dialog.collectAsState()
     var sidebarPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    LaunchedEffect(current?.id, openDialog == null) {
+    var sidebarReload by remember { mutableStateOf(0) }
+    LaunchedEffect(current?.id, openDialog == null, sidebarReload) {
         val ext = current
         if (ext == null) {
             sidebarPlaylists = emptyList()
@@ -214,6 +215,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     }
                 } else null,
                 onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
+                playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
                 onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
                     { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
                 },

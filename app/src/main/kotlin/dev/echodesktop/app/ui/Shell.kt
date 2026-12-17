@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.menuItems
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,6 +116,7 @@ fun Sidebar(
     playlists: List<dev.brahmkshatriya.echo.common.models.Playlist> = emptyList(),
     onOpenPlaylist: (dev.brahmkshatriya.echo.common.models.Playlist) -> Unit = {},
     onNewPlaylist: (() -> Unit)? = null,
+    playlistMenu: (dev.brahmkshatriya.echo.common.models.Playlist) -> List<dev.echodesktop.app.ui.components.ItemAction> = { emptyList() },
     waveform: (@Composable () -> Unit)? = null,
 ) {
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.
@@ -154,7 +156,12 @@ fun Sidebar(
                     }
                 }
             }
-            playlists.forEach { PlaylistEntry(it, compact) { onOpenPlaylist(it) } }
+            playlists.forEach { p ->
+                // Right click (or the Menu key) opens the playlist's actions.
+                androidx.compose.foundation.ContextMenuArea(items = { playlistMenu(p).menuItems() }) {
+                    PlaylistEntry(p, compact) { onOpenPlaylist(p) }
+                }
+            }
         }
         if (waveform != null && !compact) Box(Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) { waveform() }
         HorizontalDivider(Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)

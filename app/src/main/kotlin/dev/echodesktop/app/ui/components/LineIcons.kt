@@ -53,6 +53,9 @@ object LineIcons {
     val Radio = icon("radio", "M4 9h16v11H4zM7 9l10-5M14 13h3M14 16h3", circle(9f, 14.5f, 2.5f))
     val Link = icon("link", "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1")
     val Library = icon("library", "M4 4v16M9 4v16M14 4l5 16")
+    val Edit = icon("edit", "M4 20h4L19 9l-4-4L4 16zM13 7l4 4")
+    val Image = icon("image", "M4 5h16v14H4zm0 11 5-5 4 4 2-2 5 5", circle(15.5f, 9.5f, 1.5f))
+    val Trash = icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6")
     val Cloud = icon("cloud", "M7 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13 1.4A4.5 4.5 0 0 1 18 18z")
 
     /** Path data of a circle, for the icons drawn with circles. */
