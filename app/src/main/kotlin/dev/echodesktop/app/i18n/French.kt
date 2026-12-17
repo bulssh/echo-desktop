@@ -302,4 +302,6 @@ internal val French: Map<String, String> = mapOf(
     "Classical" to "Classique",
     "Jazz" to "Jazz",
     "Loudness" to "Loudness",
+    "Download this track" to "Télécharger ce titre",
+    "Downloaded" to "Téléchargé",
 )

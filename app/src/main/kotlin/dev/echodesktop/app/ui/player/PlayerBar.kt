@@ -77,6 +77,9 @@ fun PlayerBar(
     onOpenArtist: () -> Unit,
     onOpenNowPlaying: () -> Unit = {},
     onMiniPlayer: () -> Unit = {},
+    /** Downloads the current track; null hides the button (local tracks). */
+    onDownload: (() -> Unit)? = null,
+    downloaded: Boolean = false,
 ) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
@@ -125,6 +128,11 @@ fun PlayerBar(
                 }
                 if (state.liked != null) {
                     BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"), active = state.liked == true) { player.toggleLike() }
+                }
+                if (downloaded) {
+                    BarButton(LineIcons.Check, tr("Downloaded"), active = true) {}
+                } else if (onDownload != null) {
+                    BarButton(LineIcons.ArrowDown, tr("Download this track"), onClick = onDownload)
                 }
                 }
             }

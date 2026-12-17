@@ -160,7 +160,12 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             container.player?.let { p ->
                 PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
                     onOpenNowPlaying = { actions.nowPlayingOpen.value = true },
-                    onMiniPlayer = { actions.miniPlayerOpen.value = !actions.miniPlayerOpen.value })
+                    onMiniPlayer = { actions.miniPlayerOpen.value = !actions.miniPlayerOpen.value },
+                    onDownload = playerState?.value?.current?.takeIf { it.extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID }?.let { item ->
+                        { actions.download(item.extensionId, item.track) }
+                    },
+                    downloaded = currentTrackId != null && availability.isLocal(currentTrackId, false),
+                )
             }
         },
     ) { padding ->

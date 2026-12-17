@@ -44,6 +44,7 @@ object LineIcons {
     val Puzzle = icon("extensions", "M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3h-3a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z")
     val Expand = icon("expand", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")
     val MiniPlayer = icon("mini", "M3 5h18v14H3zM12 12h7v5h-7z")
+    val ArrowDown = icon("arrow_down", "M12 4v13m-6-6 6 6 6-6M5 20h14")
     val Bell = icon("bell", "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21a2 2 0 0 0 4 0")
     val PlayNext = icon("play_next", "M4 6h11M4 12h11M4 18h7m6-4 4 3-4 3z")
     val QueueAdd = icon("queue_add", "M4 6h12M4 12h12M4 18h8m8-3v6m-3-3h6")
