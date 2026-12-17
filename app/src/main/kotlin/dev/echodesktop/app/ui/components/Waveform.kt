@@ -28,18 +28,24 @@ fun Waveform(level: () -> Float?, active: Boolean, color: Color, modifier: Modif
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(active, bars) {
         var smooth = 0f
-        // Automatic gain: the bars use the range the track really covers (loud masters vary
-        // over a few dB only), tracked slowly so quiet and loud passages still differ.
-        var lo = 1f
-        var hi = 0f
+        // Normalisation around the track's own loudness: a slow average and a slow average
+        // deviation of the level, so a loud compressed master and a quiet one both move.
+        // (A min/max tracker got stuck at full height when the level sat near the top.)
+        var mean = -1f
+        var dev = 0.02f
         while (true) {
             val raw = if (active) level() ?: 0f else 0f
-            hi = kotlin.math.max(raw, hi - 0.0015f)
-            lo = kotlin.math.min(raw, lo + 0.0015f)
-            val span = kotlin.math.max(hi - lo, 0.06f)
-            val target = if (active && raw > 0.01f) 0.12f + 0.88f * ((raw - lo) / span).coerceIn(0f, 1f) else 0f
-            // Fast attack, slower release: peaks show at once and fall back smoothly.
-            smooth = if (target > smooth) target else smooth * 0.6f + target * 0.4f
+            val target = if (active && raw > 0.05f) {
+                if (mean < 0f) mean = raw
+                mean += (raw - mean) * 0.03f
+                dev += (kotlin.math.abs(raw - mean) - dev) * 0.03f
+                val z = (raw - mean) / kotlin.math.max(dev * 2.2f, 0.012f)
+                (0.5f + 0.45f * z).coerceIn(0.08f, 1f)
+            } else {
+                0f
+            }
+            // Fast attack, quick release: beats show at once and fall back between them.
+            smooth = if (target > smooth) target else smooth * 0.45f + target * 0.55f
             System.arraycopy(samples, 1, samples, 0, bars - 1)
             samples[bars - 1] = smooth
             tick++

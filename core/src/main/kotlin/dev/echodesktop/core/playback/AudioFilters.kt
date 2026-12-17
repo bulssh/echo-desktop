@@ -38,8 +38,8 @@ object AudioFilters {
      * in dBFS, mapped linearly from -60 dB (silence) to 0 dB (full scale).
      */
     fun levelFromAstats(metadata: String): Float? {
-        // Peak follows drums and attacks, so the waveform moves even on loud, compressed masters.
-        val value = (peak.find(metadata) ?: rms.find(metadata))?.groupValues?.get(1) ?: return null
+        // RMS of each frame follows the beat; per-frame peaks sit near 0 dB on loud masters.
+        val value = (rms.find(metadata) ?: peak.find(metadata))?.groupValues?.get(1) ?: return null
         val db = value.toFloatOrNull() ?: return 0f
         return ((db + FLOOR_DB) / FLOOR_DB).coerceIn(0f, 1f)
     }
