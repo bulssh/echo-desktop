@@ -2,6 +2,7 @@ package dev.echodesktop.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -186,6 +187,12 @@ fun main(args: Array<String>) {
             }
             val shownTheme = coverAccent?.let { theme.copy(accent = it) } ?: theme
             EchoTheme(shownTheme, isSystemInDarkTheme()) {
+                // Title bar in the colour of the interface (dark glass uses the graphite tone).
+                val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                val caption = if (scheme.background.alpha < 1f) dev.echodesktop.app.ui.Tones.Background else scheme.background
+                LaunchedEffect(caption, scheme.onBackground) {
+                    dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
+                }
                 if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) {
                     androidx.compose.foundation.layout.Box {
                         dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
@@ -206,7 +213,12 @@ fun main(args: Array<String>) {
                 resizable = false,
                 icon = remember { appIcon() },
             ) {
-                EchoTheme(theme, isSystemInDarkTheme()) { dev.echodesktop.app.ui.player.MiniPlayer(container.player) }
+                EchoTheme(theme, isSystemInDarkTheme()) {
+                    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                    val caption = if (scheme.background.alpha < 1f) dev.echodesktop.app.ui.Tones.Background else scheme.background
+                    LaunchedEffect(caption) { dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f) }
+                    dev.echodesktop.app.ui.player.MiniPlayer(container.player)
+                }
             }
         }
     }
