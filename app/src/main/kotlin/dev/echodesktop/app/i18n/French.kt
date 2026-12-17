@@ -310,4 +310,5 @@ internal val French: Map<String, String> = mapOf(
     "Unsupported image type" to "Type d'image non pris en charge",
     "The image must be smaller than 15 MB" to "L'image doit faire moins de 15 Mo",
     "This file is not a readable image" to "Ce fichier n'est pas une image lisible",
+    "Glass" to "Verre (liquid glass)",
 )

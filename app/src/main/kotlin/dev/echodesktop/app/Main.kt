@@ -184,8 +184,16 @@ fun main(args: Array<String>) {
             LaunchedEffect(cover, coverColours) {
                 coverAccent = if (coverColours && cover != null) dev.echodesktop.app.ui.player.Palette.dominant(cover) else null
             }
-            EchoTheme(coverAccent?.let { theme.copy(accent = it) } ?: theme, isSystemInDarkTheme()) {
-                App(container, navigator, actions, themeStore, history)
+            val shownTheme = coverAccent?.let { theme.copy(accent = it) } ?: theme
+            EchoTheme(shownTheme, isSystemInDarkTheme()) {
+                if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) {
+                    androidx.compose.foundation.layout.Box {
+                        dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
+                        App(container, navigator, actions, themeStore, history)
+                    }
+                } else {
+                    App(container, navigator, actions, themeStore, history)
+                }
             }
         }
         val mini by actions.miniPlayerOpen.collectAsState()

@@ -89,7 +89,8 @@ fun PlayerBar(
     val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
 
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background.luminance() < 0.5f
+    // Opaque graphite bar in the dark theme; the glass theme (transparent background) keeps its translucent pane.
+    val dark = colors.background.alpha == 1f && colors.background.luminance() < 0.5f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     // Below ~1000 dp the secondary buttons and the volume slider make room for the transport.
     val compact = maxWidth < 1000.dp

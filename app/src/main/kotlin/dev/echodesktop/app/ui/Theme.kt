@@ -1,6 +1,11 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -23,7 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 
-enum class ThemeMode(val key: String) { System("system"), Light("light"), Dark("dark") }
+enum class ThemeMode(val key: String) { System("system"), Light("light"), Dark("dark"), Glass("glass") }
 
 data class ThemeSettings(
     val mode: ThemeMode = ThemeMode.System,
@@ -58,9 +63,10 @@ fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     val dark = when (settings.mode) {
         ThemeMode.System -> systemDark
         ThemeMode.Light -> false
-        ThemeMode.Dark -> true
+        ThemeMode.Dark, ThemeMode.Glass -> true
     }
     val a = settings.accent
+    if (settings.mode == ThemeMode.Glass) return glassScheme(a)
     return if (dark) {
         val bg = if (settings.amoled) Color.Black else Tones.Background
         val side = if (settings.amoled) Color.Black else Tones.Side
@@ -189,5 +195,61 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
         const val KEY_MODE = "theme"
         const val KEY_ACCENT = "accent_color"
         const val KEY_AMOLED = "amoled"
+    }
+}
+
+/**
+ * "Liquid glass": the window shows a blurred, darkened copy of the current cover
+ * ([GlassBackdrop]) and every surface is a translucent pane with a thin light edge, so the
+ * colours of the music show through the whole interface. Dialogs and menus stay mostly
+ * opaque for legibility.
+ */
+private fun glassScheme(a: Color): ColorScheme {
+    val pane = Color.White.copy(alpha = 0.06f)
+    return darkColorScheme(
+        primary = a,
+        onPrimary = lerp(a, Color.Black, 0.85f),
+        primaryContainer = Color.White.copy(alpha = 0.16f),
+        onPrimaryContainer = Tones.Text,
+        secondary = lerp(a, Color.White, 0.3f),
+        onSecondary = lerp(a, Color.Black, 0.85f),
+        secondaryContainer = Color.White.copy(alpha = 0.14f),
+        onSecondaryContainer = Tones.Text,
+        tertiary = Tones.Green,
+        background = Color.Transparent,
+        onBackground = Tones.Text,
+        surface = Color(0xE6181A1E),
+        onSurface = Tones.Text,
+        surfaceVariant = pane,
+        onSurfaceVariant = Color(0xFFC3C7CE),
+        surfaceContainerLowest = Color.Transparent,
+        surfaceContainerLow = Color.Black.copy(alpha = 0.22f),
+        surfaceContainer = pane,
+        surfaceContainerHigh = Color(0xF0202227),
+        surfaceContainerHighest = Color.White.copy(alpha = 0.14f),
+        outline = Color.White.copy(alpha = 0.22f),
+        outlineVariant = Color.White.copy(alpha = 0.11f),
+        error = Tones.Red,
+        inverseSurface = Color(0xFFF1F3F6),
+        inverseOnSurface = Color(0xFF15181C),
+    )
+}
+
+/** Backdrop of the glass theme: the cover, very blurred and darkened, plus a soft top sheen. */
+@Composable
+fun GlassBackdrop(cover: dev.brahmkshatriya.echo.common.models.ImageHolder?, accent: Color) {
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(lerp(Tones.Background, accent, 0.18f))) {
+        if (cover != null) {
+            dev.echodesktop.app.ui.components.Cover(
+                cover, 1200.dp,
+                androidx.compose.ui.Modifier.fillMaxSize().blur(110.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).alpha(0.75f),
+                shape = androidx.compose.ui.graphics.RectangleShape,
+            )
+        }
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.62f))),
+            ),
+        )
     }
 }
