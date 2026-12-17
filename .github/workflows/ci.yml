@@ -174,8 +174,8 @@ jobs:
           base="${version%%-*}"
           msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
           echo "version=$version msi=$msi_version"
-          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageMsi
-          msi=$(ls app/build/compose/binaries/main/msi/*.msi | head -n1)
+          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi
+          msi=$(ls app/build/compose/binaries/main-release/msi/*.msi | head -n1)
           mkdir -p dist
           cp "$msi" "dist/EchoDesktop-$version-x64.msi"
           # Optional Plex extension: shipped next to the installer, never inside it.

@@ -59,6 +59,12 @@ compose.desktop {
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
+        // Faster start: the JVM keeps a class-data archive ($APPDIR/app.jsa) written at the first
+        // exit, reused from the second launch. No ProGuard: extensions load app classes by reflection.
+        buildTypes.release {
+            proguard { isEnabled.set(false) }
+            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsAuto }
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Echo Desktop"
