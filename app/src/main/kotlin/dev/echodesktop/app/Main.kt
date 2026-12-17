@@ -109,10 +109,8 @@ fun main(args: Array<String>) {
     log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())
     // Extensions, player restore and downloads start once the first frame is on screen, so they
     // don't compete with the window for the CPU (a tray start has no frame: start right away).
-    val startServices = run {
-        val started = java.util.concurrent.atomic.AtomicBoolean(false)
-        { if (started.compareAndSet(false, true)) container.start() }
-    }
+    val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+    val startServices: () -> Unit = { if (servicesStarted.compareAndSet(false, true)) container.start() }
     if (background) startServices()
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
