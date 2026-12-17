@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -72,6 +73,7 @@ fun FeedView(
     actions: AppActions,
     currentTrackId: String?,
     header: @Composable (() -> Unit)? = null,
+    extraItems: (LazyListScope.() -> Unit)? = null,
     emptyText: String = "Nothing here yet",
     quickFirstShelf: Boolean = false,
 ) {
@@ -84,9 +86,13 @@ fun FeedView(
     }
     LaunchedEffect(nearEnd, state.items.size) { if (nearEnd) state.loadMore() }
 
+    val trackItemsState = remember(state) {
+        derivedStateOf { state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
+    }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item("header") { header() }
+            extraItems?.invoke(this)
             if (state.tabs.size > 1) {
                 item("tabs") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,12 +113,11 @@ fun FeedView(
                     }
                 }
             }
-            val trackItems = state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
-            itemsIndexed(state.items) { i, shelf ->
+            itemsIndexed(state.items, contentType = { _, shelf -> shelf::class }) { i, shelf ->
                 if (quickFirstShelf && i == 0 && shelf is Shelf.Lists.Items && shelf.list.size >= 3) {
                     QuickTiles(shelf, extensionId, actions)
                 } else {
-                    ShelfView(shelf, extensionId, actions, currentTrackId, trackItems)
+                    ShelfView(shelf, extensionId, actions, currentTrackId, trackItemsState.value)
                 }
             }
             item("footer") {

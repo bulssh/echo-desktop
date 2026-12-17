@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
 import dev.echodesktop.app.ui.components.TrackSort
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.TextButton
 import dev.brahmkshatriya.echo.common.models.QuickSearchItem
 import dev.brahmkshatriya.echo.common.clients.QuickSearchClient
@@ -243,6 +244,11 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
         }
     }
     LaunchedEffect(state) { state.load() }
+    var sort by remember(item) { mutableStateOf(TrackSort.Original) }
+    var reversed by remember(item) { mutableStateOf(false) }
+    val list = remember(tracks, sort, reversed) { tracks?.let { sort.apply(it, reversed) }.orEmpty() }
+    // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
+    val editable = sort == TrackSort.Original && !reversed
     FeedView(state, extension.id, actions, currentTrackId, header = {
         Column {
             Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
@@ -256,9 +262,9 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                     }
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val list = tracks.orEmpty()
-                        Button(onClick = { actions.playTracks(extension.id, list, 0, loaded) }, enabled = list.isNotEmpty()) { Text(tr("Play")) }
-                        OutlinedButton(onClick = { actions.playTracks(extension.id, list, 0, loaded, shuffle = true) }, enabled = list.isNotEmpty()) { Text(tr("Shuffle")) }
+                        val all = tracks.orEmpty()
+                        Button(onClick = { actions.playTracks(extension.id, all, 0, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Play")) }
+                        OutlinedButton(onClick = { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr("Shuffle")) }
                         if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
                         FollowButton(extension, loaded, actions)
                         val current = loaded
@@ -280,9 +286,6 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             }
             tracks?.let { original ->
                 val total = original.sumOf { it.duration ?: 0 }
-                var sort by remember(item) { mutableStateOf(TrackSort.Original) }
-                var reversed by remember(item) { mutableStateOf(false) }
-                val list = remember(original, sort, reversed) { sort.apply(original, reversed) }
                 if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("{} tracks", original.size) + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
@@ -296,16 +299,16 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     }
                     TextButton(onClick = { reversed = !reversed }) { Text(if (reversed) "↑" else "↓") }
                 }
-                // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
-                val editable = sort == TrackSort.Original && !reversed
                 if (list.isNotEmpty()) dev.echodesktop.app.ui.components.TrackTableHeader(Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
-                list.forEachIndexed { i, t ->
-                    dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
-                        onClick = { actions.playTracks(extension.id, list, i, loaded) },
-                        actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
-                        modifier = Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
-                }
             } ?: Box(Modifier.fillMaxWidth().padding(16.dp))
+        }
+    }, extraItems = {
+        // One lazy item per track: a 1 000-track playlist only composes the rows on screen.
+        itemsIndexed(list, contentType = { _, _ -> "track" }) { i, t ->
+            dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
+                onClick = { actions.playTracks(extension.id, list, i, loaded) },
+                actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
+                modifier = Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
         }
     })
 }
