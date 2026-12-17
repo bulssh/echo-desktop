@@ -263,7 +263,7 @@ internal val French: Map<String, String> = mapOf(
     "Max (lossless if available)" to "Max (sans perte si disponible)",
     "Minimum (data saver)" to "Minimum (économie de données)",
     "No notifications" to "Aucune notification",
-    "Not downloaded" to "À importer",
+    "Not downloaded" to "En ligne",
     "Notifications" to "Notifications",
     "Parametric equalizer (professional)" to "Égaliseur paramétrique (professionnel)",
     "Pause all" to "Tout mettre en pause",
