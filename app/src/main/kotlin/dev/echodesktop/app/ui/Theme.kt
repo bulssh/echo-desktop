@@ -3,8 +3,6 @@ package dev.echodesktop.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
@@ -241,11 +239,7 @@ private fun glassScheme(a: Color): ColorScheme {
 fun GlassBackdrop(cover: dev.brahmkshatriya.echo.common.models.ImageHolder?, accent: Color) {
     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(lerp(Tones.Background, accent, 0.18f))) {
         if (cover != null) {
-            dev.echodesktop.app.ui.components.Cover(
-                cover, 1200.dp,
-                androidx.compose.ui.Modifier.fillMaxSize().blur(110.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).alpha(0.75f),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
+            dev.echodesktop.app.ui.components.BlurredBackdrop(cover, androidx.compose.ui.Modifier.fillMaxSize(), alpha = 0.75f)
         }
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.fillMaxSize().background(
