@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
@@ -195,15 +197,18 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else if (abs(dy) > 0f) swipe = 0f
                 },
         ) {
-            val engine = container.player?.engineState?.collectAsState()?.value
+            // Only "paused": the full engine state changes with the position during playback.
+            val enginePaused = container.player?.engineState?.let { flow ->
+                remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+            }
             Sidebar(
                 navigator, current, musicList, onSelect = { container.extensions.select(it) },
-                compact = compactSidebar, spinning = playerState?.value?.current != null && engine?.isPaused == false,
+                compact = compactSidebar, spinning = playerState?.value?.current != null && enginePaused == false,
                 playlists = sidebarPlaylists,
                 waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
                     {
                         dev.echodesktop.app.ui.components.Waveform(
-                            container.player::level, playing = engine?.isPaused == false, color = MaterialTheme.colorScheme.primary,
+                            container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48,
                         )
                     }

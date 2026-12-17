@@ -2,6 +2,8 @@ package dev.echodesktop.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -238,8 +240,15 @@ fun main(args: Array<String>) {
                 }
             }
             // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
-            val engineNow = container.player?.engineState?.collectAsState()?.value
-            val spinning = container.player?.state?.collectAsState()?.value?.current != null && engineNow?.isPaused == false
+            // Only "paused" is read here: collecting the whole engine state (position included)
+            // recomposed the entire window several times a second during playback.
+            val enginePaused = container.player?.engineState?.let { flow ->
+                remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+            }
+            val hasCurrent = container.player?.state?.let { flow ->
+                remember(flow) { flow.map { it.current != null }.distinctUntilChanged() }.collectAsState(flow.value.current != null).value
+            } ?: false
+            val spinning = hasCurrent && enginePaused == false
             LaunchedEffect(spinning, windowVisible) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
                 // Hidden in the tray: no taskbar button to animate, so no icon churn either.
