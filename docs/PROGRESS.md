@@ -1,5 +1,23 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-17 21:25 (Paris) : performance
+
+Demande : ouverture en 0,5 s, scroll fluide, faible consommation, sans perdre de fonctionnalité.
+
+Fait (commits `perf(...)` après v0.2.0, CI verte sauf MSI en cours) :
+- Fonds flous (glass, plein écran) calculés une fois sur une copie 64 px (`BlurredBackdrop`, `core/util/BoxBlur`) au lieu d'un flou 80–110 dp à chaque image.
+- Vinyle et waveform à 30 i/s, arrêtés fenêtre réduite ou cachée (`LocalUiActive`) ; icône de barre des tâches arrêtée en zone de notification.
+- Pistes des albums/playlists en éléments paresseux (`FeedView.extraItems`), `contentType` sur le flux, requêtes Coil mémorisées.
+- Démarrage : splash du lanceur (`-splash`, `tools/splash.py`), AppCDS (`AotMode.AppCdsAuto`), Skiko chargé en parallèle, GC périodique au repos.
+- « Ouverture instantanée » (réglage, activé par défaut) : démarre avec Windows caché (`--background`, clé HKCU Run), fermer = masquer.
+- Logs : `Startup: services ready N ms` et `Startup: first frame N ms`.
+
+Reste à faire :
+- Installer le MSI de la dernière CI sur le PC (accord explicite de Yanis), relever les deux lignes `Startup:` du log à froid, au 2e lancement et à la réouverture, comparer aux ~4 s de v0.2.0.
+- Vérifier le scroll sur une longue playlist et la CPU au repos (Gestionnaire des tâches).
+- Mettre à jour `docs/TESTS.md` (ligne démarrage) et le README (ouverture instantanée ; la clé Run est supprimée en désactivant le réglage).
+- Un démarrage à froid JVM en 0,5 s n'est pas réaliste : objectif honnête = splash < 0,5 s et réouverture instantanée.
+
 ## Point d'étape — 2026-12-17 10:00 (Paris)
 
 | Élément | Contenu |
