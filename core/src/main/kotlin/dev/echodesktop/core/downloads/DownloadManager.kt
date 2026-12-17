@@ -10,7 +10,8 @@ import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
-import dev.echodesktop.core.util.AtomicFiles
+import dev.echodesktop.core.security.SealedFiles
+import dev.echodesktop.core.security.SecretCipher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -72,6 +73,8 @@ class DownloadManager(
     private val downloadsDir: File,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Encrypts the saved download list (tracks may carry extension tokens in request headers). */
+    private val cipher: SecretCipher? = null,
 ) {
     private val log = LoggerFactory.getLogger(DownloadManager::class.java)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -87,8 +90,8 @@ class DownloadManager(
     var onCompleted: (suspend (File) -> Unit)? = null
 
     private fun load(): List<DownloadTask> = runCatching {
-        if (!stateFile.isFile) return emptyList()
-        json.decodeFromString<List<DownloadTask>>(stateFile.readText())
+        val bytes = SealedFiles.readOrNull(stateFile, cipher) ?: return emptyList()
+        json.decodeFromString<List<DownloadTask>>(bytes.decodeToString())
             // Interrupted downloads restart from the beginning.
             .map { if (it.status == DownloadTask.Status.Running) it.copy(status = DownloadTask.Status.Queued, step = DownloadTask.Step.Waiting) else it }
     }.getOrElse {
@@ -98,7 +101,7 @@ class DownloadManager(
     }
 
     private suspend fun save() = saveLock.withLock {
-        runCatching { AtomicFiles.write(stateFile, json.encodeToString(_tasks.value).toByteArray()) }
+        runCatching { SealedFiles.write(stateFile, json.encodeToString(_tasks.value).toByteArray(), cipher) }
             .onFailure { log.error("Cannot save download state", it) }
     }
 

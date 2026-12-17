@@ -84,7 +84,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val audio = AudioPrefs(settings.app, engine)
 
     val player: PlayerController? = engine?.let {
-        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope)
+        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher)
     }
 
     val downloads = DownloadManager(
@@ -98,6 +98,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         stateFile = File(paths.database, "downloads.json"),
         downloadsDir = paths.downloads,
         scope = scope,
+        cipher = cipher,
     ).apply {
         onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
     }
