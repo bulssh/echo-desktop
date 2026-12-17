@@ -99,8 +99,9 @@ fun NowPlaying(
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(Modifier.fillMaxWidth()) {
                                 IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, tr("Close the player (Esc)")) }
-                                item.context?.let { ctx ->
-                                    Text(tr("Playing from {}", ctx.title), Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
+                                val from = if (state.trackMix) "TrackMix" else item.context?.title
+                                from?.let { title ->
+                                    Text(tr("Playing from {}", title), Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                             if (showVideo && state.hasVideo) {
