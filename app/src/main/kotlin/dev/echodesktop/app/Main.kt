@@ -54,18 +54,15 @@ private fun closeSplash() {
 }
 
 fun main(args: Array<String>) {
+    val mainEntered = StartupTimer.sinceLaunch()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
     // launcher's splash closes when the window shows; a start hidden in the tray has none.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
     if (background) closeSplash()
-    // The graphics library (a large native DLL) loads while the services below are built.
-    Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
     val paths = AppPaths.default()
     paths.logs.mkdirs()
     // Must be set before the first logger is created (used by logback.xml).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
-    // A short id per run, on every log line, to tell sessions apart in the files.
-    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
     // Native libraries shipped with the installer (libmpv) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
         val current = System.getProperty("jna.library.path")
@@ -81,11 +78,17 @@ fun main(args: Array<String>) {
             return
         }
     }
+    // A short id per run, on every log line, to tell sessions apart in the files.
+    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
+    // The graphics library (a large native DLL) loads while the services below are built
+    // (not in a launch that only hands its arguments over to the running window).
+    Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
     val log = LoggerFactory.getLogger("EchoDesktop")
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
+    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, StartupTimer.sinceLaunch())
     // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
     Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
     CpuWatch.start(log)

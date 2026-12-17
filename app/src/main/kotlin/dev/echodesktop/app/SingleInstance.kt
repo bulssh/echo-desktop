@@ -17,7 +17,9 @@ import java.security.SecureRandom
  * socket protected by a random token, then exits.
  */
 class SingleInstance(private val dir: File) : AutoCloseable {
-    private val log = LoggerFactory.getLogger(SingleInstance::class.java)
+    // Lazy: a launch that only hands its arguments to the running window must not pay for
+    // setting up logging (the reopen path).
+    private val log by lazy { LoggerFactory.getLogger(SingleInstance::class.java) }
     private var lock: FileLock? = null
     private var lockFile: RandomAccessFile? = null
     private var server: ServerSocket? = null
