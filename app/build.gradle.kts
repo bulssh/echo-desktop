@@ -80,7 +80,7 @@ compose.desktop {
             vendor = "Echo Desktop"
             copyright = "Echo Desktop contributors. UPL / GPLv3."
             licenseFile.set(rootProject.file("LICENSE.md"))
-            modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management")
+            modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management")
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             fileAssociation(
                 mimeType = "application/vnd.echo.extension",

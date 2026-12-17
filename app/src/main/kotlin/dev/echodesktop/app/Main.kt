@@ -88,6 +88,7 @@ fun main(args: Array<String>) {
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
     // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
     Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
+    CpuWatch.start(log)
 
     val container = try {
         val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
