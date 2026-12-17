@@ -91,3 +91,23 @@ Faux serveur Plex et faux plex.tv en mémoire (`FakePlex`), réponses au format 
 | Réponses invalides | JSON cassé, 404 | Erreur, pas de plantage | ✅ | `PlexExtensionTest` |
 | Chargement réel | `plex.eapk` construit → conversion dex → chargeur isolé de l'application | Connexion et recherche fonctionnent | ✅ | `PlexEapkLoadingTest` |
 | Jetons dans les fichiers d'état | File d'attente / téléchargements sauvegardés | Chiffrés (AES-GCM) ; anciens fichiers en clair toujours relus | ✅ | `SealedFilesTest` |
+
+## Campagne « casser l'app » — 17/12/2026 (PC Windows 11, Deezer)
+
+Tests manuels à l'écran sur le PC, en essayant de mettre l'application en défaut.
+
+| Scénario | Résultat | Statut |
+|---|---|---|
+| Barre de titre Windows | Sombre, assortie au thème, plus de bande blanche | ✅ |
+| Badge de qualité | « FLAC » affiché pendant la lecture d'un titre Deezer | ✅ |
+| Forme d'onde | Bloquée en haut pendant la première minute (dev.78) ; bouge dès le début après correctif | ✅ corrigé |
+| Menu des sources en thème Verre | Transparent, texte superposé (dev.78) ; opaque et lisible après correctif | ✅ corrigé |
+| File d'attente en plein écran | Titres coupés à quelques lettres par une colonne album en double ; corrigé | ✅ corrigé |
+| TrackMix | Mix cohérent à partir de « Give Life Back to Music » (Justice, Fatboy Slim, Jungle, Phoenix…) | ✅ |
+| « Suivant » / « Précédent » en rafale (6 clics) | Bon titre atteint, aucune erreur | ✅ |
+| Fenêtre restaurée (bouton « Niveau inférieur ») | Plus grande que l'écran, barre de lecture cachée sous la barre des tâches ; corrigé (taille bornée à l'écran, centrée) | ✅ corrigé |
+| Libellé sous les résultats | « À importer » peu clair pour un titre en streaming ; remplacé par « En ligne » | ✅ corrigé |
+| En-tête du lecteur plein écran pendant un TrackMix | Affichait « Lecture depuis <album> » ; affiche « Lecture depuis TrackMix » | ✅ corrigé |
+| Temps de démarrage | ≈ 4 s ; cache de classes Java (AppCDS) ajouté, gain à partir du 2e lancement — mesure en cours | 🔁 |
+| Spotify | Erreur « PlayPlay HTTP 403 » : refus des serveurs Spotify, à corriger par l'auteur de l'extension | ⛔ hors app |
+| « 13 Songs » non traduit (page album Deezer) | Texte fourni par l'extension, pas par l'application | ⛔ hors app |
