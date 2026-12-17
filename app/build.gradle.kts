@@ -50,6 +50,11 @@ compose.desktop {
             "-XX:+UnlockDiagnosticVMOptions",
             "-XX:-BytecodeVerificationRemote",
             "-Xss4m",
+            // Splash drawn by the launcher before Java even loads the app (instant feedback); it
+            // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
+            "-splash:\$APPDIR/resources/splash.png",
+            // Gives memory back to Windows when Echo idles in the tray.
+            "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
