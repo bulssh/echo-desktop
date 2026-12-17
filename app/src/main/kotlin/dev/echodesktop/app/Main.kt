@@ -45,6 +45,11 @@ const val KEY_CLOSE_PLAYER = "close_player"
 /** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
 const val KEY_INSTANT_OPEN = "instant_open"
 
+/** Closes the launcher splash (-splash) when no window will replace it. */
+private fun closeSplash() {
+    runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
+}
+
 fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
@@ -62,7 +67,10 @@ fun main(args: Array<String>) {
     val instance = SingleInstance(paths.root)
     if (!instance.tryAcquire()) {
         // Another window is running: hand it the arguments and quit.
-        if (instance.forward(args.toList())) return
+        if (instance.forward(args.toList())) {
+            closeSplash()
+            return
+        }
     }
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
@@ -92,6 +100,8 @@ fun main(args: Array<String>) {
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
+    // The launcher's splash closes when the window shows; a start hidden in the tray has none.
+    if (background) closeSplash()
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
     if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
     // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
