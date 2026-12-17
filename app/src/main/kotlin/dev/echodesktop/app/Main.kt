@@ -55,6 +55,8 @@ fun main(args: Array<String>) {
     // launcher's splash closes when the window shows; a start hidden in the tray has none.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
     if (background) closeSplash()
+    // The graphics library (a large native DLL) loads while the services below are built.
+    Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
     val paths = AppPaths.default()
     paths.logs.mkdirs()
     // Must be set before the first logger is created (used by logback.xml).
@@ -101,6 +103,7 @@ fun main(args: Array<String>) {
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     container.start()
+    log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
     if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
@@ -201,6 +204,10 @@ fun main(args: Array<String>) {
             },
         ) {
             window.minimumSize = java.awt.Dimension(800, 560)
+            LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos { }
+                log.info("Startup: first frame {} ms after launch", StartupTimer.sinceLaunch())
+            }
             // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
             val engineNow = container.player?.engineState?.collectAsState()?.value
             val spinning = container.player?.state?.collectAsState()?.value?.current != null && engineNow?.isPaused == false
@@ -274,6 +281,21 @@ fun main(args: Array<String>) {
 }
 
 /** Frames of the turning taskbar icon, drawn once on first playback, off the UI thread. */
+/** Start-up timings in the log, measured from the process start (the launcher, not the JVM). */
+private object StartupTimer {
+    private val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
+        .orElse(System.currentTimeMillis())
+
+    fun sinceLaunch(): Long = System.currentTimeMillis() - launched
+
+    fun warmUpGraphics() {
+        runCatching {
+            val library = Class.forName("org.jetbrains.skiko.Library")
+            library.getMethod("load").invoke(library.getField("INSTANCE").get(null))
+        }
+    }
+}
+
 private object TaskbarVinyl {
     const val STEP = 15f
     const val TICK_MS = 75L
