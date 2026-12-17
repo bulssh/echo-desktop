@@ -127,7 +127,10 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          # 25 is the runtime shipped in the MSI (AOT cache); Gradle itself runs on 21 (listed last).
+          java-version: |
+            25
+            21
       - uses: gradle/actions/setup-gradle@v4
       - name: Fetch libmpv
         shell: bash
@@ -167,6 +170,7 @@ jobs:
         shell: bash
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          ECHO_RUNTIME_JDK: ${{ env.JAVA_HOME_25_X64 }}
         run: |
           version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
           if [[ -n "$RELEASE_TAG" ]]; then version="${RELEASE_TAG#v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi

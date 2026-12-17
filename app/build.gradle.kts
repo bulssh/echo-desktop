@@ -68,9 +68,19 @@ compose.desktop {
         // TRAINING_RUN in Main.kt) and ships the class-data archive ($APPDIR/app.jsa) in the MSI.
         // AppCdsAuto only wrote it at a clean exit, which a forced close or a shutdown never does.
         // No ProGuard: extensions load app classes by reflection.
+        // With a JDK 25 runtime (ECHO_RUNTIME_JDK, set by CI), the JDK's AOT cache (JEP 483/515)
+        // also keeps classes linked and method profiles: faster start and warm-up than AppCDS.
+        val runtimeJdk = providers.environmentVariable("ECHO_RUNTIME_JDK").orNull
+        runtimeJdk?.let { javaHome = it }
         buildTypes.release {
             proguard { isEnabled.set(false) }
-            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild }
+            aot {
+                mode = if (runtimeJdk != null) {
+                    org.jetbrains.compose.desktop.application.dsl.AotMode.AotPrebuild
+                } else {
+                    org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild
+                }
+            }
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
