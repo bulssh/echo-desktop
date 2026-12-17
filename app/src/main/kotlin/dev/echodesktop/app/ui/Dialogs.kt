@@ -194,7 +194,9 @@ private fun PlaylistMetadataDialog(
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
     var description by remember { mutableStateOf(existing?.description.orEmpty()) }
+    var cover by remember { mutableStateOf<java.io.File?>(null) }
     val ext = container.extensions.music.value.find { it.id == extensionId }
+    val canEditCover = actions.client(extensionId) is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
     AlertDialog(
         onDismissRequest = close,
         title = { Text(tr(if (existing == null) "New playlist" else "Edit playlist")) },
@@ -202,6 +204,16 @@ private fun PlaylistMetadataDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
                 OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
+                if (canEditCover) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                PlaylistCover.pick()?.onSuccess { cover = it }?.onFailure { container.events.errors.emit(it) }
+                            }
+                        }) { Text(tr("Change image…")) }
+                        cover?.let { Text(tr("New image: {}", it.name), style = androidx.compose.material3.MaterialTheme.typography.bodySmall) }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -210,11 +222,54 @@ private fun PlaylistMetadataDialog(
                     val desc = description.ifBlank { null }
                     val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
                     else ext?.getAs<PlaylistEditClient, Playlist> { editPlaylistMetadata(existing, title.trim(), desc); existing }
+                    val image = cover
+                    val withCover = if (image != null && result?.isSuccess == true) {
+                        val playlist = result.getOrThrow()
+                        ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient, Playlist> {
+                            editPlaylistCover(playlist, image); playlist
+                        }?.also { image.delete() }
+                    } else result
                     close()
-                    result?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
+                    withCover?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
                 }
             }) { Text(tr(if (existing == null) "Create" else "Save")) }
         },
         dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
+}
+
+/** Image chosen for a playlist cover: checked, then re-encoded as a clean JPEG (no metadata). */
+private object PlaylistCover {
+    private const val MAX_BYTES = 15L * 1024 * 1024
+    private const val MAX_SIDE = 1500
+    private val allowed = setOf("jpg", "jpeg", "png", "bmp", "gif")
+
+    suspend fun pick(): Result<java.io.File>? {
+        val dialog = java.awt.FileDialog(null as java.awt.Frame?, tr("Choose an image"), java.awt.FileDialog.LOAD).apply {
+            setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in allowed }
+            isVisible = true
+        }
+        val name = dialog.file ?: return null
+        val source = java.io.File(dialog.directory, name)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { convert(source) } }
+    }
+
+    private fun convert(source: java.io.File): java.io.File {
+        require(source.extension.lowercase() in allowed) { "Unsupported image type" }
+        require(source.length() in 1..MAX_BYTES) { "The image must be smaller than 15 MB" }
+        val image = javax.imageio.ImageIO.read(source) ?: error("This file is not a readable image")
+        val scale = minOf(1.0, MAX_SIDE.toDouble() / maxOf(image.width, image.height))
+        val w = (image.width * scale).toInt().coerceAtLeast(1)
+        val h = (image.height * scale).toInt().coerceAtLeast(1)
+        val rgb = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val g = rgb.createGraphics()
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        g.color = java.awt.Color.BLACK
+        g.fillRect(0, 0, w, h)
+        g.drawImage(image, 0, 0, w, h, null)
+        g.dispose()
+        val out = java.io.File.createTempFile("echo-cover-", ".jpg").apply { deleteOnExit() }
+        check(javax.imageio.ImageIO.write(rgb, "jpg", out)) { "Cannot encode the image" }
+        return out
+    }
 }

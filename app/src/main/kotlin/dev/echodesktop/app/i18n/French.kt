@@ -304,4 +304,10 @@ internal val French: Map<String, String> = mapOf(
     "Loudness" to "Loudness",
     "Download this track" to "Télécharger ce titre",
     "Downloaded" to "Téléchargé",
+    "Change image…" to "Changer l'image…",
+    "New image: {}" to "Nouvelle image : {}",
+    "Choose an image" to "Choisir une image",
+    "Unsupported image type" to "Type d'image non pris en charge",
+    "The image must be smaller than 15 MB" to "L'image doit faire moins de 15 Mo",
+    "This file is not a readable image" to "Ce fichier n'est pas une image lisible",
 )
