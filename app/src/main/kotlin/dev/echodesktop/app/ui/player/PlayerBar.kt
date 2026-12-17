@@ -41,7 +41,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -150,7 +149,7 @@ fun PlayerBar(
                     ) {
                         when {
                             state.isLoading || engine.isBuffering ->
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.inverseOnSurface)
+                                dev.echodesktop.app.ui.components.Spinner(tag = "player bar", size = 18.dp, strokeWidth = 2.dp, color = colors.inverseOnSurface)
                             engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                             else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
                         }

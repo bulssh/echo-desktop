@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,7 +92,7 @@ private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, 
                 val list = options
                 when {
                     list == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
+                        dev.echodesktop.app.ui.components.Spinner(Modifier.padding(end = 12.dp), tag = "dialog", size = 20.dp, strokeWidth = 2.dp)
                         Text(tr("Checking the available qualities…"))
                     }
                     list.isEmpty() -> Text(tr("The available qualities are not known: the best one will be downloaded."))
@@ -165,7 +164,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
                         if (e.key == androidx.compose.ui.input.key.Key.Enter && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) { search(); true } else false
                     },
                 )
-                if (searching) CircularProgressIndicator()
+                if (searching) dev.echodesktop.app.ui.components.Spinner(tag = "dialog search")
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     results.forEach { t ->
                         val inPlaylist = playlistTracks.any { it.id == t.id }
@@ -206,7 +205,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
         title = { Text(tr("Add \"{}\" to playlists", r.item.title)) },
         text = {
             val list = playlists
-            if (list == null) CircularProgressIndicator()
+            if (list == null) dev.echodesktop.app.ui.components.Spinner(tag = "dialog list")
             else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 TextButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(r.extensionId, r.item) }) { Text(tr("+ New playlist")) }
                 list.forEach { (p, contains) ->

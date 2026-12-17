@@ -22,7 +22,6 @@ import androidx.compose.foundation.HorizontalScrollbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -123,7 +122,7 @@ fun FeedView(
             item("footer") {
                 when {
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
-                    state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
                     state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = 32.dp, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

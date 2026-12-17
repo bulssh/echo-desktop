@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +74,7 @@ fun LyricsView(player: PlayerController, sources: List<Extension<*>>) {
     LaunchedEffect(current) { if (current > 2) runCatching { listState.animateScrollToItem(current - 2) } }
 
     when {
-        loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+        loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
         lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> Column {
             source?.let { Text(tr("Lyrics from {}", it), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall) }

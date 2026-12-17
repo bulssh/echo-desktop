@@ -35,7 +35,8 @@ internal object CpuWatch {
                 val top = perThread.map { (id, t) -> id to t - (lastPerThread[id] ?: 0L) }
                     .sortedByDescending { it.second }.take(3).filter { it.second > 0 }
                 val described = top.joinToString { (id, t) -> "${threads.getThreadInfo(id)?.threadName ?: id} ${t / 1_000_000} ms" }
-                log.info("CPU: {}% of one core over {} s; busiest: {}", (share * 100).toInt(), (wall - lastWall) / 1_000_000_000, described)
+                log.info("CPU: {}% of one core over {} s; busiest: {}; spinners shown: {}", (share * 100).toInt(),
+                    (wall - lastWall) / 1_000_000_000, described, dev.echodesktop.app.ui.components.ActiveSpinners.describe().ifEmpty { "none" })
                 top.firstOrNull()?.let { (id, _) ->
                     threads.getThreadInfo(id, FRAMES)?.stackTrace?.let { stack ->
                         log.info("CPU: busiest thread stack: {}", stack.joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}" })

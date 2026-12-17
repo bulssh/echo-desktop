@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -226,7 +225,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
             IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
             FilledIconButton(onClick = { player.togglePlay() }) {
                 when {
-                    state.isLoading || engine.isBuffering -> CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
+                    state.isLoading || engine.isBuffering -> dev.echodesktop.app.ui.components.Spinner(tag = "now playing", size = 20.dp, strokeWidth = 2.dp)
                     engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
                     else -> Text("❚❚", fontWeight = FontWeight.Bold)
                 }

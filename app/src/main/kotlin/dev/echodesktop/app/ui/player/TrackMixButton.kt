@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -41,7 +40,7 @@ fun TrackMixButton(state: PlayerUiState, player: PlayerController) {
         contentAlignment = Alignment.Center,
     ) {
         if (state.trackMixLoading) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.primary)
+            dev.echodesktop.app.ui.components.Spinner(tag = "trackmix", size = 16.dp, strokeWidth = 2.dp, color = colors.primary)
         } else {
             Icon(LineIcons.TrackMix, label, Modifier.size(19.dp), tint = when {
                 state.trackMix -> colors.primary
