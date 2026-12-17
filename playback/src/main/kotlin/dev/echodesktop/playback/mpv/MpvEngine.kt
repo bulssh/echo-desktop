@@ -233,7 +233,12 @@ class MpvEngine(
     private fun onProperty(p: MpvEventProperty) {
         val data = p.data
         when (p.name) {
-            "time-pos" -> if (data != null) _state.update { it.copy(positionMs = (data.getDouble(0) * 1000).roundToLong()) }
+            // mpv reports the position many times a second; every change repaints the player UI.
+            // Steps of POSITION_STEP_MS keep the progress bar and lyrics in time at a fraction of the CPU.
+            "time-pos" -> if (data != null) {
+                val ms = (data.getDouble(0) * 1000).roundToLong()
+                _state.update { if (ms >= it.positionMs && ms - it.positionMs < POSITION_STEP_MS) it else it.copy(positionMs = ms) }
+            }
             "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
             "pause" -> if (data != null) _state.update { it.copy(isPaused = data.getInt(0) != 0) }
             "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }
@@ -245,6 +250,7 @@ class MpvEngine(
     }
 
     private companion object {
+        const val POSITION_STEP_MS = 200L
         val REMOTE_KEYS = listOf(
             "PLAYPAUSE" to RemoteCommand.PlayPause, "PLAY" to RemoteCommand.Play, "PAUSE" to RemoteCommand.Pause,
             "STOP" to RemoteCommand.Stop, "NEXT" to RemoteCommand.Next, "PREV" to RemoteCommand.Previous,
