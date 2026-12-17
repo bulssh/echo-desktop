@@ -204,9 +204,10 @@ fun main(args: Array<String>) {
             // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
             val engineNow = container.player?.engineState?.collectAsState()?.value
             val spinning = container.player?.state?.collectAsState()?.value?.current != null && engineNow?.isPaused == false
-            LaunchedEffect(spinning) {
+            LaunchedEffect(spinning, windowVisible) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
-                if (!spinning) return@LaunchedEffect
+                // Hidden in the tray: no taskbar button to animate, so no icon churn either.
+                if (!spinning || !windowVisible) return@LaunchedEffect
                 val frames = TaskbarVinyl.frames()
                 var shown = -1
                 while (true) {
