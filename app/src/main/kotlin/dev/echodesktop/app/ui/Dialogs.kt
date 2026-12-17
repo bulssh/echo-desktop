@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -45,6 +47,7 @@ sealed interface DialogRequest {
     data class CreatePlaylist(val extensionId: String, val thenAdd: EchoMediaItem? = null) : DialogRequest
     data class EditPlaylist(val extensionId: String, val playlist: Playlist, val onDone: () -> Unit) : DialogRequest
     data class Confirm(val title: String, val text: String, val action: () -> Unit) : DialogRequest
+    data class DownloadQuality(val extensionId: String, val item: EchoMediaItem) : DialogRequest
     data class AddTracks(val extensionId: String, val playlist: Playlist, val tracks: List<Track>, val onDone: () -> Unit) : DialogRequest
 }
 
@@ -67,7 +70,58 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         }
         is DialogRequest.EditPlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, r.playlist, close) { r.onDone() }
         is DialogRequest.AddTracks -> AddTracksDialog(container, r, close)
+        is DialogRequest.DownloadQuality -> DownloadQualityDialog(container, actions, r, close)
     }
+}
+
+/** Download quality picker: lists only the qualities the extension offers for this track. */
+@Composable
+private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, r: DialogRequest.DownloadQuality, close: () -> Unit) {
+    var options by remember { mutableStateOf<List<dev.echodesktop.core.downloads.DownloadQuality>?>(null) }
+    var chosen by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(r) {
+        val list = runCatching { container.downloads.availableQualities(r.extensionId, r.item) }.getOrDefault(emptyList())
+        options = list
+        chosen = list.firstOrNull()?.quality
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(tr("Download quality")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(r.item.title, maxLines = 1, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                val list = options
+                when {
+                    list == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
+                        Text(tr("Checking the available qualities…"))
+                    }
+                    list.isEmpty() -> Text(tr("The available qualities are not known: the best one will be downloaded."))
+                    else -> {
+                        if (r.item !is Track) {
+                            Text(tr("Qualities of the first track; each track uses the closest one it offers."),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                        }
+                        list.forEach { q ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { chosen = q.quality },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.RadioButton(chosen == q.quality, onClick = { chosen = q.quality })
+                                Text(q.label)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = options != null, onClick = { close(); actions.startDownload(r.extensionId, r.item, chosen) }) {
+                Text(tr("Download"))
+            }
+        },
+        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
+    )
 }
 
 /** Playlist editor: search the extension and add tracks at the end of the playlist. */

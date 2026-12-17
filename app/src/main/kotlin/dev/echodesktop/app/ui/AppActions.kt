@@ -162,8 +162,13 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         scope.launch { container.events.errors.emit(error) }
     }
 
+    /** Asks the quality first (only the ones the track really offers), then downloads. */
     fun download(extensionId: String, item: EchoMediaItem) {
-        container.downloads.enqueue(extensionId, item)
+        dialog.value = DialogRequest.DownloadQuality(extensionId, item)
+    }
+
+    fun startDownload(extensionId: String, item: EchoMediaItem, quality: Int?) {
+        container.downloads.enqueue(extensionId, item, targetQuality = quality)
         scope.launch { container.events.messages.emit(Message("Added to downloads: ${item.title}")) }
     }
 }
