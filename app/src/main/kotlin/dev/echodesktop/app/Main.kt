@@ -96,7 +96,22 @@ fun main(args: Array<String>) {
         val themeStore = remember { ThemeStore(container.settings.app) }
         val history = remember { SearchHistory(container.settings.app) }
         val theme by themeStore.settings.collectAsState()
-        val windowState = rememberWindowState(size = DpSize(1280.dp, 800.dp))
+        // Never larger than the screen minus the taskbar (a 1280x800 window overflowed a 1366x768
+        // laptop at 125 %): centred, and maximized when the screen is too small for a comfortable size.
+        val windowState = remember {
+            val usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+            val width = minOf(1280f, usable.width * 0.92f)
+            val height = minOf(800f, usable.height * 0.92f)
+            androidx.compose.ui.window.WindowState(
+                placement = if (usable.width < 1100 || usable.height < 700) {
+                    androidx.compose.ui.window.WindowPlacement.Maximized
+                } else {
+                    androidx.compose.ui.window.WindowPlacement.Floating
+                },
+                position = androidx.compose.ui.window.WindowPosition(androidx.compose.ui.Alignment.Center),
+                size = DpSize(width.dp, height.dp),
+            )
+        }
         // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
         val settingsVersionTray by container.settings.app.changes.collectAsState()
         val keepInTray = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) == false } && androidx.compose.ui.window.isTraySupported
