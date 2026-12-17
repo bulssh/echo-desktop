@@ -51,6 +51,10 @@ private fun closeSplash() {
 }
 
 fun main(args: Array<String>) {
+    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
+    // launcher's splash closes when the window shows; a start hidden in the tray has none.
+    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
+    if (background) closeSplash()
     val paths = AppPaths.default()
     paths.logs.mkdirs()
     // Must be set before the first logger is created (used by logback.xml).
@@ -98,10 +102,6 @@ fun main(args: Array<String>) {
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     container.start()
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
-    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo.
-    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
-    // The launcher's splash closes when the window shows; a start hidden in the tray has none.
-    if (background) closeSplash()
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
     if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
     // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
