@@ -60,8 +60,14 @@ if (-not $Yes) {
 Get-Process -Name 'Echo Desktop' -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+# The MSI registers itself under HKLM even for this per-user install, so look everywhere.
+$keys = @(
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
 $installed = @(Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Desktop' })
+if ($installed.Count -eq 0) { Write-Host 'No installed Echo Desktop found, installing directly.' }
 foreach ($app in $installed) {
     Write-Host "Uninstalling Echo Desktop $($app.DisplayVersion)..."
     $code = $app.PSChildName

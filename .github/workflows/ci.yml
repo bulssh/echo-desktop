@@ -203,8 +203,10 @@ jobs:
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $rollback) { throw "rollback.ps1 not installed" }
           Copy-Item $rollback.FullName "$env:RUNNER_TEMP\rollback.ps1"
-          & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\rollback.ps1" -Msi $msi.FullName -Yes
+          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\rollback.ps1" -Msi $msi.FullName -Yes 2>&1 | Out-String
+          Write-Host $out
           if ($LASTEXITCODE -ne 0) { throw "rollback script failed: $LASTEXITCODE" }
+          if ($out -notmatch 'Uninstalling Echo Desktop') { throw "rollback script did not find the installed version" }
           if (-not (Test-Path $exe.FullName)) { throw "application missing after the rollback script" }
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
