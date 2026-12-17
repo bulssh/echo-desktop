@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,14 +40,17 @@ fun Cover(
     when (image) {
         is ImageHolder.NetworkRequestImageHolder -> {
             val context = LocalPlatformContext.current
-            val request = ImageRequest.Builder(context)
-                .data(image.request.url)
-                .apply {
-                    if (image.request.headers.isNotEmpty()) {
-                        httpHeaders(NetworkHeaders.Builder().apply { image.request.headers.forEach { (k, v) -> set(k, v) } }.build())
+            // Built once per image: a fresh request on every recomposition made rows re-resolve while scrolling.
+            val request = remember(image, context) {
+                ImageRequest.Builder(context)
+                    .data(image.request.url)
+                    .apply {
+                        if (image.request.headers.isNotEmpty()) {
+                            httpHeaders(NetworkHeaders.Builder().apply { image.request.headers.forEach { (k, v) -> set(k, v) } }.build())
+                        }
                     }
-                }
-                .build()
+                    .build()
+            }
             AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
         }
         is ImageHolder.ResourceUriImageHolder ->
