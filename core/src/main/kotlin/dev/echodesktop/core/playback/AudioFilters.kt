@@ -31,13 +31,15 @@ object AudioFilters {
     const val VISUALIZER_LABEL = "viz"
     private const val FLOOR_DB = 60f
     private val rms = Regex("""Overall\.RMS_level[=:"\s]*(-?inf|-?\d+(?:\.\d+)?)""")
+    private val peak = Regex("""Overall\.Peak_level[=:"\s]*(-?inf|-?\d+(?:\.\d+)?)""")
 
     /**
      * Level 0..1 from the astats metadata of the last frame (mpv "af-metadata"): the overall RMS
      * in dBFS, mapped linearly from -60 dB (silence) to 0 dB (full scale).
      */
     fun levelFromAstats(metadata: String): Float? {
-        val value = rms.find(metadata)?.groupValues?.get(1) ?: return null
+        // Peak follows drums and attacks, so the waveform moves even on loud, compressed masters.
+        val value = (peak.find(metadata) ?: rms.find(metadata))?.groupValues?.get(1) ?: return null
         val db = value.toFloatOrNull() ?: return 0f
         return ((db + FLOOR_DB) / FLOOR_DB).coerceIn(0f, 1f)
     }
