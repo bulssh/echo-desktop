@@ -45,6 +45,9 @@ const val KEY_CLOSE_PLAYER = "close_player"
 /** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
 const val KEY_INSTANT_OPEN = "instant_open"
 
+/** Set by the packaging plugin when it runs the app once to build the class-data archive. */
+private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
+
 /** Closes the launcher splash (-splash) when no window will replace it. */
 private fun closeSplash() {
     runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
@@ -83,7 +86,8 @@ fun main(args: Array<String>) {
     val log = LoggerFactory.getLogger("EchoDesktop")
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
-    logEnvironment(log)
+    // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
+    Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
 
     val container = try {
         val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
@@ -102,13 +106,19 @@ fun main(args: Array<String>) {
     runCatching { ImageCache.install(java.io.File(paths.cache, "images"), container.settings.app) }
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
-    container.start()
     log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())
+    // Extensions, player restore and downloads start once the first frame is on screen, so they
+    // don't compete with the window for the CPU (a tray start has no frame: start right away).
+    val startServices = run {
+        val started = java.util.concurrent.atomic.AtomicBoolean(false)
+        { if (started.compareAndSet(false, true)) container.start() }
+    }
+    if (background) startServices()
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
     if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
     // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
-    Thread({
+    if (!TRAINING_RUN) Thread({
         val launcher = ProtocolRegistration.launcher()
         launcher?.let(ProtocolRegistration::register)
         dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
@@ -207,6 +217,21 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 log.info("Startup: first frame {} ms after launch", StartupTimer.sinceLaunch())
+                startServices()
+                if (TRAINING_RUN) {
+                    // Packaging training run (AppCdsPrebuild): visit the main screens so their
+                    // classes land in the shipped class-data archive, then quit cleanly.
+                    for (screen in listOf(Screen.Search, Screen.Library, Screen.Downloads, Screen.History,
+                        Screen.Extensions, Screen.Settings, Screen.Home)) {
+                        navigator.root(screen)
+                        kotlinx.coroutines.delay(1_500)
+                    }
+                    actions.nowPlayingOpen.value = true
+                    kotlinx.coroutines.delay(1_500)
+                    actions.nowPlayingOpen.value = false
+                    kotlinx.coroutines.delay(2_000)
+                    quit()
+                }
             }
             // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
             val engineNow = container.player?.engineState?.collectAsState()?.value
