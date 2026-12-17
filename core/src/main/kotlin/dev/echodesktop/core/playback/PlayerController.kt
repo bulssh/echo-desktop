@@ -204,6 +204,11 @@ class PlayerController(
         else if (s.isPaused) engine.play() else engine.pause()
     }
 
+    /** Pauses if playing (window closed with "stop when the window is closed"). */
+    fun pause() {
+        if (!engine.state.value.isPaused) engine.pause()
+    }
+
     fun seekTo(ms: Long) {
         log.debug("User: seek to {} ms", ms)
         engine.seekTo(ms)

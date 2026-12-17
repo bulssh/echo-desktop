@@ -42,6 +42,9 @@ import javax.swing.JOptionPane
 /** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
 const val KEY_CLOSE_PLAYER = "close_player"
 
+/** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
+const val KEY_INSTANT_OPEN = "instant_open"
+
 fun main(args: Array<String>) {
     val paths = AppPaths.default()
     paths.logs.mkdirs()
@@ -87,8 +90,16 @@ fun main(args: Array<String>) {
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     container.start()
     instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
-    container.launchRequests.tryEmit(DeepLinks.parse(args.toList()))
-    ProtocolRegistration.launcher()?.let(ProtocolRegistration::register)
+    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo.
+    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
+    val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
+    if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
+    // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
+    Thread({
+        val launcher = ProtocolRegistration.launcher()
+        launcher?.let(ProtocolRegistration::register)
+        dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
+    }, "registration").apply { isDaemon = true }.start()
 
     application(exitProcessOnExit = true) {
         val navigator = remember { Navigator() }
@@ -114,8 +125,10 @@ fun main(args: Array<String>) {
         }
         // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
         val settingsVersionTray by container.settings.app.changes.collectAsState()
-        val keepInTray = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) == false } && androidx.compose.ui.window.isTraySupported
-        var windowVisible by remember { mutableStateOf(true) }
+        val stopOnClose = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) ?: true }
+        val instantOpen = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true }
+        val keepInTray = (instantOpen || !stopOnClose) && androidx.compose.ui.window.isTraySupported
+        var windowVisible by remember { mutableStateOf(!(background && keepInTray)) }
         val quit = {
             container.close()
             instance.close()
@@ -142,7 +155,14 @@ fun main(args: Array<String>) {
             }
         }
         Window(
-            onCloseRequest = { if (keepInTray) windowVisible = false else quit() },
+            onCloseRequest = {
+                if (keepInTray) {
+                    windowVisible = false
+                    if (stopOnClose) container.player?.pause()
+                } else {
+                    quit()
+                }
+            },
             visible = windowVisible,
             state = windowState,
             title = AppInfo.NAME,

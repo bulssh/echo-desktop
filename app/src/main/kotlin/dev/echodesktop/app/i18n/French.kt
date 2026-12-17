@@ -307,6 +307,8 @@ internal val French: Map<String, String> = mapOf(
     "Loudness" to "Loudness",
     "Download this track" to "Télécharger ce titre",
     "Download quality" to "Qualité du téléchargement",
+    "Instant opening" to "Ouverture instantanée",
+    "Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed: it then opens at once. No CPU used while hidden." to "Echo démarre avec Windows, caché dans la zone de notification, et reste prêt quand la fenêtre est fermée : il s'ouvre alors immédiatement. Aucune consommation processeur quand il est caché.",
     "Checking the available qualities…" to "Recherche des qualités disponibles…",
     "The available qualities are not known: the best one will be downloaded." to "Les qualités disponibles sont inconnues : la meilleure sera téléchargée.",
     "Qualities of the first track; each track uses the closest one it offers." to "Qualités du premier titre ; chaque titre prend la plus proche qu'il propose.",

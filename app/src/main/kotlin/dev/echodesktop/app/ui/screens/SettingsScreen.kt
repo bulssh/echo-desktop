@@ -149,6 +149,16 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Stop when the window is closed"), tr("When off, Echo keeps playing in the notification area (tray)"), store.getBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER, it)
             }
+            Toggle(
+                tr("Instant opening"),
+                tr("Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed: it then opens at once. No CPU used while hidden."),
+                store.getBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN) ?: true,
+            ) { on ->
+                store.putBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN, on)
+                Thread({
+                    dev.echodesktop.platformwindows.AutoStart.set(dev.echodesktop.platformwindows.ProtocolRegistration.launcher(), on)
+                }, "autostart").apply { isDaemon = true }.start()
+            }
             Toggle(tr("Show video"), tr("Video of tracks that have one, in the full-window player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO, it)
             }
