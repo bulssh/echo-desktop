@@ -6,11 +6,12 @@ Portage Windows 10/11 (x64) d'[Echo](https://github.com/brahmkshatriya/echo), le
 
 ## Aperçu
 
+[![Echo Desktop — album en cours de lecture](docs/screenshots/album.jpg)](docs/screenshots/album.jpg)
+
 | | |
-|---|---|
-| [![Recherche](docs/screenshots/recherche.jpg)](docs/screenshots/recherche.jpg) **Recherche** — résultats par catégorie, disponibilité locale de chaque titre | [![Album](docs/screenshots/album.jpg)](docs/screenshots/album.jpg) **Album** — lecture, aléatoire, radio, badge de qualité réelle (FLAC, MP3 320 kbps…) |
-| [![TrackMix](docs/screenshots/trackmix.jpg)](docs/screenshots/trackmix.jpg) **TrackMix** — mix sans fin construit à partir du titre en cours, file en panneau latéral | [![Lecteur plein écran](docs/screenshots/lecteur-plein-ecran.jpg)](docs/screenshots/lecteur-plein-ecran.jpg) **Lecteur plein écran** — couleurs tirées de la pochette, forme d'onde, file, paroles |
-| [![Réglages](docs/screenshots/reglages.jpg)](docs/screenshots/reglages.jpg) **Réglages** — thèmes Clair, Sombre et Verre (liquid glass), couleur d'accent, langue | [![Thème sombre](docs/screenshots/theme-sombre-radio.jpg)](docs/screenshots/theme-sombre-radio.jpg) **Thème sombre** — Radio Browser, catégories en grille |
+|:---:|:---:|
+| [![Recherche](docs/screenshots/recherche.jpg)](docs/screenshots/recherche.jpg)<br>**Recherche** | [![TrackMix](docs/screenshots/trackmix.jpg)](docs/screenshots/trackmix.jpg)<br>**TrackMix** |
+| [![Lecteur plein écran](docs/screenshots/lecteur-plein-ecran.jpg)](docs/screenshots/lecteur-plein-ecran.jpg)<br>**Lecteur plein écran** | [![Réglages](docs/screenshots/reglages.jpg)](docs/screenshots/reglages.jpg)<br>**Réglages et thèmes** |
 
 ## Télécharger
 
@@ -19,6 +20,7 @@ Portage Windows 10/11 (x64) d'[Echo](https://github.com/brahmkshatriya/echo), le
 | Installateur Windows (`EchoDesktop-<version>-x64.msi`) | Onglet **Releases** du dépôt, ou artefact `echo-desktop-msi` d'un build CI (conservé 30 jours) |
 | Empreintes SHA-256 | `SHA256SUMS.txt`, à côté du `.msi` |
 | Extension Plex (facultative) | `echo-plex-extension.eapk`, à côté du `.msi` (jamais incluse dans l'installateur) |
+| Nouveautés de chaque version | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) |
 
 L'installation se fait pour l'utilisateur courant, **sans droits administrateur**, dans `%LOCALAPPDATA%\Echo Desktop`, avec un raccourci dans le menu Démarrer. Lancer un `.msi` plus récent met à jour l'application en gardant les données.
 
@@ -124,6 +126,8 @@ Désinstallation : Paramètres Windows → Applications → Echo Desktop → Dé
 Les titres téléchargés sont dans `Musique\Echo` et ne sont jamais supprimés. Pour tout effacer, supprimer `%LOCALAPPDATA%\EchoDesktop` et `%LOCALAPPDATA%\Echo Desktop` (cache de démarrage `app.jsa`) après la désinstallation.
 
 ## Sécurité
+
+Une faille ? La signaler en privé (onglet **Security** du dépôt → *Report a vulnerability*), pas dans une issue publique.
 
 - Identifiants et jetons des extensions chiffrés (AES-GCM), clé protégée par DPAPI Windows ; file d'attente et liste de téléchargements chiffrées.
 - Extensions isolées : chargeur de classes séparé par extension, classes internes de l'application masquées, archives malformées et bombes zip refusées.
