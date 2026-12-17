@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-17 10:00 (Paris)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Retours utilisateur après la v0.1.0. Global ≈ 92 % |
+| Fait depuis le dernier point | Refonte UI et lot de retours (texte net, logo vinyle animé, centre de notifications, égaliseur paramétrique, historique, actions groupées des téléchargements, journaux détaillés) ; curseurs centrés ; bouton « télécharger le titre en cours » ; image de playlist modifiable ; retour arrière en une étape (`rollback.ps1`, `docs/ROLLBACK.md`) ; thème « Verre » ; barre de titre Windows sombre ; badge de qualité réel (FLAC, MP3 320 kbps…) ; waveform normalisée sur le volume du morceau ; file d'attente lisible en plein écran. Testé à l'écran sur le PC (dev.78) : barre de titre et badge OK |
+| Nature de la réflexion en cours | Installation de la version suivante et vérification à l'écran (waveform, menus en mode verre, file) ; intégration de TrackMix et Plex quand leurs fils sont terminés |
+| Points bloquants | Spotify : HTTP 403 « PlayPlay » côté serveurs Spotify (extension à mettre à jour par son auteur, pas un bug de l'app) |
+| Temps restant estimé | ≈ 0,5 jour hors TrackMix / Plex |
+| Outils / dépendances nécessaires | JNA (déjà présent) pour la barre de titre DWM |
+
 ## Point d'étape — 2026-12-16 15:20 (Paris)
 
 | Élément | Contenu |
