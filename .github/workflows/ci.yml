@@ -198,6 +198,14 @@ jobs:
           if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
           Get-Content $log.FullName -Tail 60
           if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
+          # Rollback script: shipped with the app, and able to replace the installed version.
+          $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $rollback) { throw "rollback.ps1 not installed" }
+          Copy-Item $rollback.FullName "$env:RUNNER_TEMP\rollback.ps1"
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\rollback.ps1" -Msi $msi.FullName -Yes
+          if ($LASTEXITCODE -ne 0) { throw "rollback script failed: $LASTEXITCODE" }
+          if (-not (Test-Path $exe.FullName)) { throw "application missing after the rollback script" }
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
           if (Test-Path $exe.FullName) { throw "files left after uninstall" }
@@ -206,7 +214,7 @@ jobs:
         with:
           name: echo-desktop-msi
           path: dist/
-          retention-days: 7
+          retention-days: 30
       - name: Publish GitHub release
         if: steps.release.outputs.tag != ''
         shell: bash
