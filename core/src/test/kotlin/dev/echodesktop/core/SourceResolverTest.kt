@@ -78,4 +78,17 @@ class SourceResolverTest {
         assertEquals("MP3 128", SourceResolver.qualityLabel(Streamable.Source.Http(NetworkRequest("https://d"), quality = 128, title = "mp3")))
         assertEquals(null, SourceResolver.qualityLabel(http("https://e", 0)))
     }
+
+    @Test
+    fun `decoded format gives a technical badge`() {
+        val f = dev.echodesktop.core.playback.AudioFormat::class
+        assertEquals("FLAC", dev.echodesktop.core.playback.AudioFormat("flac", 900_000, 44_100).label())
+        assertEquals("FLAC · 96 kHz", dev.echodesktop.core.playback.AudioFormat("flac", null, 96_000).label())
+        assertEquals("MP3 320 kbps", dev.echodesktop.core.playback.AudioFormat("mp3", 319_500, 44_100).label())
+        assertEquals("AAC 256 kbps", dev.echodesktop.core.playback.AudioFormat("aac", 262_000, 44_100).label())
+        assertEquals("OPUS 141 kbps", dev.echodesktop.core.playback.AudioFormat("opus", 141_000, 48_000).label())
+        assertEquals("MP3", dev.echodesktop.core.playback.AudioFormat("mp3", null, null).label())
+        assertEquals(null, dev.echodesktop.core.playback.AudioFormat(null, null, null).label())
+        check(f.simpleName == "AudioFormat")
+    }
 }

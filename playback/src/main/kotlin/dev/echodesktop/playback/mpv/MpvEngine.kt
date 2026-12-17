@@ -188,6 +188,21 @@ class MpvEngine(
         }
     }
 
+    private fun stringProperty(name: String): String? {
+        if (closed.get()) return null
+        val p = lib.mpv_get_property_string(ctx, name) ?: return null
+        return try { p.getString(0, "UTF-8") } finally { lib.mpv_free(p) }
+    }
+
+    override fun audioFormat(): dev.echodesktop.core.playback.AudioFormat? {
+        val codec = stringProperty("audio-codec-name") ?: return null
+        return dev.echodesktop.core.playback.AudioFormat(
+            codec,
+            stringProperty("audio-bitrate")?.toDoubleOrNull()?.toLong(),
+            stringProperty("audio-params/samplerate")?.toDoubleOrNull()?.toInt(),
+        )
+    }
+
     override fun level(): Float? {
         if (closed.get()) return null
         val text = lib.mpv_get_property_string(ctx, "af-metadata/${AudioFilters.VISUALIZER_LABEL}") ?: return null

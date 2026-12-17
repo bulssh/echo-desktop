@@ -36,6 +36,35 @@ sealed interface EngineEvent {
     data class Error(val message: String) : EngineEvent
 }
 
+/** What the decoder actually plays, reported by the engine. */
+data class AudioFormat(val codec: String?, val bitrateBps: Long?, val sampleRateHz: Int?) {
+    /** Badge for the player bar: "FLAC", "FLAC · 96 kHz", "MP3 320 kbps", "AAC 256 kbps"… */
+    fun label(): String? {
+        val name = codec?.substringBefore('_')?.substringBefore(' ')?.uppercase()?.takeIf { it.isNotBlank() } ?: return null
+        val pretty = when (name) {
+            "PCM", "PCM_S16LE", "PCM_S24LE" -> "WAV"
+            "VORBIS" -> "OGG"
+            else -> name
+        }
+        if (pretty in LOSSLESS) {
+            val rate = sampleRateHz?.takeIf { it > 48_000 }?.let { " · ${it / 1000} kHz" }.orEmpty()
+            return pretty + rate
+        }
+        val kbps = bitrateBps?.takeIf { it > 0 }?.let { nominalKbps(it / 1000.0) } ?: return pretty
+        return "$pretty $kbps kbps"
+    }
+
+    companion object {
+        private val LOSSLESS = setOf("FLAC", "ALAC", "WAV", "APE", "WAVPACK", "TTA")
+        private val NOMINAL = listOf(32, 48, 64, 96, 128, 160, 192, 224, 256, 320)
+
+        /** Snaps a measured bitrate to the usual nominal value when it is within 8 %. */
+        fun nominalKbps(measured: Double): Int =
+            NOMINAL.minBy { kotlin.math.abs(it - measured) }.takeIf { kotlin.math.abs(it - measured) <= it * 0.08 }
+                ?: kotlin.math.round(measured).toInt()
+    }
+}
+
 /** Audio-effect settings applied by the engine. */
 data class AudioEffects(
     val speed: Double = 1.0,
@@ -82,6 +111,9 @@ interface AudioEngine : AutoCloseable {
 
     /** Output level of the last audio frame, 0..1 (needs [AudioEffects.visualizer]); null when unknown. */
     fun level(): Float? = null
+
+    /** Format of the audio being decoded (codec, bitrate, sample rate), once known. */
+    fun audioFormat(): AudioFormat? = null
 }
 
 enum class RemoteCommand { PlayPause, Play, Pause, Stop, Next, Previous }

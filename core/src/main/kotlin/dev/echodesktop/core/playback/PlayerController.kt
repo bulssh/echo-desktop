@@ -407,7 +407,7 @@ class PlayerController(
 
     private suspend fun onEngineEvent(event: EngineEvent) {
         when (event) {
-            EngineEvent.Loaded -> Unit
+            EngineEvent.Loaded -> readFormat()
             EngineEvent.Ended -> mutex.withLock {
                 consecutiveErrors = 0
                 if (_state.value.sleepAtEndOfTrack) {
@@ -465,6 +465,25 @@ class PlayerController(
             val current = _state.value.current ?: return@launch
             extensions.music.value.find { it.id == current.extensionId }
                 ?.getIf<TrackerClient, Unit> { block() }
+        }
+    }
+
+    private var formatJob: Job? = null
+
+    /** Reads the real decoded format (codec, bitrate) shortly after a stream starts, for the quality badge. */
+    private fun readFormat() {
+        formatJob?.cancel()
+        val uid = _state.value.current?.uid ?: return
+        formatJob = scope.launch {
+            // The bitrate is only known once some audio has been decoded; retry once for slow starts.
+            for (wait in longArrayOf(1_500, 4_000)) {
+                delay(wait)
+                val format = runCatching { engine.audioFormat() }.getOrNull() ?: continue
+                val label = format.label() ?: continue
+                log.debug("Decoded format: {} ({} bps, {} Hz)", format.codec, format.bitrateBps, format.sampleRateHz)
+                _state.update { if (it.current?.uid == uid) it.copy(streamLabel = label) else it }
+                if (format.bitrateBps != null || label.startsWith("FLAC")) return@launch
+            }
         }
     }
 
