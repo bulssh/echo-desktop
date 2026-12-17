@@ -185,6 +185,11 @@ internal val French: Map<String, String> = mapOf(
     "Genres: {}" to "Genres : {}",
     "Playing from {}" to "Lecture depuis {}",
     "Lyrics from {}" to "Paroles : {}",
+    "Full-screen lyrics" to "Paroles en plein écran",
+    "Exit full screen (Esc)" to "Quitter le plein écran (Échap)",
+    "Back to the current line" to "Revenir à la ligne en cours",
+    "Note: install the BetterLyrics extension for synced lyrics to work properly." to
+        "Note : l'extension BetterLyrics doit être installée pour le bon fonctionnement des paroles synchronisées.",
     "No music yet. Add music folders in the Offline extension settings, or install an extension." to "Pas encore de musique. Ajoutez des dossiers dans les réglages de l'extension Offline, ou installez une extension.",
     "Answer too large" to "Réponse trop volumineuse",
     "Speed: {}" to "Vitesse : {}",
