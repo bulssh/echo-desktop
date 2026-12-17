@@ -310,7 +310,10 @@ class PlayerController(
         val upcoming = queue.items.drop(queue.index + 1).count { trackMixer.isMixItem(it.uid) }
         if (upcoming >= TrackMixer.REFILL_AT) return
         trackMixJob = scope.launch {
-            val more = runCatching { trackMixer.refill() }.onFailure { if (it is CancellationException) throw it; log.warn("TrackMix refill failed", it) }
+            val more = runCatching { trackMixer.refill() }.onFailure {
+                if (it is CancellationException) throw it
+                log.warn("TrackMix refill failed", it)
+            }
                 .getOrNull().orEmpty()
             if (more.isEmpty()) return@launch
             command {
