@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
@@ -44,7 +44,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -227,8 +226,12 @@ private fun BarButton(icon: ImageVector, label: String, active: Boolean = false,
     }
 }
 
-/** Slim progress bar with a small round handle, as in the mock-up. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Slim progress bar with a small round handle, as in the mock-up. Drawn on one canvas, so the
+ * handle is always centred on the line (the Material slider lays out its track and thumb
+ * separately, and the thumb could sit a pixel or two off). Click or drag to seek; the handle
+ * grows on hover.
+ */
 @Composable
 fun ThinSlider(
     value: Float,
@@ -239,17 +242,39 @@ fun ThinSlider(
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    Slider(
-        value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, enabled = enabled,
-        modifier = modifier.height(18.dp), interactionSource = interaction,
-        thumb = {
-            Box(Modifier.size(12.dp).clip(CircleShape).background(if (enabled) colors.secondary else colors.onSurfaceVariant))
-        },
-        track = { st ->
-            val fraction = ((st.value - st.valueRange.start) / (st.valueRange.endInclusive - st.valueRange.start)).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(colors.outline)) {
-                Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(if (enabled) colors.secondary else colors.onSurfaceVariant))
+    val hovered by interaction.collectIsHoveredAsState()
+    var dragging by remember { mutableStateOf(false) }
+    val latestChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
+    val latestFinish by androidx.compose.runtime.rememberUpdatedState(onValueChangeFinished)
+    val fill = if (enabled) colors.secondary else colors.onSurfaceVariant
+    val rail = colors.outline
+    androidx.compose.foundation.Canvas(
+        modifier.height(18.dp).hoverable(interaction, enabled)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
+                androidx.compose.foundation.gestures.detectTapGestures { latestChange(at(it.x)); latestFinish?.invoke() }
             }
-        },
-    )
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
+                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; latestChange(at(it.x)) },
+                    onDragEnd = { dragging = false; latestFinish?.invoke() },
+                    onDragCancel = { dragging = false; latestFinish?.invoke() },
+                ) { change, _ -> change.consume(); latestChange(at(change.position.x)) }
+            },
+    ) {
+        // Whole pixels for the line, so it stays crisp at 100 %, 125 % and 150 % scaling.
+        val line = kotlin.math.max(2f, kotlin.math.round(3.dp.toPx()))
+        val cy = kotlin.math.round(size.height / 2)
+        val top = cy - line / 2
+        val f = value.coerceIn(0f, 1f)
+        val radius = (if (hovered || dragging) 7.dp else 6.dp).toPx()
+        val x = (radius + f * (size.width - 2 * radius))
+        val corner = androidx.compose.ui.geometry.CornerRadius(line / 2, line / 2)
+        drawRoundRect(rail, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(size.width, line), corner)
+        drawRoundRect(fill, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(x, line), corner)
+        if (enabled) drawCircle(fill, radius, androidx.compose.ui.geometry.Offset(x, cy))
+    }
 }
