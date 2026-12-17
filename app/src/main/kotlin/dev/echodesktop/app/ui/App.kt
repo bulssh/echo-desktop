@@ -203,7 +203,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
                     {
                         dev.echodesktop.app.ui.components.Waveform(
-                            container.player::level, active = engine?.isPaused == false, color = MaterialTheme.colorScheme.primary,
+                            container.player::level, playing = engine?.isPaused == false, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48,
                         )
                     }

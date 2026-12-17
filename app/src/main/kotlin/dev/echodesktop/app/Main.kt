@@ -201,6 +201,8 @@ fun main(args: Array<String>) {
                 coverAccent = if (coverColours && cover != null) dev.echodesktop.app.ui.player.Palette.dominant(cover) else null
             }
             val shownTheme = coverAccent?.let { theme.copy(accent = it) } ?: theme
+            val uiActive = windowVisible && !windowState.isMinimized
+            androidx.compose.runtime.CompositionLocalProvider(dev.echodesktop.app.ui.components.LocalUiActive provides uiActive) {
             EchoTheme(shownTheme, isSystemInDarkTheme()) {
                 // Title bar in the colour of the interface (dark glass uses the graphite tone).
                 val scheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -216,6 +218,7 @@ fun main(args: Array<String>) {
                 } else {
                     App(container, navigator, actions, themeStore, history)
                 }
+            }
             }
         }
         val mini by actions.miniPlayerOpen.collectAsState()

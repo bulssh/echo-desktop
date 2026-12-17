@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -145,9 +144,15 @@ object VinylSpin {
 @Composable
 fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary) {
     var angle by remember { mutableFloatStateOf(VinylSpin.angleAt()) }
-    LaunchedEffect(spinning) {
+    val active = LocalUiActive.current
+    // 30 fps, not every display frame: each frame repaints the whole window (costly on 120/144 Hz
+    // screens and on battery). Stopped while the window is minimized or in the tray.
+    LaunchedEffect(spinning, active) {
         angle = VinylSpin.angleAt()
-        while (spinning) withFrameNanos { angle = VinylSpin.angleAt() }
+        while (spinning && active) {
+            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            angle = VinylSpin.angleAt()
+        }
     }
     VinylArt.Draw(modifier, angle, accent)
 }

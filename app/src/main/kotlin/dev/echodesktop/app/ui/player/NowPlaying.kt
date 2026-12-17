@@ -116,7 +116,7 @@ fun NowPlaying(
                             if (visualizer) {
                                 val engineState by player.engineState.collectAsState()
                                 dev.echodesktop.app.ui.components.Waveform(
-                                    player::level, active = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
+                                    player::level, playing = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.width(size).height(44.dp),
                                 )
                             }

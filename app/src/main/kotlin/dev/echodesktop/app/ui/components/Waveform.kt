@@ -23,7 +23,9 @@ private const val SAMPLE_MS = 33L
  * [level] returns 0..1 (null = unknown); sampling stops when [active] is false.
  */
 @Composable
-fun Waveform(level: () -> Float?, active: Boolean, color: Color, modifier: Modifier = Modifier, bars: Int = 72) {
+fun Waveform(level: () -> Float?, playing: Boolean, color: Color, modifier: Modifier = Modifier, bars: Int = 72) {
+    // Nothing to draw while the window is minimized or in the tray.
+    val active = playing && LocalUiActive.current
     val samples = remember(bars) { FloatArray(bars) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(active, bars) {
