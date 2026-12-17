@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
@@ -262,12 +264,12 @@ fun ThinSlider(
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
-                androidx.compose.foundation.gestures.detectTapGestures { latestChange(at(it.x)); latestFinish?.invoke() }
+                detectTapGestures { latestChange(at(it.x)); latestFinish?.invoke() }
             }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
-                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                detectHorizontalDragGestures(
                     onDragStart = { dragging = true; latestChange(at(it.x)) },
                     onDragEnd = { dragging = false; latestFinish?.invoke() },
                     onDragCancel = { dragging = false; latestFinish?.invoke() },
