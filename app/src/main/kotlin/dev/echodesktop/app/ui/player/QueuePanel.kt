@@ -101,7 +101,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                                         ItemAction(tr("Remove")) { player.remove(i) },
                                         ItemAction(tr("Move up")) { player.move(i, i - 1) },
                                         ItemAction(tr("Move down")) { player.move(i, i + 1) },
-                                    ), modifier = Modifier.weight(1f))
+                                    ), modifier = Modifier.weight(1f), showAlbum = false)
                                 IconButton(onClick = { player.remove(i) }) { Icon(Icons.Default.Close, tr("Remove")) }
                             }
                         }
