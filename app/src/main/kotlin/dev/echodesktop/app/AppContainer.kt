@@ -104,6 +104,13 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     }
 
     init {
+        // TrackMix also draws from the local library when the Offline extension is enabled.
+        player?.trackMixer?.providers = listOf(
+            dev.echodesktop.core.playback.mix.MixCandidateProvider { query ->
+                val enabled = extensions.music.value.any { it.id == OfflineExtension.ID && it.isEnabled }
+                if (!enabled) emptyList() else (builtins.offline.value as? OfflineExtension)?.mixCandidates(query).orEmpty()
+            },
+        )
         // Downloaded tracks are played from disk rather than streamed.
         player?.downloadedFile = { extensionId, trackId ->
             downloads.tasks.value.lastOrNull {

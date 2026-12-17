@@ -63,6 +63,13 @@ class PlayQueue(private val random: Random = Random.Default) {
         if (index < 0 && items.isNotEmpty()) index = 0
     }
 
+    /** Replaces everything after the current item (TrackMix). Shuffle is turned off. */
+    fun replaceUpcoming(newItems: List<QueueItem>) {
+        original = null
+        items = (if (index >= 0) items.take(index + 1) else emptyList()) + newItems
+        if (index < 0 && items.isNotEmpty()) index = 0
+    }
+
     fun remove(position: Int) {
         if (position !in items.indices) return
         val removed = items[position]

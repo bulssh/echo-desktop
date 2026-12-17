@@ -27,6 +27,10 @@ import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.SettingSlider
 import dev.brahmkshatriya.echo.common.settings.SettingTextInput
 import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.echodesktop.core.playback.mix.MixCandidate
+import dev.echodesktop.core.playback.mix.MixQuery
+import dev.echodesktop.core.playback.mix.MixSource
+import dev.echodesktop.core.playback.mix.TrackFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -65,6 +69,22 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
 
     /** Track for a file opened from the explorer (may be outside the music folders). */
     suspend fun trackForFile(file: File): Track? = withContext(Dispatchers.IO) { library.read(file)?.toTrack() }
+
+    /**
+     * TrackMix candidates from the local library: files sharing an artist or a genre with the mix.
+     * For a local seed a random sample is added so untagged libraries still get a mix.
+     */
+    suspend fun mixCandidates(query: MixQuery): List<MixCandidate> = withContext(Dispatchers.IO) {
+        ensureScanned(false)
+        val all = library.tracks
+        val matching = all.filter { t ->
+            TrackFeatures.artistNames(listOf(t.artist, t.albumArtist)).any { it in query.artists } ||
+                TrackFeatures.genreTokens(listOfNotNull(t.genre)).any { it in query.genres }
+        }
+        val matched = matching.mapTo(HashSet()) { it.path }
+        val extra = if (query.seed.extensionId == ID) all.filter { it.path !in matched }.shuffled().take(60) else emptyList()
+        (matching.shuffled().take(query.limit) + extra).map { MixCandidate(ID, it.toTrack(), MixSource.Local) }
+    }
 
     private fun LocalTrack.toTrack() = Track(
         id = path,
