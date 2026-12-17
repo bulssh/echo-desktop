@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 00:55 (Paris) : playlists, téléchargements, visualiseur
+
+| Élément | Contenu |
+|---|---|
+| Fait | Bouton « Télécharger » sur les pages playlist/album (choix de qualité) ; menu clic droit des playlists de la barre latérale (`AppActions.playlistMenu`) ; écrans séparés « Disponibles localement » (`Screen.Offline`, groupé par album/playlist) et « Téléchargements en cours » (`Screen.Downloads`, sections repliables par statut) ; visualiseur : 7 formes × 11 modes de couleur (`WaveStyle`, `WaveColors`, `WaveLook`, clés `wave_style`, `wave_colors`, `wave_fixed_color`), aperçu dans Paramètres |
+| Reste | Vérifier à l'écran sur le PC (prochain MSI) |
+
 ## Point d'étape — 2026-12-17 21:25 (Paris) : performance
 
 Demande : ouverture en 0,5 s, scroll fluide, faible consommation, sans perdre de fonctionnalité.
