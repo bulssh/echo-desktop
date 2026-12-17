@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.rotate
+import dev.echodesktop.app.ui.components.LineIcons
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,11 +46,45 @@ import dev.echodesktop.core.downloads.DownloadTask
 import java.awt.Desktop
 import java.io.File
 
+/** Sections of the downloads screen, in display order; [open] = expanded the first time. */
+private enum class DownloadSection(val label: String, val open: Boolean, val statuses: Set<DownloadTask.Status>) {
+    Active("In progress", true, setOf(DownloadTask.Status.Running, DownloadTask.Status.Queued)),
+    Paused("Paused", true, setOf(DownloadTask.Status.Paused)),
+    Failed("Failed", true, setOf(DownloadTask.Status.Failed)),
+    Cancelled("Cancelled", false, setOf(DownloadTask.Status.Cancelled)),
+    Completed("Done", false, setOf(DownloadTask.Status.Completed)),
+}
+
+/** Expanded / collapsed sections, kept while the app runs (the screen is left and reopened often). */
+private val expandedSections = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+
+/** Collapsible section title: arrow, name, count and optional actions on the right. */
+@Composable
+internal fun SectionHeader(key: String, label: String, count: Int, defaultOpen: Boolean, actions: @Composable () -> Unit = {}) {
+    val open = expandedSections[key] ?: defaultOpen
+    val angle by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = label) { expandedSections[key] = !open }
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(LineIcons.Right, null, Modifier.size(16.dp).rotate(angle), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+internal fun isSectionOpen(key: String, defaultOpen: Boolean) = expandedSections[key] ?: defaultOpen
+
+/** Download manager: every task grouped by status, each group collapsible. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DownloadsScreen(container: AppContainer) {
+fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     val tasks by container.downloads.tasks.collectAsState()
     val sorted = remember(tasks) { tasks.sortedByDescending { it.createdAt } }
+    val groups = remember(sorted) { DownloadSection.entries.associateWith { sec -> sorted.filter { it.status in sec.statuses } } }
     // Selection by id; bulk actions apply to the selection, or to every task when nothing is selected.
     var selected by remember { mutableStateOf(setOf<String>()) }
     val existing = sorted.map { it.id }.toSet()
@@ -54,11 +94,10 @@ fun DownloadsScreen(container: AppContainer) {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("Downloads"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = onShowOffline) { Text(tr("Available offline")) }
             OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
             OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished")) }
         }
-        Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (sorted.isEmpty()) {
             Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click)."))
             return@Column
@@ -85,8 +124,101 @@ fun DownloadsScreen(container: AppContainer) {
             TextButton(onClick = { dm.removeAll(target); selected = emptySet() }) { Text(tr("Remove from list")) }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(sorted, key = { it.id }) { task ->
-                DownloadRow(container, task, task.id in chosen) { on -> selected = if (on) selected + task.id else selected - task.id }
+            DownloadSection.entries.forEach { sec ->
+                val list = groups[sec].orEmpty()
+                if (list.isEmpty()) return@forEach
+                val key = "dl-" + sec.name
+                item(key = key) {
+                    SectionHeader(key, tr(sec.label), list.size, sec.open) {
+                        val ids = list.map { it.id }.toSet()
+                        when (sec) {
+                            DownloadSection.Active -> TextButton(onClick = { dm.pauseAll(ids) }) { Text(tr("Pause all")) }
+                            DownloadSection.Paused, DownloadSection.Failed, DownloadSection.Cancelled ->
+                                TextButton(onClick = { dm.retryAll(ids) }) { Text(tr("Resume / retry all")) }
+                            DownloadSection.Completed -> TextButton(onClick = onShowOffline) { Text(tr("Available offline")) }
+                        }
+                        TextButton(onClick = { dm.removeAll(ids); selected = selected - ids }) { Text(tr("Remove from list")) }
+                    }
+                }
+                if (isSectionOpen(key, sec.open)) {
+                    items(list, key = { it.id }) { task ->
+                        DownloadRow(container, task, task.id in chosen) { on -> selected = if (on) selected + task.id else selected - task.id }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Music available on this computer: finished downloads whose file still exists, grouped by the
+ * album or playlist they were downloaded from. A click plays from the disk, also offline.
+ */
+@Composable
+fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppActions, onShowDownloads: () -> Unit) {
+    val tasks by container.downloads.tasks.collectAsState()
+    val active = tasks.count { it.status == DownloadTask.Status.Running || it.status == DownloadTask.Status.Queued }
+    // File checks run off the UI thread; the list refreshes when the downloads change.
+    var done by remember { mutableStateOf<List<DownloadTask>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(tasks) {
+        done = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            tasks.filter { it.status == DownloadTask.Status.Completed && it.file?.let { f -> File(f).isFile } == true }
+                .sortedByDescending { it.createdAt }
+        }
+    }
+    val singles = tr("Single tracks")
+    val groups = remember(done) { done.orEmpty().groupBy { it.context.context?.title ?: singles } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun play(list: List<DownloadTask>, start: Int, shuffle: Boolean = false) = scope.launch {
+        val offline = container.builtins.offline.value as? dev.echodesktop.app.builtin.OfflineExtension ?: return@launch
+        // Keep the clicked track as the starting one even if some files can no longer be read.
+        val pairs = list.mapIndexedNotNull { i, t -> t.file?.let { offline.trackForFile(File(it)) }?.let { i to it } }
+        if (pairs.isEmpty()) return@launch
+        val index = pairs.indexOfFirst { it.first == start }.coerceAtLeast(0)
+        actions.playTracks(dev.echodesktop.app.builtin.OfflineExtension.ID, pairs.map { it.second }, index, null, shuffle)
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Available offline"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = onShowDownloads) {
+                Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"))
+            }
+            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
+        }
+        Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val list = done ?: return@Column
+        if (list.isEmpty()) {
+            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click)."))
+            return@Column
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            groups.forEach { (title, group) ->
+                val key = "off-$title"
+                item(key = key) {
+                    SectionHeader(key, title, group.size, true) {
+                        TextButton(onClick = { play(group, 0) }) { Text(tr("Play")) }
+                        TextButton(onClick = { play(group, 0, shuffle = true) }) { Text(tr("Shuffle")) }
+                    }
+                }
+                if (isSectionOpen(key, true)) {
+                    items(group.size, key = { "$key/${group[it].id}" }) { i ->
+                        val task = group[i]
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { play(group, i) }
+                                .padding(start = 30.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Cover(task.context.track.cover, 36.dp, shape = RoundedCornerShape(4.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                                Text(task.context.track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(task.file!!).parentFile) } }) { Text(tr("Show")) }
+                        }
+                    }
+                }
             }
         }
     }

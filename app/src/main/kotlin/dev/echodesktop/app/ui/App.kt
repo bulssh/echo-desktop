@@ -296,7 +296,8 @@ private fun Content(
     when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator)
         Screen.Settings -> SettingsScreen(container, themeStore)
-        Screen.Downloads -> DownloadsScreen(container)
+        Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
+        Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
         Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
         is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
         is Screen.Login -> LoginScreen(container, screen.type, screen.id)

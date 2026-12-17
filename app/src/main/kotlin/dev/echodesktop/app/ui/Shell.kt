@@ -135,7 +135,8 @@ fun Sidebar(
         NavEntry(navigator, Screen.Search, tr("Search"), LineIcons.Search, compact) { SearchModel.requestFocus() }
         SectionLabel(tr("Your music"), compact)
         NavEntry(navigator, Screen.Library, tr("Library"), LineIcons.Heart, compact)
-        NavEntry(navigator, Screen.Downloads, tr("Available offline"), LineIcons.Check, compact)
+        NavEntry(navigator, Screen.Offline, tr("Available offline"), LineIcons.Check, compact)
+        NavEntry(navigator, Screen.Downloads, tr("Downloads in progress"), LineIcons.Download, compact)
         SectionLabel(tr("Application"), compact)
         NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
         NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)

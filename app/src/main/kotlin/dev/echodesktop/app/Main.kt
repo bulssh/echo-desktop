@@ -227,7 +227,7 @@ fun main(args: Array<String>) {
                 if (TRAINING_RUN) {
                     // Packaging training run (AppCdsPrebuild): visit the main screens so their
                     // classes land in the shipped class-data archive, then quit cleanly.
-                    for (screen in listOf(Screen.Search, Screen.Library, Screen.Downloads, Screen.History,
+                    for (screen in listOf(Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads, Screen.History,
                         Screen.Extensions, Screen.Settings, Screen.Home)) {
                         navigator.root(screen)
                         kotlinx.coroutines.delay(1_500)

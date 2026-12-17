@@ -14,6 +14,7 @@ sealed interface Screen {
     data object Search : Screen
     data object Library : Screen
     data object Downloads : Screen
+    data object Offline : Screen
     data object History : Screen
     data object Extensions : Screen
     data object Settings : Screen
