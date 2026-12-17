@@ -224,7 +224,8 @@ private fun glassScheme(a: Color): ColorScheme {
         onSurfaceVariant = Color(0xFFC3C7CE),
         surfaceContainerLowest = Color.Transparent,
         surfaceContainerLow = Color.Black.copy(alpha = 0.22f),
-        surfaceContainer = pane,
+        // Menus (dropdowns, source picker) and boxes use this one: nearly opaque, or text overlaps.
+        surfaceContainer = Color(0xEB1C1E22),
         surfaceContainerHigh = Color(0xF0202227),
         surfaceContainerHighest = Color.White.copy(alpha = 0.14f),
         outline = Color.White.copy(alpha = 0.22f),
