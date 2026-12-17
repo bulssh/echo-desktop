@@ -124,6 +124,7 @@ fun main(args: Array<String>) {
     }, "registration").apply { isDaemon = true }.start()
 
     application(exitProcessOnExit = true) {
+        remember { log.info("Startup: compose application {} ms after launch", StartupTimer.sinceLaunch()) }
         val navigator = remember { Navigator() }
         val actions = remember { AppActions(container, navigator) }
         val themeStore = remember { ThemeStore(container.settings.app) }
@@ -212,6 +213,7 @@ fun main(args: Array<String>) {
                 }
             },
         ) {
+            remember { log.info("Startup: window content {} ms after launch", StartupTimer.sinceLaunch()) }
             window.minimumSize = java.awt.Dimension(800, 560)
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
