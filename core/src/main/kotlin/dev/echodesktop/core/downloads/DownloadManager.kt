@@ -45,6 +45,8 @@ data class DownloadTask(
     val error: String? = null,
     val file: String? = null,
     val createdAt: Long = 0,
+    /** Quality chosen by the user ([Streamable.quality] scale of the extension); null = downloader's choice. */
+    val targetQuality: Int? = null,
     @kotlinx.serialization.Transient val progress: Progress = Progress(),
 ) {
     enum class Status { Queued, Running, Paused, Completed, Failed, Cancelled }
@@ -52,6 +54,9 @@ data class DownloadTask(
 
     val title: String get() = context.track.title
 }
+
+/** One quality a track can really be downloaded in, as the extension names it. */
+data class DownloadQuality(val quality: Int, val label: String)
 
 /** Contracts the download manager needs from the rest of the application. */
 interface DownloadEnvironment {
@@ -111,7 +116,32 @@ class DownloadManager(
     }
 
     /** Queues every track of [item] (a track, album, playlist...) for download. */
-    fun enqueue(extensionId: String, item: EchoMediaItem, context: EchoMediaItem? = null) = scope.launch {
+    /**
+     * The qualities [item] can be downloaded in (for an album or playlist: those of its first
+     * track), best first. Only what the extension really offers for this track is listed.
+     */
+    suspend fun availableQualities(extensionId: String, item: EchoMediaItem): List<DownloadQuality> {
+        val music = env.musicExtension(extensionId) ?: return emptyList()
+        val first = item as? Track ?: run {
+            val downloader = env.downloaders().firstOrNull() ?: return emptyList()
+            downloader.getAs<DownloadClient, List<DownloadContext>> { getDownloadTracks(extensionId, item, null) }
+                .getOrNull()?.firstOrNull()?.track ?: return emptyList()
+        }
+        val track = music.getAs<TrackClient, Track> { loadTrack(first, true) }.getOrElse { events.errors.emit(it); return emptyList() }
+        val servers = track.servers.filter { it.type == Streamable.MediaType.Server }
+        val options = if (servers.size > 1) {
+            servers.map { DownloadQuality(it.quality, it.title ?: "${it.quality}") }
+        } else {
+            val server = servers.singleOrNull() ?: return emptyList()
+            val media = music.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, true) }.getOrNull()
+            (media as? Streamable.Media.Server)?.sources.orEmpty().filterNot { it.isLive || it.isVideo }
+                .map { DownloadQuality(it.quality, it.title ?: "${it.quality}") }
+                .ifEmpty { listOf(DownloadQuality(server.quality, server.title ?: "${server.quality}")) }
+        }
+        return options.distinctBy { it.quality }.sortedByDescending { it.quality }
+    }
+
+    fun enqueue(extensionId: String, item: EchoMediaItem, context: EchoMediaItem? = null, targetQuality: Int? = null) = scope.launch {
         val downloader = env.downloaders().firstOrNull() ?: run {
             events.errors.emit(NoDownloaderException())
             return@launch
@@ -122,7 +152,7 @@ class DownloadManager(
         val existing = _tasks.value.filter { it.status != DownloadTask.Status.Failed && it.status != DownloadTask.Status.Cancelled }
             .map { it.context.extensionId to it.context.track.id }.toSet()
         val added = contexts.filter { (it.extensionId to it.track.id) !in existing }.map {
-            DownloadTask(UUID.randomUUID().toString(), downloader.id, it, createdAt = now)
+            DownloadTask(UUID.randomUUID().toString(), downloader.id, it, createdAt = now, targetQuality = targetQuality)
         }
         log.info("Download requested from {}: {} track(s), {} new", extensionId, contexts.size, added.size)
         if (added.isEmpty()) return@launch
@@ -243,10 +273,21 @@ class DownloadManager(
         val watcher = scope.launch { progress.collect { setProgress(id, it) } }
         val produced = mutableListOf<File>()
         try {
-            val streamable = downloader.getAs<DownloadClient, Streamable> { selectServer(context) }.getOrThrow()
+            val target = task.targetQuality
+            val audioServers = track.servers.filter { it.type == Streamable.MediaType.Server }
+            val streamable = if (target != null && audioServers.size > 1) {
+                closestQuality(audioServers, target) { it.quality }
+            } else {
+                downloader.getAs<DownloadClient, Streamable> { selectServer(context) }.getOrThrow()
+            }
             val media = music.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(streamable, true) }.getOrThrow()
             val server = media as? Streamable.Media.Server ?: error("The selected stream is not audio")
-            val sources = downloader.getAs<DownloadClient, List<Streamable.Source>> { selectSources(context, server) }.getOrThrow()
+            val audioSources = server.sources.filterNot { it.isLive || it.isVideo }
+            val sources = if (target != null && audioSources.size > 1 && !server.merged) {
+                listOf(closestQuality(audioSources, target) { it.quality })
+            } else {
+                downloader.getAs<DownloadClient, List<Streamable.Source>> { selectSources(context, server) }.getOrThrow()
+            }
             require(sources.isNotEmpty()) { "No source to download" }
             updateTask(id) { it.copy(step = DownloadTask.Step.Downloading) }
             val files = sources.map { source ->
@@ -316,3 +357,7 @@ object FileNames {
     }
 
 }
+
+/** The best item not above [target], or the lowest one when all are above (never fails on a non-empty list). */
+internal fun <T> closestQuality(items: List<T>, target: Int, quality: (T) -> Int): T =
+    items.filter { quality(it) <= target }.maxByOrNull(quality) ?: items.minBy(quality)
