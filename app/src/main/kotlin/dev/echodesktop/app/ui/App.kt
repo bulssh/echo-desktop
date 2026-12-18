@@ -233,7 +233,20 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else it
                 },
             ) {
-                TopBar(navigator, current) {
+                TopBar(
+                    navigator, current,
+                    status = {
+                        if (prefs.resourceMonitor) {
+                            dev.echodesktop.app.ui.components.ResourceMonitor(
+                                engineDetails = { container.player?.engineDiagnostics().orEmpty() },
+                                cacheDir = container.paths.cache, logsDir = container.paths.logs,
+                            )
+                        }
+                        if (dev.echodesktop.app.energy.EnergySaver.active) {
+                            dev.echodesktop.app.ui.components.EcoBadge { navigator.root(Screen.Settings) }
+                        }
+                    },
+                ) {
                     NotificationBell()
                     AccountBadge(container, current, navigator)
                 }
@@ -243,7 +256,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                         dev.echodesktop.app.ui.components.LocalAvailability provides availability,
                         dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
                     ) {
-                    if (prefs.animations) {
+                    if (prefs.animations && !dev.echodesktop.app.energy.EnergySaver.active) {
                         // Pages slide in from the right when opened and from the left when going back.
                         AnimatedContent(
                             targetState = navigator.current to navigator.depth,

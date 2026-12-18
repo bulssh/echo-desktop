@@ -264,9 +264,14 @@ fun BrandMark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorS
     }
 }
 
-/** Top bar: history arrows, the search field (Ctrl+K) and the current page's source. */
+/** Top bar: history arrows, the search field (Ctrl+K), status chips and the current page's source. */
 @Composable
-fun TopBar(navigator: Navigator, current: MusicExtension?, trailing: @Composable () -> Unit = {}) {
+fun TopBar(
+    navigator: Navigator,
+    current: MusicExtension?,
+    status: @Composable () -> Unit = {},
+    trailing: @Composable () -> Unit = {},
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 26.dp),
@@ -278,6 +283,8 @@ fun TopBar(navigator: Navigator, current: MusicExtension?, trailing: @Composable
         Spacer(Modifier.width(4.dp))
         SearchField(navigator, current, Modifier.widthIn(max = 420.dp).weight(1f, fill = false))
         Spacer(Modifier.weight(1f))
+        // Resource monitor and energy saver badge, just left of the source.
+        status()
         if (current != null) {
             Row(
                 Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(4.dp))

@@ -130,6 +130,30 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             }
         }
 
+        Section(tr("Energy and performance")) {
+            Labeled(
+                tr("Energy saver"),
+                tr("Windows efficiency mode, still vinyl and taskbar icon, visualizer at 10 images per second, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val selected = dev.echodesktop.core.energy.EnergySetting.from(store.getString(dev.echodesktop.core.energy.EnergySetting.SETTINGS_KEY))
+                    dev.echodesktop.core.energy.EnergySetting.entries.forEach { option ->
+                        val label = when (option) {
+                            dev.echodesktop.core.energy.EnergySetting.Off -> tr("Off")
+                            dev.echodesktop.core.energy.EnergySetting.On -> tr("Always on")
+                            dev.echodesktop.core.energy.EnergySetting.Auto -> tr("Automatic (battery or Windows energy saver)")
+                        }
+                        FilterChip(selected == option, onClick = { store.putString(dev.echodesktop.core.energy.EnergySetting.SETTINGS_KEY, option.key) },
+                            shape = MaterialTheme.shapes.small, label = { Text(label) })
+                    }
+                }
+            }
+            Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
+                store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
+                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_RESOURCE_MONITOR, it)
+            }
+        }
+
         Section(tr("Playback")) {
             Labeled(tr("Stream quality"), tr("Highest bitrate allowed when a source offers several; lossless only with Max")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
