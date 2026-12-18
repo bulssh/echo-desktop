@@ -490,12 +490,16 @@ class PlayerController(
 
     /** One retry per item, then skip; stop after [MAX_CONSECUTIVE_ERRORS] identical errors. */
     private suspend fun handleError(item: QueueItem, message: String, error: Throwable?) {
-        events.errors.emit(error ?: Exception(message))
         if (retriedUid != item.uid && error !is SourceResolver.UnsupportedStreamException) {
+            // First failure: retried silently (a stream link that expired while Echo was closed, or
+            // a load cut short by quick next/previous clicks, plays fine on the retry). The user is
+            // only told when the retry fails too.
+            log.info("Retrying {} after: {}", item.track.title, message)
             retriedUid = item.uid
             mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, true) }
             return
         }
+        events.errors.emit(error ?: Exception(message))
         consecutiveErrors = if (message == lastErrorMessage) consecutiveErrors + 1 else 1
         lastErrorMessage = message
         if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
