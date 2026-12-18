@@ -1,5 +1,22 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 12:30 (Paris) : étude A/B du rendu
+
+Mesuré sur le PC (dev.156, YouTube Music, même morceau, panneau Paroles ouvert, 20 s d'attente puis 3 × 30 s, charge PC 31-38 %) :
+
+| Technique | CPU (% d'un cœur) | Écart / tout activé | Impact visuel | Décision |
+|---|---|---|---|---|
+| Tout activé | 30,8 | — | — | référence |
+| Cache bitmap du flou des paroles (désactivé) | 37,8 | cache = −7 pts | aucun (captures A/B) | **gardé** |
+| Calques séparés + vinyle tourné par calque (désactivés) | 22,3 | calques = +8,5 pts | aucun | **retiré** |
+| Horloge commune des animations (désactivée) | 32,6 | dans le bruit (±6) | aucun | **retiré** |
+| OpenGL au lieu de DirectX | 39,5 | +9 pts | aucun | DirectX (défaut) gardé |
+| Paroles fermées | 18,8 | paroles = +12 pts | — | référence |
+
+Bugs vus pendant l'étude : capture d'une ligne de paroles de taille nulle (corrigé, `CachedBlur`) ; « loading failed » à la reprise d'un morceau après relance ou clics rapides sur « précédent » (2 fois sur 6, relance auto 1,4 s après) : à corriger. Deezer demande une reconnexion (session expirée côté Deezer, action de Yanis).
+
+Suite : installer la build sans calques ni horloge (vérifier ~22 % en lecture paroles ouvertes) ; corriger « loading failed » à la reprise ; puis coquille légère au démarrage et lanceur natif (voir plus bas).
+
 ## Point d'étape — 2026-12-18 01:30 (Paris) : performance, mesures sur le PC
 
 Mesures réelles sur le PC de Yanis (Latitude 5340, CPU bridé à 1,8 GHz, PC déjà chargé 20-80 %, écran 2560x1440 à 240 Hz) :
