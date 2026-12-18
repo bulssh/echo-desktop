@@ -1,5 +1,13 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 13:50 (Paris) : mode éco et moniteur de ressources
+
+| Élément | Contenu |
+|---|---|
+| Fait | **Mode économie d'énergie** (Réglages > Énergie et performances : Désactivé / Toujours / Automatique = sur batterie ou économiseur Windows ; `EnergySaver`, `core/energy`) : mode efficacité Windows (EcoQoS via `SetProcessInformation`, `WindowsResources`), vinyle de la barre latérale et icône de la barre des tâches immobiles, visualiseur à 10 i/s, indicateurs de chargement à 15 i/s, pas de transitions de pages, moniteur échantillonné toutes les 5 s. Badge vert « eco » + batterie allongée à gauche de la source (clic : Réglages). **Moniteur de ressources** (`ResourceMonitor`, `ResourceSampler`) : mini-graphe CPU + CPU % (comme le Gestionnaire des tâches) + RAM (plage de travail) ; au clic : processeur (part d'un cœur, tout le PC, fils les plus actifs + natif), mémoire (Windows + tas JVM, hors tas, tampons, ramasse-miettes, bouton libérer), réseau (octets reçus par le client HTTP d'Echo, `TrafficInterceptor`), disque (E/S du processus, taille du cache et des journaux), lecture (diagnostics mpv), énergie, coût du moniteur lui-même. Désactivable (Réglages). |
+| Coût du moniteur | Une lecture toutes les 2 s (5 s en éco) uniquement fenêtre visible : quelques compteurs noyau/JVM ; fils et CPU global seulement panneau ouvert (1 s). Affiché en bas du panneau. |
+| Reste | Installer sur le PC (accord de Yanis) et mesurer : CPU en lecture éco vs normal, coût réel du moniteur, absence de coupures audio avec EcoQoS. |
+
 ## Point d'étape — 2026-12-18 12:30 (Paris) : étude A/B du rendu
 
 Mesuré sur le PC (dev.156, YouTube Music, même morceau, panneau Paroles ouvert, 20 s d'attente puis 3 × 30 s, charge PC 31-38 %) :
