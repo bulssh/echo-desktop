@@ -125,11 +125,14 @@ fun PlayerBar(
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {
                     Text(track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
                         fontWeight = FontWeight(650), modifier = Modifier.clickable(enabled = track != null, onClick = onOpenNowPlaying))
-                    Text(track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp).clickable(enabled = track != null, onClick = onOpenArtist))
-                    state.error?.let {
-                        Text(tr(it), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error)
+                    // Two lines only: an error takes the place of the artists.
+                    val error = state.error
+                    if (error != null) {
+                        Text(tr(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error, modifier = Modifier.padding(top = 2.dp))
+                    } else {
+                        Text(track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp).clickable(enabled = track != null, onClick = onOpenArtist))
                     }
                 }
                 BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
