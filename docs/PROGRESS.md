@@ -1,5 +1,19 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 17:15 (Paris) : étude A/B n°2
+
+dev.187, lecture YouTube Music, paroles ouvertes (2 × 30 s), charge PC 45-53 % :
+
+| Config | 1re image | CPU 60 s au démarrage | CPU lecture + paroles | Mémoire (WS) | Décision |
+|---|---|---|---|---|---|
+| Référence | 2,2-2,9 s (5,5 s à froid) | 38 % | 44,6 % | 797 Mo | — |
+| Sans bords en fondu des paroles | 2,9 s | 44 % | **26,8 %** | 819 Mo | fondu refait ligne par ligne (même dégradé), à mesurer |
+| `-XX:TieredStopAtLevel=1` | 2,2 s | **26,8 %** | 43,4 % | 770 Mo | pas adopté sans test du scroll (code compilé moins optimisé) |
+| `-Xmx512m` + déduplication | 2,7 s | 41 % | 43 % | 800 Mo | sans effet (mémoire surtout native : Skia) |
+| `-XX:+UseSerialGC` | — | — | — | — | non testable (G1 imposé par le .cfg) |
+
+À vérifier : la référence (44,6 %) est au-dessus de dev.165 (33,5 %) : coût probable du moniteur de ressources (fil éco prévenu). Un échec de démarrage de la JVM ne laisse aucune trace : à signaler.
+
 ## Point d'étape — 2026-12-18 13:50 (Paris) : mode éco et moniteur de ressources
 
 | Élément | Contenu |
