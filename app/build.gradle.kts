@@ -103,3 +103,12 @@ compose.desktop {
         }
     }
 }
+
+// Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
+tasks.test {
+    providers.gradleProperty("echo.layoutShots").orNull?.let { dir ->
+        systemProperty("echo.layoutShots", file(dir).absolutePath)
+        outputs.upToDateWhen { false }
+        maxHeapSize = "2g"
+    }
+}

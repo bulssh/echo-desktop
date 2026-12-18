@@ -39,6 +39,33 @@ jobs:
           path: "**/build/reports/tests/"
           retention-days: 7
 
+  layout-shots:
+    name: Layout at every window size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Render the interface at many window sizes
+        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
+      - name: Pictures in the log (decoded by tools/layout-shots.sh)
+        if: always()
+        run: |
+          for f in build/layout-shots/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "@@SHOT $(basename "$f")"
+            base64 -w 0 "$f"; echo
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout-shots
+          path: build/layout-shots/
+          retention-days: 7
+
   extensions-compat:
     name: Real extensions compatibility
     runs-on: ubuntu-latest
