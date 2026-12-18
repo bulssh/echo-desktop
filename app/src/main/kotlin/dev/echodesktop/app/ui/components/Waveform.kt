@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -125,12 +124,11 @@ fun Waveform(
             samples[bars - 1] = smooth
             tick++
             if (!active && samples.all { it < 0.01f }) break
-            awaitDecorFrame() // one sample per shared decor tick (DECOR_FRAME_MS)
+            kotlinx.coroutines.delay(DECOR_FRAME_MS)
         }
     }
     val path = remember { Path() }
-    // Own layer: a new sample re-records this small drawing only, not the window around it.
-    Canvas(if (PerfFlags.layers) modifier.graphicsLayer() else modifier) {
+    Canvas(modifier) {
         val t = tick // Redraw on every new sample.
         val paint = WavePaint(look, coverColor ?: color, t)
         when (look.style) {

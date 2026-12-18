@@ -9,11 +9,5 @@ object PerfFlags {
     /** Lyric lines blurred once and drawn as bitmaps ([cachedWhiteBlur]). */
     val blurCache = flag("blurCache")
 
-    /** Animated widgets in their own layers, vinyl turned by layer rotation. */
-    val layers = flag("layers")
-
-    /** Decorative animations aligned on one shared clock ([awaitDecorFrame]). */
-    val decorClock = flag("decorClock")
-
     private fun flag(name: String) = System.getProperty("echo.perf.$name")?.toBooleanStrictOrNull() ?: true
 }

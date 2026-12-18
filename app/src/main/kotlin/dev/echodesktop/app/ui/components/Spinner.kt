@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -47,10 +46,10 @@ fun Spinner(
     LaunchedEffect(active) {
         while (active) {
             now = System.nanoTime()
-            awaitDecorFrame()
+            kotlinx.coroutines.delay(DECOR_FRAME_MS)
         }
     }
-    Canvas(modifier.size(size).then(if (PerfFlags.layers) Modifier.graphicsLayer() else Modifier)) {
+    Canvas(modifier.size(size)) {
         val t = now / 1e9
         val rotation = ((t * 300) % 360).toFloat()
         val sweep = (150 + 120 * sin(t * PI)).toFloat() // breathes between 30° and 270°
