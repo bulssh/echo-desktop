@@ -42,6 +42,7 @@ private class BlurredCopy(val radiusPx: Float, val pad: Int, val image: ImageBit
 fun Modifier.cachedWhiteBlur(radius: Dp, key: Any): Modifier {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
     if (radiusPx < 0.5f) return this
+    if (!PerfFlags.blurCache) return blur(radius, BlurredEdgeTreatment.Unbounded)
     val sigma = radiusPx * 0.57735f + 0.5f // Skia's radius-to-sigma conversion used by Modifier.blur
     // Three box passes of this radius approximate a Gaussian of that sigma.
     val boxRadius = ((sqrt(4 * sigma * sigma + 1) - 1) / 2).roundToInt().coerceAtLeast(1)

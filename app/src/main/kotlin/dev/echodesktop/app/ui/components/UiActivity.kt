@@ -17,6 +17,7 @@ const val DECOR_FRAME_MS = 33L
  * timers, two animations at 30 fps made the whole window repaint up to 60 times a second.
  */
 suspend fun awaitDecorFrame() {
+    if (!PerfFlags.decorClock) return kotlinx.coroutines.delay(DECOR_FRAME_MS)
     val nowMs = System.nanoTime() / 1_000_000
     kotlinx.coroutines.delay(DECOR_FRAME_MS - nowMs % DECOR_FRAME_MS)
 }

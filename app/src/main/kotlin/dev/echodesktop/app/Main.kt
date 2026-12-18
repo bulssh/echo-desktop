@@ -94,6 +94,9 @@ fun main(args: Array<String>) {
     // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
     Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
     CpuWatch.start(log)
+    with(dev.echodesktop.app.ui.components.PerfFlags) {
+        log.info("Perf flags: blurCache={} layers={} decorClock={}", blurCache, layers, decorClock)
+    }
 
     val container = try {
         val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None

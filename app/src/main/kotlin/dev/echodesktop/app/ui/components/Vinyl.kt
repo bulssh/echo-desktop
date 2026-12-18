@@ -157,5 +157,5 @@ fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = 
     }
     // The disc is drawn once in its own layer and turned by the layer's rotation: each tick only
     // changes a layer property, without recomposing or re-recording the drawing (nor the window).
-    VinylArt.Draw(modifier.graphicsLayer { rotationZ = angle }, 0f, accent)
+    if (PerfFlags.layers) VinylArt.Draw(modifier.graphicsLayer { rotationZ = angle }, 0f, accent) else VinylArt.Draw(modifier, angle, accent)
 }

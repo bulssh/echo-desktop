@@ -130,7 +130,7 @@ fun Waveform(
     }
     val path = remember { Path() }
     // Own layer: a new sample re-records this small drawing only, not the window around it.
-    Canvas(modifier.graphicsLayer()) {
+    Canvas(if (PerfFlags.layers) modifier.graphicsLayer() else modifier) {
         val t = tick // Redraw on every new sample.
         val paint = WavePaint(look, coverColor ?: color, t)
         when (look.style) {

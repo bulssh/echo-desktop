@@ -50,7 +50,7 @@ fun Spinner(
             awaitDecorFrame()
         }
     }
-    Canvas(modifier.size(size).graphicsLayer()) {
+    Canvas(modifier.size(size).then(if (PerfFlags.layers) Modifier.graphicsLayer() else Modifier)) {
         val t = now / 1e9
         val rotation = ((t * 300) % 360).toFloat()
         val sweep = (150 + 120 * sin(t * PI)).toFloat() // breathes between 30° and 270°
