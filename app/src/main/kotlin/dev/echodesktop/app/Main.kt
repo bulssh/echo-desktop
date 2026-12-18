@@ -31,6 +31,7 @@ import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import dev.echodesktop.app.ui.SearchHistory
 import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.player.MiniPlayer
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import dev.echodesktop.core.security.KeyProtector
@@ -306,17 +307,19 @@ fun main(args: Array<String>) {
         if (mini && container.player != null) {
             Window(
                 onCloseRequest = { actions.miniPlayerOpen.value = false },
-                state = rememberWindowState(size = DpSize(440.dp, 210.dp)),
+                state = rememberWindowState(size = dev.echodesktop.app.ui.player.MiniPlayerSize),
                 title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
+                undecorated = true,
                 alwaysOnTop = true,
                 resizable = false,
                 icon = remember { appIcon() },
             ) {
                 EchoTheme(theme, isSystemInDarkTheme()) {
-                    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-                    val caption = if (scheme.background.alpha < 1f) dev.echodesktop.app.ui.Tones.Background else scheme.background
-                    LaunchedEffect(caption) { dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f) }
-                    dev.echodesktop.app.ui.player.MiniPlayer(container.player)
+                    val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
+                    val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
+                        else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                    LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
+                    MiniPlayer(container.player, glass, theme.accent) { actions.miniPlayerOpen.value = false }
                 }
             }
         }
