@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 
@@ -424,7 +425,7 @@ private fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playli
             Column(Modifier.weight(1f)) {
                 Text(playlist.title, fontSize = 13.sp, fontWeight = FontWeight(550), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 playlist.trackCount?.let {
-                    Text(tr("{} tracks", it.toString()), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                    Text(trCount(it, "{} track", "{} tracks"), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
                 }
             }
         }

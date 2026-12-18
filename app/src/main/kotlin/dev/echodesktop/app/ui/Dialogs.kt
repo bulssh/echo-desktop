@@ -4,6 +4,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +99,7 @@ private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, 
                     list.isEmpty() -> Text(tr("The available qualities are not known: the best one will be downloaded."))
                     else -> {
                         if (r.item !is Track) {
-                            Text(tr("Qualities of the first track; each track uses the closest one it offers."),
+                            Text(tr("Qualities available for the first track; each track uses the closest one it offers."),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                         }
                         list.forEach { q ->
@@ -231,7 +232,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                             addTracksToPlaylist(loaded, existing, existing.size, tracks)
                         }?.onFailure { container.events.errors.emit(it) }
                     }
-                    container.events.messages.emit(Message("Added to ${targets.size} playlist(s)"))
+                    container.events.messages.emit(Message(trCount(targets.size, "Added to {} playlist", "Added to {} playlists")))
                     close()
                 }
             }) { Text(tr("Add")) }
