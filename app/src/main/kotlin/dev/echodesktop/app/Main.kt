@@ -223,7 +223,8 @@ fun main(args: Array<String>) {
             },
         ) {
             remember { log.info("Startup: window content {} ms after launch", StartupTimer.sinceLaunch()) }
-            window.minimumSize = java.awt.Dimension(800, 560)
+            // Any size down to a phone-like window stays usable (drawer sidebar, two-line bars).
+            window.minimumSize = java.awt.Dimension(360, 360)
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 log.info("Startup: first frame {} ms after launch", StartupTimer.sinceLaunch())
