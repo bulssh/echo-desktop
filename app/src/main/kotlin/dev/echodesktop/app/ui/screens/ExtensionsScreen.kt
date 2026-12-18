@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.readableWidth
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -83,11 +84,11 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
         installing = false
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("Extensions"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(tr("Echo hosts no content. Extensions are third-party code that you install at your own risk: only install files you trust."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        dev.echodesktop.app.ui.components.WrappingRow {
             Button(enabled = !installing, onClick = {
                 val dialog = FileDialog(null as Frame?, "Install an extension (.eapk)", FileDialog.LOAD).apply {
                     setFilenameFilter { _, name -> name.endsWith(".eapk", true) || name.endsWith(".apk", true) }
@@ -101,9 +102,10 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                 Text(tr(if (checking) "Checking…" else "Check for updates"))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.weight(1f),
-                placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link")) })
+        dev.echodesktop.app.ui.components.AdaptiveHeader(breakpoint = 640.dp, lead = {
+            OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link"), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
+        }) {
             Button(enabled = link.isNotBlank() && !installing, onClick = {
                 installing = true
                 scope.launch {
@@ -216,7 +218,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: 
         isLogin = ext.get { this is LoginClient }.getOrDefault(false)
     }
     val store = container.settings.forExtension(type.name, id)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Cover(ext.metadata.icon, 64.dp, circle = true)
             Column {
@@ -260,7 +262,7 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
         users = container.users.users(type, id)
         client = ext.instance.value().getOrNull()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("Accounts for {}", ext.name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         val currentId = current[type to id]
         users.forEach { user ->

@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.readableWidth
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
@@ -75,7 +76,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
     @Suppress("UNUSED_EXPRESSION") changes
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp).widthIn(max = 980.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp).readableWidth(980.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium)

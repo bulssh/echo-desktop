@@ -92,11 +92,10 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     val target = chosen.ifEmpty { existing }
     val dm = container.downloads
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("Downloads"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = onShowOffline) { Text(tr("Available offline")) }
-            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
-            OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished")) }
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { Text(tr("Downloads"), style = MaterialTheme.typography.headlineMedium) }) {
+            OutlinedButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
+            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
+            OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
         }
         if (sorted.isEmpty()) {
             Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
@@ -178,12 +177,11 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
         actions.playTracks(dev.echodesktop.app.builtin.OfflineExtension.ID, pairs.map { it.second }, index, null, shuffle)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("Available offline"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { Text(tr("Available offline"), style = MaterialTheme.typography.headlineMedium) }) {
             OutlinedButton(onClick = onShowDownloads) {
-                Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"))
+                Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"), maxLines = 1)
             }
-            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder")) }
+            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
         }
         Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
