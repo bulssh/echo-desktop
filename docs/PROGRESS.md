@@ -1,5 +1,28 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 01:30 (Paris) : performance, mesures sur le PC
+
+Mesures réelles sur le PC de Yanis (Latitude 5340, CPU bridé à 1,8 GHz, PC déjà chargé 20-80 %, écran 2560x1440 à 240 Hz) :
+
+| Mesure | v0.2.98 (début de soirée) | dev.132 (maintenant) |
+|---|---|---|
+| Écran de démarrage | — | 0,1 s |
+| Fenêtre visible, 1er lancement après installation | 413 s | 10 s (analyse antivirus des nouveaux fichiers) |
+| Fenêtre visible, lancements suivants | 12 à 70 s | **2,6 à 2,8 s** |
+| Réouverture par le raccourci (Echo dans la zone de notification) | 1,8 s | **0,6 s** |
+| CPU caché dans la zone de notification | 0,9 % | 0,6 % |
+| CPU fenêtre visible, en lecture | ~40 % | 35-39 % (avant le correctif « horloge commune ») |
+
+Fait (commits `perf(...)`) : archive AppCDS préconstruite par un lancement d'apprentissage en CI (`AppCdsPrebuild`, `TRAINING_RUN` dans Main.kt) ; services lancés après la 1re image ; 2e lancement sans logback ni Skiko ; indicateurs de chargement à 30 i/s (`Spinner`) ; position de lecture par pas de 200 ms et plus de recomposition de toute la fenêtre à chaque position ; horloge commune des animations décoratives (`awaitDecorFrame`) ; journaux `Startup:` détaillés et `CPU:` (fils les plus actifs) toutes les 30 s au-delà de 8 %.
+Essayé et écarté : JDK 25 + cache AOT (`AotPrebuild`) : 5,2 s contre 1,6 s en CI.
+
+### Suite à faire (prochaine session)
+1. Installer la build avec l'horloge commune et mesurer la CPU en lecture (paroles ouvertes et fermées, thème Verre et Sombre) : lire les lignes `CPU:`.
+2. Si la CPU en lecture reste haute : les lignes floutées des paroles (`Modifier.blur`) et le fond Verre sont redessinés à chaque image ; mettre en cache leur rendu (bitmap) tant qu'elles ne changent pas.
+3. Démarrage : la plus grosse étape restante est « interface créée → contenu de la fenêtre » (~0,9 s, initialisation Skiko/DirectX et 1re composition). Piste : composer d'abord une coquille légère (barre latérale + barre de lecture), puis le contenu.
+4. 0,5 s pour un vrai démarrage à froid n'est pas atteignable sur la JVM sur ce PC (Java seul prend 0,25 s, Skiko ~1 s). Ce qui est atteint : écran de démarrage 0,1 s, réouverture 0,6 s. Piste pour la réouverture : petit lanceur natif qui réveille Echo sans démarrer Java (~0,1 s), à faire avec soin pour le regroupement dans la barre des tâches.
+5. Scroll : juger la fluidité à l'écran sur une longue playlist (non jugeable sur des captures).
+
 ## Point d'étape — 2026-12-18 00:55 (Paris) : playlists, téléchargements, visualiseur
 
 | Élément | Contenu |
