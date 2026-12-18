@@ -331,7 +331,7 @@ private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boole
 }
 
 /** Fades the top and bottom of the lyrics instead of cutting them. */
-private fun Modifier.fadingEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+private fun Modifier.fadingEdges() = if (!dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) this else graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         drawRect(
