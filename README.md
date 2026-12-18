@@ -10,8 +10,14 @@ Portage Windows 10/11 (x64) d'[Echo](https://github.com/brahmkshatriya/echo), le
 
 | | |
 |:---:|:---:|
-| [![Recherche](docs/screenshots/recherche.jpg)](docs/screenshots/recherche.jpg)<br>**Recherche** | [![TrackMix](docs/screenshots/trackmix.jpg)](docs/screenshots/trackmix.jpg)<br>**TrackMix** |
-| [![Lecteur plein écran](docs/screenshots/lecteur-plein-ecran.jpg)](docs/screenshots/lecteur-plein-ecran.jpg)<br>**Lecteur plein écran** | [![Réglages](docs/screenshots/reglages.jpg)](docs/screenshots/reglages.jpg)<br>**Réglages et thèmes** |
+| [![Accueil](docs/screenshots/accueil.jpg)](docs/screenshots/accueil.jpg)<br>**Accueil** | [![Recherche](docs/screenshots/recherche.jpg)](docs/screenshots/recherche.jpg)<br>**Recherche** |
+| [![Paroles synchronisées](docs/screenshots/paroles.jpg)](docs/screenshots/paroles.jpg)<br>**Paroles synchronisées** | [![Paroles en plein écran](docs/screenshots/paroles-plein-ecran.jpg)](docs/screenshots/paroles-plein-ecran.jpg)<br>**Paroles en plein écran** |
+| [![Visualiseur en lecture](docs/screenshots/visualiseur.jpg)](docs/screenshots/visualiseur.jpg)<br>**Visualiseur en lecture** | [![Styles du visualiseur](docs/screenshots/visualiseur-reglages.jpg)](docs/screenshots/visualiseur-reglages.jpg)<br>**Styles du visualiseur** |
+| [![Lecteur plein écran](docs/screenshots/lecteur-plein-ecran.jpg)](docs/screenshots/lecteur-plein-ecran.jpg)<br>**Lecteur plein écran** | [![File d'attente](docs/screenshots/file-attente.jpg)](docs/screenshots/file-attente.jpg)<br>**File d'attente** |
+| [![Télécharger une playlist](docs/screenshots/playlist-telecharger.jpg)](docs/screenshots/playlist-telecharger.jpg)<br>**Télécharger une playlist** | [![Menu d'une playlist](docs/screenshots/playlist-menu.jpg)](docs/screenshots/playlist-menu.jpg)<br>**Menu d'une playlist** |
+| [![Téléchargements](docs/screenshots/telechargements.jpg)](docs/screenshots/telechargements.jpg)<br>**Téléchargements** | [![TrackMix](docs/screenshots/trackmix.jpg)](docs/screenshots/trackmix.jpg)<br>**TrackMix** |
+| [![Égaliseur paramétrique](docs/screenshots/egaliseur.jpg)](docs/screenshots/egaliseur.jpg)<br>**Égaliseur paramétrique** | [![Mini-lecteur](docs/screenshots/mini-lecteur.jpg)](docs/screenshots/mini-lecteur.jpg)<br>**Mini-lecteur** |
+| [![Thème Verre](docs/screenshots/theme-verre.jpg)](docs/screenshots/theme-verre.jpg)<br>**Thème Verre** | [![Réglages et thèmes](docs/screenshots/reglages.jpg)](docs/screenshots/reglages.jpg)<br>**Réglages et thèmes** |
 
 ## Télécharger
 
@@ -55,6 +61,10 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Qualité** : plafond de qualité de flux, badge de la qualité réellement décodée, préférence pour les fichiers locaux.
 - **Téléchargements** : choix de la qualité parmi celles que le titre propose vraiment, actions groupées (pause, reprise, annulation, nouvelle tentative), étiquettes des fichiers.
 - **Égaliseur** : égaliseur simple 10 bandes et égaliseur paramétrique pro (import AutoEQ / Equalizer APO), vitesse, normalisation du volume.
+- **Paroles** : paroles synchronisées (BetterLyrics et extensions) avec la ligne chantée centrée, les autres estompées et floutées, fond teinté par la pochette, clic sur une ligne pour y sauter, mode plein écran.
+- **Visualiseur** : 7 formes et 11 modes de couleur (fixe, dégradés, pochette, énergie du son), avec aperçu en direct dans Paramètres > Effets audio.
+- **Playlists** : bouton Télécharger sur les playlists et albums avec choix de la qualité, clic droit sur les playlists de la barre latérale, bibliothèque hors ligne séparée du gestionnaire de téléchargements.
+- **Performances** : archive de démarrage livrée dans l'installateur, écran de démarrage immédiat, « ouverture instantanée » depuis la zone de notification, animations à 30 images/s arrêtées quand la fenêtre est cachée.
 - **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre ; couleurs tirées de la pochette ; forme d'onde en direct ; texte net en HiDPI ; barre de titre Windows assortie au thème ; navigation au trackpad ; mini-lecteur toujours visible ; raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Windows** : touches multimédia du clavier, icône de barre des tâches animée pendant la lecture, liens `echo://`, instance unique, lecture en arrière-plan dans la zone de notification.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
