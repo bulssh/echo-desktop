@@ -85,6 +85,7 @@ fun main(args: Array<String>) {
     // The graphics library (a large native DLL) loads while the services below are built
     // (not in a launch that only hands its arguments over to the running window).
     Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
+    Thread({ StartupTimer.warmUpWindowing() }, "warm-up-awt").apply { isDaemon = true }.start()
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
     val log = LoggerFactory.getLogger("EchoDesktop")
@@ -334,6 +335,21 @@ private object StartupTimer {
         runCatching {
             val library = Class.forName("org.jetbrains.skiko.Library")
             library.getMethod("load").invoke(library.getField("INSTANCE").get(null))
+        }
+        // The system font manager (DirectWrite) and the default typeface are what the first text
+        // layout waits for: set them up here, in parallel with the services.
+        runCatching {
+            val fonts = org.jetbrains.skia.FontMgr.default
+            fonts.matchFamilyStyle("Segoe UI", org.jetbrains.skia.FontStyle.NORMAL)
+            fonts.legacyMakeTypeface(null, org.jetbrains.skia.FontStyle.NORMAL)
+        }
+    }
+
+    /** AWT's toolkit and screen list, needed by the window, initialised off the main thread. */
+    fun warmUpWindowing() {
+        runCatching {
+            java.awt.Toolkit.getDefaultToolkit()
+            java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
         }
     }
 }
