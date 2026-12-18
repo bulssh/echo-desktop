@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,5 +155,7 @@ fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = 
             angle = VinylSpin.angleAt()
         }
     }
-    VinylArt.Draw(modifier, angle, accent)
+    // The disc is drawn once in its own layer and turned by the layer's rotation: each tick only
+    // changes a layer property, without recomposing or re-recording the drawing (nor the window).
+    VinylArt.Draw(modifier.graphicsLayer { rotationZ = angle }, 0f, accent)
 }
