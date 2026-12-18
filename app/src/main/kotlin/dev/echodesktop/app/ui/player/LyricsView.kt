@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import dev.echodesktop.app.ui.components.cachedWhiteBlur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -321,7 +322,7 @@ private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boole
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .then(if (blur > 0.05f) Modifier.blur(blur.dp, BlurredEdgeTreatment.Unbounded) else Modifier),
+            .cachedWhiteBlur(blur.dp, text),
         color = Color.White,
         fontSize = if (large) 34.sp else 22.sp,
         lineHeight = if (large) 42.sp else 28.sp,
