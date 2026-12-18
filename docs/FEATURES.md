@@ -209,6 +209,8 @@ Priorités du demandeur : **toutes les fonctionnalités sont requises**. Extensi
 | I12 | FileProvider | Partage de fichiers | — | Sans objet | ⛔ Sans objet |
 | I13 | Interface edge-to-edge, Material 3, couleurs dynamiques | — | — | Material 3 Compose, couleur d'accent Windows | 🟨 |
 | I14 | Détection de capture d'écran | Permission déclarée, non utilisée | — | Sans objet | ⛔ Non utilisée par l'original |
+| I15 | Mode économie d'énergie (ajout desktop) | — | — | Réglages > Énergie et performances : Désactivé / Toujours / Automatique (batterie ou économiseur Windows). Mode efficacité Windows (EcoQoS), vinyle et icône immobiles, visualiseur 10 i/s, pas de transitions ; badge vert « eco » en haut | 🟨 |
+| I16 | Moniteur de ressources (ajout desktop) | — | — | Barre du haut : mini-graphe CPU + CPU % + RAM ; au clic : processeur (fils les plus actifs), mémoire (Windows + JVM), réseau, disque, lecture, énergie, coût du moniteur | 🟨 |
 
 ## J. Compatibilité des extensions du demandeur
 

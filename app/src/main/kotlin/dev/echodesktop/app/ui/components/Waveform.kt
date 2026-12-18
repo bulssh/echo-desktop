@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.core.settings.KeyValueStore
 import kotlin.math.abs
 import kotlin.math.floor
@@ -125,7 +126,7 @@ fun Waveform(
             tick++
             if (!active && samples.all { it < 0.01f }) break
             // 10 updates per second in energy saver mode.
-            kotlinx.coroutines.delay(dev.echodesktop.app.energy.EnergySaver.frameMs(DECOR_FRAME_MS))
+            kotlinx.coroutines.delay(EnergySaver.frameMs(DECOR_FRAME_MS))
         }
     }
     val path = remember { Path() }
