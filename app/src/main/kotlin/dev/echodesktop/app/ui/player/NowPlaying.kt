@@ -99,8 +99,10 @@ fun NowPlaying(
                 // Narrow windows: the queue / lyrics panel opens over the player instead of taking half of it.
                 val panelInline = maxWidth >= PANEL_INLINE_WIDTH
                 var panelOpen by remember { mutableStateOf(false) }
+                val margin = if (maxWidth < 600.dp) 12.dp else 24.dp
+                val panelWidth = 380.dp.coerceAtMost(maxWidth)
                 Row(Modifier.fillMaxSize()) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(if (maxWidth < 600.dp) 12.dp else 24.dp)) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(margin)) {
                         // Low windows: the cover shrinks, then gives way, and the column scrolls.
                         val size = min(maxWidth, maxHeight - 340.dp)
                         val showCover = size >= 96.dp
@@ -148,7 +150,7 @@ fun NowPlaying(
                 }
                 if (!panelInline && panelOpen) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = null, indication = null) { panelOpen = false })
-                    Box(Modifier.align(Alignment.TopEnd).width(380.dp.coerceAtMost(maxWidth)).fillMaxHeight().shadow(18.dp)) {
+                    Box(Modifier.align(Alignment.TopEnd).width(panelWidth).fillMaxHeight().shadow(18.dp)) {
                         sidePanel { panelOpen = false }
                     }
                 }
