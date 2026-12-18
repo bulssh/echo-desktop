@@ -1,5 +1,9 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 17:10 (Paris) : mini-lecteur
+
+Mini-lecteur refait (`ui/player/MiniPlayer.kt`) : fenêtre sans cadre 340 × 86 dp (avant 440 × 210 avec barre de titre), coins arrondis par DWM (`WindowsTitleBar.roundFrameless`, Windows 11), fond Verre (pochette floutée en cache, comme la fenêtre principale), boutons de la barre de lecture (`BarButton`, icônes `LineIcons`), progression en filet le long du bord bas (épaissie au survol, clic/glisser pour chercher), déplacement par glisser n'importe où, bouton fermer. Coût : aucune animation ; seuls le filet et le temps lisent la position. Reste : vérifier à l'écran sur le PC (prochain MSI).
+
 ## Point d'étape — 2026-12-18 17:15 (Paris) : étude A/B n°2
 
 dev.187, lecture YouTube Music, paroles ouvertes (2 × 30 s), charge PC 45-53 % :
