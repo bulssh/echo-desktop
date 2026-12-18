@@ -124,7 +124,8 @@ fun Waveform(
             samples[bars - 1] = smooth
             tick++
             if (!active && samples.all { it < 0.01f }) break
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            // 10 updates per second in energy saver mode.
+            kotlinx.coroutines.delay(dev.echodesktop.app.energy.EnergySaver.frameMs(DECOR_FRAME_MS))
         }
     }
     val path = remember { Path() }

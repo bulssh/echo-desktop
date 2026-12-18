@@ -51,6 +51,8 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(config.network.connectTimeoutSeconds.toLong(), TimeUnit.SECONDS)
         .readTimeout(config.network.readTimeoutSeconds.toLong(), TimeUnit.SECONDS)
+        // Counts received bytes for the resource monitor (one addition per read).
+        .addNetworkInterceptor(dev.echodesktop.playback.TrafficInterceptor())
         .build()
 
     val settings = StoredSettings(paths, cipher)
@@ -134,6 +136,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val extensionUpdates = ExtensionUpdates(this)
 
     fun start() {
+        dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope)
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
             builtins.refresh()

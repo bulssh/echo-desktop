@@ -144,7 +144,8 @@ object VinylSpin {
 @Composable
 fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary) {
     var angle by remember { mutableFloatStateOf(VinylSpin.angleAt()) }
-    val active = LocalUiActive.current
+    // Stopped in energy saver mode, as when the window is minimized or in the tray.
+    val active = LocalUiActive.current && !dev.echodesktop.app.energy.EnergySaver.active
     // 30 fps, not every display frame: each frame repaints the whole window (costly on 120/144 Hz
     // screens and on battery). Stopped while the window is minimized or in the tray.
     LaunchedEffect(spinning, active) {

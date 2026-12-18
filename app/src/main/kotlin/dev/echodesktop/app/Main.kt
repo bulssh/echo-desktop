@@ -251,7 +251,8 @@ fun main(args: Array<String>) {
             val hasCurrent = container.player?.state?.let { flow ->
                 remember(flow) { flow.map { it.current != null }.distinctUntilChanged() }.collectAsState(flow.value.current != null).value
             } ?: false
-            val spinning = hasCurrent && enginePaused == false
+            // The taskbar vinyl stays still in energy saver mode.
+            val spinning = hasCurrent && enginePaused == false && !dev.echodesktop.app.energy.EnergySaver.active
             LaunchedEffect(spinning, windowVisible) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
                 // Hidden in the tray: no taskbar button to animate, so no icon churn either.
