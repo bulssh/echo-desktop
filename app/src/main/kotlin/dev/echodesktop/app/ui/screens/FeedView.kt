@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -88,6 +89,7 @@ fun FeedView(
     val trackItemsState = remember(state) {
         derivedStateOf { state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
     }
+    val entries = remember(state) { derivedStateOf { feedEntries(state.items) } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item("header") { header() }
@@ -112,11 +114,25 @@ fun FeedView(
                     }
                 }
             }
-            itemsIndexed(state.items, contentType = { _, shelf -> shelf::class }) { i, shelf ->
-                if (quickFirstShelf && i == 0 && shelf is Shelf.Lists.Items && shelf.list.size >= 3) {
-                    QuickTiles(shelf, extensionId, actions)
-                } else {
-                    ShelfView(shelf, extensionId, actions, currentTrackId, trackItemsState.value)
+            // Track shelves are split into one lazy item per row: composing a 10-50 row shelf as a
+            // single item made vertical scrolling of the home page stutter when it came into view.
+            items(entries.value, contentType = { it.contentType }) { entry ->
+                when (entry) {
+                    is FeedEntry.Whole -> if (quickFirstShelf && entry.index == 0 && entry.shelf is Shelf.Lists.Items && entry.shelf.list.size >= 3) {
+                        QuickTiles(entry.shelf, extensionId, actions)
+                    } else {
+                        ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value)
+                    }
+                    is FeedEntry.TracksHeader -> Column {
+                        SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
+                        TrackTableHeader(Modifier.padding(horizontal = 24.dp))
+                    }
+                    is FeedEntry.TrackLine -> {
+                        val track = entry.shelf.list[entry.row]
+                        val itemActions = remember(track) { actions.actionsFor(extensionId, track) }
+                        TrackRow(track, entry.row, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, entry.shelf.list, entry.row, null) },
+                            actions = itemActions, modifier = Modifier.padding(horizontal = 24.dp))
+                    }
                 }
             }
             item("footer") {
@@ -153,21 +169,14 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             }
         }
         is Shelf.Category -> CategoryChip(shelf) { shelf.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } }
-        is Shelf.Lists.Tracks -> Column {
-            SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
-            TrackTableHeader(Modifier.padding(horizontal = 24.dp))
-            shelf.list.take(if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10).forEachIndexed { i, track ->
-                TrackRow(track, i, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, shelf.list, i, null) },
-                    actions = actions.actionsFor(extensionId, track), modifier = Modifier.padding(horizontal = 24.dp))
-            }
-        }
+        is Shelf.Lists.Tracks -> Unit // Laid out row by row by FeedView (FeedEntry).
         is Shelf.Lists.Items -> Column {
             SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
             val rowState = rememberLazyListState()
             Column {
                 LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     itemsIndexed(shelf.list) { _, item ->
-                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = actions.actionsFor(extensionId, item),
+                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
                             onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
                     }
                 }
@@ -247,6 +256,25 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
             contentAlignment = Alignment.Center,
         ) {
             Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** One lazy item of a feed: a whole shelf, or the header and the rows of a track shelf. */
+private sealed interface FeedEntry {
+    val contentType: Any
+    data class Whole(val index: Int, val shelf: Shelf) : FeedEntry { override val contentType: Any get() = shelf::class }
+    data class TracksHeader(val shelf: Shelf.Lists.Tracks) : FeedEntry { override val contentType: Any get() = "tracks-header" }
+    data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int) : FeedEntry { override val contentType: Any get() = "track-row" }
+}
+
+private fun feedEntries(shelves: List<Shelf>): List<FeedEntry> = buildList {
+    shelves.forEachIndexed { i, shelf ->
+        if (shelf is Shelf.Lists.Tracks) {
+            add(FeedEntry.TracksHeader(shelf))
+            repeat(minOf(shelf.list.size, if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10)) { add(FeedEntry.TrackLine(shelf, it)) }
+        } else {
+            add(FeedEntry.Whole(i, shelf))
         }
     }
 }
