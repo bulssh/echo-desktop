@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory
  * - the sidebar vinyl and the taskbar icon stop turning;
  * - the waveform visualizer and loading indicators draw 10 and 15 times a second instead of 30;
  * - page transitions are skipped;
+ * - the audio engine reports the position every 0.5 s and the buffered time every 5 s, so the
+ *   progress bar repaints less often;
  * - the resource monitor samples every 5 s instead of 2 s.
  * Nothing else changes: audio quality, features and the look of every screen stay the same.
  */
@@ -51,7 +53,8 @@ object EnergySaver {
      * Follows the setting and, in automatic mode, the power source (read every 20 s: one
      * GetSystemPowerStatus call). Applies changes at once; idle otherwise (no polling).
      */
-    fun start(store: KeyValueStore, scope: CoroutineScope) {
+    fun start(store: KeyValueStore, scope: CoroutineScope, onChange: (Boolean) -> Unit = {}) {
+        listener = onChange
         scope.launch(Dispatchers.Default) {
             power = runCatching { WindowsResources.powerStatus() }.getOrNull()
             while (true) {
@@ -72,13 +75,16 @@ object EnergySaver {
         decision = next
         if (changed) {
             initialised = true
-            efficiencyMode = next.active && runCatching { WindowsResources.setEfficiencyMode(true) }.getOrDefault(false)
-            if (!next.active) runCatching { WindowsResources.setEfficiencyMode(false) }
+            val useEcoQos = dev.echodesktop.app.ui.components.PerfFlags.ecoQos
+            efficiencyMode = next.active && useEcoQos && runCatching { WindowsResources.setEfficiencyMode(true) }.getOrDefault(false)
+            if (!next.active && useEcoQos) runCatching { WindowsResources.setEfficiencyMode(false) }
+            runCatching { listener(next.active) }.onFailure { log.warn("Energy saver listener failed", it) }
             log.info("Energy saver: {} ({}); Windows efficiency mode: {}; power: {}",
                 if (next.active) "on" else "off", next.reason, efficiencyMode, power)
         }
     }
 
     private var initialised = false
+    private var listener: (Boolean) -> Unit = {}
     private const val POWER_PERIOD_MS = 20_000L
 }

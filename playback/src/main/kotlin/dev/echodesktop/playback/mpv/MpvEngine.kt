@@ -203,10 +203,21 @@ class MpvEngine(
         )
     }
 
+    @Volatile private var positionStepMs = POSITION_STEP_MS
+    @Volatile private var bufferStepMs = BUFFER_STEP_MS
+
+    override fun setLowPower(enabled: Boolean) {
+        positionStepMs = if (enabled) LOW_POWER_POSITION_STEP_MS else POSITION_STEP_MS
+        bufferStepMs = if (enabled) LOW_POWER_BUFFER_STEP_MS else BUFFER_STEP_MS
+    }
+
+    override fun networkRate(): Long? = stringProperty("cache-speed")?.toDoubleOrNull()?.toLong()
+
     override fun diagnostics(): List<Pair<String, String>> {
         if (closed.get()) return emptyList()
         val out = ArrayList<Pair<String, String>>()
-        stringProperty("cache-speed")?.toDoubleOrNull()?.let { out += "Engine download" to "${(it / 1024).toLong()} KB/s" }
+        // Raw bytes per second: the monitor formats it like its other sizes.
+        stringProperty("cache-speed")?.toDoubleOrNull()?.let { out += dev.echodesktop.core.playback.EngineDiagnostics.DOWNLOAD to it.toLong().toString() }
         stringProperty("demuxer-cache-duration")?.toDoubleOrNull()?.let { out += "Buffered ahead" to "%.1f s".format(it) }
         stringProperty("current-ao")?.let { out += "Audio output" to it }
         val rate = stringProperty("audio-out-params/samplerate")
@@ -251,20 +262,28 @@ class MpvEngine(
             // Steps of POSITION_STEP_MS keep the progress bar and lyrics in time at a fraction of the CPU.
             "time-pos" -> if (data != null) {
                 val ms = (data.getDouble(0) * 1000).roundToLong()
-                _state.update { if (ms >= it.positionMs && ms - it.positionMs < POSITION_STEP_MS) it else it.copy(positionMs = ms) }
+                val step = positionStepMs
+                _state.update { if (ms >= it.positionMs && ms - it.positionMs < step) it else it.copy(positionMs = ms) }
             }
             "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
             "pause" -> if (data != null) _state.update { it.copy(isPaused = data.getInt(0) != 0) }
             "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }
             "idle-active" -> if (data != null) _state.update { it.copy(isIdle = data.getInt(0) != 0 && !loading) }
+            // Reported as the download goes (many times a second): rounded so the progress bar's
+            // buffered part only repaints when it moves visibly.
             "demuxer-cache-time" -> if (data != null) {
-                _state.update { it.copy(bufferedMs = (data.getDouble(0) * 1000).roundToLong()) }
+                val step = bufferStepMs
+                val ms = (data.getDouble(0) * 1000).roundToLong() / step * step
+                _state.update { if (it.bufferedMs == ms) it else it.copy(bufferedMs = ms) }
             }
         }
     }
 
     private companion object {
         const val POSITION_STEP_MS = 200L
+        const val LOW_POWER_POSITION_STEP_MS = 500L
+        const val BUFFER_STEP_MS = 1_000L
+        const val LOW_POWER_BUFFER_STEP_MS = 5_000L
         val REMOTE_KEYS = listOf(
             "PLAYPAUSE" to RemoteCommand.PlayPause, "PLAY" to RemoteCommand.Play, "PAUSE" to RemoteCommand.Pause,
             "STOP" to RemoteCommand.Stop, "NEXT" to RemoteCommand.Next, "PREV" to RemoteCommand.Previous,

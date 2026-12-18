@@ -58,11 +58,17 @@ fun ratePerSecond(before: Long, after: Long, wallNanos: Long): Long =
  */
 object Traffic {
     private val received = AtomicLong()
+    private val sent = AtomicLong()
 
     val receivedBytes: Long get() = received.get()
+    val sentBytes: Long get() = sent.get()
 
     fun addReceived(bytes: Long) {
         if (bytes > 0) received.addAndGet(bytes)
+    }
+
+    fun addSent(bytes: Long) {
+        if (bytes > 0) sent.addAndGet(bytes)
     }
 }
 
@@ -98,4 +104,16 @@ fun formatDuration(millis: Long): String {
         s < 3600 -> "${s / 60} min %02d s".format(s % 60)
         else -> "${s / 3600} h %02d min".format((s % 3600) / 60)
     }
+}
+
+/**
+ * Busy share of the whole computer between two readings of the system times
+ * (idle, kernel with idle included, user), as returned by Windows' GetSystemTimes.
+ */
+fun systemBusyShare(before: LongArray, after: LongArray): Float? {
+    if (before.size < 3 || after.size < 3) return null
+    val idle = after[0] - before[0]
+    val total = (after[1] - before[1]) + (after[2] - before[2])
+    if (total <= 0 || idle < 0) return null
+    return ((total - idle).toDouble() / total).toFloat().coerceIn(0f, 1f)
 }

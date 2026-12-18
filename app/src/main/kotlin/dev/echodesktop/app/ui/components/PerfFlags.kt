@@ -12,5 +12,8 @@ object PerfFlags {
     /** Off: the lyrics list is drawn without its faded top and bottom edges (A/B of their cost). */
     val lyricsFade = flag("lyricsFade")
 
+    /** Off: the energy saver leaves out Windows efficiency mode (EcoQoS), to measure its effect alone. */
+    val ecoQos = flag("ecoQos")
+
     private fun flag(name: String) = System.getProperty("echo.perf.$name")?.toBooleanStrictOrNull() ?: true
 }
