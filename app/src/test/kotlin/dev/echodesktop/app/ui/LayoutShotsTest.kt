@@ -2,10 +2,12 @@
 
 package dev.echodesktop.app.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import dev.echodesktop.app.AppContainer
+import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
@@ -48,9 +50,16 @@ class LayoutShotsTest {
         val root = Files.createTempDirectory("echo-layout").toFile()
         val music = File(root, "music").apply { mkdirs() }
         val paths = AppPaths(File(root, "data"), music).create()
+        val files = sampleLibrary(music)
         val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
         container.start()
-        Thread.sleep(3_000)
+        Thread.sleep(4_000)
+        // A queue of local files, so the player bar and the full-screen player have something to show.
+        container.player?.play(
+            dev.echodesktop.app.builtin.OfflineExtension.ID,
+            files.map { Track(id = it.absolutePath, title = it.nameWithoutExtension.substringAfter(' ')) },
+        )
+        Thread.sleep(2_000)
         val navigator = Navigator()
         val actions = AppActions(container, navigator)
         val themeStore = ThemeStore(container.settings.app)
@@ -60,27 +69,59 @@ class LayoutShotsTest {
             for (screen in screens) {
                 Snapshot.withMutableSnapshot { navigator.root(screen) }
                 val name = "${w}x$h-${screen::class.simpleName ?: screen.toString()}"
-                runCatching {
-                    val scene = ImageComposeScene(w, h, Density(1f)) {
-                        EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
-                    }
-                    try {
-                        val start = System.nanoTime()
-                        var image: Image = scene.render(start)
-                        repeat(FRAMES) {
-                            Thread.sleep(FRAME_GAP_MS)
-                            image = scene.render(System.nanoTime() - start)
-                        }
-                        File(out, "$name.jpg").writeBytes(encode(image))
-                    } finally {
-                        scene.close()
-                    }
-                }.onFailure { failures += "$name: $it" }
+                shot(out, name, w, h, failures) {
+                    EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+                }
+            }
+            if (container.player?.state?.value?.current != null) {
+                Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = true }
+                shot(out, "${w}x$h-NowPlaying", w, h, failures) {
+                    EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+                }
+                Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
             }
         }
-        // NowPlaying needs a track; the shell's own layout is what is checked here.
         container.close()
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
+    }
+
+    private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {
+        runCatching {
+            val scene = ImageComposeScene(w, h, Density(1f), content = content)
+            try {
+                val start = System.nanoTime()
+                var image: Image = scene.render(0)
+                repeat(FRAMES) {
+                    Thread.sleep(FRAME_GAP_MS)
+                    image = scene.render(System.nanoTime() - start)
+                }
+                File(out, "$name.jpg").writeBytes(encode(image))
+            } finally {
+                scene.close()
+            }
+        }.onFailure { failures += "$name: $it" }
+    }
+
+    /** A few short silent WAV files with long and non-Latin names, in artist/album folders. */
+    private fun sampleLibrary(music: File): List<File> {
+        val names = listOf(
+            "Aurora Lindqvist/Northern Lights and the Very Long Album Title That Never Ends/01 Opening.wav",
+            "Aurora Lindqvist/Northern Lights and the Very Long Album Title That Never Ends/02 A Track With An Exceptionally Long Name (Extended Remix).wav",
+            "坂本 美雨/夜の歌/01 静かな夜.wav",
+            "Les Étoiles/Café de la Gare/01 Été indien.wav",
+            "Les Étoiles/Café de la Gare/02 Matin.wav",
+            "Quartet/Live/01 Intro.wav",
+        )
+        return names.map { File(music, it).apply { parentFile.mkdirs(); writeBytes(silentWav()) } }
+    }
+
+    private fun silentWav(seconds: Int = 3, rate: Int = 8_000): ByteArray {
+        val data = rate * seconds * 2
+        val b = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
+        b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+        b.put("data".toByteArray()).putInt(data)
+        return b.array()
     }
 
     /** JPEG, scaled down to at most [MAX_WIDTH] pixels wide (enough to judge a layout). */

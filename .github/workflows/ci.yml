@@ -49,6 +49,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: libmpv (player bar and full-screen player in the pictures)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libmpv-dev > /dev/null
       - name: Render the interface at many window sizes
         run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
