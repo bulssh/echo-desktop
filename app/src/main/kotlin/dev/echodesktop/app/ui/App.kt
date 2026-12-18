@@ -248,6 +248,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                         if (prefs.resourceMonitor) {
                             dev.echodesktop.app.ui.components.ResourceMonitor(
                                 engineDetails = { container.player?.engineDiagnostics().orEmpty() },
+                                engineRate = { container.player?.engineNetworkRate() },
                                 cacheDir = container.paths.cache, logsDir = container.paths.logs,
                             )
                         }
@@ -265,16 +266,22 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                         dev.echodesktop.app.ui.components.LocalAvailability provides availability,
                         dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
                     ) {
-                    if (prefs.animations && !dev.echodesktop.app.energy.EnergySaver.active) {
+                    if (prefs.animations) {
                         // Pages slide in from the right when opened and from the left when going back.
+                        // In energy saver mode the page simply switches (same composition, so the
+                        // open page keeps its state when the mode changes).
                         AnimatedContent(
                             targetState = navigator.current to navigator.depth,
                             transitionSpec = {
-                                val forward = targetState.second >= initialState.second
-                                val dir = if (forward) 1 else -1
-                                // Short and decelerating: the new page is there at once and settles in place.
-                                (slideInHorizontally(tween(170, easing = LinearOutSlowInEasing)) { w -> dir * w / 28 } + fadeIn(tween(120)))
-                                    .togetherWith(fadeOut(tween(70)))
+                                if (dev.echodesktop.app.energy.EnergySaver.active) {
+                                    androidx.compose.animation.EnterTransition.None.togetherWith(androidx.compose.animation.ExitTransition.None)
+                                } else {
+                                    val forward = targetState.second >= initialState.second
+                                    val dir = if (forward) 1 else -1
+                                    // Short and decelerating: the new page is there at once and settles in place.
+                                    (slideInHorizontally(tween(170, easing = LinearOutSlowInEasing)) { w -> dir * w / 28 } + fadeIn(tween(120)))
+                                        .togetherWith(fadeOut(tween(70)))
+                                }
                             },
                             contentKey = { it.first },
                         ) { (screen, _) ->

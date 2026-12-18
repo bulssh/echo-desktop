@@ -33,6 +33,7 @@ object WindowsResources {
         fun GetProcessIoCounters(process: Pointer, counters: Pointer): Boolean
         fun GetProcessHandleCount(process: Pointer, count: IntByReference): Boolean
         fun GetLastError(): Int
+        fun GetSystemTimes(idle: Pointer, kernel: Pointer, user: Pointer): Boolean
     }
 
     private val k32: Kernel32Ex? by lazy {
@@ -101,6 +102,14 @@ object WindowsResources {
         val buf = Memory(48)
         if (!k.GetProcessIoCounters(k.GetCurrentProcess(), buf)) return null
         return ProcessIo(readBytes = buf.getLong(24), writeBytes = buf.getLong(32), otherBytes = buf.getLong(40))
+    }
+
+    /** Idle, kernel (idle included) and user time of all processors, in 100 ns units. */
+    fun systemTimes(): LongArray? {
+        val k = k32 ?: return null
+        val buf = Memory(24)
+        if (!k.GetSystemTimes(buf.share(0), buf.share(8), buf.share(16))) return null
+        return longArrayOf(buf.getLong(0), buf.getLong(8), buf.getLong(16))
     }
 
     fun handleCount(): Int? {

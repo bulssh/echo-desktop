@@ -121,6 +121,21 @@ interface AudioEngine : AutoCloseable {
      * monitor's detail panel is open.
      */
     fun diagnostics(): List<Pair<String, String>> = emptyList()
+
+    /** Bytes per second the engine is downloading by itself (streams it opens directly), or null. */
+    fun networkRate(): Long? = null
+
+    /**
+     * Energy saver: report the position and the buffered time less often, so the player
+     * repaints less often during playback. Audio is not affected.
+     */
+    fun setLowPower(enabled: Boolean) {}
+}
+
+/** Labels of [AudioEngine.diagnostics] entries that the monitor formats itself. */
+object EngineDiagnostics {
+    /** Value: bytes per second. */
+    const val DOWNLOAD = "Engine download"
 }
 
 enum class RemoteCommand { PlayPause, Play, Pause, Stop, Next, Previous }

@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class TrafficInterceptorTest {
     @Test
@@ -16,9 +17,11 @@ class TrafficInterceptorTest {
             server.enqueue(MockResponse.Builder().body("x".repeat(5000)).build())
             val client = OkHttpClient.Builder().addNetworkInterceptor(TrafficInterceptor()).build()
             val before = Traffic.receivedBytes
+            val sentBefore = Traffic.sentBytes
             val body = client.newCall(Request.Builder().url(server.url("/")).build()).execute().use { it.body.string() }
             assertEquals(5000, body.length)
-            assertEquals(before + 5000, Traffic.receivedBytes)
+            assertTrue(Traffic.receivedBytes - before in 5001..6000, "body plus headers")
+            assertTrue(Traffic.sentBytes > sentBefore)
         }
     }
 }

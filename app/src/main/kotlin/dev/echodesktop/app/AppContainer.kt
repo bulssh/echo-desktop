@@ -137,7 +137,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val extensionUpdates = ExtensionUpdates(this)
 
     fun start() {
-        dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope)
+        dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
             builtins.refresh()

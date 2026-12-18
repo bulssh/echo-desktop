@@ -36,6 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -270,16 +273,19 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, lar
         firstPlacement = false
     }
 
+    val fade = remember { if (dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) EdgeFade() else null }
     BoxWithConstraints(modifier) {
         val edge = maxHeight / 2
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(top = if (timed) edge else 8.dp, bottom = if (timed) edge else 24.dp),
-            modifier = Modifier.fillMaxSize().nestedScroll(userScroll).fadingEdges(),
+            modifier = Modifier.fillMaxSize().nestedScroll(userScroll)
+                .then(if (fade != null) Modifier.onGloballyPositioned { fade.listTop = it.positionInWindow().y; fade.listHeight = it.size.height.toFloat() } else Modifier),
         ) {
             itemsIndexed(lines) { i, line ->
                 LyricLine(
                     line.text,
+                    fade = fade,
                     distance = if (timed && current >= 0) i - current else null,
                     focus = follow,
                     large = large,
@@ -301,7 +307,7 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, lar
 }
 
 @Composable
-private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boolean, onClick: (() -> Unit)?) {
+private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Boolean, large: Boolean, onClick: (() -> Unit)?) {
     val look = lineLook(distance, focus)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -311,7 +317,7 @@ private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boole
     val scale by animateFloatAsState(look.scale, spec)
     Text(
         text.ifBlank { "♪" },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().edgeFade(fade)
             .then(if (onClick != null) Modifier.clickable(interactionSource = hover, indication = null, onClick = onClick) else Modifier)
             .padding(horizontal = if (large) 8.dp else 20.dp, vertical = if (large) 12.dp else 8.dp)
             .graphicsLayer {
@@ -328,15 +334,44 @@ private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boole
     )
 }
 
-/** Fades the top and bottom of the lyrics instead of cutting them. */
-private fun Modifier.fadingEdges() = if (!dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) this else graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent),
-            blendMode = BlendMode.DstIn,
-        )
+/** Where the lyrics list sits in the window, for [edgeFade]. */
+private class EdgeFade {
+    var listTop by mutableFloatStateOf(0f)
+    var listHeight by mutableFloatStateOf(0f)
+}
+
+/** Share of the list height, at the top and at the bottom, over which lines fade out. */
+private const val FADE_EDGE = 0.12f
+
+/**
+ * Fades the top and bottom of the lyrics instead of cutting them: the same vertical gradient
+ * mask over the list as before, but applied line by line and only to the lines crossing the
+ * faded bands. Masking the whole list in an offscreen layer cost ~18 points of a core while
+ * playing (re-rendered on every window frame); now only one or two small lines are.
+ */
+@Composable
+private fun Modifier.edgeFade(fade: EdgeFade?): Modifier {
+    if (fade == null) return this
+    var top by remember { mutableFloatStateOf(0f) }
+    fun crosses(height: Float): Boolean {
+        val h = fade.listHeight
+        return h > 0f && (top < h * FADE_EDGE || top + height > h * (1 - FADE_EDGE))
     }
+    return onGloballyPositioned { top = it.positionInWindow().y - fade.listTop }
+        .graphicsLayer { compositingStrategy = if (crosses(size.height)) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+        .drawWithContent {
+            drawContent()
+            if (crosses(size.height)) {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent, FADE_EDGE to Color.Black, 1 - FADE_EDGE to Color.Black, 1f to Color.Transparent,
+                        startY = -top, endY = fade.listHeight - top,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+}
 
 /** Scrolls so that item [index] sits in the middle of the viewport. */
 private suspend fun LazyListState.centerOn(index: Int, animate: Boolean) {

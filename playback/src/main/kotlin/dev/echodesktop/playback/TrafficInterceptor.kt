@@ -10,12 +10,16 @@ import okio.ForwardingSource
 import okio.buffer
 
 /**
- * Network interceptor that adds every byte read from a response body to [Traffic], for the
- * resource monitor. Counting happens as the body is consumed: one addition per read call.
+ * Network interceptor that counts bytes sent (request headers and body) and received (response
+ * headers, then every body byte as it is consumed) in [Traffic], for the resource monitor.
  */
 class TrafficInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val response = chain.proceed(chain.request())
+        val request = chain.request()
+        // Sent: request line, headers and body (bodies of unknown length are not counted).
+        Traffic.addSent(request.url.toString().length + request.headers.byteCount() + (request.body?.contentLength() ?: 0L).coerceAtLeast(0))
+        val response = chain.proceed(request)
+        Traffic.addReceived(response.headers.byteCount())
         val body = response.body
         return response.newBuilder().body(counting(body)).build()
     }

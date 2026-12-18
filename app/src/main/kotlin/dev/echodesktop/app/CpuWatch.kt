@@ -38,7 +38,8 @@ internal object CpuWatch {
                 log.info("CPU: {}% of one core over {} s; busiest: {}; spinners shown: {}", (share * 100).toInt(),
                     (wall - lastWall) / 1_000_000_000, described, dev.echodesktop.app.ui.components.ActiveSpinners.describe().ifEmpty { "none" })
                 top.firstOrNull()?.let { (id, _) ->
-                    threads.getThreadInfo(id, FRAMES)?.stackTrace?.let { stack ->
+                    // A parked or sleeping thread's stack says nothing about where the time went.
+                    threads.getThreadInfo(id, FRAMES)?.takeIf { it.threadState == Thread.State.RUNNABLE }?.stackTrace?.let { stack ->
                         log.info("CPU: busiest thread stack: {}", stack.joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}" })
                     }
                 }
