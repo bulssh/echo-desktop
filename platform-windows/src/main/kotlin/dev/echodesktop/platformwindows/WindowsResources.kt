@@ -1,0 +1,111 @@
+package dev.echodesktop.platformwindows
+
+import com.sun.jna.Library
+import com.sun.jna.Memory
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import com.sun.jna.ptr.IntByReference
+import org.slf4j.LoggerFactory
+
+/** Power source of the computer. [batteryPercent] is null without a battery. */
+data class PowerStatus(val onBattery: Boolean, val batteryPercent: Int?, val windowsSaverOn: Boolean)
+
+/** Memory of the Echo process as Windows sees it (Task Manager's "Memory" is [privateBytes]). */
+data class ProcessMemory(val workingSet: Long, val peakWorkingSet: Long, val privateBytes: Long, val pageFaults: Long)
+
+/** Bytes read and written by the process since it started (files, pipes and devices). */
+data class ProcessIo(val readBytes: Long, val writeBytes: Long, val otherBytes: Long)
+
+/**
+ * Small Win32 calls used by the energy saver and the resource monitor. Every call is a cheap
+ * kernel query (no allocation on the Java heap beyond one small native buffer per call) and
+ * returns null on another system or when Windows refuses it, never throws.
+ */
+object WindowsResources {
+    private val log = LoggerFactory.getLogger(WindowsResources::class.java)
+
+    @Suppress("FunctionName")
+    private interface Kernel32Ex : Library {
+        fun GetCurrentProcess(): Pointer
+        fun GetSystemPowerStatus(status: Pointer): Boolean
+        fun SetProcessInformation(process: Pointer, infoClass: Int, info: Pointer, size: Int): Boolean
+        fun K32GetProcessMemoryInfo(process: Pointer, counters: Pointer, size: Int): Boolean
+        fun GetProcessIoCounters(process: Pointer, counters: Pointer): Boolean
+        fun GetProcessHandleCount(process: Pointer, count: IntByReference): Boolean
+        fun GetLastError(): Int
+    }
+
+    private val k32: Kernel32Ex? by lazy {
+        if (!WindowsPlatform.isWindows) null
+        else runCatching { Native.load("kernel32", Kernel32Ex::class.java) }.onFailure { log.debug("kernel32 unavailable", it) }.getOrNull()
+    }
+
+    // PROCESS_INFORMATION_CLASS.ProcessPowerThrottling and its flags (processthreadsapi.h).
+    private const val PROCESS_POWER_THROTTLING = 4
+    private const val THROTTLE_EXECUTION_SPEED = 0x1
+    private const val THROTTLE_IGNORE_TIMER_RESOLUTION = 0x4
+
+    fun powerStatus(): PowerStatus? {
+        val k = k32 ?: return null
+        val buf = Memory(12)
+        if (!k.GetSystemPowerStatus(buf)) return null
+        val ac = buf.getByte(0).toInt() and 0xFF
+        val flag = buf.getByte(1).toInt() and 0xFF
+        val percent = buf.getByte(2).toInt() and 0xFF
+        val saver = buf.getByte(3).toInt() and 0xFF
+        val hasBattery = flag != 128 && flag != 255
+        return PowerStatus(
+            onBattery = ac == 0,
+            batteryPercent = if (hasBattery && percent in 0..100) percent else null,
+            windowsSaverOn = saver == 1,
+        )
+    }
+
+    /**
+     * Windows "efficiency mode" (EcoQoS): the scheduler runs Echo on efficient cores at a lower
+     * clock and ignores its timer-resolution requests, as Task Manager's leaf icon does.
+     * [enabled] false hands the decision back to Windows. Returns true when Windows accepted it.
+     */
+    fun setEfficiencyMode(enabled: Boolean): Boolean {
+        val k = k32 ?: return false
+        fun apply(mask: Int): Boolean {
+            val state = Memory(12)
+            state.setInt(0, 1) // PROCESS_POWER_THROTTLING_CURRENT_VERSION
+            state.setInt(4, mask) // ControlMask: the flags we decide
+            state.setInt(8, if (enabled) mask else 0) // StateMask: on or off
+            return k.SetProcessInformation(k.GetCurrentProcess(), PROCESS_POWER_THROTTLING, state, 12)
+        }
+        // The timer flag exists from Windows 11 on; Windows 10 refuses the call with it.
+        val ok = apply(THROTTLE_EXECUTION_SPEED or THROTTLE_IGNORE_TIMER_RESOLUTION) || apply(THROTTLE_EXECUTION_SPEED)
+        if (!ok) log.info("Efficiency mode {} refused by Windows (error {})", if (enabled) "on" else "off", k.GetLastError())
+        return ok
+    }
+
+    fun memory(): ProcessMemory? {
+        val k = k32 ?: return null
+        // PROCESS_MEMORY_COUNTERS_EX on 64-bit Windows: 80 bytes.
+        val size = 80
+        val buf = Memory(size.toLong())
+        buf.setInt(0, size)
+        if (!k.K32GetProcessMemoryInfo(k.GetCurrentProcess(), buf, size)) return null
+        return ProcessMemory(
+            workingSet = buf.getLong(16),
+            peakWorkingSet = buf.getLong(8),
+            privateBytes = buf.getLong(72),
+            pageFaults = buf.getInt(4).toLong() and 0xFFFFFFFFL,
+        )
+    }
+
+    fun io(): ProcessIo? {
+        val k = k32 ?: return null
+        val buf = Memory(48)
+        if (!k.GetProcessIoCounters(k.GetCurrentProcess(), buf)) return null
+        return ProcessIo(readBytes = buf.getLong(24), writeBytes = buf.getLong(32), otherBytes = buf.getLong(40))
+    }
+
+    fun handleCount(): Int? {
+        val k = k32 ?: return null
+        val count = IntByReference()
+        return if (k.GetProcessHandleCount(k.GetCurrentProcess(), count)) count.value else null
+    }
+}
