@@ -121,11 +121,16 @@ fun Sidebar(
     waveform: (@Composable () -> Unit)? = null,
 ) {
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.
-    Column(
-        modifier.width(if (compact) 68.dp else 248.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(start = if (compact) 10.dp else 14.dp, end = if (compact) 10.dp else 14.dp, top = 22.dp, bottom = 12.dp),
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.width(if (compact) 68.dp else 248.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Row(Modifier.padding(start = if (compact) 8.dp else 12.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Low windows: the whole column scrolls (destinations, playlists and source), nothing is cut off.
+    val low = maxHeight < SIDEBAR_SCROLL_HEIGHT
+    Column(
+        Modifier.fillMaxWidth().let { if (low) it.verticalScroll(rememberScrollState()) else it.fillMaxHeight() }
+            .padding(start = if (compact) 10.dp else 14.dp, end = if (compact) 10.dp else 14.dp, top = if (low) 12.dp else 22.dp, bottom = 12.dp),
+    ) {
+        Row(Modifier.padding(start = if (compact) 8.dp else 12.dp, bottom = if (low) 12.dp else 26.dp), verticalAlignment = Alignment.CenterVertically) {
             dev.echodesktop.app.ui.components.VinylMark(Modifier.size(28.dp), spinning = spinning)
             if (!compact) {
                 Spacer(Modifier.width(12.dp))
@@ -142,7 +147,7 @@ fun Sidebar(
         NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
         NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)
         // Quick access to the playlists of the current source; the list scrolls on its own.
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(if (low) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (playlists.isNotEmpty() || onNewPlaylist != null) {
                 if (compact) {
                     SectionLabel("", true)
@@ -169,7 +174,11 @@ fun Sidebar(
         HorizontalDivider(Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SourcePicker(current, musicList, onSelect, compact)
     }
+    }
 }
+
+/** Below this height the sidebar scrolls as a whole instead of squeezing its playlists to nothing. */
+private val SIDEBAR_SCROLL_HEIGHT = 600.dp
 
 @Composable
 private fun SectionLabel(text: String, compact: Boolean) {
