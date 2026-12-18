@@ -341,7 +341,7 @@ private object StartupTimer {
         runCatching {
             val fonts = org.jetbrains.skia.FontMgr.default
             fonts.matchFamilyStyle("Segoe UI", org.jetbrains.skia.FontStyle.NORMAL)
-            fonts.legacyMakeTypeface(null, org.jetbrains.skia.FontStyle.NORMAL)
+            fonts.legacyMakeTypeface("", org.jetbrains.skia.FontStyle.NORMAL)
         }
     }
 
