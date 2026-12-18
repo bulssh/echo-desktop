@@ -58,11 +58,17 @@ fun ratePerSecond(before: Long, after: Long, wallNanos: Long): Long =
  */
 object Traffic {
     private val received = AtomicLong()
+    private val sent = AtomicLong()
 
     val receivedBytes: Long get() = received.get()
+    val sentBytes: Long get() = sent.get()
 
     fun addReceived(bytes: Long) {
         if (bytes > 0) received.addAndGet(bytes)
+    }
+
+    fun addSent(bytes: Long) {
+        if (bytes > 0) sent.addAndGet(bytes)
     }
 }
 

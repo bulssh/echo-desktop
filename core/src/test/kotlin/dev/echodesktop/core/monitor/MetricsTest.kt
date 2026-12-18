@@ -65,6 +65,9 @@ class MetricsTest {
         val before = Traffic.receivedBytes
         Traffic.addReceived(100); Traffic.addReceived(-5)
         assertEquals(before + 100, Traffic.receivedBytes)
+        val sent = Traffic.sentBytes
+        Traffic.addSent(40); Traffic.addSent(0)
+        assertEquals(sent + 40, Traffic.sentBytes)
     }
 
     @Test

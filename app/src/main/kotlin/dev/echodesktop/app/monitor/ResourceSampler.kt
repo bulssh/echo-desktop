@@ -32,6 +32,9 @@ data class ResourceSample(
     /** Echo's HTTP client plus the audio engine's own downloads. */
     val netRate: Long,
     val netTotal: Long,
+    /** Bytes sent by Echo's HTTP client (requests). */
+    val sentRate: Long,
+    val sentTotal: Long,
     val readRate: Long,
     val writeRate: Long,
     val readTotal: Long?,
@@ -57,6 +60,7 @@ object ResourceSampler {
     val cpu = History(HISTORY)
     val ram = History(HISTORY)
     val net = History(HISTORY)
+    val netUp = History(HISTORY)
     val diskRead = History(HISTORY)
     val diskWrite = History(HISTORY)
 
@@ -79,6 +83,7 @@ object ResourceSampler {
     private var lastWall = 0L
     private var lastCpu = 0L
     private var lastNet = 0L
+    private var lastSent = 0L
     private var lastRead = 0L
     private var lastWrite = 0L
     private var lastGcCount = 0L
@@ -113,6 +118,7 @@ object ResourceSampler {
         val engineNow = engineRate?.let { runCatching { it() }.getOrNull() } ?: 0L
         if (lastWall != 0L) engineBytes += engineNow * ((wall - lastWall) / 1e9)
         val net = Traffic.receivedBytes + engineBytes.toLong()
+        val sent = Traffic.sentBytes
         val systemTimes = if (detailed) runCatching { WindowsResources.systemTimes() }.getOrNull() else null
         val gcCount = gcs.sumOf { it.collectionCount.coerceAtLeast(0) }
         val gcMillis = gcs.sumOf { it.collectionTime.coerceAtLeast(0) }
@@ -141,6 +147,8 @@ object ResourceSampler {
             gcMillis = if (first) 0 else gcMillis - lastGcMillis,
             netRate = if (first) 0 else ratePerSecond(lastNet, net, dt),
             netTotal = net,
+            sentRate = if (first) 0 else ratePerSecond(lastSent, sent, dt),
+            sentTotal = sent,
             readRate = if (first) 0 else ratePerSecond(lastRead, read, dt),
             writeRate = if (first) 0 else ratePerSecond(lastWrite, write, dt),
             readTotal = io?.readBytes,
@@ -151,6 +159,7 @@ object ResourceSampler {
             cpu.push(sample.cpu.ofMachine)
             ram.push(sample.ram.toFloat())
             this.net.push(sample.netRate.toFloat())
+            netUp.push(sample.sentRate.toFloat())
             diskRead.push(sample.readRate.toFloat())
             diskWrite.push(sample.writeRate.toFloat())
         }
@@ -161,6 +170,7 @@ object ResourceSampler {
         lastWall = wall
         lastCpu = cpuTime
         lastNet = net
+        lastSent = sent
         lastRead = read
         lastWrite = write
         lastGcCount = gcCount

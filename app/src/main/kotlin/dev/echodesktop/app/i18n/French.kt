@@ -384,6 +384,7 @@ internal val French: Map<String, String> = mapOf(
     "Free unused memory" to "Libérer la mémoire inutilisée",
     "Network" to "Réseau",
     "Received since launch" to "Reçu depuis le lancement",
+    "Sent since launch" to "Envoyé depuis le lancement",
     "Audio streams, pages and covers loaded by Echo; extensions that open their own connections are not counted." to "Flux audio, pages et pochettes chargés par Echo ; les extensions qui ouvrent leurs propres connexions ne sont pas comptées.",
     "Disk" to "Disque",
     "Read since launch" to "Lu depuis le lancement",

@@ -122,6 +122,7 @@ fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, engineRate:
             AreaChart(cpuPoints, CpuColor, Modifier.width(34.dp).height(18.dp), floor = 0.05f, capacity = 30)
             StackedMetric("CPU", s?.let { percent(it.cpu.ofMachine) } ?: "–")
             StackedMetric("RAM", s?.let { bytes(it.ram) } ?: "–")
+            NetMetric(s?.sentRate, s?.netRate)
         }
         if (open) {
             val y = with(LocalDensity.current) { 34.dp.roundToPx() }
@@ -143,6 +144,15 @@ private fun StackedMetric(label: String, value: String) {
     Column(horizontalAlignment = Alignment.Start) {
         Text(label, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight(600), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(value, fontSize = 11.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
+}
+
+/** Network as in Stats: upload on the top line, download below, each with its arrow. */
+@Composable
+private fun NetMetric(up: Long?, down: Long?) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(up?.let { "${bytes(it)}/s ↑" } ?: "– ↑", fontSize = 9.5.sp, lineHeight = 10.5.sp, fontFamily = FontFamily.Monospace, color = WriteColor, maxLines = 1)
+        Text(down?.let { "${bytes(it)}/s ↓" } ?: "– ↓", fontSize = 9.5.sp, lineHeight = 10.5.sp, fontFamily = FontFamily.Monospace, color = NetColor, maxLines = 1)
     }
 }
 
@@ -243,9 +253,13 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Section(tr("Network"), "${bytes(s.netRate)}/s", NetColor) {
-                    AreaChart(ResourceSampler.net.snapshot(), NetColor, Modifier.fillMaxWidth().height(40.dp), floor = 1024f)
+                Section(tr("Network"), "↓ ${bytes(s.netRate)}/s  ↑ ${bytes(s.sentRate)}/s", NetColor) {
+                    Box(Modifier.fillMaxWidth().height(40.dp)) {
+                        AreaChart(ResourceSampler.net.snapshot(), NetColor, Modifier.fillMaxWidth().height(40.dp), floor = 1024f)
+                        AreaChart(ResourceSampler.netUp.snapshot(), WriteColor, Modifier.fillMaxWidth().height(40.dp), floor = 1024f)
+                    }
                     Kv(tr("Received since launch"), bytes(s.netTotal))
+                    Kv(tr("Sent since launch"), bytes(s.sentTotal))
                     Text(tr("Audio streams, pages and covers loaded by Echo; extensions that open their own connections are not counted."),
                         fontSize = 10.sp, color = colors.onSurfaceVariant, lineHeight = 13.sp)
                 }
