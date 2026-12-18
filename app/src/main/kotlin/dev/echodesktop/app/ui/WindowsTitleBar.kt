@@ -24,6 +24,8 @@ object WindowsTitleBar {
     private const val BORDER_COLOR = 34
     private const val CAPTION_COLOR = 35
     private const val TEXT_COLOR = 36
+    private const val WINDOW_CORNER_PREFERENCE = 33
+    private const val CORNER_ROUND = 2
 
     @Suppress("FunctionName")
     private interface DwmApi : Library {
@@ -47,6 +49,19 @@ object WindowsTitleBar {
             set(TEXT_COLOR, colorRef(text))
             log.debug("Title bar colours applied (dark={})", dark)
         }.onFailure { log.debug("Cannot colour the title bar", it) }
+    }
+
+    /**
+     * Rounded corners and a thin border for a frameless window (Windows 11; ignored on Windows 10).
+     * Drawn by the window manager, so it costs nothing per frame, unlike a transparent window.
+     */
+    fun roundFrameless(window: java.awt.Window, border: Color) {
+        val api = dwm ?: return
+        runCatching {
+            val hwnd = Native.getWindowPointer(window) ?: return
+            api.DwmSetWindowAttribute(hwnd, WINDOW_CORNER_PREFERENCE, IntByReference(CORNER_ROUND), 4)
+            api.DwmSetWindowAttribute(hwnd, BORDER_COLOR, IntByReference(colorRef(border)), 4)
+        }.onFailure { log.debug("Cannot round the window corners", it) }
     }
 
     /** COLORREF is 0x00BBGGRR. */
