@@ -150,7 +150,7 @@ fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = 
     LaunchedEffect(spinning, active) {
         angle = VinylSpin.angleAt()
         while (spinning && active) {
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            awaitDecorFrame()
             angle = VinylSpin.angleAt()
         }
     }

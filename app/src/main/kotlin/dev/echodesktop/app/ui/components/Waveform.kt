@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.echodesktop.core.settings.KeyValueStore
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -29,7 +28,6 @@ import kotlin.math.round
 import kotlin.math.sin
 
 /** Level samples per second: enough for a fluid scroll, light on CPU (one mpv property read). */
-private const val SAMPLE_MS = 33L
 
 /** Shape of the visualizer. */
 enum class WaveStyle(val label: String) {
@@ -126,7 +124,7 @@ fun Waveform(
             samples[bars - 1] = smooth
             tick++
             if (!active && samples.all { it < 0.01f }) break
-            delay(SAMPLE_MS)
+            awaitDecorFrame() // one sample per shared decor tick (DECOR_FRAME_MS)
         }
     }
     val path = remember { Path() }

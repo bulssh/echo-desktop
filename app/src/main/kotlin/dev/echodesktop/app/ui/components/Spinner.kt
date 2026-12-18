@@ -46,7 +46,7 @@ fun Spinner(
     LaunchedEffect(active) {
         while (active) {
             now = System.nanoTime()
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            awaitDecorFrame()
         }
     }
     Canvas(modifier.size(size)) {
