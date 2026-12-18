@@ -359,15 +359,23 @@ private fun QualityBadge(label: String) {
 
 /** Round icon button of the player bar; the accent colour marks an active mode. */
 @Composable
-private fun BarButton(icon: ImageVector, label: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun BarButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    size: androidx.compose.ui.unit.Dp = 32.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 19.dp,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Box(
-        Modifier.size(32.dp).clip(CircleShape).hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+        Modifier.size(size).clip(CircleShape).hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, Modifier.size(19.dp), tint = when {
+        Icon(icon, label, Modifier.size(iconSize), tint = when {
             !enabled -> colors.onSurfaceVariant.copy(alpha = 0.35f)
             active -> colors.primary
             hovered -> colors.onSurface
