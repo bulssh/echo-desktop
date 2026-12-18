@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -185,8 +186,37 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
         // Narrow windows: icon-only sidebar, and the queue floats over the page instead of squeezing it.
+        // Very narrow windows: the sidebar becomes a drawer opened from the top bar's menu button.
         val compactSidebar = maxWidth < 1000.dp
         val queueOverlay = maxWidth < 1180.dp
+        val sidebarDrawer = maxWidth < SIDEBAR_DRAWER_WIDTH
+        var drawerOpen by remember { mutableStateOf(false) }
+        LaunchedEffect(navigator.current, sidebarDrawer) { drawerOpen = false }
+        // Only "paused": the full engine state changes with the position during playback.
+        val enginePaused = container.player?.engineState?.let { flow ->
+            remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+        }
+        val sidebar: @Composable (Boolean, Modifier) -> Unit = { compact, sidebarModifier ->
+            Sidebar(
+                navigator, current, musicList, onSelect = { container.extensions.select(it); drawerOpen = false },
+                modifier = sidebarModifier, compact = compact, spinning = playerState?.value?.current != null && enginePaused == false,
+                playlists = sidebarPlaylists,
+                waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
+                    {
+                        dev.echodesktop.app.ui.components.Waveform(
+                            container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
+                            cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
+                        )
+                    }
+                } else null,
+                onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
+                playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
+                onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
+                    { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
+                },
+            )
+        }
         Row(
             Modifier.fillMaxSize()
                 .onPointerEvent(PointerEventType.Press) { e ->
@@ -209,30 +239,10 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else if (abs(dy) > 0f) swipe = 0f
                 },
         ) {
-            // Only "paused": the full engine state changes with the position during playback.
-            val enginePaused = container.player?.engineState?.let { flow ->
-                remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+            if (!sidebarDrawer) {
+                sidebar(compactSidebar, Modifier)
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            Sidebar(
-                navigator, current, musicList, onSelect = { container.extensions.select(it) },
-                compact = compactSidebar, spinning = playerState?.value?.current != null && enginePaused == false,
-                playlists = sidebarPlaylists,
-                waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
-                    {
-                        dev.echodesktop.app.ui.components.Waveform(
-                            container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
-                            cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
-                        )
-                    }
-                } else null,
-                onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
-                playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
-                onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
-                    { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
-                },
-            )
-            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
             // The top bar has no background of its own: the page (and its gradient) shows through it.
             Column(
@@ -244,6 +254,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             ) {
                 TopBar(
                     navigator, current,
+                    onMenu = if (sidebarDrawer) ({ drawerOpen = true }) else null,
                     status = {
                         if (prefs.resourceMonitor) {
                             dev.echodesktop.app.ui.components.ResourceMonitor(
@@ -301,6 +312,14 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             }
         }
         NotificationToast(Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 20.dp))
+        if (sidebarDrawer && drawerOpen) {
+            // Drawer over the page; a click beside it (or opening a page) closes it.
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(interactionSource = null, indication = null) { drawerOpen = false },
+            )
+            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp))
+        }
         if (showQueue && container.player != null && queueOverlay) {
             Box(
                 Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
@@ -348,3 +367,6 @@ private fun Content(
         }
     }
 }
+
+/** Below this width the sidebar leaves the window and opens as a drawer from the top bar. */
+private val SIDEBAR_DRAWER_WIDTH = 640.dp

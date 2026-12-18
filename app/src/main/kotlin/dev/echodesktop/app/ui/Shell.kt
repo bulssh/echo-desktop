@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -279,15 +280,36 @@ fun BrandMark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorS
 fun TopBar(
     navigator: Navigator,
     current: MusicExtension?,
+    onMenu: (() -> Unit)? = null,
     status: @Composable () -> Unit = {},
     trailing: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val twoRows = maxWidth < TOPBAR_TWO_ROWS_WIDTH
+    val roomy = maxWidth >= TOPBAR_ROOMY_WIDTH
+    if (twoRows) {
+        // Very narrow windows: buttons and status on the first line, the search field on its own line below.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                onMenu?.let { HistoryButton(LineIcons.Menu, tr("Menu"), true, it) }
+                HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
+                HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
+                Box(Modifier.weight(1f).clipToBounds(), contentAlignment = Alignment.CenterEnd) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { status() }
+                }
+                trailing()
+            }
+            SearchField(navigator, current, Modifier.fillMaxWidth())
+        }
+        return@BoxWithConstraints
+    }
     Row(
-        Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 26.dp),
+        Modifier.fillMaxWidth().height(62.dp).padding(horizontal = if (roomy) 26.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        onMenu?.let { HistoryButton(LineIcons.Menu, tr("Menu"), true, it) }
         HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
         HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
         Spacer(Modifier.width(4.dp))
@@ -295,7 +317,8 @@ fun TopBar(
         Spacer(Modifier.weight(1f))
         // Resource monitor and energy saver badge, just left of the source.
         status()
-        if (current != null) {
+        // The source is also in the sidebar: its chip only shows when there is room.
+        if (current != null && roomy) {
             Row(
                 Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(4.dp))
                     .padding(horizontal = 8.dp, vertical = 5.dp),
@@ -308,7 +331,14 @@ fun TopBar(
         }
         trailing()
     }
+    }
 }
+
+/** Below this width the top bar uses two lines (buttons, then search). */
+private val TOPBAR_TWO_ROWS_WIDTH = 640.dp
+
+/** From this width the top bar has its full padding and the source chip. */
+private val TOPBAR_ROOMY_WIDTH = 900.dp
 
 @Composable
 private fun HistoryButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {

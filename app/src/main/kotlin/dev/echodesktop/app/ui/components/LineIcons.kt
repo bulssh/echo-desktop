@@ -40,6 +40,7 @@ object LineIcons {
     val Download = icon("download", "M6 17a4 4 0 0 1-1-8 7 7 0 0 1 13-1 5 5 0 0 1 0 9h-3M12 11v9m-3-3 3 3 3-3")
     val More = icon("more", circle(5f, 12f, 1f), circle(12f, 12f, 1f), circle(19f, 12f, 1f))
     val Close = icon("close", "m6 6 12 12M18 6 6 18")
+    val Menu = icon("menu", "M4 7h16M4 12h16M4 17h16")
     val Music = icon("music", "M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3Zm11-2a3 3 0 1 1-3-3c2 0 3 1 3 3Z")
     val Alert = icon("alert", circle(12f, 12f, 9f), "M12 7v6m0 3v.1")
     val Settings = icon("settings", "M4 7h16M4 17h16", circle(9f, 7f, 2f), circle(15f, 17f, 2f))
