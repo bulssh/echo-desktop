@@ -1,5 +1,13 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-18 17:40 (Paris) : interface responsive
+
+| Élément | Contenu |
+|---|---|
+| Fait | Fenêtre redimensionnable jusqu'à **360 × 360** (avant 800 × 560). < 640 dp : barre latérale en **tiroir** (bouton menu), barre du haut sur deux lignes (boutons puis recherche). < 760 dp : barre de lecture sur deux lignes (position, puis titre + précédent/lecture/suivant + file + **menu « plus »** : aléatoire, répétition, TrackMix, j'aime, télécharger, mini-lecteur, plein écran, volume). 760–1000 dp : menu « plus » pour mini-lecteur, plein écran, volume. Fenêtre basse (< 600 dp) : la barre latérale défile en entier. Lecteur plein écran : panneau file/paroles par-dessus sous 900 dp (bouton en haut à droite), pochette réduite puis masquée et colonne qui défile en fenêtre basse, boutons qui passent à la ligne. En-têtes de pages et rangées de boutons qui passent à la ligne (`AdaptiveHeader`, `WrappingRow`). Ultra-large : réglages et extensions limités à une largeur lisible (`readableWidth`). Source dans la barre du haut seulement à partir de 900 dp (toujours dans la barre latérale). |
+| Vérification | Nouveau job CI **« Layout at every window size »** : `LayoutShotsTest` rend la vraie interface (bibliothèque de test, file en lecture) à 9 tailles (360×640, 480×360, 640×420, 800×560, 1024×300, 1280×800, 1920×1080, 3440×1440, 700×1400) × 9 écrans ; images en artefact `layout-shots` et dans le journal (`tools/layout-shots.sh <log> <dossier>` pour les extraire). |
+| Reste | Vérifier à l'écran sur le PC au prochain MSI (redimensionner à la main, tiroir, menu « plus »). Les caractères CJK apparaissent en carrés dans les captures CI (police absente sur Linux, pas sur Windows). |
+
 ## Point d'étape — 2026-12-18 17:10 (Paris) : mini-lecteur
 
 Mini-lecteur refait (`ui/player/MiniPlayer.kt`) : fenêtre sans cadre 340 × 86 dp (avant 440 × 210 avec barre de titre), coins arrondis par DWM (`WindowsTitleBar.roundFrameless`, Windows 11), fond Verre (pochette floutée en cache, comme la fenêtre principale), boutons de la barre de lecture (`BarButton`, icônes `LineIcons`), progression en filet le long du bord bas (épaissie au survol, clic/glisser pour chercher), déplacement par glisser n'importe où, bouton fermer. Coût : aucune animation ; seuls le filet et le temps lisent la position. Reste : vérifier à l'écran sur le PC (prochain MSI).
