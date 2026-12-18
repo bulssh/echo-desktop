@@ -10,6 +10,8 @@ import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.lyrics.LrcFiles
+import dev.echodesktop.core.lyrics.LyricsFetcher
 import dev.echodesktop.core.security.SealedFiles
 import dev.echodesktop.core.security.SecretCipher
 import kotlinx.coroutines.CancellationException
@@ -64,6 +66,8 @@ interface DownloadEnvironment {
     suspend fun downloaders(): List<Extension<*>>
     /** Enabled music extension with this id, if any. */
     suspend fun musicExtension(id: String): Extension<*>?
+    /** Enabled lyrics extensions, by priority: their lyrics are saved next to each download. */
+    suspend fun lyricsExtensions(): List<Extension<*>> = emptyList()
 }
 
 /**
@@ -198,7 +202,10 @@ class DownloadManager(
         if (deleteFile) task?.file?.let { path ->
             val f = File(path)
             // Only delete files we created inside the downloads folder.
-            if (f.canonicalPath.startsWith(downloadsDir.canonicalPath + File.separator)) f.delete()
+            if (f.canonicalPath.startsWith(downloadsDir.canonicalPath + File.separator)) {
+                f.delete()
+                LrcFiles.sidecar(f).delete()
+            }
         }
         _tasks.update { list -> list.filterNot { it.id == id } }
         save()
@@ -300,7 +307,7 @@ class DownloadManager(
             updateTask(id) { it.copy(step = DownloadTask.Step.Tagging) }
             val tagged = downloader.getAs<DownloadClient, File> { tag(progress, context, merged) }.getOrThrow().also(produced::add)
             updateTask(id) { it.copy(step = DownloadTask.Step.Moving) }
-            return moveIntoDownloads(tagged, context)
+            return moveIntoDownloads(tagged, context).also { saveLyrics(it, context) }
         } catch (e: Throwable) {
             // Failed or cancelled: remove the temporary files so a full disk does not get fuller.
             // Files already inside the downloads folder are never deleted here.
@@ -311,6 +318,24 @@ class DownloadManager(
             throw e
         } finally {
             watcher.cancel()
+        }
+    }
+
+    /** Saves the track's lyrics (synced when possible) next to the file, for offline use. Never fails the download. */
+    private suspend fun saveLyrics(audio: File, context: DownloadContext) {
+        try {
+            if (LrcFiles.sidecar(audio).isFile) return
+            val sources = LyricsFetcher.preferred(env.lyricsExtensions())
+            if (sources.isEmpty()) { log.debug("No lyrics extension enabled: no lyrics saved for {}", audio.name); return }
+            val found = LyricsFetcher.fetch(sources, context.extensionId, context.track, wantTimed = true)
+            if (found == null) { log.info("No lyrics found for \"{}\"", context.track.title); return }
+            LrcFiles.write(audio, found.lines)
+            log.info("Lyrics saved for \"{}\" from {} ({}, {} lines)", context.track.title, found.source,
+                if (found.timed) "synced" else "plain", found.lines.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            log.warn("Cannot save the lyrics of {}", audio.name, e)
         }
     }
 

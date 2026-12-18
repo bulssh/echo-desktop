@@ -186,6 +186,7 @@ internal val French: Map<String, String> = mapOf(
     "Playing from {}" to "Lecture depuis {}",
     "Lyrics from {}" to "Paroles : {}",
     "Full-screen lyrics" to "Paroles en plein écran",
+    "this computer" to "cet ordinateur (hors ligne)",
     "Exit full screen (Esc)" to "Quitter le plein écran (Échap)",
     "Back to the current line" to "Revenir à la ligne en cours",
     "Note: install the BetterLyrics extension for synced lyrics to work properly." to

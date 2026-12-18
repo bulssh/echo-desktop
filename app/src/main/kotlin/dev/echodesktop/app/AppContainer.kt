@@ -93,6 +93,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
                 ext.isEnabled && ext.instance.value().getOrNull() is DownloadClient
             }
             override suspend fun musicExtension(id: String): Extension<*>? = extensions.music.value.find { it.id == id && it.isEnabled }
+            override suspend fun lyricsExtensions(): List<Extension<*>> = extensions.lyrics.value.filter { it.isEnabled }
         },
         events = events,
         stateFile = File(paths.database, "downloads.json"),
