@@ -191,7 +191,7 @@ fun PlayerBar(
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player")) { onMiniPlayer() }
                 BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
-                if (!compact) BarButton(LineIcons.Expand, tr("Full screen player (F11)")) { onOpenNowPlaying() }
+                if (!compact) BarButton(LineIcons.Expand, tr("Full-screen player (F11)")) { onOpenNowPlaying() }
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
                 if (!compact) ThinSlider(
                     value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },

@@ -42,9 +42,9 @@ enum class WaveStyle(val label: String) {
 
 /** Where the visualizer takes its colours from. */
 enum class WaveColors(val label: String, val stops: List<Color> = emptyList()) {
-    Accent("Accent colour"),
-    Cover("Cover colour"),
-    Fixed("Fixed colour"),
+    Accent("Accent color"),
+    Cover("Cover color"),
+    Fixed("Fixed color"),
     Energy("Sound energy"),
     Rainbow("Rainbow"),
     Aurora("Aurora", listOf(Color(0xFF00E5A8), Color(0xFF00B3FF), Color(0xFF8E5CFF))),

@@ -47,7 +47,7 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
 
     override suspend fun getSettingItems(): List<Setting> = listOf(
         SettingTextInput("Music folders", KEY_FOLDERS, "Folders to scan, separated by ';'", defaultFolder.absolutePath),
-        SettingTextInput("Excluded folder keywords", KEY_EXCLUDED, "Folders whose name contains one of these words (';' separated) are ignored", ""),
+        SettingTextInput("Excluded folder keywords", KEY_EXCLUDED, "Folders whose name contains one of these words (separated by ';') are ignored", ""),
         SettingSlider("Minimum duration (seconds)", KEY_MIN_DURATION, "Shorter files are hidden", 10, 0, 120, 12),
     )
 
