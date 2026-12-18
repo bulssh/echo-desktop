@@ -203,6 +203,20 @@ class MpvEngine(
         )
     }
 
+    override fun diagnostics(): List<Pair<String, String>> {
+        if (closed.get()) return emptyList()
+        val out = ArrayList<Pair<String, String>>()
+        stringProperty("cache-speed")?.toDoubleOrNull()?.let { out += "Engine download" to "${(it / 1024).toLong()} KB/s" }
+        stringProperty("demuxer-cache-duration")?.toDoubleOrNull()?.let { out += "Buffered ahead" to "%.1f s".format(it) }
+        stringProperty("current-ao")?.let { out += "Audio output" to it }
+        val rate = stringProperty("audio-out-params/samplerate")
+        val channels = stringProperty("audio-out-params/channel-count")
+        val format = stringProperty("audio-out-params/format")
+        if (rate != null) out += "Output format" to listOfNotNull("$rate Hz", channels?.let { "$it ch" }, format).joinToString(" · ")
+        stringProperty("audio-codec-name")?.let { out += "Decoder" to it }
+        return out
+    }
+
     override fun level(): Float? {
         if (closed.get()) return null
         val text = lib.mpv_get_property_string(ctx, "af-metadata/${AudioFilters.VISUALIZER_LABEL}") ?: return null

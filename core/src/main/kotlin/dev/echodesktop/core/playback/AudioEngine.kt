@@ -114,6 +114,13 @@ interface AudioEngine : AutoCloseable {
 
     /** Format of the audio being decoded (codec, bitrate, sample rate), once known. */
     fun audioFormat(): AudioFormat? = null
+
+    /**
+     * Technical details for the resource monitor, as label / value pairs (network speed of the
+     * engine's own cache, seconds buffered, audio output). Read on demand, only while the
+     * monitor's detail panel is open.
+     */
+    fun diagnostics(): List<Pair<String, String>> = emptyList()
 }
 
 enum class RemoteCommand { PlayPause, Play, Pause, Stop, Next, Previous }
