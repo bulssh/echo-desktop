@@ -7,6 +7,7 @@ import dev.echodesktop.core.monitor.CpuShare
 import dev.echodesktop.core.monitor.History
 import dev.echodesktop.core.monitor.Traffic
 import dev.echodesktop.core.monitor.ratePerSecond
+import dev.echodesktop.core.monitor.systemBusyShare
 import dev.echodesktop.platformwindows.WindowsResources
 import java.lang.management.BufferPoolMXBean
 import java.lang.management.ManagementFactory
@@ -28,6 +29,7 @@ data class ResourceSample(
     val handles: Int?,
     val gcCount: Long,
     val gcMillis: Long,
+    /** Echo's HTTP client plus the audio engine's own downloads. */
     val netRate: Long,
     val netTotal: Long,
     val readRate: Long,
@@ -82,6 +84,9 @@ object ResourceSampler {
     private var lastGcCount = 0L
     private var lastGcMillis = 0L
     private var lastThreadTimes: Map<Long, Long> = emptyMap()
+    private var lastSystemTimes: LongArray? = null
+    /** Bytes downloaded by the audio engine, integrated from its rate. */
+    private var engineBytes = 0.0
 
     private var ownNanos = 0L
     private var firstWall = 0L
@@ -94,14 +99,21 @@ object ResourceSampler {
         }
 
     @Synchronized
-    fun sample(detailed: Boolean, engineDetails: (() -> List<Pair<String, String>>)? = null) {
+    fun sample(
+        detailed: Boolean,
+        engineDetails: (() -> List<Pair<String, String>>)? = null,
+        engineRate: (() -> Long?)? = null,
+    ) {
         val ownStart = runCatching { threadBean.currentThreadCpuTime }.getOrDefault(0L)
         val wall = System.nanoTime()
         val cpuTime = os?.processCpuTime ?: 0L
         val mem = runCatching { WindowsResources.memory() }.getOrNull()
         val io = runCatching { WindowsResources.io() }.getOrNull()
         val heap = memory.heapMemoryUsage
-        val net = Traffic.receivedBytes
+        val engineNow = engineRate?.let { runCatching { it() }.getOrNull() } ?: 0L
+        if (lastWall != 0L) engineBytes += engineNow * ((wall - lastWall) / 1e9)
+        val net = Traffic.receivedBytes + engineBytes.toLong()
+        val systemTimes = if (detailed) runCatching { WindowsResources.systemTimes() }.getOrNull() else null
         val gcCount = gcs.sumOf { it.collectionCount.coerceAtLeast(0) }
         val gcMillis = gcs.sumOf { it.collectionTime.coerceAtLeast(0) }
         val first = lastWall == 0L
@@ -111,7 +123,10 @@ object ResourceSampler {
 
         val sample = ResourceSample(
             cpu = if (first) CpuShare.ZERO else CpuShare.between(lastCpu, cpuTime, dt, cores),
-            systemCpu = if (detailed) os?.cpuLoad?.takeIf { it >= 0 }?.toFloat() else null,
+            systemCpu = if (!detailed) null else {
+                lastSystemTimes?.let { before -> systemTimes?.let { systemBusyShare(before, it) } }
+                    ?: os?.cpuLoad?.takeIf { it > 0 }?.toFloat()
+            },
             workingSet = mem?.workingSet,
             peakWorkingSet = mem?.peakWorkingSet,
             privateBytes = mem?.privateBytes,
@@ -142,6 +157,7 @@ object ResourceSampler {
         busiestThreads = if (detailed) threadUse(dt, cpuTime - lastCpu, first) else { lastThreadTimes = emptyMap(); emptyList() }
         engine = if (detailed && engineDetails != null) runCatching { engineDetails() }.getOrDefault(emptyList()) else emptyList()
 
+        lastSystemTimes = systemTimes
         lastWall = wall
         lastCpu = cpuTime
         lastNet = net

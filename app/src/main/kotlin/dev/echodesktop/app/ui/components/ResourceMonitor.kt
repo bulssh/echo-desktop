@@ -57,6 +57,7 @@ import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.monitor.ResourceSample
 import dev.echodesktop.app.monitor.ResourceSampler
 import dev.echodesktop.core.energy.EnergyReason
+import dev.echodesktop.core.playback.EngineDiagnostics
 import dev.echodesktop.core.monitor.formatBytes
 import dev.echodesktop.core.monitor.formatDuration
 import dev.echodesktop.core.monitor.formatPercent
@@ -84,7 +85,7 @@ private fun percent(v: Float) = formatPercent(v, locale())
  * Readings stop while the window is hidden or minimized; see [ResourceSampler] for the cost.
  */
 @Composable
-fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, cacheDir: File, logsDir: File) {
+fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, engineRate: () -> Long?, cacheDir: File, logsDir: File) {
     var open by remember { mutableStateOf(false) }
     var closedAt by remember { mutableStateOf(0L) }
     val uiActive = LocalUiActive.current
@@ -93,7 +94,7 @@ fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, cacheDir: F
         if (!uiActive) return@LaunchedEffect
         withContext(Dispatchers.Default) {
             while (true) {
-                runCatching { ResourceSampler.sample(detailed = open, engineDetails = engineDetails) }
+                runCatching { ResourceSampler.sample(detailed = open, engineDetails = engineDetails, engineRate = engineRate) }
                 delay(if (open) 1_000 else if (eco) 5_000 else 2_000)
             }
         }
@@ -190,8 +191,10 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
         }
     }
     Column(
-        Modifier.width(390.dp).heightIn(max = 640.dp).shadow(16.dp, shape).clip(shape)
-            .background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, shape)
+        // Opaque even with the Glass theme, whose surfaces are translucent: text behind would show through.
+        Modifier.width(640.dp).heightIn(max = 600.dp).shadow(16.dp, shape).clip(shape)
+            .background(colors.background.copy(alpha = 1f)).background(colors.surfaceContainerHigh)
+            .border(1.dp, colors.outlineVariant, shape)
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -204,76 +207,83 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
             return@Column
         }
 
-        Section(tr("Processor"), percent(s.cpu.ofMachine), CpuColor) {
-            AreaChart(ResourceSampler.cpu.snapshot(), CpuColor, Modifier.fillMaxWidth().height(52.dp), floor = 0.05f)
-            Kv(tr("Share of one core"), percent(s.cpu.ofOneCore))
-            s.systemCpu?.let { Kv(tr("Whole computer"), percent(it)) }
-            Kv(tr("Logical cores"), Runtime.getRuntime().availableProcessors().toString())
-            val busiest = ResourceSampler.busiestThreads
-            if (busiest.isNotEmpty()) {
-                Text(tr("Busiest threads (share of one core)"), fontSize = 10.5.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                val top = busiest.maxOf { it.share }.coerceAtLeast(0.01f)
-                busiest.forEach { t ->
-                    BarRow(if (t.name == ResourceSampler.NATIVE) tr("Native (audio engine, graphics driver)") else t.name, t.share / top, percent(t.share), CpuColor)
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Section(tr("Processor"), percent(s.cpu.ofMachine), CpuColor) {
+                    AreaChart(ResourceSampler.cpu.snapshot(), CpuColor, Modifier.fillMaxWidth().height(40.dp), floor = 0.05f)
+                    Kv(tr("Share of one core"), percent(s.cpu.ofOneCore))
+                    s.systemCpu?.let { Kv(tr("Whole computer"), percent(it)) }
+                    Kv(tr("Logical cores"), Runtime.getRuntime().availableProcessors().toString())
+                    val busiest = ResourceSampler.busiestThreads
+                    if (busiest.isNotEmpty()) {
+                        Text(tr("Busiest threads (share of one core)"), fontSize = 10.5.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        val top = busiest.maxOf { it.share }.coerceAtLeast(0.01f)
+                        busiest.forEach { t ->
+                            BarRow(if (t.name == ResourceSampler.NATIVE) tr("Native (audio engine, graphics driver)") else t.name, t.share / top, percent(t.share), CpuColor)
+                        }
+                    }
+                }
+
+                Section(tr("Memory"), bytes(s.ram), RamColor) {
+                    AreaChart(ResourceSampler.ram.snapshot(), RamColor, Modifier.fillMaxWidth().height(40.dp), minimumIsZero = false)
+                    s.workingSet?.let { Kv(tr("In RAM (working set)"), bytes(it)) }
+                    s.privateBytes?.let { Kv(tr("Private (committed)"), bytes(it)) }
+                    s.peakWorkingSet?.let { Kv(tr("Peak"), bytes(it)) }
+                    val heapMax = if (s.heapMax > 0) s.heapMax else s.heapCommitted
+                    BarRow(tr("Java heap"), if (heapMax > 0) s.heapUsed.toFloat() / heapMax else 0f, "${bytes(s.heapUsed)} / ${bytes(heapMax)}", RamColor)
+                    Kv(tr("Outside the heap (classes, code)"), bytes(s.nonHeap))
+                    Kv(tr("Native buffers"), bytes(s.direct))
+                    Kv(tr("Garbage collection (last reading)"), tr("{} runs · {} ms", s.gcCount, s.gcMillis))
+                    Text(
+                        tr("Free unused memory"),
+                        fontSize = 12.sp, color = colors.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { scope.launch(Dispatchers.Default) { System.gc() } }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Section(tr("Network"), "${bytes(s.netRate)}/s", NetColor) {
+                    AreaChart(ResourceSampler.net.snapshot(), NetColor, Modifier.fillMaxWidth().height(40.dp), floor = 1024f)
+                    Kv(tr("Received since launch"), bytes(s.netTotal))
+                    Text(tr("Audio streams, pages and covers loaded by Echo; extensions that open their own connections are not counted."),
+                        fontSize = 10.sp, color = colors.onSurfaceVariant, lineHeight = 13.sp)
+                }
+
+                Section(tr("Disk"), "↓ ${bytes(s.readRate)}/s  ↑ ${bytes(s.writeRate)}/s", ReadColor) {
+                    Box(Modifier.fillMaxWidth().height(40.dp)) {
+                        AreaChart(ResourceSampler.diskRead.snapshot(), ReadColor, Modifier.fillMaxWidth().height(40.dp), floor = 4096f)
+                        AreaChart(ResourceSampler.diskWrite.snapshot(), WriteColor, Modifier.fillMaxWidth().height(40.dp), floor = 4096f)
+                    }
+                    s.readTotal?.let { Kv(tr("Read since launch"), bytes(it)) }
+                    s.writeTotal?.let { Kv(tr("Written since launch"), bytes(it)) }
+                    Kv(tr("Cache on disk"), cacheSize?.let { bytes(it) } ?: "…")
+                    Kv(tr("Logs"), logsSize?.let { bytes(it) } ?: "…")
+                }
+
+                val engine = ResourceSampler.engine
+                if (engine.isNotEmpty()) {
+                    Section(tr("Playback"), null, colors.primary) {
+                        engine.forEach { (label, value) ->
+                            val shown = if (label == EngineDiagnostics.DOWNLOAD) value.toLongOrNull()?.let { "${bytes(it)}/s" } ?: value else value
+                            Kv(tr(label), shown)
+                        }
+                    }
+                }
+
+                Section(tr("Energy"), null, EcoGreen) {
+                    val d = EnergySaver.decision
+                    Kv(tr("Energy saver"), if (d.active) tr("On · {}", reasonLabel(d.reason)) else tr("Off · {}", reasonLabel(d.reason)))
+                    Kv(tr("Windows efficiency mode"), if (EnergySaver.efficiencyMode) tr("On") else tr("Off"))
+                    EnergySaver.power?.let { p ->
+                        Kv(tr("Power"), if (p.onBattery) tr("Battery {} %", p.batteryPercent ?: "?") else tr("Mains") + (p.batteryPercent?.let { " · $it %" } ?: ""))
+                    }
+                    Kv(tr("Rendering"), System.getProperty("skiko.renderApi") ?: "DirectX")
+                    Kv(tr("Threads"), s.threads.toString())
+                    s.handles?.let { Kv(tr("Handles"), it.toString()) }
                 }
             }
         }
-
-        Section(tr("Memory"), bytes(s.ram), RamColor) {
-            AreaChart(ResourceSampler.ram.snapshot(), RamColor, Modifier.fillMaxWidth().height(52.dp), minimumIsZero = false)
-            s.workingSet?.let { Kv(tr("In RAM (working set)"), bytes(it)) }
-            s.privateBytes?.let { Kv(tr("Private (committed)"), bytes(it)) }
-            s.peakWorkingSet?.let { Kv(tr("Peak"), bytes(it)) }
-            val heapMax = if (s.heapMax > 0) s.heapMax else s.heapCommitted
-            BarRow(tr("Java heap"), if (heapMax > 0) s.heapUsed.toFloat() / heapMax else 0f, "${bytes(s.heapUsed)} / ${bytes(heapMax)}", RamColor)
-            Kv(tr("Outside the heap (classes, code)"), bytes(s.nonHeap))
-            Kv(tr("Native buffers"), bytes(s.direct))
-            Kv(tr("Garbage collection (last reading)"), tr("{} runs · {} ms", s.gcCount, s.gcMillis))
-            Text(
-                tr("Free unused memory"),
-                fontSize = 12.sp, color = colors.primary,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { scope.launch(Dispatchers.Default) { System.gc() } }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-            )
-        }
-
-        Section(tr("Network"), "${bytes(s.netRate)}/s", NetColor) {
-            AreaChart(ResourceSampler.net.snapshot(), NetColor, Modifier.fillMaxWidth().height(40.dp), floor = 1024f)
-            Kv(tr("Received since launch"), bytes(s.netTotal))
-            Text(tr("Echo's own connections (pages, covers, relayed audio); extensions that open their own are not counted."),
-                fontSize = 10.sp, color = colors.onSurfaceVariant, lineHeight = 13.sp)
-        }
-
-        Section(tr("Disk"), "↓ ${bytes(s.readRate)}/s  ↑ ${bytes(s.writeRate)}/s", ReadColor) {
-            Box(Modifier.fillMaxWidth().height(40.dp)) {
-                AreaChart(ResourceSampler.diskRead.snapshot(), ReadColor, Modifier.fillMaxWidth().height(40.dp), floor = 4096f)
-                AreaChart(ResourceSampler.diskWrite.snapshot(), WriteColor, Modifier.fillMaxWidth().height(40.dp), floor = 4096f)
-            }
-            s.readTotal?.let { Kv(tr("Read since launch"), bytes(it)) }
-            s.writeTotal?.let { Kv(tr("Written since launch"), bytes(it)) }
-            Kv(tr("Cache on disk"), cacheSize?.let { bytes(it) } ?: "…")
-            Kv(tr("Logs"), logsSize?.let { bytes(it) } ?: "…")
-        }
-
-        val engine = ResourceSampler.engine
-        if (engine.isNotEmpty()) {
-            Section(tr("Playback"), null, colors.primary) {
-                engine.forEach { (label, value) -> Kv(tr(label), value) }
-            }
-        }
-
-        Section(tr("Energy"), null, EcoGreen) {
-            val d = EnergySaver.decision
-            Kv(tr("Energy saver"), if (d.active) tr("On · {}", reasonLabel(d.reason)) else tr("Off · {}", reasonLabel(d.reason)))
-            Kv(tr("Windows efficiency mode"), if (EnergySaver.efficiencyMode) tr("On") else tr("Off"))
-            EnergySaver.power?.let { p ->
-                Kv(tr("Power"), if (p.onBattery) tr("Battery {} %", p.batteryPercent ?: "?") else tr("Mains") + (p.batteryPercent?.let { " · $it %" } ?: ""))
-            }
-            Kv(tr("Rendering"), System.getProperty("skiko.renderApi") ?: "DirectX")
-            Kv(tr("Threads"), s.threads.toString())
-            s.handles?.let { Kv(tr("Handles"), it.toString()) }
-        }
-
         HorizontalDivider(color = colors.outlineVariant)
         Text(
             tr("Cost of this monitor: {} of one core", percent(ResourceSampler.ownShare)),

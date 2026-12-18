@@ -35,6 +35,12 @@ class MetricsTest {
     }
 
     @Test
+    fun `system busy share from idle kernel user times`() {
+        assertEquals(0.25f, systemBusyShare(longArrayOf(0, 0, 0), longArrayOf(75, 80, 20)))
+        assertNull(systemBusyShare(longArrayOf(0, 0, 0), longArrayOf(0, 0, 0)))
+    }
+
+    @Test
     fun `rates ignore resets`() {
         assertEquals(2048, ratePerSecond(0, 1024, 500_000_000))
         assertEquals(0, ratePerSecond(5000, 10, 1_000_000_000))
