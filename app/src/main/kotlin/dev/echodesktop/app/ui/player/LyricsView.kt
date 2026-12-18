@@ -74,29 +74,21 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.brahmkshatriya.echo.common.Extension
-import dev.brahmkshatriya.echo.common.clients.LyricsClient
-import dev.brahmkshatriya.echo.common.models.Feed.Companion.pagedDataOfFirst
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.components.BlurredBackdrop
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
-import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.lyrics.LrcFiles
+import dev.echodesktop.core.lyrics.LyricsFetcher
 import dev.echodesktop.core.playback.PlayerController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.math.abs
-
-/** Turns any lyric format into timed lines (null times for plain lyrics). */
-fun Lyrics.Lyric.toLines(): List<Lyrics.Item> = when (this) {
-    is Lyrics.Simple -> text.lines().map { Lyrics.Item(it, -1, -1) }
-    is Lyrics.Timed -> list
-    is Lyrics.WordByWord -> list.mapNotNull { words ->
-        if (words.isEmpty()) null else Lyrics.Item(words.joinToString("") { it.text }, words.first().startTime, words.last().endTime)
-    }
-}
 
 /** Index of the line being sung at [positionMs], or -1. */
 fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
@@ -122,7 +114,12 @@ private const val LEAD_MS = 150L
 private const val RESUME_AFTER_MS = 3500L
 
 @Composable
-fun LyricsView(player: PlayerController, sources: List<Extension<*>>) {
+fun LyricsView(
+    player: PlayerController,
+    sources: List<Extension<*>>,
+    /** Audio file on this computer for a track (downloaded or local), whose saved .lrc lyrics work offline. */
+    localAudio: (extensionId: String, trackId: String) -> java.io.File? = { _, _ -> null },
+) {
     val state by player.state.collectAsState()
     val item = state.current
     val track = state.loadedTrack ?: item?.track
@@ -137,16 +134,17 @@ fun LyricsView(player: PlayerController, sources: List<Extension<*>>) {
         loading = true
         lines = null
         if (track == null || item == null) { loading = false; return@LaunchedEffect }
-        // The playing extension first, then lyrics extensions in priority order.
-        val ordered = sources.sortedBy { if (it.id == item.extensionId) 0 else 1 }
-        for (ext in ordered) {
-            val found = ext.getIf<LyricsClient, List<Lyrics.Item>?> {
-                val first = searchTrackLyrics(item.extensionId, track).pagedDataOfFirst().loadPage(null).data.firstOrNull()
-                    ?: return@getIf null
-                val full = if (first.lyrics == null) loadLyrics(first) else first
-                full.lyrics?.toLines()
-            }.getOrNull()
-            if (!found.isNullOrEmpty()) { lines = found; source = ext.name; break }
+        // Lyrics saved with a download (or next to a local file) first: they also work offline.
+        val saved = withContext(Dispatchers.IO) { localAudio(item.extensionId, track.id)?.let { LrcFiles.read(it) } }
+        if (saved != null) {
+            lines = saved
+            source = tr("this computer")
+        } else {
+            // BetterLyrics first, then the other lyrics extensions; synced lyrics win over plain ones.
+            LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true)?.let {
+                lines = it.lines
+                source = it.source
+            }
         }
         loading = false
     }
@@ -331,7 +329,7 @@ private fun LyricLine(text: String, distance: Int?, focus: Boolean, large: Boole
 }
 
 /** Fades the top and bottom of the lyrics instead of cutting them. */
-private fun Modifier.fadingEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+private fun Modifier.fadingEdges() = if (!dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) this else graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         drawRect(

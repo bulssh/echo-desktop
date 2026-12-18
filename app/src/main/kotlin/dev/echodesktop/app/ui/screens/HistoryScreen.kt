@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.components.TrackRow
 import dev.echodesktop.core.playback.HistoryEntry
@@ -36,7 +37,7 @@ fun HistoryScreen(container: AppContainer, actions: AppActions, currentTrackId: 
     val entries by player.history.items.collectAsState()
     val days = remember(entries) { entries.groupBy { day(it) } }
     Column(Modifier.fillMaxSize()) {
-        PageTitle(tr("History"), tr("{} tracks listened to recently", entries.size.toString())) {
+        PageTitle(tr("History"), trCount(entries.size, "{} track listened to recently", "{} tracks listened to recently")) {
             if (entries.isNotEmpty()) OutlinedButton(onClick = { player.history.clear() }) { Text(tr("Clear history")) }
         }
         if (entries.isEmpty()) {

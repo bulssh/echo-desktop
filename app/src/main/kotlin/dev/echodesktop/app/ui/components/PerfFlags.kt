@@ -9,5 +9,8 @@ object PerfFlags {
     /** Lyric lines blurred once and drawn as bitmaps ([cachedWhiteBlur]). */
     val blurCache = flag("blurCache")
 
+    /** Off: the lyrics list is drawn without its faded top and bottom edges (A/B of their cost). */
+    val lyricsFade = flag("lyricsFade")
+
     private fun flag(name: String) = System.getProperty("echo.perf.$name")?.toBooleanStrictOrNull() ?: true
 }

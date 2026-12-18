@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.player
 
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,7 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                     val listState = rememberLazyListState()
                     LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
                     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("{} tracks", state.items.size), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
                     }
                     LazyColumn(state = listState) {

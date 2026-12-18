@@ -19,7 +19,7 @@ import java.io.IOException
 class PlexAuth(private val http: PlexHttp, private val plexTv: String = PLEX_TV) {
 
     suspend fun signInWithAccount(login: String, password: String, code: String?): List<User> {
-        require(login.isNotBlank() && password.isNotEmpty()) { "Identifiant et mot de passe requis" }
+        require(login.isNotBlank() && password.isNotEmpty()) { t("Username and password are required", "Identifiant et mot de passe requis") }
         val form = buildMap {
             put("login", login.trim())
             put("password", password)
@@ -32,16 +32,19 @@ class PlexAuth(private val http: PlexHttp, private val plexTv: String = PLEX_TV)
             } catch (e: PlexHttpException) {
                 throw IllegalStateException(
                     when (e.code) {
-                        401 -> "Identifiants refusés par Plex. Si la validation en deux étapes est activée, saisissez aussi le code."
-                        429 -> "Trop de tentatives : réessayez dans quelques minutes."
-                        else -> "Connexion à plex.tv impossible (HTTP ${e.code})"
+                        401 -> t(
+                            "Plex rejected these credentials. If two-step verification is on, also enter the code.",
+                            "Identifiants refusés par Plex. Si la validation en deux étapes est activée, saisissez aussi le code.",
+                        )
+                        429 -> t("Too many attempts: try again in a few minutes.", "Trop de tentatives : réessayez dans quelques minutes.")
+                        else -> t("Cannot connect to plex.tv (HTTP ${e.code})", "Connexion à plex.tv impossible (HTTP ${e.code})")
                     },
                     e,
                 )
             }
         }
         val account = parse(body) { JSONObject(it) }
-        val accountToken = account.str("authToken") ?: throw IOException("Réponse de plex.tv sans jeton")
+        val accountToken = account.str("authToken") ?: throw IOException(t("plex.tv returned no token", "Réponse de plex.tv sans jeton"))
         return servers(accountToken, account.str("thumb"))
     }
 
@@ -59,10 +62,10 @@ class PlexAuth(private val http: PlexHttp, private val plexTv: String = PLEX_TV)
                 val connections = orderedConnections(server.array("connections").objects())
                 if (connections.isEmpty()) return@mapNotNull null
                 user(id, server.str("name") ?: "Plex", token, connections,
-                    subtitle = if (server.optBoolean("owned")) "Votre serveur Plex" else "Serveur Plex partagé",
+                    subtitle = if (server.optBoolean("owned")) t("Your Plex server", "Votre serveur Plex") else t("Shared Plex server", "Serveur Plex partagé"),
                     thumb = accountThumb)
             }
-        if (users.isEmpty()) throw IllegalStateException("Aucun serveur Plex n'est accessible avec ce compte")
+        if (users.isEmpty()) throw IllegalStateException(t("No Plex server is reachable with this account", "Aucun serveur Plex n'est accessible avec ce compte"))
         return users
     }
 
@@ -74,16 +77,16 @@ class PlexAuth(private val http: PlexHttp, private val plexTv: String = PLEX_TV)
             try {
                 http.request("GET", "$url/identity")
             } catch (e: IOException) {
-                throw IOException("Serveur Plex injoignable à cette adresse", e)
+                throw IOException(t("No Plex server reachable at this address", "Serveur Plex injoignable à cette adresse"), e)
             }
         }
         val id = parse(identity) { JSONObject(it) }.optJSONObject("MediaContainer")?.str("machineIdentifier")
-            ?: throw IOException("Cette adresse ne répond pas comme un serveur Plex")
+            ?: throw IOException(t("This address does not respond like a Plex server", "Cette adresse ne répond pas comme un serveur Plex"))
         val root = withContext(Dispatchers.IO) {
             try {
                 http.request("GET", "$url/", token = token.trim())
             } catch (e: PlexHttpException) {
-                if (e.code == 401) throw IllegalStateException("Jeton refusé par le serveur Plex", e)
+                if (e.code == 401) throw IllegalStateException(t("Token rejected by the Plex server", "Jeton refusé par le serveur Plex"), e)
                 throw e
             }
         }
@@ -103,7 +106,7 @@ class PlexAuth(private val http: PlexHttp, private val plexTv: String = PLEX_TV)
     private fun <T> parse(body: String, block: (String) -> T): T = try {
         block(body)
     } catch (e: JSONException) {
-        throw IOException("Réponse inattendue de Plex", e)
+        throw IOException(t("Unexpected response from Plex", "Réponse inattendue de Plex"), e)
     }
 
     companion object {

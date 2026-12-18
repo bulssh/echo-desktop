@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.toArgb
 enum class ThemeMode(val key: String) { System("system"), Light("light"), Dark("dark"), Glass("glass") }
 
 data class ThemeSettings(
-    val mode: ThemeMode = ThemeMode.System,
+    val mode: ThemeMode = ThemeMode.Glass,
     val accent: Color = DEFAULT_ACCENT,
     val amoled: Boolean = false,
 ) {
@@ -177,7 +177,7 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
     val settings: kotlinx.coroutines.flow.StateFlow<ThemeSettings> = _settings
 
     private fun load() = ThemeSettings(
-        mode = ThemeMode.entries.find { it.key == store.getString(KEY_MODE) } ?: ThemeMode.System,
+        mode = ThemeMode.entries.find { it.key == store.getString(KEY_MODE) } ?: ThemeMode.Glass,
         accent = store.getString(KEY_ACCENT)?.toLongOrNull(16)?.let { Color(it.toInt()) } ?: ThemeSettings.DEFAULT_ACCENT,
         amoled = store.getBoolean(KEY_AMOLED) ?: false,
     )

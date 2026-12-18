@@ -6,6 +6,7 @@ import androidx.compose.material3.TextButton
 import dev.brahmkshatriya.echo.common.models.QuickSearchItem
 import dev.brahmkshatriya.echo.common.clients.QuickSearchClient
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 
 import kotlinx.coroutines.launch
 
@@ -291,7 +292,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             tracks?.let { original ->
                 val total = original.sumOf { it.duration ?: 0 }
                 if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("{} tracks", original.size) + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(trCount(original.size, "{} track", "{} tracks") + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
                     Box {
                         TextButton(onClick = { open = true }) { Text(tr("Sort") + ": " + tr(sort.label)) }

@@ -97,7 +97,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
             }
-            Labeled(tr("Accent colour"), null) {
+            Labeled(tr("Accent color"), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ACCENTS.forEach { argb ->
                         val c = Color(argb)
@@ -110,7 +110,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                 }
             }
             Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
-            Toggle(tr("Player colours from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
+            Toggle(tr("Player colors from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
             Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
@@ -122,10 +122,10 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             Toggle(tr("Scroll bar"), null, store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR, it)
             }
-            Toggle(tr("Big cover"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER) ?: false) {
+            Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER, it)
             }
-            Toggle(tr("Interface colours from the cover"), tr("The accent colour follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
+            Toggle(tr("Interface colors from the cover"), tr("The accent color follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER, it)
             }
         }
@@ -164,7 +164,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
             }
-            Toggle(tr("Restore the queue on start"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
+            Toggle(tr("Restore the queue on startup"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
             }
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
@@ -175,7 +175,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             }
             Toggle(
                 tr("Instant opening"),
-                tr("Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed: it then opens at once. No CPU used while hidden."),
+                tr("Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed, so it opens instantly. It uses no CPU while hidden."),
                 store.getBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN) ?: true,
             ) { on ->
                 store.putBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN, on)
@@ -183,10 +183,10 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     dev.echodesktop.platformwindows.AutoStart.set(dev.echodesktop.platformwindows.ProtocolRegistration.launcher(), on)
                 }, "autostart").apply { isDaemon = true }.start()
             }
-            Toggle(tr("Show video"), tr("Video of tracks that have one, in the full-window player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
+            Toggle(tr("Show video"), tr("Shows the video of tracks that have one in the full-screen player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO, it)
             }
-            Toggle(tr("Prefer local files to streaming"), tr("When a track has a local copy (download), it is played from disk instead of streamed"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
+            Toggle(tr("Prefer local files to streaming"), tr("When a track has a local copy (download), it is played from disk instead of being streamed"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
                 store.putBoolean(PlayerController.KEY_PREFER_DOWNLOADS, it)
             }
         }
@@ -205,7 +205,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }
             Toggle(
                 tr("Waveform visualizer"),
-                tr("Live waveform of the sound in the sidebar and the full screen player (a little more CPU)"),
+                tr("Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)"),
                 effects.visualizer,
             ) { container.audio.setEffects(effects.copy(visualizer = it)) }
             if (effects.visualizer) {
@@ -228,7 +228,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                         }
                     }
                 }
-                Labeled(tr("Visualizer colours"), null) {
+                Labeled(tr("Visualizer colors"), null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         dev.echodesktop.app.ui.components.WaveColors.entries.forEach { wc ->
                             FilterChip(look.colors == wc, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_COLORS, wc.name) },
@@ -237,7 +237,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
                     }
                 }
                 if (look.colors == dev.echodesktop.app.ui.components.WaveColors.Fixed) {
-                    Labeled(tr("Fixed colour"), null) {
+                    Labeled(tr("Fixed color"), null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             dev.echodesktop.app.ui.components.WaveLook.SWATCHES.forEach { c ->
                                 Box(
@@ -255,7 +255,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         Section(tr("Advanced audio")) {
             Toggle(
                 tr("Parametric equalizer (professional)"),
-                tr("Free bands (bell, shelves, filters) with frequency, gain and Q; AutoEQ / Equalizer APO files"),
+                tr("Custom bands (bell, shelf, filters) with frequency, gain and Q; imports AutoEQ / Equalizer APO files"),
                 effects.parametric.enabled,
             ) { container.audio.setEffects(effects.copy(parametric = effects.parametric.copy(enabled = it))) }
             if (effects.parametric.enabled) {
@@ -266,7 +266,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         }
 
         Section(tr("Extensions")) {
-            Toggle(tr("Check for extension updates"), tr("Regularly, from the extension's update link"), store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
+            Toggle(tr("Check for extension updates"), tr("Checks each extension's update link regularly"), store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
             }
         }

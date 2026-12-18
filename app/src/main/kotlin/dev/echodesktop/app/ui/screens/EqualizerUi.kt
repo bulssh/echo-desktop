@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EqBand
@@ -169,7 +170,7 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
                 runCatching {
                     require(f.length() <= 256 * 1024) { "File too large" }
                     ParametricEq.parseApo(f.readText(), eq.enabled)
-                }.onSuccess { onChange(it); onMessage(tr("{} bands imported", it.bands.size)) }
+                }.onSuccess { onChange(it); onMessage(trCount(it.bands.size, "{} band imported", "{} bands imported")) }
                     .onFailure { onMessage(tr("This file could not be read")) }
             }, shape = MaterialTheme.shapes.small) { Text(tr("Import (AutoEQ / APO)")) }
             OutlinedButton(onClick = {

@@ -99,7 +99,7 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
             OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished")) }
         }
         if (sorted.isEmpty()) {
-            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click)."))
+            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
             return@Column
         }
         // Bulk bar: select all, then pause / resume / retry / cancel / remove.
@@ -189,7 +189,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val list = done ?: return@Column
         if (list.isEmpty()) {
-            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right click)."))
+            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
             return@Column
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {

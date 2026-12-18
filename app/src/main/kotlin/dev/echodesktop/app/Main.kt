@@ -95,7 +95,7 @@ fun main(args: Array<String>) {
     Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
     CpuWatch.start(log)
     with(dev.echodesktop.app.ui.components.PerfFlags) {
-        log.info("Perf flags: blurCache={}", blurCache)
+        log.info("Perf flags: blurCache={} lyricsFade={}", blurCache, lyricsFade)
     }
 
     val container = try {

@@ -86,6 +86,15 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val current by container.extensions.current.collectAsState()
     val musicList by container.extensions.music.collectAsState()
     val lyricsList by container.extensions.lyrics.collectAsState()
+    val localLyricsAudio = remember(container) {
+        { extensionId: String, trackId: String ->
+            if (extensionId == dev.echodesktop.app.builtin.OfflineExtension.ID) java.io.File(trackId)
+            else container.downloads.tasks.value.lastOrNull {
+                it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed &&
+                    it.context.extensionId == extensionId && it.context.track.id == trackId
+            }?.file?.let { java.io.File(it) }
+        }
+    }
     val volume by container.audio.volume.collectAsState()
     val effects by container.audio.effects.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
@@ -151,7 +160,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     if (nowPlaying && container.player != null) {
         NowPlaying(
             container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
-            sidePanel = { QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { actions.nowPlayingOpen.value = false }) },
+            sidePanel = { QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = { actions.nowPlayingOpen.value = false }) },
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
@@ -280,7 +289,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             if (showQueue && container.player != null && !queueOverlay) {
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Box(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
+                    QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = { showQueue = false })
                 }
             }
         }
@@ -290,7 +299,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
                     .shadow(18.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList) }, onClose = { showQueue = false })
+                QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = { showQueue = false })
             }
         }
         }
