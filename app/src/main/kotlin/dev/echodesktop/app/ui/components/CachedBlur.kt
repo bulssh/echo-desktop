@@ -55,7 +55,9 @@ fun Modifier.cachedWhiteBlur(radius: Dp, key: Any): Modifier {
     val layer = rememberGraphicsLayer()
     LaunchedEffect(key, radiusPx) {
         delay(SETTLE_MS) // wait for the radius animation to finish
-        val captured = layer.toImageBitmap()
+        // Not drawn yet (or zero-sized): nothing to capture, the live blur stays.
+        if (layer.size.width <= 2 * pad || layer.size.height <= 2 * pad) return@LaunchedEffect
+        val captured = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@LaunchedEffect
         if (captured.width <= 2 * pad || captured.height <= 2 * pad) return@LaunchedEffect
         val image = withContext(Dispatchers.Default) {
             val awt = captured.toAwtImage()
