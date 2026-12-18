@@ -80,30 +80,31 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
 
     // -------------------------------------------------------------------- login
 
-    override val forms: List<LoginClient.Form> = listOf(
-        LoginClient.Form(
-            key = FORM_ACCOUNT,
-            label = "Compte Plex",
-            icon = LoginClient.InputField.Type.Email,
-            inputFields = listOf(
-                LoginClient.InputField(LoginClient.InputField.Type.Email, "login", "E-mail ou nom d'utilisateur", true),
-                LoginClient.InputField(LoginClient.InputField.Type.Password, "password", "Mot de passe", true),
-                LoginClient.InputField(
-                    LoginClient.InputField.Type.Number, "code", "Code de validation en deux étapes (si activée)", false,
-                    Regex("^\\d{0,8}$"),
+    override val forms: List<LoginClient.Form>
+        get() = listOf(
+            LoginClient.Form(
+                key = FORM_ACCOUNT,
+                label = t("Plex account", "Compte Plex"),
+                icon = LoginClient.InputField.Type.Email,
+                inputFields = listOf(
+                    LoginClient.InputField(LoginClient.InputField.Type.Email, "login", t("Email or username", "E-mail ou nom d'utilisateur"), true),
+                    LoginClient.InputField(LoginClient.InputField.Type.Password, "password", t("Password", "Mot de passe"), true),
+                    LoginClient.InputField(
+                        LoginClient.InputField.Type.Number, "code", t("Two-step verification code (if enabled)", "Code de validation en deux étapes (si activée)"), false,
+                        Regex("^\\d{0,8}$"),
+                    ),
                 ),
             ),
-        ),
-        LoginClient.Form(
-            key = FORM_SERVER,
-            label = "Adresse du serveur et jeton",
-            icon = LoginClient.InputField.Type.Url,
-            inputFields = listOf(
-                LoginClient.InputField(LoginClient.InputField.Type.Url, "address", "Adresse (ex. http://192.168.1.10:32400)", true),
-                LoginClient.InputField(LoginClient.InputField.Type.Password, "token", "Jeton X-Plex-Token", true),
+            LoginClient.Form(
+                key = FORM_SERVER,
+                label = t("Server address and token", "Adresse du serveur et jeton"),
+                icon = LoginClient.InputField.Type.Url,
+                inputFields = listOf(
+                    LoginClient.InputField(LoginClient.InputField.Type.Url, "address", t("Address (e.g. http://192.168.1.10:32400)", "Adresse (ex. http://192.168.1.10:32400)"), true),
+                    LoginClient.InputField(LoginClient.InputField.Type.Password, "token", t("X-Plex-Token", "Jeton X-Plex-Token"), true),
+                ),
             ),
-        ),
-    )
+        )
 
     override suspend fun onLogin(key: String, data: Map<String, String?>): List<User> = when (key) {
         FORM_ACCOUNT -> auth.signInWithAccount(data["login"].orEmpty(), data["password"].orEmpty(), data["code"])
@@ -187,15 +188,15 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
                     val top = mapOf(TYPE to TYPE_TRACK, SORT to "viewCount:desc", "viewCount>>" to "0")
                     listOfNotNull(
                         first(path, recent) { m, j -> m.item(j) }.takeIf { it.isNotEmpty() }?.let {
-                            Shelf.Lists.Items("recent-${section.key}", "Ajoutés récemment$suffix", it,
+                            Shelf.Lists.Items("recent-${section.key}", t("Recently added", "Ajoutés récemment") + suffix, it,
                                 more = moreFeed(paged(path, recent, ::mediaItem)))
                         },
                         first(path, played) { m, j -> m.item(j) }.takeIf { it.isNotEmpty() }?.let {
-                            Shelf.Lists.Items("played-${section.key}", "Écoutés récemment$suffix", it,
+                            Shelf.Lists.Items("played-${section.key}", t("Recently played", "Écoutés récemment") + suffix, it,
                                 more = moreFeed(paged(path, played, ::mediaItem)))
                         },
                         first(path, top) { m, j -> m.track(j) }.takeIf { it.isNotEmpty() }?.let {
-                            Shelf.Lists.Tracks("top-${section.key}", "Les plus écoutés$suffix", it,
+                            Shelf.Lists.Tracks("top-${section.key}", t("Most played", "Les plus écoutés") + suffix, it,
                                 more = moreFeed(paged(path, top, ::mediaItem)))
                         },
                     )
@@ -215,8 +216,8 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
         server()
         val tabs = listOf(
             Tab(TAB_ALBUMS, "Albums"),
-            Tab(TAB_ARTISTS, "Artistes"),
-            Tab(TAB_TRACKS, "Titres"),
+            Tab(TAB_ARTISTS, t("Artists", "Artistes")),
+            Tab(TAB_TRACKS, t("Tracks", "Titres")),
             Tab(TAB_PLAYLISTS, "Playlists"),
         )
         return Feed(tabs) { tab ->
@@ -260,12 +261,12 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
     private suspend fun metadata(path: String): Pair<PlexMapper, JSONObject> {
         val server = server()
         val item = server.get(path).array("Metadata").objects().firstOrNull()
-            ?: throw NoSuchElementException("Élément introuvable sur le serveur Plex")
+            ?: throw NoSuchElementException(t("Item not found on the Plex server", "Élément introuvable sur le serveur Plex"))
         return mapper(server) to item
     }
 
     private fun checkedId(id: String): String {
-        require(id.matches(ID_PATTERN)) { "Identifiant Plex invalide" }
+        require(id.matches(ID_PATTERN)) { t("Invalid Plex ID", "Identifiant Plex invalide") }
         return id
     }
 
@@ -293,7 +294,7 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
             val tracks = async { first(tracksPath) { m, j -> m.track(j) } }
             listOfNotNull(
                 tracks.await().takeIf { it.isNotEmpty() }?.let {
-                    Shelf.Lists.Tracks("artist-tracks", "Titres", it, more = moreFeed(paged(tracksPath, map = ::mediaItem)))
+                    Shelf.Lists.Tracks("artist-tracks", t("Tracks", "Titres"), it, more = moreFeed(paged(tracksPath, map = ::mediaItem)))
                 },
                 albums.await().takeIf { it.isNotEmpty() }?.let {
                     Shelf.Lists.Items("artist-albums", "Albums", it, type = Shelf.Lists.Type.Grid,
@@ -320,7 +321,7 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
         val (mapper, json) = metadata("/library/metadata/${checkedId(track.id)}")
         val loaded = mapper.track(json)
         return if (loaded.streamables.isEmpty()) {
-            loaded.copy(isPlayable = Track.Playable.No("Aucun fichier audio pour ce titre sur le serveur"))
+            loaded.copy(isPlayable = Track.Playable.No(t("No audio file for this track on the server", "Aucun fichier audio pour ce titre sur le serveur")))
         } else {
             loaded
         }
@@ -328,7 +329,7 @@ class PlexExtension(private val plexTv: String = PlexAuth.PLEX_TV) :
 
     override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media {
         require(streamable.id.startsWith("/library/parts/") || streamable.id.startsWith("/library/metadata/")) {
-            "Flux Plex invalide"
+            t("Invalid Plex stream", "Flux Plex invalide")
         }
         val server = server()
         val url = server.url(streamable.id)

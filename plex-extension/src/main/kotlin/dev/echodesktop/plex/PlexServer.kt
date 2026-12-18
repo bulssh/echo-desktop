@@ -37,10 +37,10 @@ class PlexServer(
             } catch (e: IOException) {
                 errors += e.message ?: e.javaClass.simpleName
             } catch (e: IllegalArgumentException) {
-                errors += e.message ?: "invalid address"
+                errors += e.message ?: t("invalid address", "adresse invalide")
             }
         }
-        throw IOException("Serveur Plex injoignable : " + errors.joinToString("; "))
+        throw IOException(t("Plex server unreachable: ", "Serveur Plex injoignable : ") + errors.joinToString("; "))
     }
 
     /** GET [path] and returns its `MediaContainer`. */
@@ -62,7 +62,7 @@ class PlexServer(
         return try {
             JSONObject(body).optJSONObject("MediaContainer") ?: JSONObject()
         } catch (e: JSONException) {
-            throw IOException("Réponse inattendue du serveur Plex", e)
+            throw IOException(t("Unexpected response from the Plex server", "Réponse inattendue du serveur Plex"), e)
         }
     }
 

@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.util.Locale
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,12 +22,28 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PlexExtensionTest {
+    init {
+        Locale.setDefault(Locale.ENGLISH)
+    }
+
     private val fake = FakePlex()
     private val settings = MapSettings()
     private val ext = PlexExtension(plexTv = fake.url).apply { setSettings(settings) }
 
     @AfterEach
     fun stop() = fake.close()
+
+    @Test
+    fun `texts follow the French interface language`() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.FRENCH)
+            assertEquals("Compte Plex", ext.forms.first().label)
+        } finally {
+            Locale.setDefault(previous)
+        }
+        assertEquals("Plex account", ext.forms.first().label)
+    }
 
     private fun signedIn(): PlexExtension = runBlocking {
         val users = ext.onLogin(PlexExtension.FORM_SERVER, mapOf("address" to fake.url, "token" to FakePlex.TOKEN))
@@ -53,7 +70,7 @@ class PlexExtensionTest {
         val wrong = assertFailsWith<IllegalStateException> {
             ext.onLogin(PlexExtension.FORM_SERVER, mapOf("address" to fake.url, "token" to "nope"))
         }
-        assertContains(wrong.message.orEmpty(), "Jeton refusé")
+        assertContains(wrong.message.orEmpty(), "Token rejected")
         for (address in listOf("file:///etc/passwd", "javascript:alert(1)", "http://user:pass@host:32400", "", "http://", "http://h/?x=1")) {
             assertFailsWith<IllegalArgumentException>(address) {
                 ext.onLogin(PlexExtension.FORM_SERVER, mapOf("address" to address, "token" to "t"))
@@ -79,7 +96,7 @@ class PlexExtensionTest {
         val refused = assertFailsWith<IllegalStateException> {
             ext.onLogin(PlexExtension.FORM_ACCOUNT, mapOf("login" to "me@example.org", "password" to "bad"))
         }
-        assertContains(refused.message.orEmpty(), "Identifiants refusés")
+        assertContains(refused.message.orEmpty(), "Plex rejected these credentials")
     }
 
     @Test
@@ -103,7 +120,7 @@ class PlexExtensionTest {
     fun `home feed shows music only`() = runBlocking {
         val shelves = signedIn().loadHomeFeed().loadAll()
         val titles = shelves.map { it.title }
-        assertContains(titles, "Ajoutés récemment")
+        assertContains(titles, "Recently added")
         assertContains(titles, "Playlists")
         val playlists = shelves.first { it.title == "Playlists" } as Shelf.Lists.Items
         assertEquals(listOf("Soirée"), playlists.list.map { it.title })

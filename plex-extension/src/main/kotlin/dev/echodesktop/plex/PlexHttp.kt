@@ -77,22 +77,22 @@ class PlexHttp(
             val uri = try {
                 URI(url)
             } catch (e: java.net.URISyntaxException) {
-                throw IllegalArgumentException("Adresse invalide", e)
+                throw IllegalArgumentException(t("Invalid address", "Adresse invalide"), e)
             }
             val scheme = uri.scheme?.lowercase()
-            require(scheme == "http" || scheme == "https") { "Adresse invalide : seules http:// et https:// sont acceptées" }
-            require(!uri.host.isNullOrBlank()) { "Adresse invalide : hôte manquant" }
-            require(uri.userInfo == null) { "Adresse invalide : identifiants dans l'adresse" }
+            require(scheme == "http" || scheme == "https") { t("Invalid address: only http:// and https:// are accepted", "Adresse invalide : seules http:// et https:// sont acceptées") }
+            require(!uri.host.isNullOrBlank()) { t("Invalid address: host missing", "Adresse invalide : hôte manquant") }
+            require(uri.userInfo == null) { t("Invalid address: it must not contain credentials", "Adresse invalide : identifiants dans l'adresse") }
             return uri
         }
 
         /** Normalises a server address typed by the user (`host:32400` → `http://host:32400`). */
         fun normaliseServerUrl(input: String): String {
             val trimmed = input.trim()
-            require(trimmed.isNotEmpty() && trimmed.length <= 2048) { "Adresse du serveur manquante" }
+            require(trimmed.isNotEmpty() && trimmed.length <= 2048) { t("Server address missing", "Adresse du serveur manquante") }
             val withScheme = (if ("://" in trimmed) trimmed else "http://$trimmed")
             val uri = checkedUri(withScheme)
-            require(uri.rawQuery == null && uri.rawFragment == null) { "Adresse invalide : retirez la partie après « ? »" }
+            require(uri.rawQuery == null && uri.rawFragment == null) { t("Invalid address: remove the part after \"?\"", "Adresse invalide : retirez la partie après « ? »") }
             return withScheme.trimEnd('/')
         }
 
@@ -107,7 +107,7 @@ class PlexHttp(
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
-                if (out.size() + n > MAX_BODY_BYTES) throw IOException("Réponse trop volumineuse")
+                if (out.size() + n > MAX_BODY_BYTES) throw IOException(t("Response too large", "Réponse trop volumineuse"))
                 out.write(buffer, 0, n)
             }
             return out.toByteArray()
