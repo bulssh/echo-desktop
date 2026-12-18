@@ -161,7 +161,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     if (nowPlaying && container.player != null) {
         NowPlaying(
             container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
-            sidePanel = { QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = { actions.nowPlayingOpen.value = false }) },
+            sidePanel = { close -> QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = close) },
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },

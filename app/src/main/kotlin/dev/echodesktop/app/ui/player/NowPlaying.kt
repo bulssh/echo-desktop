@@ -5,6 +5,9 @@ import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -73,7 +76,8 @@ fun NowPlaying(
     theme: ThemeSettings,
     dynamicColors: Boolean,
     systemDark: Boolean,
-    sidePanel: @Composable () -> Unit,
+    /** Queue, lyrics and details; its close button calls the lambda it is given. */
+    sidePanel: @Composable (onClose: () -> Unit) -> Unit,
     onClose: () -> Unit,
     onOpenArtist: () -> Unit,
     showVideo: Boolean = false,
@@ -91,21 +95,40 @@ fun NowPlaying(
             Box(Modifier.fillMaxSize()) {
                 dev.echodesktop.app.ui.components.BlurredBackdrop(track.cover, Modifier.fillMaxSize(), alpha = 0.35f)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))))
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                // Narrow windows: the queue / lyrics panel opens over the player instead of taking half of it.
+                val panelInline = maxWidth >= PANEL_INLINE_WIDTH
+                var panelOpen by remember { mutableStateOf(false) }
                 Row(Modifier.fillMaxSize()) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(24.dp)) {
-                        val size = min(maxWidth, maxHeight - 340.dp).coerceAtLeast(120.dp)
-                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(if (maxWidth < 600.dp) 12.dp else 24.dp)) {
+                        // Low windows: the cover shrinks, then gives way, and the column scrolls.
+                        val size = min(maxWidth, maxHeight - 340.dp)
+                        val showCover = size >= 96.dp
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
                             Row(Modifier.fillMaxWidth()) {
                                 IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, tr("Close the player (Esc)")) }
                                 val from = if (state.trackMix) "TrackMix" else item.context?.title
-                                from?.let { title ->
-                                    Text(tr("Playing from {}", title), Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
+                                Box(Modifier.weight(1f).align(Alignment.CenterVertically)) {
+                                    from?.let { title ->
+                                        Text(tr("Playing from {}", title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                if (!panelInline) {
+                                    IconButton(onClick = { panelOpen = true }) {
+                                        Icon(dev.echodesktop.app.ui.components.LineIcons.Lyrics, tr("Queue, lyrics and details"), Modifier.size(20.dp))
+                                    }
                                 }
                             }
-                            if (showVideo && state.hasVideo) {
-                                VideoSurface(player, Modifier.size(size))
-                            } else {
-                                CoverCarousel(player, track.cover, size)
+                            if (showCover) {
+                                if (showVideo && state.hasVideo) {
+                                    VideoSurface(player, Modifier.size(size))
+                                } else {
+                                    CoverCarousel(player, track.cover, size)
+                                }
                             }
                             Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -121,12 +144,22 @@ fun NowPlaying(
                             TransportControls(player, wide = true)
                         }
                     }
-                    Box(Modifier.width(380.dp).fillMaxHeight()) { sidePanel() }
+                    if (panelInline) Box(Modifier.width(380.dp).fillMaxHeight()) { sidePanel(onClose) }
+                }
+                if (!panelInline && panelOpen) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = null, indication = null) { panelOpen = false })
+                    Box(Modifier.align(Alignment.TopEnd).width(380.dp.coerceAtMost(maxWidth)).fillMaxHeight().shadow(18.dp)) {
+                        sidePanel { panelOpen = false }
+                    }
+                }
                 }
             }
         }
     }
 }
+
+/** From this width the queue / lyrics panel sits beside the full player. */
+private val PANEL_INLINE_WIDTH = 900.dp
 
 /** Canvas whose native window is lent to the media engine while it exists. */
 private class VideoCanvas(private val player: PlayerController) : java.awt.Canvas() {
@@ -200,6 +233,7 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
 }
 
 /** Seek bar and playback buttons shared by the full player and the mini player. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TransportControls(player: PlayerController, wide: Boolean) {
     val state by player.state.collectAsState()
@@ -219,7 +253,11 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
             Box(Modifier.weight(1f))
             Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp)) {
+        // Wraps onto two lines rather than cutting buttons off in narrow windows.
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp, Alignment.CenterHorizontally),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
                 Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }

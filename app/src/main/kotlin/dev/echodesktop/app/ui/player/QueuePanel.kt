@@ -54,7 +54,7 @@ enum class SidePanelTab { Queue, Lyrics, Info }
 fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
     val state by player.state.collectAsState()
     var tab by remember { mutableStateOf(SidePanelTab.Queue) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.width(360.dp).fillMaxHeight()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Column {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SidePanelTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(tr(t.name)) }) }
