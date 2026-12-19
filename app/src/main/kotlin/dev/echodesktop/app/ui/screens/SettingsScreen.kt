@@ -134,7 +134,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
         Section(tr("Energy and performance")) {
             Labeled(
                 tr("Energy saver"),
-                tr("Windows efficiency mode, still vinyl and taskbar icon, visualizer at 10 images per second, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
+                tr("Still vinyl and taskbar icon, visualizer at 10 images per second, player refreshed less often, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val selected = dev.echodesktop.core.energy.EnergySetting.from(store.getString(dev.echodesktop.core.energy.EnergySetting.SETTINGS_KEY))

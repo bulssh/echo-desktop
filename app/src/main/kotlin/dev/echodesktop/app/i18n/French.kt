@@ -359,7 +359,7 @@ internal val French: Map<String, String> = mapOf(
     "Glass" to "Verre (liquid glass)",
     "Energy and performance" to "Énergie et performances",
     "Energy saver" to "Économie d'énergie",
-    "Windows efficiency mode, still vinyl and taskbar icon, visualizer at 10 images per second, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on." to "Mode efficacité de Windows, vinyle et icône de la barre des tâches immobiles, visualiseur à 10 images par seconde, pas de transitions entre les pages. Le son et les écrans restent identiques. Un badge vert « eco » s'affiche en haut tant qu'il est actif.",
+    "Still vinyl and taskbar icon, visualizer at 10 images per second, player refreshed less often, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on." to "Vinyle et icône de la barre des tâches immobiles, visualiseur à 10 images par seconde, lecteur rafraîchi moins souvent, pas de transitions entre les pages. Le son et les écrans restent identiques. Un badge vert « eco » s'affiche en haut tant qu'il est actif.",
     "On" to "Activé",
     "Always on" to "Toujours activé",
     "Automatic (battery or Windows energy saver)" to "Automatique (sur batterie ou économiseur de Windows)",

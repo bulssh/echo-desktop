@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory
 
 /**
  * Energy saver ("eco" badge in the top bar). While [active]:
- * - Windows efficiency mode (EcoQoS): efficient cores, lower clock, no timer-resolution boost;
+ * - (only with -Decho.perf.ecoQos=true) Windows efficiency mode (EcoQoS), which measured worse;
  * - the sidebar vinyl and the taskbar icon stop turning;
  * - the waveform visualizer and loading indicators draw 10 and 15 times a second instead of 30;
  * - page transitions are skipped;
