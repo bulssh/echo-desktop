@@ -153,9 +153,15 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
         is Shelf.Item -> {
             val media = shelf.media
             if (media is Track) {
-                val index = siblingTracks.indexOf(media)
+                // The row's own instance first: equal copies of a track (the same song twice) must
+                // start at the clicked one. A track missing from the list plays alone instead of the
+                // list's first track.
+                val index = siblingTracks.indexOfFirst { it === media }.takeIf { it >= 0 } ?: siblingTracks.indexOf(media)
                 TrackRow(media, index.takeIf { it >= 0 }, media.id == currentTrackId,
-                    onClick = { actions.playTracks(extensionId, siblingTracks, index.coerceAtLeast(0), null) },
+                    onClick = {
+                        if (index >= 0) actions.playTracks(extensionId, siblingTracks, index, null)
+                        else actions.playTracks(extensionId, listOf(media), 0, null)
+                    },
                     actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 24.dp))
             } else {
                 Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 32.dp, vertical = 8.dp),
