@@ -51,6 +51,7 @@ import dev.echodesktop.app.ui.components.MediaCard
 import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.TrackRow
 import dev.echodesktop.app.ui.components.TrackTableHeader
+import dev.echodesktop.app.ui.components.menuItems
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -163,7 +164,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
                         else actions.playTracks(extensionId, listOf(media), 0, null)
                     },
                     actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 24.dp))
-            } else {
+            } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
                 Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 32.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(media.cover, 56.dp, circle = media is dev.brahmkshatriya.echo.common.models.Artist)
@@ -244,6 +245,8 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
+    // Right-click opens the same menu as the cards (play next, queue, radio, like, download…).
+    androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, item).menuItems() }) {
     Row(
         modifier.height(64.dp).clip(RoundedCornerShape(6.dp))
             .background(if (hovered) colors.surfaceContainerHigh else colors.surfaceContainer)
@@ -263,6 +266,7 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
         ) {
             Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
         }
+    }
     }
 }
 
