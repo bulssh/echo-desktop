@@ -44,13 +44,13 @@ fun Modifier.cachedWhiteBlur(radius: Dp, key: Any): Modifier {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
     if (radiusPx < 0.5f) return this
     if (!PerfFlags.blurCache) return blur(radius, BlurredEdgeTreatment.Unbounded)
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    var nodeSize by remember { mutableStateOf(IntSize.Zero) }
     var filled by remember { mutableIntStateOf(0) } // bumped when bitmaps for this line arrive
-    val id = WhiteBlurCache.Id(key, size)
+    val id = WhiteBlurCache.Id(key, nodeSize)
     val mix = WhiteBlur.mix(WhiteBlur.boxRadius(radiusPx))
     val low = remember(id, mix.low, filled) { WhiteBlurCache.blurred(id, mix.low) }
     val high = remember(id, mix.high, filled) { WhiteBlurCache.blurred(id, mix.high) }
-    val tracked = onSizeChanged { size = it }
+    val tracked = onSizeChanged { nodeSize = it }
     if (low != null && (high != null || mix.highWeight <= MIN_WEIGHT)) {
         val w = mix.highWeight
         return tracked.drawWithContent {
@@ -64,17 +64,17 @@ fun Modifier.cachedWhiteBlur(radius: Dp, key: Any): Modifier {
         }
     }
     LaunchedEffect(id, mix.low, mix.high) {
-        if (size == IntSize.Zero) return@LaunchedEffect
+        if (nodeSize == IntSize.Zero) return@LaunchedEffect
         if (WhiteBlurCache.ensure(id, mix.low, mix.high)) filled++
     }
     val layer = rememberGraphicsLayer()
     val livePad = WhiteBlur.padFor(mix.high)
     LaunchedEffect(id) {
-        if (size == IntSize.Zero || WhiteBlurCache.hasSharp(id)) return@LaunchedEffect
+        if (nodeSize == IntSize.Zero || WhiteBlurCache.hasSharp(id)) return@LaunchedEffect
         delay(CAPTURE_DELAY_MS) // let the line be drawn into the layer first
-        val pad = layer.size.width.let { (it - size.width) / 2 }
+        val pad = layer.size.width.let { (it - nodeSize.width) / 2 }
         if (pad < 0 || layer.size.width <= 0 || layer.size.height <= 0) return@LaunchedEffect
-        if (layer.size.width != size.width + 2 * pad || layer.size.height != size.height + 2 * pad) return@LaunchedEffect
+        if (layer.size.width != nodeSize.width + 2 * pad || layer.size.height != nodeSize.height + 2 * pad) return@LaunchedEffect
         val captured = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@LaunchedEffect
         if (captured.width != layer.size.width || captured.height != layer.size.height) return@LaunchedEffect
         val ok = withContext(Dispatchers.Default) {
