@@ -9,6 +9,9 @@
 | Correctifs | MpvEngine ignore l'erreur d'un fichier remplacé (compteurs loadfile/START_FILE) et arrête le spinner ; PlayerController n'agit que sur l'erreur du titre réellement chargé et affiche l'erreur finale ; FeedView retrouve le titre cliqué par identité |
 | Tests | PlayerControllerTest (+2), MpvEngineTest (+2, libmpv en CI) |
 | À vérifier sur le PC | Lecture d'un titre de `Musique\Echo\Variété` et changements rapides de titre |
+## Point d'étape — 2026-12-19 19:45 (Paris) : basses qui saturent
+
+Monter le curseur des basses (ou les bandes graves de l'égaliseur) poussait le signal au-dessus de 0 dBFS, et le limiteur final l'écrasait : distorsion audible au lieu de basses plus fortes. La chaîne baisse désormais d'abord le niveau du pic de la réponse combinée (égaliseur simple + basses + égaliseur paramétrique, préampli compris) + 1 dB de marge (`AudioFilters.headroomDb`). Le volume global baisse donc un peu quand on monte les basses : c'est voulu (comme le « Preamp » d'Equalizer APO). Test de non-régression dans `ParametricEqTest`.
 
 ## Point d'étape — 2026-12-19 12:10 (Paris) : mode éco mesuré sur le PC (dev.209)
 
