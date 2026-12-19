@@ -71,6 +71,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.MusicExtension
@@ -288,6 +289,8 @@ fun TopBar(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val twoRows = maxWidth < TOPBAR_TWO_ROWS_WIDTH
     val roomy = maxWidth >= TOPBAR_ROOMY_WIDTH
+    // The search field keeps a usable width; the status chips give way (clipped) if anything has to.
+    val searchWidth = (maxWidth * 0.4f).coerceIn(200.dp, 420.dp)
     if (twoRows) {
         // Very narrow windows: buttons and status on the first line, the search field on its own line below.
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -313,8 +316,9 @@ fun TopBar(
         HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
         HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
         Spacer(Modifier.width(4.dp))
-        SearchField(navigator, current, Modifier.widthIn(max = 420.dp).weight(1f, fill = false))
-        Spacer(Modifier.weight(1f))
+        SearchField(navigator, current, Modifier.width(searchWidth))
+        Box(Modifier.weight(1f).clipToBounds(), contentAlignment = Alignment.CenterEnd) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         // Resource monitor and energy saver badge, just left of the source.
         status()
         // The source is also in the sidebar: its chip only shows when there is room.
@@ -329,13 +333,15 @@ fun TopBar(
                 Text(current.name, fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
             }
         }
+        }
+        }
         trailing()
     }
     }
 }
 
 /** Below this width the top bar uses two lines (buttons, then search). */
-private val TOPBAR_TWO_ROWS_WIDTH = 640.dp
+private val TOPBAR_TWO_ROWS_WIDTH = 700.dp
 
 /** From this width the top bar has its full padding and the source chip. */
 private val TOPBAR_ROOMY_WIDTH = 900.dp
