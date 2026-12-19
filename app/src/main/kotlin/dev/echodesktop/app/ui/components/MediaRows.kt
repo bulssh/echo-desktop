@@ -202,9 +202,17 @@ fun TrackRow(
 
 @Composable
 fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    // "Login required" while an account is selected means the service dropped that account's
+    // session (Deezer does this): say so, instead of contradicting the accounts page.
+    val target = loginTarget(error)
+    val expired = error is dev.echodesktop.core.extensions.AppException.Unauthorized ||
+        (target != null && LocalSignedIn.current(target))
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(tr(friendlyTitle(error)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-        Text(errorText(error), style = MaterialTheme.typography.bodySmall)
+        Text(if (expired) tr("Session expired") else tr(friendlyTitle(error)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        Text(
+            if (expired && target != null) tr("{} no longer accepts the saved session of your account. Log in again to continue.", target.name) else errorText(error),
+            style = MaterialTheme.typography.bodySmall,
+        )
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onRetry != null) {
                 androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
@@ -214,12 +222,15 @@ fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modi
             val openLogin = LocalLoginHandler.current
             if (login != null) {
                 androidx.compose.material3.Button(onClick = { openLogin(login) }) {
-                    Text(tr(if (error is dev.echodesktop.core.extensions.AppException.Unauthorized) "Log in again" else "Log in"))
+                    Text(tr(if (expired) "Log in again" else "Log in"))
                 }
             }
         }
     }
 }
+
+/** True when an account is selected for this extension; provided by the main window. */
+val LocalSignedIn = androidx.compose.runtime.staticCompositionLocalOf<(dev.brahmkshatriya.echo.common.models.Metadata) -> Boolean> { { false } }
 
 /** Opens the login page of an extension; provided by the main window. */
 val LocalLoginHandler = androidx.compose.runtime.staticCompositionLocalOf<(dev.brahmkshatriya.echo.common.models.Metadata) -> Unit> { {} }
