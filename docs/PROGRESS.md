@@ -1,5 +1,15 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 21:40 (Paris) : basses sans perte de volume
+
+Retour : basses propres mais volume trop bas (20 → 40 pour +15 dB). Mesure avec FFmpeg 6.1 (55 Hz pulsé + 1 kHz + bruit, basses +15 dB) : la distorsion venait de l'attaque de 5 ms du limiteur, qui déforme chaque onde grave. Nouvelle chaîne : préampli = moitié du boost seulement + `alimiter` attaque 50 ms / relâche 1 s.
+
+| Variante | Niveau RMS | Distorsion |
+|---|---|---|
+| Sans marge, limiteur par défaut (avant) | −6,5 dB | −26 dB (~5 %) |
+| Marge complète −16,9 dB (correctif précédent) | −17,0 dB | −85 dB |
+| Demi-marge + limiteur lent (retenu) | −11,2 dB | −53 dB (~0,2 %) |
+
 ## Point d'étape — 2026-12-19 21:20 (Paris) : étude n°3, panneau Paroles (dev.239)
 
 Mesuré sur le PC (Get Lucky, éco désactivé, 3×60 s, % d'un cœur) :
