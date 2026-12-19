@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +60,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -315,22 +318,28 @@ private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Bool
     val alpha by animateFloatAsState(if (hovered && onClick != null) maxOf(look.alpha, 0.9f) else look.alpha, spec)
     val blur by animateFloatAsState(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
     val scale by animateFloatAsState(look.scale, spec)
-    Text(
+    val density = LocalDensity.current
+    // The fade is applied by the drawing itself (text colour, or the alpha of the blurred
+    // bitmap), not by a layer alpha: a layer alpha renders every line offscreen on every frame
+    // of the window, which made the open lyrics panel cost ~15 points of a core.
+    val sharp = { with(density) { blur.dp.toPx() } < 0.5f }
+    BasicText(
         text.ifBlank { "♪" },
         modifier = Modifier.fillMaxWidth().edgeFade(fade)
             .then(if (onClick != null) Modifier.clickable(interactionSource = hover, indication = null, onClick = onClick) else Modifier)
             .padding(horizontal = if (large) 8.dp else 20.dp, vertical = if (large) 12.dp else 8.dp)
             .graphicsLayer {
-                this.alpha = alpha
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .cachedWhiteBlur(blur.dp, text),
-        color = Color.White,
-        fontSize = if (large) 34.sp else 22.sp,
-        lineHeight = if (large) 42.sp else 28.sp,
-        fontWeight = FontWeight.Bold,
+            .cachedWhiteBlur(blur.dp, text, alpha = { alpha }),
+        style = LocalTextStyle.current.merge(
+            fontSize = if (large) 34.sp else 22.sp,
+            lineHeight = if (large) 42.sp else 28.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        color = { Color.White.copy(alpha = if (sharp()) alpha else 1f) },
     )
 }
 
