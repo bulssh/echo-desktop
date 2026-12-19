@@ -1,5 +1,15 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 19:50 (Paris) : lecture locale et mauvais titre
+
+| Élément | Contenu |
+|---|---|
+| Bugs | MP3 local qui charge sans fin ; parfois un autre titre que celui choisi se lance |
+| Causes | Chemins accentués mal encodés vers mpv (corrigé par 42f8b19) ; erreur mpv d'un fichier remplacé attribuée au nouveau titre (relance/saut du mauvais titre) ; `isBuffering` jamais remis à faux sur échec ; FeedView lançait le 1er titre si le titre cliqué n'était pas retrouvé |
+| Correctifs | MpvEngine ignore l'erreur d'un fichier remplacé (compteurs loadfile/START_FILE) et arrête le spinner ; PlayerController n'agit que sur l'erreur du titre réellement chargé et affiche l'erreur finale ; FeedView retrouve le titre cliqué par identité |
+| Tests | PlayerControllerTest (+2), MpvEngineTest (+2, libmpv en CI) |
+| À vérifier sur le PC | Lecture d'un titre de `Musique\Echo\Variété` et changements rapides de titre |
+
 ## Point d'étape — 2026-12-19 12:10 (Paris) : mode éco mesuré sur le PC (dev.209)
 
 | Lecture YouTube Music (% d'un cœur, 3 × 30 s) | CPU |
