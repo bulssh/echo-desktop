@@ -115,6 +115,7 @@ fun main(args: Array<String>) {
         container.events.errors.tryEmit(e)
     }
     runCatching { ImageCache.install(java.io.File(paths.cache, "images"), container.settings.app) }
+    runCatching { dev.echodesktop.app.builtin.LocalCovers.install(java.io.File(paths.cache, "local-covers")) }
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())

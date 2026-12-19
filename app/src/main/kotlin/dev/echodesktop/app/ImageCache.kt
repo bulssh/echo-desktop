@@ -31,6 +31,7 @@ object ImageCache {
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
                 .diskCache { cache }
+                .components { add(dev.echodesktop.app.builtin.LocalCovers.CoilInterceptor) }
                 .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
                 .build()
         }

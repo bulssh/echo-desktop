@@ -66,6 +66,7 @@ object BlurredCovers {
         return withContext(Dispatchers.IO) {
             runCatching {
                 val file = java.io.File(java.net.URI(uri))
+                dev.echodesktop.app.builtin.LocalCovers.ensure(file)
                 if (!file.isFile || file.length() > MAX_IMAGE) return@runCatching null
                 val source = javax.imageio.ImageIO.read(file) ?: return@runCatching null
                 blurred(source).toComposeImageBitmap()
