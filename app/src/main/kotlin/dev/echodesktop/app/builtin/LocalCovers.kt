@@ -88,6 +88,7 @@ object LocalCovers {
         log.debug("No artwork in {}: {}", file.name, e.message)
         null
     } catch (e: StackOverflowError) {
+        log.warn("Malformed tags in {}: {}", file.name, e.javaClass.simpleName)
         null
     }
 
