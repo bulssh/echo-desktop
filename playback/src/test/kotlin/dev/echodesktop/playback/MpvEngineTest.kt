@@ -36,6 +36,32 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `plays a file in a folder with accents and other scripts`() = runBlocking {
+        engineOrSkip().use { engine ->
+            val folder = File(dir, "Variété Énergie 音楽").apply { mkdirs() }
+            val wav = Wav.sine(File(folder, "particule ü.wav"), seconds = 1)
+            engine.setVolume(0)
+            engine.load(EngineSource(wav.absolutePath))
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
+    fun `the error of a replaced file is not reported for the next one`() = runBlocking {
+        engineOrSkip().use { engine ->
+            val bad = File(dir, "bad.mp3").apply { writeBytes(ByteArray(4096) { (it * 31).toByte() }) }
+            val good = Wav.sine(File(dir, "tone.wav"), seconds = 1)
+            engine.setVolume(0)
+            engine.load(EngineSource(bad.absolutePath))
+            engine.load(EngineSource(good.absolutePath))
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+            assertTrue(!engine.state.value.isBuffering)
+        }
+    }
+
+    @Test
     fun `corrupted file reports an error instead of crashing`() = runBlocking {
         engineOrSkip().use { engine ->
             val bad = File(dir, "bad.mp3").apply { writeBytes(ByteArray(4096) { (it * 31).toByte() }) }

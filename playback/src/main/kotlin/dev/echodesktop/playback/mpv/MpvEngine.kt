@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import org.slf4j.LoggerFactory
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToLong
 
 /**
@@ -49,6 +50,14 @@ class MpvEngine(
 
     @Volatile
     private var loading = false
+
+    /**
+     * Files asked with `loadfile` and files mpv has started (EVENT_START_FILE). While mpv has not
+     * started the latest file, an END_FILE error belongs to an earlier one: reporting it would make
+     * the player retry or skip the track the user has just picked.
+     */
+    private val filesRequested = AtomicLong()
+    private val filesStarted = AtomicLong()
 
     init {
         option("vid", "no")
@@ -104,10 +113,11 @@ class MpvEngine(
         lib.mpv_observe_property(ctx, id, name, format)
     }
 
-    private fun command(vararg args: String) {
-        if (closed.get()) return
+    private fun command(vararg args: String): Int {
+        if (closed.get()) return 0
         val rc = lib.mpv_command(ctx, arrayOf(*args, null))
         if (rc < 0) log.warn("mpv command {} failed: {}", args.firstOrNull(), lib.mpv_error_string(rc))
+        return rc
     }
 
     override fun load(source: EngineSource, startMs: Long, play: Boolean) {
@@ -125,14 +135,23 @@ class MpvEngine(
             }
         }
         _state.update { it.copy(positionMs = startMs, durationMs = null, isBuffering = true, isIdle = false) }
-        command("loadfile", source.url, "replace")
+        filesRequested.incrementAndGet()
+        val rc = command("loadfile", source.url, "replace")
+        if (rc < 0) {
+            // mpv refused the file outright: no START_FILE/END_FILE will follow, so report it here.
+            filesRequested.decrementAndGet()
+            loading = false
+            _state.update { it.copy(isBuffering = false) }
+            _events.tryEmit(EngineEvent.Error(lib.mpv_error_string(rc)))
+            return
+        }
         source.externalAudio.forEach { command("audio-add", it, "select") }
         source.subtitles.forEach { command("sub-add", it, "auto") }
     }
 
     override fun play() = property("pause", "no")
     override fun pause() = property("pause", "yes")
-    override fun stop() = command("stop")
+    override fun stop() { command("stop") }
 
     override fun seekTo(positionMs: Long) {
         command("seek", String.format(Locale.ROOT, "%.3f", positionMs.coerceAtLeast(0) / 1000.0), "absolute")
@@ -169,6 +188,7 @@ class MpvEngine(
             when (event.event_id) {
                 MpvLibrary.EVENT_NONE -> Unit
                 MpvLibrary.EVENT_SHUTDOWN -> break
+                MpvLibrary.EVENT_START_FILE -> filesStarted.incrementAndGet()
                 MpvLibrary.EVENT_FILE_LOADED -> {
                     loading = false
                     property("start", "none")
@@ -247,8 +267,15 @@ class MpvEngine(
         when (end.reason) {
             MpvLibrary.END_REASON_EOF -> _events.tryEmit(EngineEvent.Ended)
             MpvLibrary.END_REASON_ERROR -> {
-                loading = false
                 val message = lib.mpv_error_string(end.error)
+                if (filesStarted.get() < filesRequested.get()) {
+                    log.debug("Ignoring the error of a replaced file: {}", message)
+                    return
+                }
+                loading = false
+                // No PLAYBACK_RESTART will come for a file that failed: without this the play
+                // button kept spinning.
+                _state.update { it.copy(isBuffering = false) }
                 log.warn("Playback error: {}", message)
                 _events.tryEmit(EngineEvent.Error(message))
             }
