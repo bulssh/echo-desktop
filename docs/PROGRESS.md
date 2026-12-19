@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 21:55 (Paris) : pochettes et accueil façon Deezer sur Offline / Unified
+
+- **Pochettes locales** : l'extension Offline ne fournissait aucune image (carrés gris). Nouveau `LocalCovers` : image du dossier (`cover`/`folder`/`front`/`album`/`albumart` .jpg/.png/.webp) sinon pochette intégrée aux tags (jaudiotagger). Extraction paresseuse, seulement quand la pochette s'affiche (intercepteur Coil), mise en cache dans `cache/local-covers` ; un fichier vide marque « sans pochette » pour ne jamais relire le fichier. Albums, pistes et artistes (pochette du premier album) en profitent, Unified aussi (son onglet Offline).
+- **Badge** : les éléments Offline portent `echo_local_file` → « Local » (coche verte) au lieu de « En ligne ».
+- **Accueil façon Deezer** : tuiles larges « Ajouté récemment » (6 derniers albums), puis étagères de cartes « Nouveaux titres », « À redécouvrir » (15 albums au hasard, si > 12 albums), « Albums », « Artistes ». Fini le long tableau « Recently added ». Les pages « Tout voir » sont construites à l'ouverture seulement.
+- CI verte (Linux + Windows, detekt, tests `LocalCoversTest`). À vérifier sur le PC au prochain MSI.
+
 ## Point d'étape — 2026-12-19 21:45 (Paris) : tous les curseurs au clavier
 
 | Curseur | Flèches | Maj+flèche / Page | Début / Fin |
