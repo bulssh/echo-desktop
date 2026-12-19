@@ -106,7 +106,7 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
                     color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
             }
             if (item is Track || item is dev.brahmkshatriya.echo.common.models.Album || item is dev.brahmkshatriya.echo.common.models.Playlist) {
-                AvailabilityLabel(LocalAvailability.current.isLocal(item.id, item !is Track), Modifier.padding(top = 6.dp))
+                AvailabilityLabel(LocalAvailability.current.isLocal(item), Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -173,7 +173,7 @@ fun TrackRow(
                         }
                     }
                 }
-                if (LocalAvailability.current.isLocal(track.id, false)) {
+                if (LocalAvailability.current.isLocal(track)) {
                     Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = dev.echodesktop.app.ui.Tones.Green)
                 }
                 if (showAlbum) {

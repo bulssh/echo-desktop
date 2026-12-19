@@ -34,6 +34,7 @@ import dev.echodesktop.core.playback.mix.TrackFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import dev.echodesktop.app.i18n.tr
 
 /**
  * Built-in extension for music files on this computer (desktop equivalent of Echo's
@@ -90,38 +91,72 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         id = path,
         title = title,
         artists = artistsOf(artist).map { Artist(ARTIST_PREFIX + it, it) },
-        album = Album(ALBUM_PREFIX + albumKey(), album, artists = listOf(Artist(ARTIST_PREFIX + albumArtist, albumArtist))),
+        album = Album(ALBUM_PREFIX + albumKey(), album, cover = cover(), artists = listOf(Artist(ARTIST_PREFIX + albumArtist, albumArtist)),
+            extras = LOCAL_EXTRAS),
+        cover = cover(),
         duration = durationMs,
         genres = listOfNotNull(genre),
         albumOrderNumber = trackNumber,
         albumDiscNumber = discNumber,
         streamables = listOf(Streamable.server(path, 0, path.substringAfterLast('.').uppercase())),
         isLikeable = false, isHideable = false, isShareable = false, isSaveable = false,
+        extras = LOCAL_EXTRAS,
     )
+
+    private fun LocalTrack.cover() = LocalCovers.imageFor(albumKey(), path)
 
     private fun LocalTrack.albumKey() = "$albumArtist\u0000$album"
     private fun artistsOf(value: String) = value.split(';', '/').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(value) }
 
-    private fun albums(tracks: List<LocalTrack>) = tracks.groupBy { it.albumKey() }.map { (key, list) ->
-        val first = list.first()
-        Album(ALBUM_PREFIX + key, first.album, artists = listOf(Artist(ARTIST_PREFIX + first.albumArtist, first.albumArtist)),
-            trackCount = list.size.toLong(), duration = list.sumOf { it.durationMs ?: 0 }, isRadioSupported = true)
+    /** Albums of [tracks] in library order, or newest first; covers are resolved only for the [limit] returned. */
+    private fun albums(tracks: List<LocalTrack>, limit: Int = Int.MAX_VALUE, newestFirst: Boolean = false): List<Album> {
+        val groups = tracks.groupBy { it.albumKey() }.entries.let { e ->
+            if (newestFirst) e.sortedByDescending { g -> g.value.maxOf { it.modified } } else e
+        }
+        return groups.take(limit).map { (key, list) ->
+            val first = list.first()
+            Album(ALBUM_PREFIX + key, first.album, cover = first.cover(), artists = listOf(Artist(ARTIST_PREFIX + first.albumArtist, first.albumArtist)),
+                trackCount = list.size.toLong(), duration = list.sumOf { it.durationMs ?: 0 }, isRadioSupported = true,
+                extras = LOCAL_EXTRAS)
+        }
     }
 
-    private fun artists(tracks: List<LocalTrack>) = tracks.flatMap { artistsOf(it.artist) }.distinct().sortedBy { it.lowercase() }
-        .map { Artist(ARTIST_PREFIX + it, it, isFollowable = false, isSaveable = false) }
+    private fun artists(tracks: List<LocalTrack>, limit: Int = Int.MAX_VALUE): List<Artist> {
+        val firstTrack = LinkedHashMap<String, LocalTrack>()
+        tracks.forEach { t -> artistsOf(t.artist).forEach { firstTrack.putIfAbsent(it, t) } }
+        return firstTrack.entries.sortedBy { it.key.lowercase() }.take(limit)
+            .map { (name, t) -> Artist(ARTIST_PREFIX + name, name, cover = t.cover(), isFollowable = false, isSaveable = false) }
+    }
 
-    override suspend fun loadHomeFeed(): Feed<Shelf> {
+    /**
+     * Home page laid out like the streaming services' (Deezer…): recently added albums as quick
+     * tiles, then shelves of cover cards (latest tracks, albums to rediscover, all albums, artists).
+     */
+    override suspend fun loadHomeFeed(): Feed<Shelf> = withContext(Dispatchers.IO) {
         ensureScanned(false)
         val tracks = library.tracks
         // An empty library is a normal first-run state: the home page shows a hint instead of an error.
-        if (tracks.isEmpty()) return emptyList<Shelf>().toFeed()
-        val recent = tracks.sortedByDescending { it.modified }.take(30).map { it.toTrack() }
-        return listOf<Shelf>(
-            Shelf.Lists.Tracks("recent", "Recently added", recent),
-            Shelf.Lists.Items("albums", "Albums", albums(tracks).take(30), more = albums(tracks).map { it.toShelf() }.toFeed()),
-            Shelf.Lists.Items("artists", "Artists", artists(tracks).take(30), more = artists(tracks).map { it.toShelf() }.toFeed()),
-        ).toFeed()
+        if (tracks.isEmpty()) return@withContext emptyList<Shelf>().toFeed()
+        val byDate = tracks.sortedByDescending { it.modified }
+        val albumKeys = tracks.mapTo(LinkedHashSet()) { it.albumKey() }
+        val shelves = buildList<Shelf> {
+            add(Shelf.Lists.Items("recent-albums", tr("Recently added"), albums(tracks, 6, newestFirst = true),
+                more = lazyFeed { albums(tracks, newestFirst = true).map { it.toShelf() } }))
+            add(Shelf.Lists.Items("recent-tracks", tr("New tracks"), byDate.take(20).map { it.toTrack() },
+                more = lazyFeed { byDate.take(500).map { it.toTrack().toShelf() } }))
+            if (albumKeys.size > 12) {
+                val picks = albumKeys.shuffled().take(15).toSet()
+                add(Shelf.Lists.Items("rediscover", tr("Rediscover"), albums(tracks.filter { it.albumKey() in picks })))
+            }
+            add(Shelf.Lists.Items("albums", tr("Albums"), albums(tracks, 30), more = lazyFeed { albums(tracks).map { it.toShelf() } }))
+            add(Shelf.Lists.Items("artists", tr("Artists"), artists(tracks, 30), more = lazyFeed { artists(tracks).map { it.toShelf() } }))
+        }
+        shelves.toFeed()
+    }
+
+    /** "See all" pages are built only when opened (covers of a large library cost a folder listing each). */
+    private fun lazyFeed(build: () -> List<Shelf>): Feed<Shelf> = Feed(emptyList()) {
+        Feed.Data(dev.brahmkshatriya.echo.common.helpers.PagedData.Single { withContext(Dispatchers.IO) { build() } })
     }
 
     override suspend fun loadLibraryFeed(): Feed<Shelf> {
@@ -202,6 +237,9 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         private const val KEY_MIN_DURATION = "min_duration"
         private const val ARTIST_PREFIX = "artist:"
         private const val ALBUM_PREFIX = "album:"
+        /** Extra set on every track and album of this extension: the files are on this computer. */
+        const val KEY_LOCAL = "echo_local_file"
+        private val LOCAL_EXTRAS = mapOf(KEY_LOCAL to "true")
 
         val metadata = Metadata(
             className = OfflineExtension::class.java.name,
