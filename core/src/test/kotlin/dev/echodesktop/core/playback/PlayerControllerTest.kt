@@ -177,4 +177,34 @@ class PlayerControllerTest {
         engine.state.value = engine.state.value.copy(positionMs = 500)
         waitUntil { engine.seeks.contains(10_000L) }
     }
+
+    @Test
+    fun `an engine error after a new pick retries the picked track, never the previous one`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { engine.loaded.size == 1 }
+        player.play("music", listOf(Track("c", "C"), Track("d", "D")))
+        waitUntil { engine.loaded.size == 2 && player.state.value.loadedTrack?.id == "c" }
+        // (Errors of a replaced file are dropped by the engine itself, see MpvEngineTest.)
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 3 }
+        assertTrue(engine.loaded.last().url.endsWith("s-c"), engine.loaded.toString())
+        assertEquals("c", player.state.value.current?.track?.id)
+    }
+
+    @Test
+    fun `a track that keeps failing shows its error instead of loading forever`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.size == 1 }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 2 }
+        waitUntil { player.state.value.loadedTrack != null }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { player.state.value.error == "loading failed" }
+        assertEquals(false, player.state.value.isLoading)
+        assertEquals(2, engine.loaded.size)
+    }
 }

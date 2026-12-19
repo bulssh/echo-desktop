@@ -115,6 +115,9 @@ class PlayerController(
     private var localUid: String? = null
     private var avoidLocalUid: String? = null
 
+    /** The queue item whose source the engine was last given: engine errors belong to it. */
+    @Volatile private var engineItem: QueueItem? = null
+
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
         scope.launch {
@@ -426,6 +429,7 @@ class PlayerController(
                 if (local != null) {
                     log.info("Playing the downloaded copy of {}", item.track.id)
                     localUid = item.uid
+                    engineItem = item
                     engine.load(EngineSource(local.absolutePath), startMs, play)
                     setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
                     onTrackStarted(item, item.track)
@@ -450,6 +454,7 @@ class PlayerController(
                     extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(sub, false) }.getOrNull()
                         as? Streamable.Media.Subtitle
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
+                engineItem = item
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
                 setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label) }
                 setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
@@ -509,6 +514,8 @@ class PlayerController(
             mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, true) }
             return
         }
+        // Shown under the title: the play button no longer spins on a track that cannot play.
+        setFor(item) { it.copy(isLoading = false, error = message) }
         events.errors.emit(error ?: Exception(message))
         consecutiveErrors = if (message == lastErrorMessage) consecutiveErrors + 1 else 1
         lastErrorMessage = message
@@ -533,7 +540,16 @@ class PlayerController(
                     advance(auto = true)
                 }
             }
-            is EngineEvent.Error -> _state.value.current?.let { handleError(it, event.message, null) }
+            is EngineEvent.Error -> {
+                // An error is only acted on for the track that is still current: a late error of
+                // the previous one must not retry or skip the track the user has just picked.
+                val item = engineItem
+                if (item == null || queue.current?.uid != item.uid) {
+                    log.debug("Ignoring an engine error of a track that is no longer current: {}", event.message)
+                } else {
+                    handleError(item, event.message, null)
+                }
+            }
         }
     }
 
