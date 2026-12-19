@@ -68,6 +68,7 @@ import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.RepeatMode
+import dev.echodesktop.app.ui.components.sliderKeys
 
 /** Full-window player: large cover, blurred background, controls, queue and lyrics. */
 @Composable
@@ -253,6 +254,14 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
             onValueChange = { seeking = it },
             onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
             enabled = duration > 0,
+            modifier = Modifier.sliderKeys(
+                value = if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                range = 0f..1f,
+                step = if (duration > 0) 5_000f / duration else 0.05f,
+                onChange = { player.seekTo((it * duration).toLong()) },
+                bigStep = if (duration > 0) 30_000f / duration else 0.25f,
+                enabled = duration > 0, snap = false, ownFocus = false,
+            ),
         )
         Row(Modifier.fillMaxWidth()) {
             Text(formatDuration(engine.positionMs), style = MaterialTheme.typography.labelSmall)

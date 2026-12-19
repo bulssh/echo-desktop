@@ -58,6 +58,8 @@ import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import dev.echodesktop.app.ui.components.sliderKeys
+import kotlin.math.roundToInt
 
 private val ACCENTS = listOf(0xFFA7CBFF, 0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
 private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): String = when (q) {
@@ -194,13 +196,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
 
         Section(tr("Audio effects")) {
             Labeled(tr("Speed: {}", "%.2f×".format(effects.speed)), null) {
-                Slider(effects.speed.toFloat(), { container.audio.setEffects(effects.copy(speed = (it * 20).toInt() / 20.0)) }, valueRange = 0.25f..3f, modifier = Modifier.width(260.dp))
+                val setSpeed: (Float) -> Unit = { container.audio.setEffects(effects.copy(speed = (it * 20).roundToInt() / 20.0)) }
+                Slider(effects.speed.toFloat(), setSpeed, valueRange = 0.25f..3f,
+                    modifier = Modifier.width(260.dp).sliderKeys(effects.speed.toFloat(), 0.25f..3f, 0.05f, setSpeed, bigStep = 0.25f, ownFocus = false))
             }
             Toggle(tr("Change pitch with speed"), null, effects.pitchWithSpeed) { container.audio.setEffects(effects.copy(pitchWithSpeed = it)) }
             Toggle(tr("Skip silence"), null, effects.skipSilence) { container.audio.setEffects(effects.copy(skipSilence = it)) }
             Labeled(tr("Bass boost: {} dB", effects.bassBoostDb), null) {
-                Slider(effects.bassBoostDb.toFloat(), { container.audio.setEffects(effects.copy(bassBoostDb = it.toInt())) },
-                    valueRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat(), modifier = Modifier.width(260.dp))
+                val bassRange = 0f..AudioEffects.MAX_GAIN_DB.toFloat()
+                val setBass: (Float) -> Unit = { container.audio.setEffects(effects.copy(bassBoostDb = it.roundToInt())) }
+                Slider(effects.bassBoostDb.toFloat(), setBass, valueRange = bassRange,
+                    modifier = Modifier.width(260.dp).sliderKeys(effects.bassBoostDb.toFloat(), bassRange, 1f, setBass, ownFocus = false))
             }
             Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
             if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }

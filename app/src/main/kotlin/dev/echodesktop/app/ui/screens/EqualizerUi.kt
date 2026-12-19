@@ -59,6 +59,7 @@ import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import dev.echodesktop.app.ui.components.sliderKeys
 
 /** Ready-made curves of the simple equalizer (dB for 31 Hz … 16 kHz). */
 private val PRESETS = listOf(
@@ -101,7 +102,7 @@ fun SimpleEqualizer(effects: AudioEffects, onChange: (AudioEffects) -> Unit) {
     }
 }
 
-/** Vertical fader (−[range] … +[range] dB): drag, click, or mouse wheel; double-click resets to 0. */
+/** Vertical fader (−[range] … +[range] dB): drag, click, mouse wheel or arrow keys (1 dB); double-click resets to 0. */
 @Composable
 fun VerticalGainSlider(value: Float, range: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -109,7 +110,8 @@ fun VerticalGainSlider(value: Float, range: Float, onChange: (Float) -> Unit, mo
     val change by rememberUpdatedState(onChange)
     fun fromY(y: Float, height: Float) = ((1f - (y / height).coerceIn(0f, 1f)) * 2f - 1f) * range
     Canvas(
-        modifier.width(30.dp).height(150.dp)
+        modifier.sliderKeys(value, -range..range, 1f, { change(it) })
+            .width(30.dp).height(150.dp)
             .pointerInput(range) {
                 detectTapGestures(
                     onDoubleTap = { change(0f) },
@@ -148,8 +150,10 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
         ResponseCurve(eq, Modifier.fillMaxWidth().height(190.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Preamp"), modifier = Modifier.width(90.dp))
-            Slider(eq.preampDb.toFloat(), { onChange(eq.copy(preampDb = (it * 10).roundToInt() / 10.0)) },
-                valueRange = -EqBand.MAX_GAIN.toFloat()..EqBand.MAX_GAIN.toFloat(), modifier = Modifier.width(260.dp))
+            val preampRange = -EqBand.MAX_GAIN.toFloat()..EqBand.MAX_GAIN.toFloat()
+            val setPreamp: (Float) -> Unit = { onChange(eq.copy(preampDb = (it * 10).roundToInt() / 10.0)) }
+            Slider(eq.preampDb.toFloat(), setPreamp, valueRange = preampRange,
+                modifier = Modifier.width(260.dp).sliderKeys(eq.preampDb.toFloat(), preampRange, 0.5f, setPreamp, ownFocus = false))
             Text(String.format(Locale.ROOT, "%+.1f dB", eq.preampDb), fontSize = 12.sp)
         }
         eq.bands.forEachIndexed { i, band ->
