@@ -65,6 +65,8 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Visualiseur** : 7 formes et 11 modes de couleur (fixe, dégradés, pochette, énergie du son), avec aperçu en direct dans Paramètres > Effets audio.
 - **Playlists** : bouton Télécharger sur les playlists et albums avec choix de la qualité, clic droit sur les playlists de la barre latérale, bibliothèque hors ligne séparée du gestionnaire de téléchargements.
 - **Performances** : archive de démarrage livrée dans l'installateur, écran de démarrage immédiat, « ouverture instantanée » depuis la zone de notification, animations à 30 images/s arrêtées quand la fenêtre est cachée.
+- **Énergie** : mode économie d'énergie (toujours, ou automatique sur batterie) et moniteur de ressources (CPU, mémoire, réseau) dans la barre du haut.
+- **Interface responsive** : fenêtre utilisable jusqu'à 360 × 360, barre latérale en tiroir et barre de lecture compacte dans les petites fenêtres.
 - **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre ; couleurs tirées de la pochette ; forme d'onde en direct ; texte net en HiDPI ; barre de titre Windows assortie au thème ; navigation au trackpad ; mini-lecteur toujours visible ; raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Windows** : touches multimédia du clavier, icône de barre des tâches animée pendant la lecture, liens `echo://`, instance unique, lecture en arrière-plan dans la zone de notification.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
