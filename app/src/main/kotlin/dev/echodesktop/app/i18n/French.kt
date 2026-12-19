@@ -415,4 +415,5 @@ internal val French: Map<String, String> = mapOf(
     "Audio output" to "Sortie audio",
     "Output format" to "Format de sortie",
     "Decoder" to "Décodeur",
+    "{} no longer accepts the saved session of your account. Log in again to continue." to "{} n'accepte plus la session enregistrée de votre compte. Reconnectez-vous pour continuer.",
 )
