@@ -37,6 +37,7 @@ class LayoutShotsTest {
         1920 to 1080,
         3440 to 1440, // ultra-wide
         700 to 1400, // portrait
+        600 to 345, // below the minimum (window snapping tools can go there)
     )
 
     private val screens = listOf(
