@@ -1,5 +1,17 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 12:10 (Paris) : mode éco mesuré sur le PC (dev.209)
+
+| Lecture YouTube Music (% d'un cœur, 3 × 30 s) | CPU |
+|---|---|
+| Éco désactivé | 18,8 à 24,4 |
+| Éco activé avec EcoQoS | 12,0 à 13,3 |
+| Éco activé sans EcoQoS | **8,4** |
+| Moniteur désactivé (vs activé) | dans le bruit (coût affiché 0,3 %) |
+| Paroles ouvertes | ~40 (+20 pts), mémoire 557 → 850 Mo non rendue |
+
+Décision : EcoQoS retiré du mode éco par défaut (`-Decho.perf.ecoQos=true` pour le remettre). Erreur Deezer : session invalidée côté Deezer (« Please re-login »), message « Session expirée » + « Se reconnecter » ajouté. Écarts mini-lecteur et responsive transmis aux fils concernés.
+
 ## Point d'étape — 2026-12-18 17:40 (Paris) : interface responsive
 
 | Élément | Contenu |

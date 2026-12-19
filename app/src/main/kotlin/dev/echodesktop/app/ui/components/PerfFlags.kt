@@ -12,8 +12,12 @@ object PerfFlags {
     /** Off: the lyrics list is drawn without its faded top and bottom edges (A/B of their cost). */
     val lyricsFade = flag("lyricsFade")
 
-    /** Off: the energy saver leaves out Windows efficiency mode (EcoQoS), to measure its effect alone. */
-    val ecoQos = flag("ecoQos")
+    /**
+     * On: the energy saver also asks Windows for efficiency mode (EcoQoS). Off by default: measured
+     * on the PC (19/12, playing), eco without it used 8.4 % of a core, with it 12 % (slower cores
+     * stretch the same work).
+     */
+    val ecoQos = System.getProperty("echo.perf.ecoQos")?.toBooleanStrictOrNull() ?: false
 
     private fun flag(name: String) = System.getProperty("echo.perf.$name")?.toBooleanStrictOrNull() ?: true
 }

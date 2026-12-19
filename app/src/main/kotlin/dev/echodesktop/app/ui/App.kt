@@ -252,6 +252,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     } else it
                 },
             ) {
+                val signedIn by container.users.currentUsers.collectAsState(emptyMap())
                 TopBar(
                     navigator, current,
                     onMenu = if (sidebarDrawer) ({ drawerOpen = true }) else null,
@@ -276,6 +277,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                         LocalUiPrefs provides prefs,
                         dev.echodesktop.app.ui.components.LocalAvailability provides availability,
                         dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
+                        dev.echodesktop.app.ui.components.LocalSignedIn provides { m -> signedIn[m.type to m.id] != null },
                     ) {
                     if (prefs.animations) {
                         // Pages slide in from the right when opened and from the left when going back.

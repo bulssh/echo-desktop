@@ -52,6 +52,7 @@ import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.core.playback.PlayerController
+import kotlinx.coroutines.flow.collectLatest
 
 /** Size of the frameless mini player window. */
 val MiniPlayerSize = androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
@@ -66,8 +67,24 @@ val MiniPlayerSize = androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
  * steps), so the rest is never recomposed during playback.
  */
 @Composable
-fun WindowScope.MiniPlayer(player: PlayerController, glass: Boolean, accent: Color, onClose: () -> Unit) {
+fun WindowScope.MiniPlayer(
+    player: PlayerController,
+    glass: Boolean,
+    accent: Color,
+    errors: kotlinx.coroutines.flow.Flow<Throwable>,
+    onClose: () -> Unit,
+) {
     val state by player.state.collectAsState()
+    // Failures (a like refused because the source needs a login…) are shown in place of the
+    // artists for a few seconds: the main window's message bar may be hidden behind other windows.
+    var notice by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(errors) {
+        errors.collectLatest {
+            notice = dev.echodesktop.app.ui.components.errorText(it)
+            kotlinx.coroutines.delay(4_000)
+            notice = null
+        }
+    }
     val track = state.loadedTrack ?: state.current?.track
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().background(if (glass) Tones.Background else colors.surfaceContainerHigh)) {
@@ -98,8 +115,9 @@ fun WindowScope.MiniPlayer(player: PlayerController, glass: Boolean, accent: Col
                         BarButton(LineIcons.Close, tr("Close"), size = 20.dp, iconSize = 12.dp, onClick = onClose)
                     }
                     Text(
-                        track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.onSurfaceVariant,
+                        notice ?: track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp,
+                        color = if (notice != null) colors.error else colors.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {

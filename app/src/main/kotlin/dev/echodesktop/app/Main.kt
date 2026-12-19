@@ -308,7 +308,7 @@ fun main(args: Array<String>) {
         if (mini && container.player != null) {
             Window(
                 onCloseRequest = { actions.miniPlayerOpen.value = false },
-                state = rememberWindowState(size = dev.echodesktop.app.ui.player.MiniPlayerSize),
+                state = rememberWindowState(size = dev.echodesktop.app.ui.player.MiniPlayerSize, position = remember { miniPlayerPosition() }),
                 title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
                 undecorated = true,
                 alwaysOnTop = true,
@@ -320,12 +320,24 @@ fun main(args: Array<String>) {
                     val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
                         else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
                     LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
-                    MiniPlayer(container.player, glass, theme.accent) { actions.miniPlayerOpen.value = false }
+                    MiniPlayer(container.player, glass, theme.accent, container.events.errors) { actions.miniPlayerOpen.value = false }
                 }
             }
         }
     }
 }
+
+/** Bottom-right corner of the work area (above the taskbar), with a small margin. */
+private fun miniPlayerPosition(): androidx.compose.ui.window.WindowPosition = runCatching {
+    // AWT bounds are in scaled (logical) units, the same as dp on Windows.
+    val area = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val size = dev.echodesktop.app.ui.player.MiniPlayerSize
+    val margin = 16
+    androidx.compose.ui.window.WindowPosition(
+        (area.x + area.width - size.width.value - margin).dp,
+        (area.y + area.height - size.height.value - margin).dp,
+    )
+}.getOrDefault(androidx.compose.ui.window.WindowPosition.PlatformDefault)
 
 /** Frames of the turning taskbar icon, drawn once on first playback, off the UI thread. */
 /** Start-up timings in the log, measured from the process start (the launcher, not the JVM). */
