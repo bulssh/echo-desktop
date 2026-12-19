@@ -1,5 +1,11 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 21:30 (Paris) : clic droit sur « Écouté récemment »
+
+- Les tuiles larges de l'accueil (« Écouté récemment ») et les étagères à un seul élément (album, playlist, artiste) ouvrent maintenant le menu contextuel au clic droit, comme les cartes et les pistes (`FeedView.QuickTile`, `ShelfView`).
+- Vérifié : cartes, lignes de pistes et playlists de la barre latérale avaient déjà le menu.
+- À tester sur le PC au prochain MSI.
+
 ## Point d'étape — 2026-12-19 21:40 (Paris) : basses sans perte de volume
 
 Retour : basses propres mais volume trop bas (20 → 40 pour +15 dB). Mesure avec FFmpeg 6.1 (55 Hz pulsé + 1 kHz + bruit, basses +15 dB) : la distorsion venait de l'attaque de 5 ms du limiteur, qui déforme chaque onde grave. Nouvelle chaîne : préampli = moitié du boost seulement + `alimiter` attaque 50 ms / relâche 1 s.
