@@ -1,6 +1,7 @@
 package dev.echodesktop.core.playback
 
 import java.util.Locale
+import kotlin.math.pow
 
 /** Builds the libavfilter chain (mpv `af` property) for [AudioEffects]. Pure and testable. */
 object AudioFilters {
@@ -9,6 +10,10 @@ object AudioFilters {
         if (effects.skipSilence) {
             filters += "lavfi=[silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_duration=1:stop_threshold=-50dB]"
         }
+        // Boosting bands pushes loud masters past full scale, and the limiter then squashes them
+        // (heard as distortion). Lower the level first by the largest boost of the whole chain.
+        val headroom = headroomDb(effects)
+        if (headroom > 0.0) filters += "lavfi=[volume=${String.format(Locale.ROOT, "%.2f", -headroom)}dB]"
         if (effects.equalizerEnabled) {
             AudioEffects.EQ_BANDS_HZ.zip(effects.equalizerDb).forEach { (hz, db) ->
                 val gain = db.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB)
@@ -21,14 +26,47 @@ object AudioFilters {
             eq.bands.filter { it.enabled && (!it.type.hasGain || it.gainDb != 0.0) }.forEach { filters += "lavfi=[${it.ffmpeg()}]" }
         }
         val bass = effects.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB)
-        if (bass > 0) filters += "lavfi=[bass=g=$bass:f=110:w=0.6]"
+        if (bass > 0) filters += "lavfi=[bass=g=$bass:f=110:t=q:w=0.6]"
         if (filters.isNotEmpty() || bass > 0) filters += "lavfi=[alimiter=limit=0.95]"
         // Last in the chain: measures what is actually heard; read through "af-metadata/viz".
         if (effects.visualizer) filters += "@$VISUALIZER_LABEL:lavfi=[astats=metadata=1:reset=1]"
         return filters.joinToString(",")
     }
 
+    /**
+     * Attenuation in dB needed so the boosts of the simple equalizer, the bass boost and the
+     * parametric equalizer (its preamp included) never raise any frequency above 0 dB, plus a
+     * small margin for inter-sample peaks. 0 when nothing is boosted.
+     */
+    fun headroomDb(effects: AudioEffects): Double {
+        val bands = buildList {
+            if (effects.equalizerEnabled) {
+                AudioEffects.EQ_BANDS_HZ.zip(effects.equalizerDb).forEach { (hz, db) ->
+                    val gain = db.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB)
+                    // FFmpeg "equalizer" with a one-octave width is a peak filter of Q ≈ 1.41.
+                    if (gain != 0) add(EqBand(EqFilterType.Peak, hz.toDouble(), gain.toDouble(), ONE_OCTAVE_Q))
+                }
+            }
+            val bass = effects.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB)
+            if (bass > 0) add(EqBand(EqFilterType.LowShelf, BASS_HZ, bass.toDouble(), BASS_Q))
+        }
+        val eq = effects.parametric.sanitized()
+        val parametric = if (eq.enabled) eq.bands.filter { it.enabled } else emptyList()
+        val preamp = if (eq.enabled) eq.preampDb else 0.0
+        if (bands.isEmpty() && parametric.isEmpty() && preamp <= 0.0) return 0.0
+        val peak = (0..GRID_POINTS).maxOf { i ->
+            val hz = 20.0 * 1000.0.pow(i / GRID_POINTS.toDouble())
+            preamp + bands.sumOf { it.responseDb(hz) } + parametric.sumOf { it.responseDb(hz) }
+        }
+        return if (peak <= 0.0) 0.0 else peak + MARGIN_DB
+    }
+
     const val VISUALIZER_LABEL = "viz"
+    private const val ONE_OCTAVE_Q = 1.414
+    private const val BASS_HZ = 110.0
+    private const val BASS_Q = 0.6
+    private const val GRID_POINTS = 240
+    private const val MARGIN_DB = 1.0
     private const val FLOOR_DB = 60f
     private val rms = Regex("""Overall\.RMS_level[=:"\s]*(-?inf|-?\d+(?:\.\d+)?)""")
     private val peak = Regex("""Overall\.Peak_level[=:"\s]*(-?inf|-?\d+(?:\.\d+)?)""")

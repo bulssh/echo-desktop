@@ -74,4 +74,18 @@ class ParametricEqTest {
         assertEquals(1f, AudioFilters.levelFromAstats("lavfi.astats.Overall.RMS_level=3.2"))
         assertEquals(null, AudioFilters.levelFromAstats(""))
     }
+
+    @Test
+    fun `boosting the bass lowers the level first so the limiter does not distort`() {
+        assertEquals(0.0, AudioFilters.headroomDb(AudioEffects()))
+        assertEquals(0.0, AudioFilters.headroomDb(AudioEffects(equalizerEnabled = true, equalizerDb = List(10) { -6 })))
+        val bass = AudioFilters.headroomDb(AudioEffects(bassBoostDb = 12))
+        assertTrue(bass in 12.5..13.5, "$bass")
+        // Neighbouring one-octave bands overlap: the summed peak is above the largest slider.
+        val eq = AudioEffects(equalizerEnabled = true, equalizerDb = listOf(12, 12, 0, 0, 0, 0, 0, 0, 0, 0))
+        assertTrue(AudioFilters.headroomDb(eq) > 13.0, "${AudioFilters.headroomDb(eq)}")
+        val chain = AudioFilters.chain(AudioEffects(bassBoostDb = 12))
+        assertTrue(chain.startsWith("lavfi=[volume=-"), chain)
+        assertTrue(chain.indexOf("volume=") < chain.indexOf("bass="), chain)
+    }
 }
