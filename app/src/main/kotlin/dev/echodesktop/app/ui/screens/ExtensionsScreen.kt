@@ -102,7 +102,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                 Text(tr(if (checking) "Checking…" else "Check for updates"))
             }
         }
-        dev.echodesktop.app.ui.components.AdaptiveHeader(breakpoint = 640.dp, lead = {
+        dev.echodesktop.app.ui.components.AdaptiveHeader(breakpoint = 640.dp, lead = { _ ->
             OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link"), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
         }) {

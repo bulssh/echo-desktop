@@ -32,19 +32,20 @@ fun AdaptiveHeader(
     modifier: Modifier = Modifier,
     breakpoint: Dp = 560.dp,
     spacing: Dp = 8.dp,
-    lead: @Composable () -> Unit,
+    /** Receives true in narrow windows (e.g. to use a smaller title). */
+    lead: @Composable (narrow: Boolean) -> Unit,
     actions: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val narrow = maxWidth < breakpoint
         if (narrow) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
-                lead()
+                lead(true)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing), verticalArrangement = Arrangement.spacedBy(spacing)) { actions() }
             }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                Box(Modifier.weight(1f)) { lead() }
+                Box(Modifier.weight(1f)) { lead(false) }
                 actions()
             }
         }

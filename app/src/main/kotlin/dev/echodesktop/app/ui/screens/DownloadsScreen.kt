@@ -92,7 +92,7 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     val target = chosen.ifEmpty { existing }
     val dm = container.downloads
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { Text(tr("Downloads"), style = MaterialTheme.typography.headlineMedium) }) {
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> PageTitle(tr("Downloads"), narrow) }) {
             OutlinedButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
             OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
             OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
@@ -177,7 +177,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
         actions.playTracks(dev.echodesktop.app.builtin.OfflineExtension.ID, pairs.map { it.second }, index, null, shuffle)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { Text(tr("Available offline"), style = MaterialTheme.typography.headlineMedium) }) {
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> PageTitle(tr("Available offline"), narrow) }) {
             OutlinedButton(onClick = onShowDownloads) {
                 Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"), maxLines = 1)
             }
@@ -274,3 +274,9 @@ private fun statusText(task: DownloadTask): String = when (task.status) {
 }
 
 private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
+
+/** Page title, one size smaller in narrow windows so a long word is not broken in two. */
+@Composable
+private fun PageTitle(text: String, narrow: Boolean) {
+    Text(text, style = if (narrow) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
+}
