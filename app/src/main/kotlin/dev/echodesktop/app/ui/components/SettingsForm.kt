@@ -74,9 +74,11 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
         is SettingSlider -> {
             var value by remember { mutableStateOf((store.getInt(setting.key) ?: setting.defaultValue ?: setting.from).coerceIn(setting.from, setting.to)) }
             Labeled(setting.title, (setting.summary?.let { "$it · " } ?: "") + value) {
-                Slider(value.toFloat(), onValueChange = { value = it.roundToInt() },
-                    onValueChangeFinished = { store.putInt(setting.key, value); onChanged(setting.key) },
-                    valueRange = setting.from.toFloat()..setting.to.toFloat(), modifier = Modifier.padding(start = 16.dp).fillMaxWidth(0.5f))
+                val range = setting.from.toFloat()..setting.to.toFloat()
+                val save = { store.putInt(setting.key, value); onChanged(setting.key) }
+                Slider(value.toFloat(), onValueChange = { value = it.roundToInt() }, onValueChangeFinished = save, valueRange = range,
+                    modifier = Modifier.padding(start = 16.dp).fillMaxWidth(0.5f)
+                        .sliderKeys(value.toFloat(), range, 1f, { value = it.roundToInt() }, save, bigStep = maxOf(5f, (setting.to - setting.from) / 10f), ownFocus = false))
             }
         }
         is SettingList -> {

@@ -1,5 +1,17 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 21:45 (Paris) : tous les curseurs au clavier
+
+| Curseur | Flèches | Maj+flèche / Page | Début / Fin |
+|---|---|---|---|
+| Position (barre et plein écran) | ±5 s | ±30 s | début / fin |
+| Volume | ±5 % | ±25 % | 0 / 100 % |
+| Vitesse | ±0,05× | ±0,25× | 0,25× / 3× |
+| Bass boost, bandes de l'égaliseur | ±1 dB | ±5 dB | min / max |
+| Préampli (EQ paramétrique) | ±0,5 dB | ±2,5 dB | min / max |
+| Réglages d'extension | ±1 | ±10 % de la plage | min / max |
+
+Un clic ou Tab donne le focus au curseur (anneau visible) ; Ctrl/Alt+flèches restent aux raccourcis globaux. Modificateur commun `sliderKeys` (ui/components/SliderKeys.kt), test SliderKeysTest. À vérifier sur le PC.
 ## Point d'étape — 2026-12-19 21:30 (Paris) : clic droit sur « Écouté récemment »
 
 - Les tuiles larges de l'accueil (« Écouté récemment ») et les étagères à un seul élément (album, playlist, artiste) ouvrent maintenant le menu contextuel au clic droit, comme les cartes et les pistes (`FeedView.QuickTile`, `ShelfView`).

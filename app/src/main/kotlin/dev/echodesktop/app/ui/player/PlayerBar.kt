@@ -67,6 +67,8 @@ import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.PlayerUiState
 import dev.echodesktop.core.playback.RepeatMode
+import dev.echodesktop.app.ui.components.sliderKeys
+import kotlin.math.roundToInt
 
 /** Bottom player bar: always visible, keyboard and trackpad friendly. */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
@@ -219,7 +221,7 @@ fun PlayerBar(
                 if (compact) more()
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
                 if (!compact) ThinSlider(
-                    value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) },
+                    value = volume / 100f, onValueChange = { onVolume((it * 100).roundToInt()) },
                     modifier = Modifier.width(96.dp).onPointerEvent(PointerEventType.Scroll) {
                         val dy = it.changes.first().scrollDelta.y
                         onVolume((volume - (dy * 5).toInt()).coerceIn(0, 100))
@@ -275,6 +277,10 @@ private fun PositionRow(
                 onValueChange = onSeeking,
                 onValueChangeFinished = onSeekDone,
                 enabled = duration > 0,
+                // Arrows: 5 s, Shift/Page: 30 s.
+                keyStep = if (duration > 0) 5_000f / duration else 0.05f,
+                keyBigStep = if (duration > 0) 30_000f / duration else 0.25f,
+                keySnap = false,
                 modifier = Modifier.weight(1f),
             )
             Text(formatDuration(duration), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp))
@@ -344,7 +350,7 @@ private fun MoreMenu(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
-                ThinSlider(value = volume / 100f, onValueChange = { onVolume((it * 100).toInt()) }, modifier = Modifier.width(150.dp))
+                ThinSlider(value = volume / 100f, onValueChange = { onVolume((it * 100).roundToInt()) }, modifier = Modifier.width(150.dp))
                 Text("$volume", fontSize = 11.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(26.dp))
             }
         }
@@ -403,6 +409,9 @@ fun ThinSlider(
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
     enabled: Boolean = true,
+    keyStep: Float = 0.05f,
+    keyBigStep: Float = keyStep * 5,
+    keySnap: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -413,7 +422,9 @@ fun ThinSlider(
     val fill = if (enabled) colors.secondary else colors.onSurfaceVariant
     val rail = colors.outline
     androidx.compose.foundation.Canvas(
-        modifier.height(18.dp).hoverable(interaction, enabled)
+        modifier
+            .sliderKeys(value, 0f..1f, keyStep, { latestChange(it) }, { latestFinish?.invoke() }, keyBigStep, enabled, keySnap)
+            .height(18.dp).hoverable(interaction, enabled)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
