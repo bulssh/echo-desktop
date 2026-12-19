@@ -103,11 +103,14 @@ fun NowPlaying(
                 val panelWidth = 380.dp.coerceAtMost(maxWidth)
                 Row(Modifier.fillMaxSize()) {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(margin)) {
-                        // Low windows: the cover shrinks, then gives way, and the column scrolls.
+                        // Low windows: the cover shrinks, then gives way, and the upper part scrolls;
+                        // the playback controls stay pinned at the bottom, always reachable.
                         val size = min(maxWidth, maxHeight - 340.dp)
                         val showCover = size >= 96.dp
+                        val waveWidth = if (showCover) size else maxWidth
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -140,9 +143,10 @@ fun NowPlaying(
                                 val engineState by player.engineState.collectAsState()
                                 dev.echodesktop.app.ui.components.Waveform(
                                     player::level, playing = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.width(size).height(44.dp), look = waveLook, cover = track.cover,
+                                    modifier = Modifier.width(waveWidth).height(44.dp), look = waveLook, cover = track.cover,
                                 )
                             }
+                        }
                             TransportControls(player, wide = true)
                         }
                     }
@@ -150,7 +154,7 @@ fun NowPlaying(
                 }
                 if (!panelInline && panelOpen) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = null, indication = null) { panelOpen = false })
-                    Box(Modifier.align(Alignment.TopEnd).width(panelWidth).fillMaxHeight().shadow(18.dp)) {
+                    Box(Modifier.align(Alignment.TopEnd).width(panelWidth).fillMaxHeight().shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f))) {
                         sidePanel { panelOpen = false }
                     }
                 }
