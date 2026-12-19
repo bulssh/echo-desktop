@@ -1,5 +1,20 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-19 21:20 (Paris) : étude n°3, panneau Paroles (dev.239)
+
+Mesuré sur le PC (Get Lucky, éco désactivé, 3×60 s, % d'un cœur) :
+
+| Technique | Gain mesuré | Impact UI | Gardé |
+|---|---|---|---|
+| Cache du flou par ligne (blurCache) | −4 pts (43,0 → 38,6 %) | aucun | oui |
+| Fondu des bords par ligne (lyricsFade) | ±0 | aucun | oui (coût nul) |
+| Cache de chaque rayon de flou + mélange | ±0 (39,4 %), plus de mémoire | aucun | non, retiré |
+| Estompage dans le dessin au lieu d'un calque alpha par ligne | −5 pts (39,4 → 34,6 %) | aucun (captures identiques) | oui |
+
+Paroles fermées : 17,2 %. Aussi corrigé : téléchargements dans un dossier accentué (chemin UTF-8 vers libmpv) et repli sur le streaming si la copie locale échoue (vérifié : particule, Jamaican).
+
+Suite : (1) mémoire des paroles (~250 Mo) non rendue après fermeture ; (2) page Recherche qui garde les anciens résultats après changement de source ; (3) coût restant des paroles (~17 pts) : surtout l'envoi des images au GPU.
+
 ## Point d'étape — 2026-12-19 19:50 (Paris) : lecture locale et mauvais titre
 
 | Élément | Contenu |
