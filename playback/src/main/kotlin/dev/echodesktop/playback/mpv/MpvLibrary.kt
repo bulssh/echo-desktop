@@ -48,7 +48,9 @@ internal interface MpvLibrary : Library {
             val errors = mutableListOf<Throwable>()
             for (name in NAMES) {
                 try {
-                    return Native.load(name, MpvLibrary::class.java)
+                    // libmpv takes and returns UTF-8 strings; JNA's default is the Windows ANSI code page,
+                    // which garbled accented file paths (Music\Echo\Variété\…) so mpv could not open them.
+                    return Native.load(name, MpvLibrary::class.java, mapOf(Library.OPTION_STRING_ENCODING to "UTF-8"))
                 } catch (e: UnsatisfiedLinkError) {
                     errors += e
                 }
@@ -109,5 +111,5 @@ internal class MpvEventClientMessage(p: Pointer) : Structure(p) {
         read()
     }
 
-    fun arguments(): List<String> = args?.getStringArray(0, num_args)?.toList().orEmpty()
+    fun arguments(): List<String> = args?.getStringArray(0, num_args, "UTF-8")?.toList().orEmpty()
 }

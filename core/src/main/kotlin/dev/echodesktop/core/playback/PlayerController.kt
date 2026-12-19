@@ -111,6 +111,9 @@ class PlayerController(
     private var consecutiveErrors = 0
     private var lastErrorMessage: String? = null
     private var retriedUid: String? = null
+    /** Queue item playing from its downloaded copy, and the one whose copy failed (streamed instead). */
+    private var localUid: String? = null
+    private var avoidLocalUid: String? = null
 
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
@@ -417,16 +420,18 @@ class PlayerController(
         _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
         loadJob = scope.launch {
             try {
-                val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) {
+                val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
                     runCatching { downloadedFile(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile && it.canRead() }
                 } else null
                 if (local != null) {
                     log.info("Playing the downloaded copy of {}", item.track.id)
+                    localUid = item.uid
                     engine.load(EngineSource(local.absolutePath), startMs, play)
                     setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
                     onTrackStarted(item, item.track)
                     return@launch
                 }
+                if (localUid == item.uid) localUid = null
                 val extension = musicExtension(item.extensionId) ?: return@launch
                 val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
                 if (track.isPlayable != Track.Playable.Yes) {
@@ -496,6 +501,11 @@ class PlayerController(
             // only told when the retry fails too.
             log.info("Retrying {} after: {}", item.track.title, message)
             retriedUid = item.uid
+            if (localUid == item.uid) {
+                // The downloaded copy does not play (unreadable or damaged file): stream it instead.
+                log.warn("Downloaded copy of {} failed, streaming it instead", item.track.id)
+                avoidLocalUid = item.uid
+            }
             mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, true) }
             return
         }

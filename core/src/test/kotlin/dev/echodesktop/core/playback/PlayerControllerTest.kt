@@ -146,6 +146,19 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `a downloaded copy that does not play falls back to streaming`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        val file = File(dir, "a.mp3").apply { writeBytes(ByteArray(16)) }
+        player.downloadedFile = { _, _ -> file }
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.startsWith("https://"), engine.loaded.toString())
+    }
+
+    @Test
     fun `an extension error is reported and does not crash the player`() {
         val engine = FakeEngine()
         val (player, _) = controller(engine)
