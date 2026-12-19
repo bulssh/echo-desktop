@@ -318,12 +318,13 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
                     .clickable(interactionSource = null, indication = null) { drawerOpen = false },
             )
-            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp))
+            // Opaque even in the glass theme, so the page does not show through the drawer.
+            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)))
         }
         if (showQueue && container.player != null && queueOverlay) {
             Box(
                 Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
-                    .shadow(18.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    .shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)).background(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio) }, onClose = { showQueue = false })
             }
