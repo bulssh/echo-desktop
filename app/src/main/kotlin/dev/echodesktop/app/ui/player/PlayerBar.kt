@@ -100,7 +100,7 @@ fun PlayerBar(
     val narrow = maxWidth < PLAYER_NARROW_WIDTH
     val more: @Composable () -> Unit = {
         MoreMenu(
-            state, player, volume, onVolume, full = narrow,
+            state, player, volume, onVolume, transport = narrow, likeAndDownload = compact,
             onMiniPlayer = onMiniPlayer, onOpenNowPlaying = onOpenNowPlaying, onDownload = onDownload, downloaded = downloaded,
         )
     }
@@ -177,13 +177,16 @@ fun PlayerBar(
                         Text(tr(it), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error)
                     }
                 }
-                if (state.liked != null) {
+                // Compact bar: like and download move to the "more" menu, so the title keeps its room.
+                if (state.liked != null && !compact) {
                     BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"), active = state.liked == true) { player.toggleLike() }
                 }
-                if (downloaded) {
-                    BarButton(LineIcons.Check, tr("Downloaded"), active = true) {}
-                } else if (onDownload != null) {
-                    BarButton(LineIcons.ArrowDown, tr("Download this track"), onClick = onDownload)
+                if (!compact) {
+                    if (downloaded) {
+                        BarButton(LineIcons.Check, tr("Downloaded"), active = true) {}
+                    } else if (onDownload != null) {
+                        BarButton(LineIcons.ArrowDown, tr("Download this track"), onClick = onDownload)
+                    }
                 }
                 }
             }
@@ -284,7 +287,7 @@ private val PLAYER_NARROW_WIDTH = 760.dp
 
 /**
  * "More" button of a compact player bar: what no longer fits in the bar (mini player, full-screen
- * player, volume slider and, when [full], shuffle, repeat, TrackMix, like and download).
+ * player, volume slider; with [transport] shuffle, repeat and TrackMix; with [likeAndDownload] like and download).
  */
 @Composable
 private fun MoreMenu(
@@ -292,7 +295,8 @@ private fun MoreMenu(
     player: PlayerController,
     volume: Int,
     onVolume: (Int) -> Unit,
-    full: Boolean,
+    transport: Boolean,
+    likeAndDownload: Boolean,
     onMiniPlayer: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onDownload: (() -> Unit)?,
@@ -312,7 +316,7 @@ private fun MoreMenu(
                     onClick = { onClick(); if (close) open = false },
                 )
             }
-            if (full) {
+            if (transport) {
                 item(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, close = false) { player.setShuffle(!state.shuffle) }
                 val repeatLabel = when (state.repeat) { RepeatMode.Off -> tr("Repeat"); RepeatMode.All -> tr("Repeat all"); RepeatMode.One -> tr("Repeat one") }
                 item(LineIcons.Repeat, repeatLabel, active = state.repeat != RepeatMode.Off, close = false) {
@@ -322,6 +326,8 @@ private fun MoreMenu(
                     LineIcons.TrackMix, tr(if (state.trackMix || state.trackMixLoading) "Stop TrackMix" else "TrackMix: endless mix from this track"),
                     active = state.trackMix, enabled = state.current != null || state.trackMix || state.trackMixLoading,
                 ) { player.toggleTrackMix() }
+            }
+            if (likeAndDownload) {
                 if (state.liked != null) {
                     item(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"), active = state.liked == true, close = false) { player.toggleLike() }
                 }
