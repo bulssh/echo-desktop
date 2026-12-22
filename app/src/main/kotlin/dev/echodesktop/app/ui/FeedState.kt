@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.brahmkshatriya.echo.common.models.Shelf
+import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +23,8 @@ import org.slf4j.LoggerFactory
  */
 class FeedState<T : Any>(
     private val scope: CoroutineScope,
+    /** Told about each page received: whether it is the first one, its items and the delay (debug telemetry). */
+    private val onPage: (first: Boolean, page: List<T>, ms: Long) -> Unit = { _, _, _ -> },
     private val loadFeed: suspend () -> Feed<T>,
 ) {
     private val log = LoggerFactory.getLogger(FeedState::class.java)
@@ -80,18 +84,30 @@ class FeedState<T : Any>(
         job = scope.launch { guarded { loadPage() } }
     }
 
+    /** When the page being waited for was asked. */
+    private var askedAt = 0L
+
     private suspend fun loadPage() {
         val p = paged ?: return
+        val first = continuation == null
         val page = withContext(Dispatchers.IO) { p.loadPage(continuation) }
         items += page.data
         continuation = page.continuation
         hasMore = page.continuation != null
+        val ms = (System.nanoTime() - askedAt) / 1_000_000
+        Telemetry.event("feed.page") {
+            this["items"] = page.data.size; this["first"] = first; this["more"] = hasMore; this["tab"] = selectedTab?.title
+            if (first) this["contents"] = page.data.take(LOGGED_SECTIONS).map { (it as? Shelf)?.title ?: it::class.simpleName }
+            durationMs = ms
+        }
+        onPage(first, page.data, ms)
     }
 
     fun retry() = if (feed == null) load() else { error = null; loadMore() }
 
     private suspend fun guarded(block: suspend () -> Unit) {
         isLoading = true
+        askedAt = System.nanoTime()
         try {
             block()
         } catch (e: CancellationException) {
@@ -99,10 +115,20 @@ class FeedState<T : Any>(
         } catch (e: Throwable) {
             if (e is VirtualMachineError && e !is OutOfMemoryError && e !is StackOverflowError) throw e
             log.warn("Feed loading failed", e)
+            Telemetry.event("feed.error") {
+                this["first"] = items.isEmpty()
+                ok = false
+                error = e
+                durationMs = (System.nanoTime() - askedAt) / 1_000_000
+            }
             error = e
             hasMore = false
         } finally {
             isLoading = false
         }
+    }
+
+    private companion object {
+        const val LOGGED_SECTIONS = 20
     }
 }

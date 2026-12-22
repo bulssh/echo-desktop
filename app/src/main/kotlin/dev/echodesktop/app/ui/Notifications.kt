@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -74,6 +75,7 @@ object NotificationCenter {
         while (items.size > MAX) items.removeAt(items.lastIndex)
         unread++
         toast = notice
+        Telemetry.event("ui.notification") { this["title"] = title; this["error"] = error; this["detail"] = detail.ifEmpty { null } }
     }
 
     /** Full technical detail of an error: message and cause chain, without stack frames. */

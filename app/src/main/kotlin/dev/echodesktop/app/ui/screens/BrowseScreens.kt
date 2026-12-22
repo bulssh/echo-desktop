@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.TrackSort
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.TextButton
@@ -157,6 +158,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             kotlinx.coroutines.delay(300)
             val found = extension.getIf<QuickSearchClient, List<QuickSearchItem>> { quickSearch(query.trim()) }
                 .getOrNull().orEmpty().take(10)
+            Telemetry.event("search.suggestions") { this["query"] = query.trim(); this["results"] = found.size; this["source"] = extension.id }
             if (query != dismissedFor) suggestions = found
         }
         if (suggestions.isNotEmpty()) {
@@ -190,11 +192,19 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             }
         } else {
             val scope = rememberCoroutineScope()
-            val state = remember(extension.id, q) { FeedState(scope) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
+            val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
             LaunchedEffect(state) { state.load() }
             FeedView(state, extension.id, actions, currentTrackId, header = { PageTitle(tr("Results for “{}”", q)) })
         }
     }
+}
+
+private fun searchResults(query: String, extensionId: String, page: List<Shelf>, ms: Long) = Telemetry.event("search.results") {
+    this["query"] = query
+    this["results"] = page.sumOf { shelf -> if (shelf is Shelf.Lists<*>) shelf.list.size else 1 }
+    this["sections"] = page.map { "${it.title} (${if (it is Shelf.Lists<*>) it.list.size else 1})" }
+    this["source"] = extensionId
+    durationMs = ms
 }
 
 /** Page title in the style of the mock-up: large, tight, with an optional muted line below. */
@@ -349,7 +359,7 @@ private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions
     val f = following ?: return
     OutlinedButton(onClick = {
         scope.launch {
-            extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f }.onFailure { actions.reportError(it) }
+            extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f; Telemetry.preference("follow", !f, extension.id, item) }.onFailure { actions.reportError(it) }
         }
     }) { Text(tr(if (f) "Following" else "Follow")) }
 }

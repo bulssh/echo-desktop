@@ -1,5 +1,8 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.core.telemetry.Telemetry
+import dev.echodesktop.app.telemetry.WindowTelemetry
+import dev.echodesktop.app.telemetry.AppTelemetry
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -53,8 +56,17 @@ const val KEY_INSTANT_OPEN = "instant_open"
 /** Whether the mini player shows its live lyrics strip (remembered between sessions). */
 const val KEY_MINI_LYRICS = "mini_player_lyrics"
 
+private const val MAX_REQUEST = 300
+
 /** Set by the packaging plugin when it runs the app once to build the class-data archive. */
 private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
+
+/** A step of the start-up, in the log and in the debug telemetry. */
+private fun startupStep(log: org.slf4j.Logger, label: String, step: String) {
+    val ms = StartupTimer.sinceLaunch()
+    log.info("Startup: {} {} ms after launch", label, ms)
+    AppTelemetry.startupStep(step, ms)
+}
 
 /** Closes the launcher splash (-splash) when no window will replace it. */
 private fun closeSplash() {
@@ -97,7 +109,12 @@ fun main(args: Array<String>) {
     val log = LoggerFactory.getLogger("EchoDesktop")
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
-    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, StartupTimer.sinceLaunch())
+    val loggingReady = StartupTimer.sinceLaunch()
+    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, loggingReady)
+    // Development builds only: the recorder is not in the classpath of a release.
+    if (!TRAINING_RUN) AppTelemetry.install(paths, args.toList(), StartupTimer.launched)
+    AppTelemetry.startupStep("main", mainEntered)
+    AppTelemetry.startupStep("logging", loggingReady)
     // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
     Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
     CpuWatch.start(log)
@@ -116,6 +133,7 @@ fun main(args: Array<String>) {
     // No silent crash: every uncaught error is logged and shown to the user.
     Thread.setDefaultUncaughtExceptionHandler { thread, e ->
         log.error("Uncaught exception in {}", thread.name, e)
+        Telemetry.event("error.uncaught") { critical = true; error = e; message = "${thread.name}: ${e.message}" }
         if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
         container.events.errors.tryEmit(e)
     }
@@ -123,7 +141,8 @@ fun main(args: Array<String>) {
     runCatching { dev.echodesktop.app.builtin.LocalCovers.install(java.io.File(paths.cache, "local-covers")) }
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
-    log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())
+    AppTelemetry.connect(container)
+    startupStep(log, "services ready", "services")
     // Extensions, player restore and downloads start once the first frame is on screen, so they
     // don't compete with the window for the CPU (a tray start has no frame: start right away).
     val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -140,7 +159,7 @@ fun main(args: Array<String>) {
     }, "registration").apply { isDaemon = true }.start()
 
     application(exitProcessOnExit = true) {
-        remember { log.info("Startup: compose application {} ms after launch", StartupTimer.sinceLaunch()) }
+        remember { startupStep(log, "compose application", "compose") }
         val navigator = remember { Navigator() }
         val actions = remember { AppActions(container, navigator) }
         val themeStore = remember { ThemeStore(container.settings.app) }
@@ -183,9 +202,9 @@ fun main(args: Array<String>) {
                     menu = {
                         Item(dev.echodesktop.app.i18n.tr("Show"), onClick = { windowVisible = true })
                         container.player?.let { p ->
-                            Item(dev.echodesktop.app.i18n.tr("Play / pause"), onClick = { p.togglePlay() })
-                            Item(dev.echodesktop.app.i18n.tr("Next"), onClick = { p.next() })
-                            Item(dev.echodesktop.app.i18n.tr("Previous"), onClick = { p.previous() })
+                            Item(dev.echodesktop.app.i18n.tr("Play / pause"), onClick = { Telemetry.from("tray") { p.togglePlay() } })
+                            Item(dev.echodesktop.app.i18n.tr("Next"), onClick = { Telemetry.from("tray") { p.next() } })
+                            Item(dev.echodesktop.app.i18n.tr("Previous"), onClick = { Telemetry.from("tray") { p.previous() } })
                         }
                         Separator()
                         Item(dev.echodesktop.app.i18n.tr("Quit"), onClick = quit)
@@ -215,7 +234,7 @@ fun main(args: Array<String>) {
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) return@Window false
                 val player = container.player
-                when {
+                Telemetry.from("keyboard") { when {
                     e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
                     e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
                     e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
@@ -232,10 +251,10 @@ fun main(args: Array<String>) {
                     e.isCtrlPressed && e.key == Key.DirectionUp -> { container.audio.setVolume(container.audio.volume.value + 5); true }
                     e.isCtrlPressed && e.key == Key.DirectionDown -> { container.audio.setVolume(container.audio.volume.value - 5); true }
                     else -> false
-                }
+                } }
             },
         ) {
-            remember { log.info("Startup: window content {} ms after launch", StartupTimer.sinceLaunch()) }
+            remember { startupStep(log, "window content", "window_content") }
             LaunchedEffect(raiseMain) {
                 if (raiseMain == 0) return@LaunchedEffect
                 androidx.compose.runtime.withFrameNanos { }
@@ -246,7 +265,8 @@ fun main(args: Array<String>) {
             window.minimumSize = java.awt.Dimension(360, 360)
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
-                log.info("Startup: first frame {} ms after launch", StartupTimer.sinceLaunch())
+                startupStep(log, "first frame", "first_frame")
+                WindowTelemetry.watchMain(window)
                 startServices()
                 if (TRAINING_RUN) {
                     // Packaging training run (AppCdsPrebuild): visit the main screens so their
@@ -289,6 +309,12 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->
                     windowVisible = true
+                    requests.forEach { request ->
+                        Telemetry.event("app.launch_request") {
+                            this["kind"] = request::class.simpleName
+                            this["target"] = request.toString().take(MAX_REQUEST)
+                        }
+                    }
                     requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
                 }
             }
@@ -312,12 +338,8 @@ fun main(args: Array<String>) {
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
                 }
-                if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) {
-                    androidx.compose.foundation.layout.Box {
-                        dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
-                        App(container, navigator, actions, themeStore, history)
-                    }
-                } else {
+                androidx.compose.foundation.layout.Box(with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }) {
+                    if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
                     App(container, navigator, actions, themeStore, history)
                 }
             }
@@ -325,6 +347,7 @@ fun main(args: Array<String>) {
             }
         }
         val mini by actions.miniPlayerOpen.collectAsState()
+        LaunchedEffect(mini) { Telemetry.feature("mini_player", mini) }
         if (mini && container.player != null) {
             val closeMini: () -> Unit = {
                 actions.miniPlayerOpen.value = false
@@ -340,6 +363,10 @@ fun main(args: Array<String>) {
                 actions.miniPlayerOpen.value = false
             }
             var miniLyrics by remember { mutableStateOf(container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
+            androidx.compose.runtime.DisposableEffect(miniLyrics) {
+                Telemetry.feature("mini_player_lyrics", miniLyrics)
+                onDispose { Telemetry.feature("mini_player_lyrics", false) }
+            }
             val miniState = rememberWindowState(
                 size = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics),
                 position = remember { miniPlayerPosition(dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)) },
@@ -418,8 +445,8 @@ private fun miniPlayerPosition(size: DpSize): androidx.compose.ui.window.WindowP
 
 /** Frames of the turning taskbar icon, drawn once on first playback, off the UI thread. */
 /** Start-up timings in the log, measured from the process start (the launcher, not the JVM). */
-private object StartupTimer {
-    private val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
+internal object StartupTimer {
+    val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
         .orElse(System.currentTimeMillis())
 
     fun sinceLaunch(): Long = System.currentTimeMillis() - launched

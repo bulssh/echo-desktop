@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -55,6 +56,11 @@ sealed interface DialogRequest {
 fun DialogHost(container: AppContainer, actions: AppActions) {
     val request by actions.dialog.collectAsState()
     val close = { actions.dialog.value = null }
+    androidx.compose.runtime.DisposableEffect(request) {
+        val shown = request?.let { it::class.simpleName }
+        if (shown != null) Telemetry.event("ui.dialog") { this["dialog"] = shown; this["open"] = true }
+        onDispose { if (shown != null) Telemetry.event("ui.dialog") { this["dialog"] = shown; this["open"] = false } }
+    }
     when (val r = request) {
         null -> Unit
         is DialogRequest.Confirm -> AlertDialog(
@@ -177,7 +183,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
                             TextButton(enabled = !inPlaylist, onClick = {
                                 scope.launch {
                                     ext?.getAs<PlaylistEditClient, Unit> { addTracksToPlaylist(r.playlist, playlistTracks, playlistTracks.size, listOf(t)) }
-                                        ?.onSuccess { playlistTracks = playlistTracks + t; added++ }
+                                        ?.onSuccess { playlistTracks = playlistTracks + t; added++; Telemetry.preference("playlist", true, r.extensionId, t) }
                                         ?.onFailure { container.events.errors.emit(it) }
                                 }
                             }) { Text(if (inPlaylist) tr("Added") else tr("Add")) }
@@ -230,7 +236,8 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                             val loaded = loadPlaylist(p)
                             val existing = loadTracks(loaded).loadAll()
                             addTracksToPlaylist(loaded, existing, existing.size, tracks)
-                        }?.onFailure { container.events.errors.emit(it) }
+                        }?.onSuccess { tracks.forEach { t -> Telemetry.preference("playlist", true, r.extensionId, t) } }
+                            ?.onFailure { container.events.errors.emit(it) }
                     }
                     container.events.messages.emit(Message(trCount(targets.size, "Added to {} playlist", "Added to {} playlists")))
                     close()

@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+val appVersion = providers.gradleProperty("app.version").get()
+val localTelemetry = "-dev" in appVersion || providers.gradleProperty("echo.telemetry").orNull == "true"
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":extensions"))
@@ -28,13 +31,17 @@ dependencies {
     implementation(libs.logback.classic)
     implementation("org.slf4j:jul-to-slf4j:${libs.versions.slf4j.get()}")
 
+    // Local debug telemetry (docs/TELEMETRIE.md): development builds only. A release has a plain
+    // version number, so the recorder is not even in its files.
+    if (localTelemetry) runtimeOnly(project(":telemetry"))
+
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test"))
     testRuntimeOnly(libs.junit.launcher)
+    testRuntimeOnly(project(":telemetry"))
 }
 
-val appVersion = providers.gradleProperty("app.version").get()
 // Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
 val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 

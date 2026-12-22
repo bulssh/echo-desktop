@@ -1,5 +1,6 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.AppConfig
 import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
@@ -60,6 +61,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         .readTimeout(config.network.readTimeoutSeconds.toLong(), TimeUnit.SECONDS)
         // Counts received bytes for the resource monitor (one addition per read).
         .addNetworkInterceptor(dev.echodesktop.playback.TrafficInterceptor())
+        .eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("app"))
         .build()
 
     val settings = StoredSettings(paths, cipher)
@@ -77,7 +79,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         events = events,
         webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
     )
-    val streamProxy = StreamProxy(http, config.playback.resumeAttempts)
+    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts)
 
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
@@ -178,6 +180,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             mediaControls?.let { controls -> scope.launch { publishMedia(controls) } }
             downloads.resume()
             extensionUpdates.startAutoCheck()
+            dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
         }
     }
 
@@ -194,6 +197,8 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     }
 
     override fun close() {
+        // First: the end of the listening is recorded with its real position.
+        runCatching { Telemetry.backend?.close("quit") }
         runCatching { kotlinx.coroutines.runBlocking { player?.saveNow() } }
         runCatching { mediaControls?.close() }
         runCatching { engine?.close() }

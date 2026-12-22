@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -159,6 +160,7 @@ fun rememberTrackLyrics(
         loading = true
         lines = null
         if (track == null || item == null) { loading = false; return@LaunchedEffect }
+        val start = System.nanoTime()
         // The queue item's id is the one downloads and playback match on (the loaded track may differ).
         val audio = withContext(Dispatchers.IO) { runCatching { localAudio(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile } }
         val saved = audio?.let { withContext(Dispatchers.IO) { LrcFiles.read(it) } }
@@ -176,6 +178,14 @@ fun rememberTrackLyrics(
         }
         lines = found?.lines
         source = found?.source
+        Telemetry.event("lyrics.result") {
+            track(item.extensionId, track)
+            this["found"] = found != null
+            this["from"] = found?.source
+            this["synced"] = found?.lines?.any { it.startTime > 0 }
+            this["lines"] = found?.lines?.size
+            durationMs = (System.nanoTime() - start) / 1_000_000
+        }
         loading = false
     }
     return TrackLyrics(lines, loading, source)
@@ -192,6 +202,10 @@ fun LyricsView(
     val state by player.state.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
     val found = rememberTrackLyrics(player, sources, localAudio, keepLyricsFor)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Telemetry.feature("lyrics", true)
+        onDispose { Telemetry.feature("lyrics", false) }
+    }
     val lines = found.lines
     val loading = found.loading
     val source = found.source

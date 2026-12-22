@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.i18n.tr
 
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
@@ -113,6 +114,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         ext.getAs<ShareClient, String> { onShare(item) }
             .onSuccess {
                 Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null)
+                Telemetry.preference("share", true, extensionId, item)
                 container.events.messages.emit(Message("Link copied to the clipboard"))
             }
             .onFailure { container.events.errors.emit(it) }
@@ -187,14 +189,20 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
     private fun toggleLike(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<LikeClient, Boolean> { val liked = isItemLiked(item); likeItem(item, !liked); !liked }
-            .onSuccess { container.events.messages.emit(Message(if (it) "Liked ${item.title}" else "Removed like from ${item.title}")) }
+            .onSuccess {
+                Telemetry.preference("like", it, extensionId, item)
+                container.events.messages.emit(Message(if (it) "Liked ${item.title}" else "Removed like from ${item.title}"))
+            }
             .onFailure { container.events.errors.emit(it) }
     }
 
     private fun toggleSave(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<SaveClient, Boolean> { val saved = isItemSaved(item); saveToLibrary(item, !saved); !saved }
-            .onSuccess { container.events.messages.emit(Message(if (it) "Saved ${item.title}" else "Removed ${item.title} from the library")) }
+            .onSuccess {
+                Telemetry.preference("save", it, extensionId, item)
+                container.events.messages.emit(Message(if (it) "Saved ${item.title}" else "Removed ${item.title} from the library"))
+            }
             .onFailure { container.events.errors.emit(it) }
     }
 

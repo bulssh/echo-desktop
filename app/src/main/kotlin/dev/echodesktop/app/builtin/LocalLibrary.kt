@@ -1,5 +1,6 @@
 package dev.echodesktop.app.builtin
 
+import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jaudiotagger.audio.AudioFileIO
@@ -47,6 +48,7 @@ class LocalLibrary(private val indexFile: File) {
 
     @Synchronized
     fun scan(folders: List<File>, excludedKeywords: List<String>, minDurationMs: Long) {
+        val start = System.nanoTime()
         val previous = tracks.associateBy { it.path }
         val result = mutableListOf<LocalTrack>()
         var visited = 0
@@ -71,6 +73,13 @@ class LocalLibrary(private val indexFile: File) {
             indexFile.parentFile?.mkdirs()
             dev.echodesktop.core.util.AtomicFiles.write(indexFile, json.encodeToString(tracks).encodeToByteArray())
         }.onFailure { log.warn("Cannot save local library index", it) }
+        Telemetry.event("library.scan") {
+            this["files"] = result.size
+            // Files indexed by name only: their tags could not be read.
+            this["errors"] = result.count { it.durationMs == null }
+            this["folder"] = folders.map { it.path }
+            durationMs = (System.nanoTime() - start) / 1_000_000
+        }
     }
 
     fun read(file: File): LocalTrack? = try {

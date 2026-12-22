@@ -81,6 +81,9 @@ class KeyValueStore(
 
     private fun get(key: String): JsonElement? = synchronized(lock) { values[key] }
 
+    /** The stored value as it is, for the debug telemetry. */
+    fun element(key: String): JsonElement? = get(key)
+
     fun contains(key: String): Boolean = get(key) != null
     fun remove(key: String) = set(key, null)
     fun keys(): Set<String> = synchronized(lock) { values.keys.toSet() }

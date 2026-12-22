@@ -1,5 +1,6 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.core.telemetry.Telemetry
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
@@ -31,7 +32,13 @@ object ImageCache {
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
                 .diskCache { cache }
-                .components { add(dev.echodesktop.app.builtin.LocalCovers.CoilInterceptor) }
+                .components {
+                    add(dev.echodesktop.app.builtin.LocalCovers.CoilInterceptor)
+                    if (Telemetry.backend != null) {
+                        val client = lazy { okhttp3.OkHttpClient.Builder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("cover")).build() }
+                        add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client.value }))
+                    }
+                }
                 .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
                 .build()
         }
