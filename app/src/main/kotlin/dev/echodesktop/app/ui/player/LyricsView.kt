@@ -239,7 +239,7 @@ fun LyricsView(
                     }
                 }
             }
-            BetterLyricsNote(Modifier.padding(horizontal = 16.dp))
+            if (sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) }) BetterLyricsNote(Modifier.padding(horizontal = 16.dp))
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
                 lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = Color.White.copy(alpha = 0.75f))
@@ -283,7 +283,7 @@ fun LyricsView(
     }
 }
 
-/** Small reminder shown in the lyrics tab: timed lyrics come from the BetterLyrics extension. */
+/** Small reminder shown in the lyrics tab while BetterLyrics is missing: timed lyrics come from the BetterLyrics extension. */
 @Composable
 private fun BetterLyricsNote(modifier: Modifier = Modifier) {
     Row(modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

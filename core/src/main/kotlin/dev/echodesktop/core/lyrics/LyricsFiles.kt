@@ -118,21 +118,13 @@ object LyricsFetcher {
 
     /** BetterLyrics gives synced lyrics: always ask it first. */
     fun preferred(sources: List<Extension<*>>): List<Extension<*>> =
-        sources.sortedBy { if (it.id.contains("betterlyrics", true) || it.name.contains("betterlyrics", true) || it.name.contains("better lyrics", true)) 0 else 1 }
+        sources.sortedBy { if (isBetterLyrics(it)) 0 else 1 }
+
+    fun isBetterLyrics(extension: Extension<*>): Boolean =
+        extension.id.contains("betterlyrics", true) || extension.name.replace(" ", "").contains("betterlyrics", true)
 
     /** Answers of one extension that are looked at: the first is not always the right version. */
     private const val MAX_CANDIDATES = 3
-
-    /**
-     * BetterLyrics answers with the first of its providers that knows the song, whatever the version.
-     * Its candidates name the provider order in their extras: the same request to the others may give
-     * timings for the right version.
-     */
-    private fun otherProviders(candidate: Lyrics): Sequence<Lyrics> =
-        if (candidate.lyrics != null || candidate.extras[PROVIDER_KEY] != "auto") emptySequence()
-        else sequenceOf("qq", "kugou").map { candidate.copy(extras = candidate.extras + (PROVIDER_KEY to it)) }
-
-    private const val PROVIDER_KEY = "query.mode"
 
     /**
      * First lyrics found for [track] in [sources] order; with [wantTimed], keeps looking for synced ones.
@@ -145,27 +137,45 @@ object LyricsFetcher {
     ): FoundLyrics? {
         // Extensions match the version of a song on its duration: give it whenever it is known.
         val query = if ((track.duration ?: 0) <= 0 && durationMs != null && durationMs > 0) track.copy(duration = durationMs) else track
-        var fallback: FoundLyrics? = null
+        var fallback: Answer? = null
         for (ext in sources) {
-            val candidates = ext.getIf<LyricsClient, List<Lyrics>> {
-                searchTrackLyrics(extensionId, query).pagedDataOfFirst().loadPage(null).data.take(MAX_CANDIDATES)
-            }.getOrNull().orEmpty()
-            // Alternatives are asked one by one, only while nothing fits.
-            for (candidate in candidates.asSequence() + candidates.asSequence().take(1).flatMap(::otherProviders)) {
-                val answer = ext.getIf<LyricsClient, Lyrics> {
-                    if (candidate.lyrics == null) loadLyrics(candidate) else candidate
-                }.getOrNull()
-                val lines = answer?.lyrics?.toLines()
-                if (lines.isNullOrEmpty()) continue
-                log.info(
-                    "Lyrics from {} ({}): {} lines, last at {} ms, track of {} ms, {}", ext.name, answer.subtitle, lines.size,
-                    lines.maxOf { it.startTime }, durationMs, if (LyricsTiming.fits(lines, durationMs)) "accepted" else "made for a longer version",
-                )
-                val found = FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs))
-                if (!wantTimed || found.timed) return found
-                if (fallback == null) fallback = found
+            // The album narrows the search to one release, sometimes the long version: without it the
+            // extension can choose among all of them, on the duration. Asked only while nothing fits.
+            val queries = if (query.album == null) listOf(query) else listOf(query, query.copy(album = null))
+            for (q in queries) {
+                val answer = search(ext, extensionId, q, durationMs) ?: break
+                if (answer.fits && (!wantTimed || answer.found.timed)) return answer.found
+                // Text meant for this track is better than the text of a longer version.
+                if (fallback == null || (answer.fits && !fallback.fits)) fallback = answer
+                if (answer.fits) break // Plain lyrics: this extension has no better answer.
             }
         }
-        return fallback
+        return fallback?.found
+    }
+
+    private class Answer(val found: FoundLyrics, val fits: Boolean)
+
+    /** First answer of [ext] that fits the track, or else its first one, without its timings. */
+    private suspend fun search(ext: Extension<*>, extensionId: String, track: Track, durationMs: Long?): Answer? {
+        val candidates = ext.getIf<LyricsClient, List<Lyrics>> {
+            searchTrackLyrics(extensionId, track).pagedDataOfFirst().loadPage(null).data.take(MAX_CANDIDATES)
+        }.getOrNull().orEmpty()
+        var other: Answer? = null
+        for (candidate in candidates) {
+            val lyrics = ext.getIf<LyricsClient, Lyrics> {
+                if (candidate.lyrics == null) loadLyrics(candidate) else candidate
+            }.getOrNull()
+            val lines = lyrics?.lyrics?.toLines()
+            if (lines.isNullOrEmpty()) continue
+            val fits = LyricsTiming.fits(lines, durationMs)
+            log.info(
+                "Lyrics from {} ({}): {} lines, last at {} ms, track of {} ms, {}", ext.name, lyrics.subtitle, lines.size,
+                lines.maxOf { it.startTime }, durationMs, if (fits) "accepted" else "made for a longer version",
+            )
+            val answer = Answer(FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs)), fits)
+            if (fits) return answer
+            if (other == null) other = answer
+        }
+        return other
     }
 }
