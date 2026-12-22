@@ -69,6 +69,7 @@ Inventaire complet et statut de chaque fonctionnalité Android : [docs/FEATURES.
 | `playback/` | Moteur audio mpv (libmpv par JNA), proxy de flux local, filtres audio |
 | `data/` | Bibliothèque locale et base de données |
 | `platform-windows/` | DPAPI, enregistrement du protocole `echo://`, intégrations Windows |
+| `telemetry/` | Télémétrie locale de debug, versions de développement seulement ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)) |
 | `plex-extension/` | Extension Plex, construite en `.eapk` séparé |
 | `config/` | detekt, liste des extensions testées en CI, exceptions d'audit des dépendances |
 | `docs/` | Documentation, notes de version |

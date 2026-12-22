@@ -90,11 +90,14 @@ import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrcFiles
 import dev.echodesktop.core.lyrics.LyricsFetcher
+import dev.echodesktop.core.lyrics.LyricsTiming
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 
@@ -117,6 +120,9 @@ fun lineLook(distance: Int?, focus: Boolean): LineLook = when {
 
 /** The position is reported in 200 ms steps: light the next line a little early so it never lags the voice. */
 internal const val LEAD_MS = 150L
+
+/** How long lyrics wait for the player to know the duration of a track that comes without one. */
+private const val DURATION_WAIT_MS = 4_000L
 
 /** Auto-scroll comes back this long after the user last scrolled by hand. */
 private const val RESUME_AFTER_MS = 3500L
@@ -164,10 +170,15 @@ fun rememberTrackLyrics(
         // The queue item's id is the one downloads and playback match on (the loaded track may differ).
         val audio = withContext(Dispatchers.IO) { runCatching { localAudio(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile } }
         val saved = audio?.let { withContext(Dispatchers.IO) { LrcFiles.read(it) } }
+        // The search is matched on the duration: without one in the track, wait a moment for the player's.
+        val duration = track.duration?.takeIf { it > 0 } ?: withTimeoutOrNull(DURATION_WAIT_MS) {
+            player.state.first { !it.isLoading || it.error != null }
+            player.engineState.first { (it.durationMs ?: 0) > 0 }.durationMs
+        }
         val found = when {
-            saved != null -> FoundLyrics(tr("this computer"), saved)
+            saved != null -> FoundLyrics(tr("this computer"), LyricsTiming.checked(saved, duration))
             else -> LyricsMemory.get(item.extensionId, item.track.id) ?: run {
-                LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true)
+                LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true, durationMs = duration)
                     .also { if (it != null) LyricsMemory.put(item.extensionId, item.track.id, it) }
             }?.also { fetched ->
                 // A downloaded file without saved lyrics keeps them from now on: no more requests for it.

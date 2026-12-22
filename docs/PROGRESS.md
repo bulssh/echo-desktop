@@ -1,5 +1,20 @@
 # Suivi d'avancement
 
+## Point d'étape : télémétrie locale de debug
+
+- **Quoi** : un enregistreur local très détaillé, dans les versions de développement seulement, avec un écran **Diagnostics** (sessions, chronologie, graphiques, erreurs, tableaux, exports). Rien n'est envoyé. Mode d'emploi, schéma, requêtes et coût : [TELEMETRIE.md](TELEMETRIE.md).
+- **Où** : façade dans `:core` (`telemetry/`), enregistreur dans le module `:telemetry`, branchement dans `app/telemetry/`. La CI vérifie qu'il fonctionne dans une version de développement et qu'il est absent d'une version finale.
+- **Registre d'écoute** : base séparée et durable (`listening.db`) avec les bilans d'un futur Wrapped ; l'écran du Wrapped lui-même reste à faire.
+- **Pour un bug** : Diagnostics > « Copier le rapport pour un LLM » ou « Dossier de bug ».
+
+## Point d'étape : paroles synchronisées sur la bonne version
+
+- **Constat** : pour un titre joué en streaming, les deux lecteurs affichaient des paroles décalées d'environ une minute. La position de lecture n'est pas en cause : les paroles reçues étaient minutées pour une version plus longue du titre.
+- **Correction** (`LyricsFetcher`, `LyricsTiming`) : la durée du titre est toujours transmise à l'extension ; des paroles qui dépassent la fin du titre sont écartées et les réponses suivantes, puis les autres fournisseurs de BetterLyrics et les autres extensions, sont essayés. Sans meilleure réponse, le texte s'affiche sans synchronisation.
+- **Limite** : des paroles minutées pour une version plus courte ou de même durée ne sont pas détectables par la durée seule.
+- **« Passer les silences »** : le filtre retire des échantillons sans avancer l'horloge de mpv (mesuré : 3 s de retard après un silence de 4 s). `SkippedSilence` compte les échantillons avant et après le filtre et corrige la position (barre, paroles, reprise).
+- Tests : `LyricsFetcherTest`, `SkippedSilenceTest`, `MpvEngineTest` (silence passé, avec le vrai mpv).
+
 ## Point d'étape : paroles du mini-lecteur sur fond transparent
 
 - **Fond transparent** : avec les paroles ouvertes, la fenêtre du mini-lecteur devient transparente ; les lignes flottent sur le bureau (texte blanc, halo sombre pour rester lisible sur tout fond d'écran) et seul le lecteur garde son panneau aux coins arrondis. La fenêtre est recréée à l'ouverture / fermeture des paroles (la transparence ne peut pas changer après affichage).
