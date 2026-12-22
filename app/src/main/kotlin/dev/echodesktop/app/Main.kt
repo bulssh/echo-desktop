@@ -111,7 +111,6 @@ fun main(args: Array<String>) {
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
     val loggingReady = StartupTimer.sinceLaunch()
     log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, loggingReady)
-    // Development builds only: the recorder is not in the classpath of a release.
     if (!TRAINING_RUN) AppTelemetry.install(paths, args.toList(), StartupTimer.launched)
     AppTelemetry.startupStep("main", mainEntered)
     AppTelemetry.startupStep("logging", loggingReady)

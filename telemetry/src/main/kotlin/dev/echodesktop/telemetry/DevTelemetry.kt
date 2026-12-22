@@ -28,7 +28,7 @@ class DevTelemetryFactory : TelemetryFactory {
 }
 
 /**
- * The local recorder of development builds. Producers only append to a bounded queue; one
+ * The local recorder. Producers only append to a bounded queue; one
  * low-priority thread writes to SQLite and another one samples resources.
  */
 internal class DevTelemetry(
@@ -50,10 +50,10 @@ internal class DevTelemetry(
 
     val debugFile = File(folder, "telemetry.db")
     val listeningFile = File(File(environment.dataRoot, "listening"), "listening.db")
-    val recorder = Recorder(debugFile, listeningFile, flushMs, onOpened = ::beginSession)
+    val recorder = Recorder(debugFile, listeningFile, flushMs, onOpened = ::opened)
 
-    override val recording: Boolean get() = settings.value.recording
-    override val tracing: Boolean get() = settings.value.traceUntilMs > System.currentTimeMillis()
+    override val recording: Boolean get() = settings.value.journal
+    override val tracing: Boolean get() = recording && settings.value.traceUntilMs > System.currentTimeMillis()
     override val console = DevConsole(this)
 
     @Volatile private var sources: TelemetrySources? = null
@@ -78,21 +78,51 @@ internal class DevTelemetry(
             }
         },
     )
-    override val playback: PlaybackProbe get() = tracker
+    override val playback: PlaybackProbe get() = if (settings.value.active) tracker else PlaybackProbe.None
 
     private val logs = LogCapture { line -> writeLog("app", line.atMs, line.level, line.logger, line.thread, line.message, line.stack, line.severe) }
 
     fun start() {
-        if (recording) logs.install()
-        recorder.start()
-        if (sampling) SamplerThread().start()
+        resume()
         Runtime.getRuntime().addShutdownHook(Thread({ close("process exit") }, "telemetry-exit"))
+    }
+
+    private val lifecycle = Any()
+    private var engineJob: kotlinx.coroutines.Job? = null
+    @Volatile private var sampler: SamplerThread? = null
+
+    /** Starts what the settings ask for and is not running yet. Switched off, nothing runs and no file is opened. */
+    private fun resume() = synchronized(lifecycle) {
+        val s = settings.value
+        if (!s.active || closed.get()) return@synchronized
+        recorder.start()
+        val state = sources?.engineState
+        if (engineJob == null && state != null) engineJob = scope.launch { state.collect { tracker.engine(it) } }
+        if (!s.journal) return@synchronized
+        logs.install()
+        if (sampling && sampler == null) sampler = SamplerThread().also { it.start() }
+        if (ui == null) ui = startUiWatch?.invoke()
+    }
+
+    private fun stopJournal() {
+        logs.uninstall()
+        sampler?.also { sampler = null }?.interrupt()
+        ui?.also { ui = null }?.interrupt()
     }
 
     // ---- Session ---------------------------------------------------------------------------------
 
     /** Runs on the writer thread, so opening the databases never delays the window. */
-    private fun beginSession(debug: Db, listening: Db) {
+    @Suppress("UNUSED_PARAMETER")
+    private fun opened(debug: Db, listening: Db) {
+        if (recording) beginSession(debug)
+    }
+
+    /** Only used by the writer thread. */
+    private var sessionOpened = false
+
+    private fun beginSession(debug: Db) {
+        sessionOpened = true
         val now = environment.launchedAtMs
         val installId = File(folder, "install-id").let { f ->
             f.takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null } ?: UUID.randomUUID().toString().also(f::writeText)
@@ -122,6 +152,7 @@ internal class DevTelemetry(
             )
             if (previous.rows.isNotEmpty() && previousEnd == null) reportUncleanEnd(debug, previous.rows[0][0].orEmpty(), previous.rows[0][2], previous.rows[0][4])
             saveDetails("machine", Machine.facts())
+            details.forEach { (kind, values) -> saveDetails(kind, values) }
             saveDetails("telemetry", mapOf("settings" to settings.value.toString(), "arguments" to environment.arguments))
         }
         purge(debug)
@@ -147,7 +178,11 @@ internal class DevTelemetry(
         crash?.let { snapshot("native crash of the previous session", it.readText().take(MAX_SNAPSHOT)) }
     }
 
+    /** Kept for a recorder switched on later. */
+    private val details = java.util.concurrent.ConcurrentHashMap<String, Map<String, Any?>>()
+
     override fun sessionDetails(kind: String, values: Map<String, Any?>) {
+        details[kind] = values
         if (recording) saveDetails(kind, values)
     }
 
@@ -246,7 +281,7 @@ internal class DevTelemetry(
                 },
             )
         }
-        if (settings.value.listening) recorder.write(Target.Listening) { ListeningRegistry.savePreference(it, kind, value, extensionId, item, now) }
+        if (settings.value.registry) recorder.write(Target.Listening) { ListeningRegistry.savePreference(it, kind, value, extensionId, item, now) }
     }
 
     override fun log(source: String, level: String, logger: String, message: String) =
@@ -269,7 +304,7 @@ internal class DevTelemetry(
         val now = System.currentTimeMillis()
         val volume = sources?.volume?.invoke()
         val speed = sources?.speed?.invoke()
-        if (settings.value.listening) {
+        if (settings.value.registry) {
             val track = r.track
             if (change == PlaybackTracker.Change.Started || change == PlaybackTracker.Change.Track) {
                 recorder.write(Target.Listening) { ListeningRegistry.saveTrack(it, r.item.extensionId, track, now) }
@@ -300,7 +335,7 @@ internal class DevTelemetry(
 
     override fun attach(sources: TelemetrySources) {
         this.sources = sources
-        sources.engineState?.let { flow -> scope.launch { flow.collect { tracker.engine(it) } } }
+        resume()
     }
 
     private fun heartbeat() {
@@ -352,9 +387,13 @@ internal class DevTelemetry(
 
         override fun run() {
             // The start-up has priority over its measurement; the steps are recorded as events.
-            sleep(START_DELAY_MS)
+            try {
+                sleep(START_DELAY_MS)
+            } catch (_: InterruptedException) {
+                return
+            }
             var previous = System.currentTimeMillis()
-            while (!closed.get()) {
+            while (!closed.get() && this@DevTelemetry.sampler === this) {
                 val s = settings.value
                 val visible = Telemetry.state.window == "foreground" || Telemetry.state.window == "background"
                 val period = if (tracing) minOf(s.sampleMs, TRACE_SAMPLE_MS) else if (visible) s.sampleMs else s.hiddenSampleMs
@@ -363,7 +402,7 @@ internal class DevTelemetry(
                     Telemetry.event("system.sleep") { this["gap_ms"] = now - previous }
                 }
                 previous = now
-                if (s.recording) runCatching { turn(period) }.onFailure { log.debug("Sample skipped", it) }
+                if (s.journal) runCatching { turn(period) }.onFailure { log.debug("Sample skipped", it) }
                 samplerCpu = runCatching { bean.currentThreadCpuTime }.getOrDefault(0L)
                 try {
                     sleep(period)
@@ -489,8 +528,15 @@ internal class DevTelemetry(
     @Volatile private var ui: UiWatch? = null
 
     override fun watchUi(thread: Thread, post: (Runnable) -> Unit) {
-        if (ui != null || !sampling) return
-        ui = UiWatch(thread, post, active = { recording && Telemetry.state.window.let { it == "foreground" || it == "background" } }, isClosed = closed::get) { ms, stack ->
+        if (startUiWatch != null || !sampling) return
+        startUiWatch = { newUiWatch(thread, post) }
+        resume()
+    }
+
+    private var startUiWatch: (() -> UiWatch)? = null
+
+    private fun newUiWatch(thread: Thread, post: (Runnable) -> Unit) =
+        UiWatch(thread, post, active = { recording && Telemetry.state.window.let { it == "foreground" || it == "background" } }, isClosed = closed::get) { ms, stack ->
             record(
                 TelemetryEvent("ui.freeze").apply {
                     critical = true
@@ -499,33 +545,39 @@ internal class DevTelemetry(
                 },
             )
         }.also { it.start() }
-    }
 
     // ---- Settings and retention ------------------------------------------------------------------
 
-    fun update(next: TelemetrySettings) {
+    fun update(next: TelemetrySettings): Unit = synchronized(lifecycle) {
         val clean = next.clamped()
         val before = settings.value
-        if (clean == before) return
+        if (clean == before) return@synchronized
         fun note() = record(
             TelemetryEvent("tracer.settings").apply {
                 critical = true
-                this["recording"] = clean.recording; this["listening"] = clean.listening; this["trace"] = clean.traceUntilMs > System.currentTimeMillis()
-                this["sample_ms"] = clean.sampleMs; this["experiment"] = clean.experiment
+                this["enabled"] = clean.enabled; this["recording"] = clean.recording; this["listening"] = clean.listening
+                this["trace"] = clean.traceUntilMs > System.currentTimeMillis(); this["sample_ms"] = clean.sampleMs; this["experiment"] = clean.experiment
             },
         )
-        if (before.recording) note()
+        if (before.journal) note()
+        if (before.active && !clean.active) {
+            // The listening so far is kept; the rest of the track is not recorded.
+            tracker.stopped("telemetry_off")
+            engineJob?.cancel()
+            engineJob = null
+        }
+        if (before.journal && !clean.journal) {
+            settingChanges.flushAll()
+            saveSession("telemetry_off")
+            stopJournal()
+        }
         settings.value = clean
-        if (!before.recording && clean.recording) {
-            logs.install()
+        resume()
+        if (!before.journal && clean.journal) {
             recorder.write(Target.Debug, critical = true) { db ->
-                // Turned on in the middle of a run that had not been recorded so far.
-                db.run("INSERT OR IGNORE INTO sessions(session_id, install_id, started_ms, started_local, app_version, launch_source) VALUES(?,?,?,?,?,?)",
-                    sessionId, "", environment.launchedAtMs, Times.local(environment.launchedAtMs), environment.appVersion, environment.launchSource)
+                if (sessionOpened) db.run("UPDATE sessions SET end_reason=NULL, ended_ms=NULL WHERE session_id=?", sessionId) else beginSession(db)
             }
             note()
-        } else if (before.recording && !clean.recording) {
-            logs.uninstall()
         }
         runCatching {
             folder.mkdirs()

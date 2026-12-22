@@ -45,9 +45,13 @@ object WindowTelemetry {
 
     /** Measures how long each frame of the main window takes to draw, without ever asking for one. */
     fun Modifier.countFrames(): Modifier = if (Telemetry.backend == null) this else drawWithContent {
-        val start = System.nanoTime()
-        drawContent()
-        Telemetry.frames.add(System.nanoTime() - start)
+        if (Telemetry.backend?.recording == true) {
+            val start = System.nanoTime()
+            drawContent()
+            Telemetry.frames.add(System.nanoTime() - start)
+        } else {
+            drawContent()
+        }
     }
 
     /** Follows the main window. [post] work on the interface thread is timed to detect freezes. */

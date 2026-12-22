@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -69,7 +70,7 @@ import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
 
-private enum class DiagnosticsTab(val label: String) {
+internal enum class DiagnosticsTab(val label: String) {
     Overview("Overview"), Timeline("Timeline"), Graphs("Graphs"), Errors("Errors"), Tables("Tables"), Listening("Listening"),
 }
 
@@ -95,38 +96,46 @@ private fun <T> loaded(initial: T, vararg keys: Any?, block: () -> T): T {
     return value
 }
 
-/** Local debug telemetry: sessions, timeline, graphs, errors, tables and exports (development builds only). */
+/** Local debug telemetry: sessions, timeline, graphs, errors, tables and exports. */
 @Composable
-fun DiagnosticsScreen(console: TelemetryConsole) {
-    var tab by remember { mutableStateOf(DiagnosticsTab.Overview) }
+fun DiagnosticsScreen(console: TelemetryConsole) = DiagnosticsPage(console, DiagnosticsTab.Overview)
+
+@Composable
+internal fun DiagnosticsPage(console: TelemetryConsole, opened: DiagnosticsTab) {
+    var tab by remember { mutableStateOf(opened) }
     var version by remember { mutableIntStateOf(0) }
     val stats = loaded<TelemetryStats?>(null, version) { console.stats() }
     val sessions = loaded(TelemetryTable.Empty, version) { console.sessions() }
     var session by remember { mutableStateOf<String?>(null) }
-    val shown = session ?: stats?.sessionId
+    // Switched off since the launch, the current session is empty: the last recorded one is shown.
+    val recorded = sessions.rows.indices.map { sessions.value(it, "session_id") }
+    val shown = session ?: stats?.sessionId?.takeIf { it in recorded } ?: recorded.firstOrNull()
     LaunchedEffect(Unit) { while (true) { delay(REFRESH_MS); version++ } }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = maxWidth < 700.dp || maxHeight < 480.dp
+    Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 16.dp else 28.dp, vertical = if (compact) 8.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
         Column {
-            Text(tr("Diagnostics › Telemetry"), style = MaterialTheme.typography.headlineMedium)
-            Text(tr("Recorded on this computer only, in development builds. Nothing is sent."), style = MaterialTheme.typography.bodyMedium,
+            Text(tr("Diagnostics › Telemetry"), style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium)
+            if (!compact) Text(tr("Recorded on this computer only. Nothing is sent."), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
-        ExportRow(console, shown)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        ExportRow(console, shown, compact)
+        Strip(compact) {
             DiagnosticsTab.entries.forEach { t -> FilterChip(tab == t, onClick = { tab = t }, label = { Text(tr(t.label)) }) }
             if (tab != DiagnosticsTab.Tables && tab != DiagnosticsTab.Listening) SessionPicker(sessions, shown, stats?.sessionId) { session = it }
         }
         Box(Modifier.weight(1f)) {
             when (tab) {
                 DiagnosticsTab.Overview -> Overview(console, stats, sessions) { version++ }
-                DiagnosticsTab.Timeline -> Timeline(console, shown, version, errorsOnly = false)
-                DiagnosticsTab.Errors -> Timeline(console, shown, version, errorsOnly = true)
+                DiagnosticsTab.Timeline -> Timeline(console, shown, version, compact, errorsOnly = false)
+                DiagnosticsTab.Errors -> Timeline(console, shown, version, compact, errorsOnly = true)
                 DiagnosticsTab.Graphs -> Graphs(console, shown, version)
-                DiagnosticsTab.Tables -> Tables(console, listening = false)
-                DiagnosticsTab.Listening -> Tables(console, listening = true)
+                DiagnosticsTab.Tables -> Tables(console, compact, listening = false)
+                DiagnosticsTab.Listening -> Tables(console, compact, listening = true)
             }
         }
+    }
     }
 }
 
@@ -139,7 +148,7 @@ private fun show(file: File) {
 }
 
 @Composable
-private fun ExportRow(console: TelemetryConsole, session: String?) {
+private fun ExportRow(console: TelemetryConsole, session: String?, compact: Boolean) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
@@ -153,7 +162,7 @@ private fun ExportRow(console: TelemetryConsole, session: String?) {
             busy = false
         }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    Strip(compact) {
         Button(enabled = !busy, onClick = {
             run {
                 console.export(ExportKind.LlmReport, session).also { f ->
@@ -218,13 +227,14 @@ private fun Overview(console: TelemetryConsole, stats: TelemetryStats?, sessions
             }
         }
         Card(Modifier.fillMaxWidth()) {
-            Option(tr("Record the debug journal"), tr("Events, measurements and logs, kept {} days, {} MB at most", settings.retentionDays, settings.maxSizeMb), settings.recording) { on ->
+            TelemetrySwitch(console)
+            Option(tr("Record the debug journal"), tr("Events, measurements and logs, kept {} days, {} MB at most", settings.retentionDays, settings.maxSizeMb), settings.recording, settings.enabled) { on ->
                 update { console.update(settings.copy(recording = on)) }
             }
-            Option(tr("Record the listening history"), tr("Kept without limit, apart from the journal, for a future Wrapped"), settings.listening) { on ->
+            Option(tr("Record the listening history"), tr("Kept without limit, apart from the journal, for a future Wrapped"), settings.listening, settings.enabled) { on ->
                 update { console.update(settings.copy(listening = on)) }
             }
-            Option(tr("Detailed trace for 30 minutes"), tr("Measures four times a second and records very frequent events"), settings.traceUntilMs > System.currentTimeMillis()) { on ->
+            Option(tr("Detailed trace for 30 minutes"), tr("Measures four times a second and records very frequent events"), settings.traceUntilMs > System.currentTimeMillis(), settings.enabled) { on ->
                 update { console.update(settings.copy(traceUntilMs = if (on) System.currentTimeMillis() + TRACE_MS else 0)) }
             }
             var label by remember { mutableStateOf(settings.experiment) }
@@ -256,21 +266,33 @@ private fun Overview(console: TelemetryConsole, stats: TelemetryStats?, sessions
     }
 }
 
+/** The general switch, also on the settings page. Takes effect at once and is remembered. */
 @Composable
-private fun Option(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun TelemetrySwitch(console: TelemetryConsole) {
+    val scope = rememberCoroutineScope()
+    val settings by console.settings.collectAsState()
+    Option(
+        tr("Local telemetry"),
+        tr("Records what Echo does, its performance and your listening, on this computer only. Off: nothing more is recorded, and what already is stays available."),
+        settings.enabled,
+    ) { on -> scope.launch(Dispatchers.IO) { console.update(console.settings.value.copy(enabled = on)) } }
+}
+
+@Composable
+private fun Option(title: String, summary: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(enabled) { onChange(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(title)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked, onCheckedChange = onChange)
+        Switch(checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 
 private val CATEGORIES = listOf("app", "ui", "playback", "queue", "search", "feed", "extension", "network", "download", "settings", "preference", "system", "error", "tracer")
 
 @Composable
-private fun Timeline(console: TelemetryConsole, session: String?, version: Int, errorsOnly: Boolean) {
+private fun Timeline(console: TelemetryConsole, session: String?, version: Int, compact: Boolean, errorsOnly: Boolean) {
     var category by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
     var live by remember { mutableStateOf(true) }
@@ -281,7 +303,7 @@ private fun Timeline(console: TelemetryConsole, session: String?, version: Int, 
         console.events(EventFilter(sessionId = session, name = category, text = text, errorsOnly = errorsOnly))
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Strip(compact) {
             OutlinedTextField(text, onValueChange = { text = it }, singleLine = true, label = { Text(tr("Filter")) }, modifier = Modifier.width(220.dp))
             FilterChip(live, onClick = { live = !live }, label = { Text(tr("Live")) })
             if (!errorsOnly) CATEGORIES.forEach { c -> FilterChip(category == c, onClick = { category = if (category == c) null else c }, label = { Text(c) }) }
@@ -361,14 +383,14 @@ private fun Graphs(console: TelemetryConsole, session: String?, version: Int) {
 }
 
 @Composable
-private fun Tables(console: TelemetryConsole, listening: Boolean) {
+private fun Tables(console: TelemetryConsole, compact: Boolean, listening: Boolean) {
     val scope = rememberCoroutineScope()
     val views = remember(listening) { console.views().filter { it.listening == listening } }
     var selected by remember(listening) { mutableStateOf(views.first()) }
     var exported by remember(selected) { mutableStateOf<File?>(null) }
     val table = loaded(TelemetryTable.Empty, selected.name) { console.view(selected.name) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Strip(compact) {
             views.forEach { v -> FilterChip(selected == v, onClick = { selected = v }, label = { Text(v.name.substringAfter('_')) }) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

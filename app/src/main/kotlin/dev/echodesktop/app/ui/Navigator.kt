@@ -19,7 +19,7 @@ sealed interface Screen {
     data object History : Screen
     data object Extensions : Screen
     data object Settings : Screen
-    /** Debug telemetry; only reachable in development builds. */
+    /** Local telemetry: what was recorded, and its exports. */
     data object Diagnostics : Screen
     data class Media(val extensionId: String, val item: EchoMediaItem) : Screen
     data class FeedPage(val extensionId: String, val title: String, val feed: Feed<Shelf>) : Screen

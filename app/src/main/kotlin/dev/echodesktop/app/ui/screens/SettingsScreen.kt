@@ -58,6 +58,7 @@ import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.sliderKeys
 import kotlin.math.roundToInt
 
@@ -69,7 +70,7 @@ private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): St
 }
 
 @Composable
-fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
+fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagnostics: () -> Unit) {
     val scope = rememberCoroutineScope()
     val store = container.settings.app
     val changes by store.changes.collectAsState()
@@ -320,6 +321,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore) {
             }
             Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Telemetry.backend?.console?.let { console ->
+            Section(tr("Telemetry")) {
+                TelemetrySwitch(console)
+                OutlinedButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
+            }
         }
 
         Section(tr("About")) {

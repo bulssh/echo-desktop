@@ -2,8 +2,8 @@
 
 ## Point d'étape : télémétrie locale de debug
 
-- **Quoi** : un enregistreur local très détaillé, dans les versions de développement seulement, avec un écran **Diagnostics** (sessions, chronologie, graphiques, erreurs, tableaux, exports). Rien n'est envoyé. Mode d'emploi, schéma, requêtes et coût : [TELEMETRIE.md](TELEMETRIE.md).
-- **Où** : façade dans `:core` (`telemetry/`), enregistreur dans le module `:telemetry`, branchement dans `app/telemetry/`. La CI vérifie qu'il fonctionne dans une version de développement et qu'il est absent d'une version finale.
+- **Quoi** : un enregistreur local très détaillé, activable ou non par un interrupteur dans les Réglages, avec un écran **Diagnostics** (sessions, chronologie, graphiques, erreurs, tableaux, exports). Rien n'est envoyé. Mode d'emploi, schéma, requêtes et coût : [TELEMETRIE.md](TELEMETRIE.md).
+- **Où** : façade dans `:core` (`telemetry/`), enregistreur dans le module `:telemetry`, branchement dans `app/telemetry/`. La CI vérifie sur la version installée qu'il enregistre, puis qu'il n'écrit plus rien une fois coupé.
 - **Registre d'écoute** : base séparée et durable (`listening.db`) avec les bilans d'un futur Wrapped ; l'écran du Wrapped lui-même reste à faire.
 - **Pour un bug** : Diagnostics > « Copier le rapport pour un LLM » ou « Dossier de bug ».
 

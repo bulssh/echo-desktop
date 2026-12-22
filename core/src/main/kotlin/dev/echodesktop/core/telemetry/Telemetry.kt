@@ -9,9 +9,8 @@ import java.util.concurrent.ConcurrentSkipListSet
 
 /**
  * Entry point of the local debug telemetry (docs/TELEMETRIE.md). This file only holds the
- * interface: the recorder itself lives in the `:telemetry` module, which development builds
- * package and release builds do not. Without it [backend] stays null and every call below is a
- * null check.
+ * interface: the recorder itself lives in the `:telemetry` module. Without it, or while the user has
+ * switched it off, every call below is a simple check and nothing else.
  *
  * Nothing recorded here ever leaves the computer.
  */
@@ -28,7 +27,7 @@ object Telemetry {
     private const val FACTORY = "dev.echodesktop.telemetry.DevTelemetryFactory"
     private const val ACTION_WINDOW_NANOS = 1_500_000_000L
 
-    /** Loads the recorder when this build ships it. Returns false in a release build. */
+    /** Loads the recorder. Returns false when the module is not there. */
     fun install(environment: TelemetryEnvironment): Boolean {
         if (backend != null) return true
         val factory = try {

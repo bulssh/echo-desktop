@@ -7,6 +7,8 @@ import java.io.File
 /** Options of the recorder, saved in `dev-telemetry/config.json`. */
 @Serializable
 data class TelemetrySettings(
+    /** The switch of the settings page: off stops everything, what is already recorded stays readable. */
+    val enabled: Boolean = true,
     /** Debug journal (events, samples, logs). */
     val recording: Boolean = true,
     /** Listening registry for the future Wrapped; independent from [recording]. */
@@ -21,6 +23,10 @@ data class TelemetrySettings(
     /** Free label copied on every event, to compare two set-ups. */
     val experiment: String = "",
 ) {
+    val journal: Boolean get() = enabled && recording
+    val registry: Boolean get() = enabled && listening
+    val active: Boolean get() = journal || registry
+
     fun clamped() = copy(
         sampleMs = sampleMs.coerceIn(250, 60_000),
         hiddenSampleMs = hiddenSampleMs.coerceIn(1_000, 300_000),

@@ -66,7 +66,7 @@ internal object EventCatalog {
         type("lyrics.result", "Paroles cherchées", "found", "from", "synced", "lines", "title"),
         type("error.uncaught", "Exception non rattrapée", "breadcrumbs"),
         type("error.reported", "Erreur montrée à l'utilisateur", "breadcrumbs"),
-        type("tracer.settings", "Réglages de la télémétrie modifiés", "recording", "listening", "trace", "sample_ms", "experiment"),
+        type("tracer.settings", "Réglages de la télémétrie modifiés", "enabled", "recording", "listening", "trace", "sample_ms", "experiment"),
         type("tracer.overload", "Événements perdus faute de place dans la file", "dropped"),
     )
 

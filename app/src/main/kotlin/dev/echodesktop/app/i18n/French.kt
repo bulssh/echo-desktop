@@ -443,7 +443,12 @@ internal val French: Map<String, String> = mapOf(
     "{} no longer accepts the saved session of your account. Log in again to continue." to "{} n'accepte plus la session enregistrée de votre compte. Reconnectez-vous pour continuer.",
     "Diagnostics" to "Diagnostics",
     "Diagnostics › Telemetry" to "Diagnostics › Télémétrie",
-    "Recorded on this computer only, in development builds. Nothing is sent." to "Enregistrée uniquement sur cet ordinateur, dans les versions de développement. Rien n'est envoyé.",
+    "Recorded on this computer only. Nothing is sent." to "Enregistrée uniquement sur cet ordinateur. Rien n'est envoyé.",
+    "Telemetry" to "Télémétrie",
+    "Local telemetry" to "Télémétrie locale",
+    "Open the diagnostics" to "Ouvrir les diagnostics",
+    "Records what Echo does, its performance and your listening, on this computer only. Off: nothing more is recorded, and what already is stays available." to
+        "Enregistre ce que fait Echo, ses performances et vos écoutes, uniquement sur cet ordinateur. Coupée : plus rien n'est enregistré, et ce qui l'est déjà reste consultable.",
     "Overview" to "Vue d'ensemble",
     "Timeline" to "Chronologie",
     "Graphs" to "Graphiques",

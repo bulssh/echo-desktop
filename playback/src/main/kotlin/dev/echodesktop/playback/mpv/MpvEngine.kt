@@ -116,8 +116,6 @@ class MpvEngine(
         observe(4, "paused-for-cache", MpvLibrary.FORMAT_FLAG)
         observe(5, "idle-active", MpvLibrary.FORMAT_FLAG)
         observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
-        // mpv's own messages explain most playback failures; only the debug telemetry keeps them.
-        if (Telemetry.backend != null) lib.mpv_request_log_messages(ctx, "info")
         eventThread.start()
     }
 
@@ -304,8 +302,19 @@ class MpvEngine(
         if (handle != null && currentIsVideo) property("vid", "auto")
     }
 
+    /** mpv's own messages explain most playback failures. They are asked for only while the telemetry records. */
+    private fun followTelemetry() {
+        val wanted = Telemetry.backend?.recording == true
+        if (wanted == messagesOn) return
+        lib.mpv_request_log_messages(ctx, if (wanted) "info" else "no")
+        messagesOn = wanted
+    }
+
+    private var messagesOn = false
+
     private fun eventLoop() {
         while (!closed.get()) {
+            followTelemetry()
             val event = try {
                 MpvEvent(lib.mpv_wait_event(ctx, 1.0))
             } catch (e: Throwable) {

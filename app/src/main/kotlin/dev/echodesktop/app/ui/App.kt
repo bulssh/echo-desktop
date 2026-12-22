@@ -362,7 +362,7 @@ private fun Content(
     val history by searchHistory.items.collectAsState()
     when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator)
-        Screen.Settings -> SettingsScreen(container, themeStore)
+        Screen.Settings -> SettingsScreen(container, themeStore) { navigator.root(Screen.Diagnostics) }
         Screen.Diagnostics -> Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) }
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }

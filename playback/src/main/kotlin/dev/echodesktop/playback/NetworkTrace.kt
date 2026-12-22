@@ -79,7 +79,7 @@ class NetworkTrace private constructor(private val purpose: String) : EventListe
         private const val PLEX_PORT = 32400
         private const val HTTP_ERROR = 400
 
-        /** Without a recorder (release builds) requests get OkHttp's empty listener. */
+        /** While nothing is recorded, requests get OkHttp's empty listener. */
         fun factory(purpose: String) = EventListener.Factory { if (Telemetry.backend?.recording == true) NetworkTrace(purpose) else EventListener.NONE }
     }
 }

@@ -20,6 +20,8 @@ internal class DevConsole(private val owner: DevTelemetry) : TelemetryConsole {
     override fun update(settings: TelemetrySettings) = owner.update(settings)
 
     private fun <T> read(file: File, block: (Connection) -> T): T {
+        // Switched off since the launch: the databases are only opened when somebody looks at them.
+        owner.recorder.start()
         owner.recorder.flush()
         return Sql.open(file, readOnly = true).use(block)
     }
@@ -109,6 +111,7 @@ internal class DevConsole(private val owner: DevTelemetry) : TelemetryConsole {
     }
 
     override fun clear(listeningToo: Boolean) {
+        owner.recorder.start()
         owner.recorder.write(Target.Debug, critical = true) { db ->
             (DebugSchema.timed + "playbacks").forEach { db.run("DELETE FROM $it") }
             db.run("DELETE FROM session_details WHERE session_id <> ?", owner.sessionId)

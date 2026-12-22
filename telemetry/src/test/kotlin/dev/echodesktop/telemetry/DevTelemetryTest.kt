@@ -99,6 +99,44 @@ class DevTelemetryTest {
         }
     }
 
+    private fun threads() = Thread.getAllStackTraces().keys.filter { it.isAlive }.map { it.name }.filter { it in setOf("telemetry-sampler", "telemetry-ui-watch") }
+
+    @Test
+    fun `the switch stops everything at once, is remembered, and keeps what is recorded`() {
+        val t = telemetry(sampling = true)
+        t.watchUi(Thread.currentThread()) { it.run() }
+        val state = MutableStateFlow(EngineState())
+        t.attach(TelemetrySources(state, { emptyMap() }, { null }, { 80 }, { 1.0 }))
+        t.listen(song, state)
+        t.event("search.submitted") { this["query"] = "one" }
+        assertEquals(2, threads().size)
+        t.console.update(t.console.settings.value.copy(enabled = false))
+        Thread.sleep(300)
+        assertEquals(emptyList(), threads())
+        assertFalse(t.recording)
+        val events = t.console.events(EventFilter()).rows.size
+        t.listen(song, state)
+        LoggerFactory.getLogger("dev.echodesktop.Test").warn("not recorded")
+        assertEquals(events, t.console.events(EventFilter()).rows.size)
+        assertEquals(1, t.console.view("w_listens").rows.size)
+        assertEquals("telemetry_off", t.console.sessions().value(0, "end_reason"))
+        t.close("test")
+
+        // The next launch stays off and opens no database until somebody looks at the data.
+        val files = listOf(File(dir, "dev-telemetry/telemetry.db"), File(dir, "listening/listening.db"))
+        val before = files.map { it.lastModified() to it.length() }
+        val next = telemetry(sampling = true)
+        next.listen(song, state)
+        assertEquals(before, files.map { it.lastModified() to it.length() })
+        assertEquals(emptyList(), threads())
+        assertEquals(1, next.console.sessions().rows.size)
+
+        next.console.update(next.console.settings.value.copy(enabled = true))
+        next.event("search.submitted") { this["query"] = "two" }
+        assertEquals(2, next.console.sessions().rows.size)
+        assertEquals(1, next.console.events(EventFilter(text = "two")).rows.size)
+    }
+
     @Test
     fun `clearing the journal keeps the listening registry`() {
         val t = telemetry()

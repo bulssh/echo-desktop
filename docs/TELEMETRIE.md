@@ -1,11 +1,11 @@
 # Télémétrie locale de debug
 
-Un enregistreur très détaillé, **présent uniquement dans les versions de développement**, qui écrit sur l'ordinateur et n'envoie rien.
+Un enregistreur très détaillé, qui écrit sur l'ordinateur et n'envoie rien. Un interrupteur dans les Réglages l'active ou le coupe.
 Il sert à trois choses : comprendre un bug, mesurer ce qu'une version coûte, et garder un historique d'écoute exploitable pour un futur Wrapped.
 
 ## Où le trouver dans l'application
 
-Barre latérale > **Diagnostics** (l'entrée n'existe pas dans une version finale).
+Barre latérale > **Diagnostics**, ou Réglages > Télémétrie > « Ouvrir les diagnostics ».
 
 | Onglet | Contenu |
 |---|---|
@@ -39,8 +39,9 @@ Aucun de ces fichiers n'est dans le dépôt : `.gitignore` les exclut, et les te
 
 ## Activer, désactiver
 
-- **Version de développement** : actif par défaut. Les deux interrupteurs (journal, écoutes) sont dans la vue d'ensemble et s'appliquent tout de suite.
-- **Version finale** : le module `:telemetry` n'est pas dans l'installeur. Le code de l'application ne garde qu'une façade dont chaque appel teste une référence nulle ; aucun fichier n'est créé. La condition est dans `app/build.gradle.kts` : la version doit contenir `-dev`. Pour un lancement local : `-Pecho.telemetry=true`.
+- **Interrupteur général** : Réglages > Télémétrie (repris dans la vue d'ensemble des diagnostics). Actif par défaut, dans toutes les versions. Il s'applique tout de suite, sans redémarrage, et Echo s'en souvient.
+- **Coupé** : plus rien n'est enregistré ni mesuré, historique d'écoute compris. Les fils de mesure sont arrêtés, et au lancement suivant aucune base n'est ouverte. Ce qui a déjà été enregistré reste consultable, exportable et effaçable.
+- **Réglages fins** : dans la vue d'ensemble, le journal et l'historique d'écoute se coupent séparément.
 - **Trace détaillée** : 30 minutes de mesures quatre fois par seconde, puis retour automatique au rythme normal.
 - **Étiquette d'expérience** : un mot libre recopié dans `experiment_id` de chaque événement, pour comparer deux configurations.
 
@@ -142,7 +143,7 @@ Suffixes : `_ms` durées, `_mb` et `_bytes` tailles, `_pct` pourcentages (`cpu_c
 | `lyrics.result` | 1 | Paroles cherchées | `found`, `from`, `synced`, `lines`, `title` |
 | `error.uncaught` | 1 | Exception non rattrapée | `breadcrumbs` |
 | `error.reported` | 1 | Erreur montrée à l'utilisateur | `breadcrumbs` |
-| `tracer.settings` | 1 | Réglages de la télémétrie modifiés | `recording`, `listening`, `trace`, `sample_ms`, `experiment` |
+| `tracer.settings` | 1 | Réglages de la télémétrie modifiés | `enabled`, `recording`, `listening`, `trace`, `sample_ms`, `experiment` |
 | `tracer.overload` | 1 | Événements perdus faute de place dans la file | `dropped` |
 
 ## Registre d'écoute (futur Wrapped)
@@ -190,7 +191,7 @@ COPY (SELECT * FROM sqlite_scan('listening.db', 'w_listens')) TO 'ecoutes.parque
 - Pas de mesure de la mémoire ni de la charge de la carte graphique. Le temps d'une image est celui de son dessin, sans l'affichage par la carte.
 - La puissance en watts n'existe que sur batterie, et vient de Windows.
 - Le nom du périphérique audio est celui que donne mpv.
-- Le registre d'écoute suit la même règle que le reste : il n'est pas alimenté par une version finale.
+- Télémétrie coupée, l'historique d'écoute du futur Wrapped a un trou. Réactivée pendant un titre, elle reprend au titre suivant.
 - Pas d'export Parquet intégré (voir DuckDB ci-dessus).
 
 ## Ajouter un événement

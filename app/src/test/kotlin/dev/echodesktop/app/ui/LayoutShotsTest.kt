@@ -85,6 +85,14 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
             }
         }
+        val console = dev.echodesktop.core.telemetry.Telemetry.backend!!.console
+        for (tab in dev.echodesktop.app.ui.screens.DiagnosticsTab.entries) {
+            shot(out, "diagnostics-$tab", 1280, 800, failures) {
+                EchoTheme(themeStore.settings.value, true) {
+                    androidx.compose.material3.Surface { dev.echodesktop.app.ui.screens.DiagnosticsPage(console, tab) }
+                }
+            }
+        }
         container.close()
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
     }
