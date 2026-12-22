@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
@@ -66,7 +67,6 @@ class PlayerControllerTest {
         override fun pause() { state.value = state.value.copy(isPaused = true) }
         override fun stop() { state.value = EngineState() }
         override fun seekTo(positionMs: Long) { seeks += positionMs; state.value = state.value.copy(positionMs = positionMs) }
-        override val remoteCommands = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 8)
         override fun setVolume(percent: Int) {}
         override fun setEffects(effects: AudioEffects) {}
         override fun setVideoWindow(handle: Long?) {}
@@ -153,9 +153,50 @@ class PlayerControllerTest {
         assertTrue(engine.state.value.isPaused)
         assertTrue(engine.loaded.isEmpty())
         // The "play" media key loads the track instead of only unpausing an empty engine.
-        waitUntil { engine.remoteCommands.subscriptionCount.value > 0 }
-        engine.remoteCommands.tryEmit(RemoteCommand.Play)
+        player.onRemoteCommand(RemoteCommand.Play)
         waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
+    }
+
+    @Test
+    fun `media keys control the queue`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
+        player.onRemoteCommand(RemoteCommand.Next)
+        waitUntil { engine.loaded.size == 2 && player.state.value.index == 1 }
+        player.onRemoteCommand(RemoteCommand.Previous)
+        waitUntil { engine.loaded.size == 3 && player.state.value.index == 0 }
+        player.onRemoteCommand(RemoteCommand.Pause)
+        assertTrue(engine.state.value.isPaused)
+        player.onRemoteCommand(RemoteCommand.Play)
+        assertTrue(!engine.state.value.isPaused)
+        player.onRemoteCommand(RemoteCommand.Play) // Already playing: must not pause.
+        assertTrue(!engine.state.value.isPaused)
+        player.onRemoteCommand(RemoteCommand.Stop)
+        assertTrue(engine.state.value.isPaused)
+        assertEquals(3, engine.loaded.size)
+    }
+
+    @Test
+    fun `the system media controls follow the player`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        val seen = CopyOnWriteArrayList<SystemMediaState?>()
+        scope.launch { player.systemMedia().collect { seen += it } }
+        waitUntil { seen.size == 1 }
+        assertEquals(null, seen.single())
+        player.play("music", listOf(Track("a", "A", duration = 60_000)))
+        waitUntil { seen.last()?.isPlaying == true && player.state.value.loadedTrack != null }
+        assertEquals("A" to 60_000L, seen.last()?.let { it.title to it.durationMs })
+        val count = seen.size
+        // Small position steps are not published, a jump is.
+        engine.state.value = engine.state.value.copy(positionMs = 1_000)
+        engine.state.value = engine.state.value.copy(positionMs = 30_000)
+        waitUntil { seen.last()?.positionMs == 30_000L }
+        assertTrue(seen.drop(count).none { it?.positionMs == 1_000L })
+        player.onRemoteCommand(RemoteCommand.Pause)
+        waitUntil { seen.last()?.isPlaying == false }
     }
 
     @Test

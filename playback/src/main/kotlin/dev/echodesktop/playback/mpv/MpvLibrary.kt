@@ -31,7 +31,6 @@ internal interface MpvLibrary : Library {
 
         const val EVENT_NONE = 0
         const val EVENT_SHUTDOWN = 1
-        const val EVENT_CLIENT_MESSAGE = 16
         const val EVENT_START_FILE = 6
         const val EVENT_END_FILE = 7
         const val EVENT_FILE_LOADED = 8
@@ -99,17 +98,4 @@ internal class MpvEventEndFile(p: Pointer) : Structure(p) {
     init {
         read()
     }
-}
-
-/** `mpv_event_client_message`. */
-@Structure.FieldOrder("num_args", "args")
-internal class MpvEventClientMessage(p: Pointer) : Structure(p) {
-    @JvmField var num_args: Int = 0
-    @JvmField var args: Pointer? = null
-
-    init {
-        read()
-    }
-
-    fun arguments(): List<String> = args?.getStringArray(0, num_args, "UTF-8")?.toList().orEmpty()
 }

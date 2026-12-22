@@ -121,17 +121,6 @@ class PlayerController(
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
         scope.launch {
-            engine.remoteCommands.collect { cmd ->
-                when (cmd) {
-                    RemoteCommand.PlayPause -> togglePlay()
-                    RemoteCommand.Play -> if (engine.state.value.let { it.isPaused || it.isIdle }) togglePlay()
-                    RemoteCommand.Pause, RemoteCommand.Stop -> engine.pause()
-                    RemoteCommand.Next -> next()
-                    RemoteCommand.Previous -> previous()
-                }
-            }
-        }
-        scope.launch {
             engine.state.distinctUntilChangedBy { it.isPaused }.collect { s ->
                 if (_state.value.current != null) notifyTrackers { onPlayingStateChanged(details(), !s.isPaused) }
             }
@@ -215,6 +204,14 @@ class PlayerController(
     /** Pauses if playing (window closed with "stop when the window is closed"). */
     fun pause() {
         if (!engine.state.value.isPaused) engine.pause()
+    }
+
+    /** A media key or a button of the operating system media controls. */
+    fun onRemoteCommand(command: RemoteCommand) = when (command) {
+        RemoteCommand.Play -> if (engine.state.value.let { it.isPaused || it.isIdle }) togglePlay() else Unit
+        RemoteCommand.Pause, RemoteCommand.Stop -> pause()
+        RemoteCommand.Next -> { next(); Unit }
+        RemoteCommand.Previous -> { previous(); Unit }
     }
 
     fun seekTo(ms: Long) {
@@ -647,7 +644,6 @@ class PlayerController(
         runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) }
         log.info("Track started: {} [{}] from {}", track.title, track.id, item.extensionId)
         val details = TrackDetails(item.extensionId, track, item.context, 0, track.duration)
-        engine.setNowPlaying(track.title, track.artists.joinToString(", ") { it.name }.ifEmpty { null })
         notifyTrackers { onTrackChanged(details) }
         markJob = scope.launch {
             extensions.tracker.value.filter { it.isEnabled }.forEach { tracker ->

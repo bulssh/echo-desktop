@@ -1,5 +1,11 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-22 : touches média du clavier
+
+- **Cause** : les contrôles média de mpv agissaient sur sa liste interne d'un seul fichier (suivant / précédent désactivés) et ne transmettaient rien à Echo.
+- **Correction** : Echo possède sa session média Windows (`WindowsMediaControls`) ; lecture, pause, stop, suivant, précédent et le curseur de l'overlay passent par `PlayerController`. Titre, artiste, pochette et position y sont publiés. Fonctionne en arrière-plan, sans dépendre du flux audio.
+- Tests : `PlayerControllerTest`, `WindowsMediaControlsTest` (vraies touches simulées, sous Windows seulement).
+
 ## Point d'étape — 2026-12-22 : sortie audio libérée en pause (Bluetooth Multipoint)
 
 - **Constat** : à la pause, mpv arrêtait bien le flux WASAPI, mais le gardait ouvert tant que l'application tournait.

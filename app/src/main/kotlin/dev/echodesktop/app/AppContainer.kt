@@ -10,6 +10,7 @@ import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.builtin.LocalCovers
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.downloads.DownloadEnvironment
@@ -19,16 +20,22 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.extensions.ExtensionManager
 import dev.echodesktop.core.playback.AudioEngine
 import dev.echodesktop.core.playback.PlayerController
+import dev.echodesktop.core.playback.SystemMediaControls
+import dev.echodesktop.core.playback.systemMedia
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.data.EncryptedUserStore
 import dev.echodesktop.data.StoredSettings
 import dev.echodesktop.extensions.FileExtensionSource
+import dev.echodesktop.platformwindows.WindowsMediaControls
+import dev.echodesktop.platformwindows.WindowsPlatform
 import dev.echodesktop.playback.StreamProxy
 import dev.echodesktop.playback.mpv.MpvEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -75,7 +82,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
         MpvEngine(
-            File(paths.cache, "mpv"), mediaControls = true,
+            File(paths.cache, "mpv"),
             bufferMb = config.playback.bufferMb, networkTimeoutSeconds = config.playback.networkTimeoutSeconds,
         )
     } catch (e: Throwable) {
@@ -87,6 +94,11 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
 
     val player: PlayerController? = engine?.let {
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher)
+    }
+
+    /** Keyboard media keys, headset buttons and the Windows media overlay. */
+    private val mediaControls: SystemMediaControls? = player?.takeIf { WindowsPlatform.isWindows }?.let {
+        WindowsMediaControls(onCommand = it::onRemoteCommand, onSeek = it::seekTo)
     }
 
     val downloads = DownloadManager(
@@ -143,13 +155,27 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             builtins.refresh()
             audio.apply()
             player?.restore()
+            mediaControls?.let { controls -> scope.launch { publishMedia(controls) } }
             downloads.resume()
             extensionUpdates.startAutoCheck()
         }
     }
 
+    private suspend fun publishMedia(controls: SystemMediaControls) {
+        player?.systemMedia()?.collectLatest { state ->
+            // The cover of a local file is extracted on demand: the title does not wait for it.
+            val file = state?.cover?.takeIf { it.startsWith("file:") }?.let { File(java.net.URI(it)) }
+            if (state != null && file?.isFile == false) {
+                controls.update(state.copy(cover = null))
+                if (!withContext(Dispatchers.IO) { LocalCovers.ensure(file) }) return@collectLatest
+            }
+            controls.update(state)
+        }
+    }
+
     override fun close() {
         runCatching { kotlinx.coroutines.runBlocking { player?.saveNow() } }
+        runCatching { mediaControls?.close() }
         runCatching { engine?.close() }
         runCatching { streamProxy.close() }
         runCatching { web.close() }
