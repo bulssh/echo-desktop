@@ -1,12 +1,12 @@
 # Revenir à une version précédente
 
-Chaque modification est un petit commit, et chaque push produit un installateur
-(`EchoDesktop-<version>-x64.msi`, artefact « echo-desktop-msi » de la CI, gardé 30 jours).
+Chaque modification est un petit commit, et chaque push sur `main` publie un installateur
+(`EchoDesktop-<version>-dev.<n>-x64.msi`) dans une préversion de l'onglet **Releases**.
 On peut donc revenir à n'importe quelle brique qui marchait.
 
 ## Sur le PC (2 minutes)
 
-1. Récupérer le MSI voulu (artefact de la CI ou release GitHub), ou en choisir un déjà gardé
+1. Récupérer le MSI voulu (onglet Releases, préversions comprises), ou en choisir un déjà gardé
    dans `%LOCALAPPDATA%\EchoDesktop\installers`.
 2. Lancer le script installé avec l'application :
 

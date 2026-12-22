@@ -8,7 +8,7 @@ Portage Windows 10/11 (x64) d'[Echo](https://github.com/brahmkshatriya/echo), le
 
 | Quoi | Où |
 |---|---|
-| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | Onglet **Releases** du dépôt, ou artefact `echo-desktop-msi` d'un build CI (conservé 30 jours) |
+| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | Onglet **Releases** du dépôt ; chaque push sur `main` y ajoute une préversion `v<version>-dev.<n>` |
 | Empreintes SHA-256 | `SHA256SUMS.txt`, à côté du `.msi` |
 | Extension Plex (facultative) | `echo-plex-extension.eapk`, à côté du `.msi` (jamais incluse dans l'installateur) |
 | Nouveautés de chaque version | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) |

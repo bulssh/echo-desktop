@@ -249,12 +249,27 @@ jobs:
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
           if (Test-Path $exe.FullName) { throw "files left after uninstall" }
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: echo-desktop-msi
-          path: dist/
-          retention-days: 30
+      # Release assets, not workflow artifacts: those share a small storage quota that installers
+      # fill in a few builds, and freed space only counts hours later.
+      - name: Publish development build
+        if: steps.release.outputs.tag == '' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          tag="v$version-dev.$GITHUB_RUN_NUMBER"
+          {
+            echo "Development build of main at $GITHUB_SHA."; echo
+            echo '```'; git log -1 --format=%s; cat dist/SHA256SUMS.txt; echo '```'
+          } > "$RUNNER_TEMP/dev-notes.md"
+          # A re-run of the same build replaces its files.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$tag" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title "Echo Desktop $tag" --notes-file "$RUNNER_TEMP/dev-notes.md"
+          fi
       - name: Publish GitHub release
         if: steps.release.outputs.tag != ''
         shell: bash

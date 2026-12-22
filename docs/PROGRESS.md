@@ -332,7 +332,7 @@ Reste à faire :
 4. Les extensions converties exigent les options JVM `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote` (déjà dans les tests et dans `app/build.gradle.kts`).
 
 ### Prochaines étapes
-- Scénarios utilisateur sur une machine de test (U1–U16 de `TESTS.md`) avec les extensions ciblées ; installer le MSI de la dernière CI (artefact `echo-desktop-msi`).
+- Scénarios utilisateur sur une machine de test (U1–U16 de `TESTS.md`) avec les extensions ciblées ; installer le MSI de la dernière préversion (onglet Releases).
 - Vidéo de fond : `SwingPanel` + `Canvas`, `MpvEngine.setVideoWindow(hwnd)`, couper la vidéo avant de détruire la fenêtre.
 - Tag `v0.1.0` (le job `package` publie la Release avec notes et SHA-256).
 - Finaliser `COMPTE-RENDU.md`.
