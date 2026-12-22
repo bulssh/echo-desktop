@@ -1,0 +1,39 @@
+# Build
+.gradle/
+build/
+out/
+target/
+.kotlin/
+*.class
+*.log
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local configuration and secrets
+local.properties
+.env
+.env.*
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.pem
+*.key
+secrets/
+gradle-local.properties
+
+# Third-party extensions and binaries are never committed
+*.eapk
+*.apk
+*.dex
+extensions-cache/
+fixtures/thirdparty/
+native/**/target/
+*.dll
+*.msi

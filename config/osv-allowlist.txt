@@ -1,0 +1,2 @@
+# Advisories accepted after review (one OSV id per line, with the reason).
+# Keep this list empty unless an advisory does not apply to Echo Desktop.

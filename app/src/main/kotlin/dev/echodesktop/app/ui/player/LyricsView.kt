@@ -1,0 +1,442 @@
+package dev.echodesktop.app.ui.player
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import dev.echodesktop.app.ui.components.cachedWhiteBlur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import dev.brahmkshatriya.echo.common.Extension
+import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.brahmkshatriya.echo.common.models.Lyrics
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.components.BlurredBackdrop
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.core.lyrics.FoundLyrics
+import dev.echodesktop.core.lyrics.LrcFiles
+import dev.echodesktop.core.lyrics.LyricsFetcher
+import dev.echodesktop.core.playback.PlayerController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlin.math.abs
+
+/** Index of the line being sung at [positionMs], or -1. */
+fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
+    lines.indexOfLast { it.startTime in 0..positionMs }
+
+/** How a lyric line looks at [distance] lines from the one being sung (null: plain or browsed lyrics). */
+data class LineLook(val alpha: Float, val blurDp: Float, val scale: Float)
+
+fun lineLook(distance: Int?, focus: Boolean): LineLook = when {
+    distance == null -> LineLook(0.85f, 0f, 1f)
+    distance == 0 -> LineLook(1f, 0f, 1f)
+    else -> {
+        val d = abs(distance)
+        val alpha = (0.5f - 0.07f * (d - 1)).coerceAtLeast(0.22f)
+        LineLook(if (focus) alpha else 0.6f, if (focus) minOf(d, 4) * 0.9f else 0f, 0.94f)
+    }
+}
+
+/** The position is reported in 200 ms steps: light the next line a little early so it never lags the voice. */
+internal const val LEAD_MS = 150L
+
+/** Auto-scroll comes back this long after the user last scrolled by hand. */
+private const val RESUME_AFTER_MS = 3500L
+
+/**
+ * Lyrics found during this session, so reopening the lyrics tab or the mini player never sends the
+ * same requests again. "Nothing found" is not kept: it may only mean the network was down.
+ */
+private object LyricsMemory {
+    private val map = object : LinkedHashMap<String, FoundLyrics>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FoundLyrics>?) = size > 64
+    }
+
+    @Synchronized fun get(extensionId: String, trackId: String): FoundLyrics? = map["$extensionId\u0000$trackId"]
+    @Synchronized fun put(extensionId: String, trackId: String, found: FoundLyrics) { map["$extensionId\u0000$trackId"] = found }
+}
+
+/** Lyrics of the current track as they load: [lines] stays null while [loading] or when none were found. */
+class TrackLyrics(val lines: List<Lyrics.Item>?, val loading: Boolean, val source: String?)
+
+/**
+ * Finds the lyrics of the track being played: the .lrc saved with a download or next to a local
+ * file first (works offline), then BetterLyrics and the other lyrics extensions, synced lyrics
+ * winning over plain ones. Shared by the lyrics tab and the mini player.
+ */
+@Composable
+fun rememberTrackLyrics(
+    player: PlayerController,
+    sources: List<Extension<*>>,
+    localAudio: (extensionId: String, trackId: String) -> java.io.File?,
+    /** Whether lyrics fetched for this local file may be saved next to it (true for downloads only). */
+    keepLyricsFor: (java.io.File) -> Boolean = { false },
+): TrackLyrics {
+    val state by player.state.collectAsState()
+    val item = state.current
+    val track = state.loadedTrack ?: item?.track
+    var lines by remember(track?.id) { mutableStateOf<List<Lyrics.Item>?>(null) }
+    var loading by remember(track?.id) { mutableStateOf(true) }
+    var source by remember(track?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(track?.id, sources.map { it.id }) {
+        loading = true
+        lines = null
+        if (track == null || item == null) { loading = false; return@LaunchedEffect }
+        // The queue item's id is the one downloads and playback match on (the loaded track may differ).
+        val audio = withContext(Dispatchers.IO) { runCatching { localAudio(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile } }
+        val saved = audio?.let { withContext(Dispatchers.IO) { LrcFiles.read(it) } }
+        val found = when {
+            saved != null -> FoundLyrics(tr("this computer"), saved)
+            else -> LyricsMemory.get(item.extensionId, item.track.id) ?: run {
+                LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true)
+                    .also { if (it != null) LyricsMemory.put(item.extensionId, item.track.id, it) }
+            }?.also { fetched ->
+                // A downloaded file without saved lyrics keeps them from now on: no more requests for it.
+                if (audio != null && keepLyricsFor(audio)) {
+                    withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, fetched.lines) } }
+                }
+            }
+        }
+        lines = found?.lines
+        source = found?.source
+        loading = false
+    }
+    return TrackLyrics(lines, loading, source)
+}
+
+@Composable
+fun LyricsView(
+    player: PlayerController,
+    sources: List<Extension<*>>,
+    /** Audio file on this computer for a track (downloaded or local), whose saved .lrc lyrics work offline. */
+    localAudio: (extensionId: String, trackId: String) -> java.io.File? = { _, _ -> null },
+    keepLyricsFor: (java.io.File) -> Boolean = { false },
+) {
+    val state by player.state.collectAsState()
+    val track = state.loadedTrack ?: state.current?.track
+    val found = rememberTrackLyrics(player, sources, localAudio, keepLyricsFor)
+    val lines = found.lines
+    val loading = found.loading
+    val source = found.source
+    var fullScreen by remember { mutableStateOf(false) }
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(track?.cover) { tint = Palette.dominant(track?.cover) }
+
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        LyricsBackdrop(track?.cover, tint, Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    source?.let { tr("Lyrics from {}", it) } ?: "",
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (lines != null) {
+                    IconButton(onClick = { fullScreen = true }) {
+                        Icon(LineIcons.Expand, tr("Full-screen lyrics"), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            BetterLyricsNote(Modifier.padding(horizontal = 16.dp))
+            when {
+                loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
+                lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = Color.White.copy(alpha = 0.75f))
+                else -> SyncedLyrics(player, lines, large = false, Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+    }
+
+    val shown = lines
+    if (fullScreen && shown != null && track != null) {
+        Popup(onDismissRequest = { fullScreen = false }, properties = PopupProperties(focusable = true)) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent {
+                    if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { fullScreen = false; true } else false
+                },
+            ) {
+                LyricsBackdrop(track.cover, tint, Modifier.matchParentSize(), strong = true)
+                BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
+                    val coverSize = (maxHeight * 0.42f).coerceIn(140.dp, 380.dp)
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
+                        Column(
+                            Modifier.weight(0.4f).fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Cover(track.cover, coverSize, shape = RoundedCornerShape(6))
+                            Spacer(Modifier.height(20.dp))
+                            Text(track.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(track.artists.joinToString(", ") { it.name }, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(12.dp))
+                            Box(Modifier.widthIn(max = coverSize + 80.dp)) { TransportControls(player, wide = false) }
+                        }
+                        SyncedLyrics(player, shown, large = true, Modifier.weight(0.6f).fillMaxSize())
+                    }
+                }
+                IconButton(onClick = { fullScreen = false }, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+                    Icon(LineIcons.Close, tr("Exit full screen (Esc)"), tint = Color.White)
+                }
+            }
+        }
+    }
+}
+
+/** Small reminder shown in the lyrics tab: timed lyrics come from the BetterLyrics extension. */
+@Composable
+private fun BetterLyricsNote(modifier: Modifier = Modifier) {
+    Row(modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(LineIcons.Alert, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(13.dp))
+        Spacer(Modifier.size(6.dp))
+        Text(
+            tr("Note: install the BetterLyrics extension for synced lyrics to work properly."),
+            style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.55f),
+        )
+    }
+}
+
+/** Dark background tinted by the cover, like the lyrics screens of streaming apps. */
+@Composable
+private fun LyricsBackdrop(cover: ImageHolder?, tint: Color?, modifier: Modifier, strong: Boolean = false) {
+    val base = lerp(tint ?: Color(0xFF2A2A30), Color.Black, if (strong) 0.5f else 0.42f)
+    Box(modifier.background(base)) {
+        BlurredBackdrop(cover, Modifier.matchParentSize(), alpha = if (strong) 0.45f else 0.35f)
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = if (strong) 0.45f else 0.35f))),
+            ),
+        )
+    }
+}
+
+/**
+ * Lyrics that follow the song: the sung line stays centred, bright and sharp; the others fade and blur with distance.
+ * Nothing animates between line changes, and the view only recomposes when the sung line changes.
+ */
+@Composable
+private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, large: Boolean, modifier: Modifier) {
+    val timed = remember(lines) { lines.any { it.startTime >= 0 } }
+    var current by remember(lines) { mutableIntStateOf(-1) }
+    LaunchedEffect(lines, timed) {
+        if (!timed) return@LaunchedEffect
+        player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
+    }
+    val listState = rememberLazyListState()
+    var follow by remember(lines) { mutableStateOf(true) }
+    var userScrolls by remember { mutableIntStateOf(0) }
+    // Programmatic scrolls do not go through nested scrolling: anything seen here comes from the wheel or trackpad.
+    val userScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset { userScrolls++; return Offset.Zero }
+            override suspend fun onPreFling(available: Velocity): Velocity { userScrolls++; return Velocity.Zero }
+        }
+    }
+    LaunchedEffect(userScrolls) {
+        if (userScrolls == 0 || !timed) return@LaunchedEffect
+        follow = false
+        delay(RESUME_AFTER_MS)
+        follow = true
+    }
+    var firstPlacement by remember(lines) { mutableStateOf(true) }
+    LaunchedEffect(current, follow) {
+        if (!follow || current < 0) return@LaunchedEffect
+        listState.centerOn(current, animate = !firstPlacement)
+        firstPlacement = false
+    }
+
+    val fade = remember { if (dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) EdgeFade() else null }
+    BoxWithConstraints(modifier) {
+        val edge = maxHeight / 2
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(top = if (timed) edge else 8.dp, bottom = if (timed) edge else 24.dp),
+            modifier = Modifier.fillMaxSize().nestedScroll(userScroll)
+                .then(if (fade != null) Modifier.onGloballyPositioned { fade.listTop = it.positionInWindow().y; fade.listHeight = it.size.height.toFloat() } else Modifier),
+        ) {
+            itemsIndexed(lines) { i, line ->
+                LyricLine(
+                    line.text,
+                    fade = fade,
+                    distance = if (timed && current >= 0) i - current else null,
+                    focus = follow,
+                    large = large,
+                    onClick = if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
+                )
+            }
+        }
+        if (timed) {
+            AnimatedVisibility(!follow, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), enter = fadeIn(), exit = fadeOut()) {
+                Text(
+                    tr("Back to the current line"),
+                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
+                        .clickable { follow = true }.padding(horizontal = 14.dp, vertical = 7.dp),
+                    color = Color.White, style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Boolean, large: Boolean, onClick: (() -> Unit)?) {
+    val look = lineLook(distance, focus)
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val spec = tween<Float>(450, easing = FastOutSlowInEasing)
+    val alpha by animateFloatAsState(if (hovered && onClick != null) maxOf(look.alpha, 0.9f) else look.alpha, spec)
+    val blur by animateFloatAsState(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
+    val scale by animateFloatAsState(look.scale, spec)
+    val density = LocalDensity.current
+    // The fade is applied by the drawing itself (text colour, or the alpha of the blurred
+    // bitmap), not by a layer alpha: a layer alpha renders every line offscreen on every frame
+    // of the window, which made the open lyrics panel cost ~15 points of a core.
+    val sharp = { with(density) { blur.dp.toPx() } < 0.5f }
+    BasicText(
+        text.ifBlank { "♪" },
+        modifier = Modifier.fillMaxWidth().edgeFade(fade)
+            .then(if (onClick != null) Modifier.clickable(interactionSource = hover, indication = null, onClick = onClick) else Modifier)
+            .padding(horizontal = if (large) 8.dp else 20.dp, vertical = if (large) 12.dp else 8.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
+            .cachedWhiteBlur(blur.dp, text, alpha = { alpha }),
+        style = LocalTextStyle.current.merge(
+            fontSize = if (large) 34.sp else 22.sp,
+            lineHeight = if (large) 42.sp else 28.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        color = { Color.White.copy(alpha = if (sharp()) alpha else 1f) },
+    )
+}
+
+/** Where the lyrics list sits in the window, for [edgeFade]. */
+private class EdgeFade {
+    var listTop by mutableFloatStateOf(0f)
+    var listHeight by mutableFloatStateOf(0f)
+}
+
+/** Share of the list height, at the top and at the bottom, over which lines fade out. */
+private const val FADE_EDGE = 0.12f
+
+/**
+ * Fades the top and bottom of the lyrics instead of cutting them: the same vertical gradient
+ * mask over the list as before, but applied line by line and only to the lines crossing the
+ * faded bands. Masking the whole list in an offscreen layer cost ~18 points of a core while
+ * playing (re-rendered on every window frame); now only one or two small lines are.
+ */
+@Composable
+private fun Modifier.edgeFade(fade: EdgeFade?): Modifier {
+    if (fade == null) return this
+    var top by remember { mutableFloatStateOf(0f) }
+    fun crosses(height: Float): Boolean {
+        val h = fade.listHeight
+        return h > 0f && (top < h * FADE_EDGE || top + height > h * (1 - FADE_EDGE))
+    }
+    return onGloballyPositioned { top = it.positionInWindow().y - fade.listTop }
+        .graphicsLayer { compositingStrategy = if (crosses(size.height)) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+        .drawWithContent {
+            drawContent()
+            if (crosses(size.height)) {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent, FADE_EDGE to Color.Black, 1 - FADE_EDGE to Color.Black, 1f to Color.Transparent,
+                        startY = -top, endY = fade.listHeight - top,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+}
+
+/** Scrolls so that item [index] sits in the middle of the viewport. */
+private suspend fun LazyListState.centerOn(index: Int, animate: Boolean) {
+    var info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (info == null) {
+        scrollToItem(index)
+        info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+        val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+        scrollBy(info.offset + info.size / 2f - center)
+        return
+    }
+    val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+    val delta = info.offset + info.size / 2f - center
+    if (animate) animateScrollBy(delta, tween(700, easing = FastOutSlowInEasing)) else scrollBy(delta)
+}

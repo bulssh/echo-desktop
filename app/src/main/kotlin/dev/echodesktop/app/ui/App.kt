@@ -1,0 +1,381 @@
+package dev.echodesktop.app.ui
+
+import dev.echodesktop.app.ui.components.loginTarget
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import dev.echodesktop.app.i18n.tr
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isBackPressed
+import androidx.compose.ui.input.pointer.isForwardPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.MusicExtension
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.components.friendlyTitle
+import dev.echodesktop.app.ui.player.LyricsView
+import dev.echodesktop.app.ui.player.NowPlaying
+import dev.echodesktop.app.ui.player.PlayerBar
+import dev.echodesktop.app.ui.player.QueuePanel
+import dev.echodesktop.app.ui.screens.ExtensionDetailsScreen
+import dev.echodesktop.app.ui.screens.ExtensionsScreen
+import dev.echodesktop.app.ui.screens.FeedPageScreen
+import dev.echodesktop.app.ui.screens.HomeScreen
+import dev.echodesktop.app.ui.screens.LibraryScreen
+import dev.echodesktop.app.ui.screens.LoginScreen
+import dev.echodesktop.app.ui.screens.MediaScreen
+import dev.echodesktop.app.ui.screens.NoExtension
+import dev.echodesktop.app.ui.screens.SearchScreen
+import dev.echodesktop.app.ui.screens.SettingsScreen
+import dev.echodesktop.app.ui.screens.DownloadsScreen
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import kotlin.math.abs
+
+const val KEY_DYNAMIC_PLAYER = "dynamic_player"
+const val KEY_APP_COLOR_FROM_COVER = "player_app_color"
+const val KEY_ANIMATIONS = "animations"
+const val KEY_SHOW_VIDEO = "show_video"
+
+/** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
+private const val SWIPE_BACK_THRESHOLD = 12f
+
+/** Audio file on this computer for a track (local file or finished download), whose saved .lrc lyrics work offline. */
+fun localLyricsAudio(container: AppContainer): (extensionId: String, trackId: String) -> java.io.File? =
+    { extensionId: String, trackId: String ->
+        if (extensionId == dev.echodesktop.app.builtin.OfflineExtension.ID) java.io.File(trackId)
+        // Same lookup as playback, so the lyrics always belong to the file being played.
+        else container.player?.downloadedFile?.invoke(extensionId, trackId)
+    }
+
+/** Lyrics are saved only next to files the app downloaded, never in the user's own music folders. */
+fun keepLyricsFor(container: AppContainer): (java.io.File) -> Boolean = { file ->
+    runCatching { file.canonicalPath.startsWith(container.paths.downloads.canonicalPath + java.io.File.separator) }.getOrDefault(false)
+}
+
+/** Root of the user interface. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun App(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
+    val current by container.extensions.current.collectAsState()
+    val musicList by container.extensions.music.collectAsState()
+    val lyricsList by container.extensions.lyrics.collectAsState()
+    val localLyricsAudio = remember(container) { dev.echodesktop.app.ui.localLyricsAudio(container) }
+    val keepLyrics = remember(container) { keepLyricsFor(container) }
+    val volume by container.audio.volume.collectAsState()
+    val effects by container.audio.effects.collectAsState()
+    var showQueue by remember { mutableStateOf(false) }
+    var swipe by remember { mutableFloatStateOf(0f) }
+    val playerState = container.player?.state?.collectAsState()
+    val currentTrackId = playerState?.value?.current?.track?.id
+
+    LaunchedEffect(Unit) {
+        container.events.messages.collect { NotificationCenter.post(false, tr(it.message), "") }
+    }
+    LaunchedEffect(Unit) {
+        container.events.errors.collect { e ->
+            // Every error shown to the user is also logged (messages only, never credentials).
+            org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
+            val login = loginTarget(e)
+            // Errors go to the notification centre (top right): a short toast, then the full detail under the bell.
+            NotificationCenter.post(
+                true, tr(friendlyTitle(e)),
+                dev.echodesktop.app.ui.components.errorText(e).take(300) + "\n\n" + NotificationCenter.describe(e),
+                action = login?.let { l -> tr("Log in") to { navigator.open(Screen.Login(l.type, l.id)); Unit } },
+            )
+        }
+    }
+
+    DialogHost(container, actions)
+    val downloadTasks by container.downloads.tasks.collectAsState()
+    val availability = remember(downloadTasks) {
+        val done = downloadTasks.filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed }
+        dev.echodesktop.app.ui.components.Availability(
+            done.map { it.context.track.id }.toSet(),
+            done.mapNotNull { it.context.context?.id }.toSet(),
+        )
+    }
+    // Playlists of the current source for the sidebar; reloaded after each dialog (new playlist, edits).
+    val openDialog by actions.dialog.collectAsState()
+    var sidebarPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var sidebarReload by remember { mutableStateOf(0) }
+    LaunchedEffect(current?.id, openDialog == null, sidebarReload) {
+        val ext = current
+        if (ext == null) {
+            sidebarPlaylists = emptyList()
+            return@LaunchedEffect
+        }
+        if (openDialog != null) return@LaunchedEffect
+        sidebarPlaylists = ext.getIf<PlaylistEditClient, List<Pair<Playlist, Boolean>>> { listEditablePlaylists(null) }
+            .getOrNull()?.map { it.first }.orEmpty()
+    }
+    val nowPlaying by actions.nowPlayingOpen.collectAsState()
+    val theme by themeStore.settings.collectAsState()
+    val settingsVersion by container.settings.app.changes.collectAsState()
+    val waveLook = remember(settingsVersion) { dev.echodesktop.app.ui.components.WaveLook.read(container.settings.app) }
+    val dynamicPlayer = remember(settingsVersion) { container.settings.app.getBoolean(KEY_DYNAMIC_PLAYER) ?: true }
+    val openArtist = {
+        container.player?.state?.value?.let { s ->
+            val artist = (s.loadedTrack ?: s.current?.track)?.artists?.firstOrNull()
+            if (artist != null && s.current != null) {
+                actions.nowPlayingOpen.value = false
+                navigator.open(Screen.Media(s.current!!.extensionId, artist))
+            }
+        }
+        Unit
+    }
+    if (nowPlaying && container.player != null) {
+        NowPlaying(
+            container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
+            sidePanel = { close -> QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = close) },
+            onClose = { actions.nowPlayingOpen.value = false },
+            onOpenArtist = openArtist,
+            showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
+            visualizer = effects.visualizer,
+            waveLook = waveLook,
+        )
+        return
+    }
+    Scaffold(
+        bottomBar = {
+            container.player?.let { p ->
+                PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
+                    onOpenNowPlaying = { actions.nowPlayingOpen.value = true },
+                    onMiniPlayer = { actions.miniPlayerOpen.value = !actions.miniPlayerOpen.value },
+                    onDownload = playerState?.value?.current?.takeIf { it.extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID }?.let { item ->
+                        { actions.download(item.extensionId, item.track) }
+                    },
+                    downloaded = currentTrackId != null && availability.isLocal(currentTrackId, false),
+                )
+            }
+        },
+    ) { padding ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        // Narrow windows: icon-only sidebar, and the queue floats over the page instead of squeezing it.
+        // Very narrow windows: the sidebar becomes a drawer opened from the top bar's menu button.
+        val compactSidebar = maxWidth < 1000.dp
+        val queueOverlay = maxWidth < 1180.dp
+        val sidebarDrawer = maxWidth < SIDEBAR_DRAWER_WIDTH
+        var drawerOpen by remember { mutableStateOf(false) }
+        LaunchedEffect(navigator.current, sidebarDrawer) { drawerOpen = false }
+        // Only "paused": the full engine state changes with the position during playback.
+        val enginePaused = container.player?.engineState?.let { flow ->
+            remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+        }
+        val sidebar: @Composable (Boolean, Modifier) -> Unit = { compact, sidebarModifier ->
+            Sidebar(
+                navigator, current, musicList, onSelect = { container.extensions.select(it); drawerOpen = false },
+                modifier = sidebarModifier, compact = compact, spinning = playerState?.value?.current != null && enginePaused == false,
+                playlists = sidebarPlaylists,
+                waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
+                    {
+                        dev.echodesktop.app.ui.components.Waveform(
+                            container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
+                            cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
+                        )
+                    }
+                } else null,
+                onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
+                playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
+                onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
+                    { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
+                },
+            )
+        }
+        Row(
+            Modifier.fillMaxSize()
+                .onPointerEvent(PointerEventType.Press) { e ->
+                    // Mouse "back" and "forward" side buttons.
+                    if (e.buttons.isBackPressed) navigator.back()
+                    if (e.buttons.isForwardPressed) navigator.forward()
+                }
+                .onPointerEvent(PointerEventType.Scroll) { e ->
+                    // Two-finger horizontal swipe on a trackpad goes back / forward.
+                    val c = e.changes.firstOrNull() ?: return@onPointerEvent
+                    if (c.isConsumed) return@onPointerEvent
+                    val dx = c.scrollDelta.x
+                    val dy = c.scrollDelta.y
+                    if (abs(dx) > abs(dy) * 2) {
+                        swipe += dx
+                        when {
+                            swipe < -SWIPE_BACK_THRESHOLD -> { navigator.back(); swipe = 0f }
+                            swipe > SWIPE_BACK_THRESHOLD -> { navigator.forward(); swipe = 0f }
+                        }
+                    } else if (abs(dy) > 0f) swipe = 0f
+                },
+        ) {
+            if (!sidebarDrawer) {
+                sidebar(compactSidebar, Modifier)
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
+            // The top bar has no background of its own: the page (and its gradient) shows through it.
+            Column(
+                Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background).let {
+                    if (prefs.backgroundGradient) {
+                        it.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 700f))
+                    } else it
+                },
+            ) {
+                val signedIn by container.users.currentUsers.collectAsState(emptyMap())
+                TopBar(
+                    navigator, current,
+                    onMenu = if (sidebarDrawer) ({ drawerOpen = true }) else null,
+                    status = {
+                        if (prefs.resourceMonitor) {
+                            dev.echodesktop.app.ui.components.ResourceMonitor(
+                                engineDetails = { container.player?.engineDiagnostics().orEmpty() },
+                                engineRate = { container.player?.engineNetworkRate() },
+                                cacheDir = container.paths.cache, logsDir = container.paths.logs,
+                            )
+                        }
+                        if (dev.echodesktop.app.energy.EnergySaver.active) {
+                            dev.echodesktop.app.ui.components.EcoBadge { navigator.root(Screen.Settings) }
+                        }
+                    },
+                ) {
+                    NotificationBell()
+                    AccountBadge(container, current, navigator)
+                }
+                Box(Modifier.weight(1f)) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalUiPrefs provides prefs,
+                        dev.echodesktop.app.ui.components.LocalAvailability provides availability,
+                        dev.echodesktop.app.ui.components.LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
+                        dev.echodesktop.app.ui.components.LocalSignedIn provides { m -> signedIn[m.type to m.id] != null },
+                    ) {
+                    if (prefs.animations) {
+                        // Pages slide in from the right when opened and from the left when going back.
+                        // In energy saver mode the page simply switches (same composition, so the
+                        // open page keeps its state when the mode changes).
+                        AnimatedContent(
+                            targetState = navigator.current to navigator.depth,
+                            transitionSpec = {
+                                if (dev.echodesktop.app.energy.EnergySaver.active) {
+                                    androidx.compose.animation.EnterTransition.None.togetherWith(androidx.compose.animation.ExitTransition.None)
+                                } else {
+                                    val forward = targetState.second >= initialState.second
+                                    val dir = if (forward) 1 else -1
+                                    // Short and decelerating: the new page is there at once and settles in place.
+                                    (slideInHorizontally(tween(170, easing = LinearOutSlowInEasing)) { w -> dir * w / 28 } + fadeIn(tween(120)))
+                                        .togetherWith(fadeOut(tween(70)))
+                                }
+                            },
+                            contentKey = { it.first },
+                        ) { (screen, _) ->
+                            Content(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                        }
+                    } else {
+                        Content(navigator.current, container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+                    }
+                    }
+                }
+            }
+            if (showQueue && container.player != null && !queueOverlay) {
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
+                }
+            }
+        }
+        NotificationToast(Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 20.dp))
+        if (sidebarDrawer && drawerOpen) {
+            // Drawer over the page; a click beside it (or opening a page) closes it.
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(interactionSource = null, indication = null) { drawerOpen = false },
+            )
+            // Opaque even in the glass theme, so the page does not show through the drawer.
+            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)))
+        }
+        if (showQueue && container.player != null && queueOverlay) {
+            Box(
+                Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
+                    .shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    screen: Screen,
+    container: AppContainer,
+    navigator: Navigator,
+    actions: AppActions,
+    themeStore: ThemeStore,
+    searchHistory: SearchHistory,
+    current: MusicExtension?,
+    currentTrackId: String?,
+) {
+    val history by searchHistory.items.collectAsState()
+    when (screen) {
+        Screen.Extensions -> ExtensionsScreen(container, navigator)
+        Screen.Settings -> SettingsScreen(container, themeStore)
+        Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
+        Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
+        Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
+        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
+        is Screen.Login -> LoginScreen(container, screen.type, screen.id)
+        else -> {
+            if (current == null) return NoExtension { navigator.root(Screen.Extensions) }
+            when (screen) {
+                Screen.Home -> HomeScreen(current, actions, currentTrackId)
+                Screen.Library -> LibraryScreen(current, actions, currentTrackId)
+                Screen.Search -> SearchScreen(current, actions, currentTrackId, history, searchHistory::add)
+                is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId)
+                is Screen.Media -> {
+                    val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
+                    MediaScreen(ext, screen.item, actions, currentTrackId)
+                }
+            }
+        }
+    }
+}
+
+/** Below this width the sidebar leaves the window and opens as a drawer from the top bar. */
+private val SIDEBAR_DRAWER_WIDTH = 640.dp

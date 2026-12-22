@@ -1,0 +1,157 @@
+package dev.echodesktop.app
+
+import dev.echodesktop.core.AppConfig
+import dev.brahmkshatriya.echo.common.Extension
+import dev.brahmkshatriya.echo.common.clients.AlbumClient
+import dev.brahmkshatriya.echo.common.clients.DownloadClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistClient
+import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.downloads.DownloadEnvironment
+import dev.echodesktop.core.downloads.DownloadManager
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.AppPaths
+import dev.echodesktop.core.extensions.ExtensionManager
+import dev.echodesktop.core.playback.AudioEngine
+import dev.echodesktop.core.playback.PlayerController
+import dev.echodesktop.core.security.SecretCipher
+import dev.echodesktop.data.EncryptedUserStore
+import dev.echodesktop.data.StoredSettings
+import dev.echodesktop.extensions.FileExtensionSource
+import dev.echodesktop.playback.StreamProxy
+import dev.echodesktop.playback.mpv.MpvEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import org.slf4j.LoggerFactory
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** Builds and owns every service of the application (manual dependency injection). */
+class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
+    private val log = LoggerFactory.getLogger(AppContainer::class.java)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val events = AppEvents()
+
+    /** Requests from the command line, `echo://` links and later launches. */
+    val launchRequests = kotlinx.coroutines.flow.MutableSharedFlow<List<LaunchRequest>>(replay = 1, extraBufferCapacity = 8)
+    /** Operational settings: bundled `app.json`, overridable in `config.json` of the data folder. */
+    val config: AppConfig = AppConfig.load(
+        AppContainer::class.java.getResource("/app.json")?.readText(),
+        File(paths.root, "config.json"),
+    )
+
+    val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(config.network.connectTimeoutSeconds.toLong(), TimeUnit.SECONDS)
+        .readTimeout(config.network.readTimeoutSeconds.toLong(), TimeUnit.SECONDS)
+        // Counts received bytes for the resource monitor (one addition per read).
+        .addNetworkInterceptor(dev.echodesktop.playback.TrafficInterceptor())
+        .build()
+
+    val settings = StoredSettings(paths, cipher)
+    val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
+    val fileExtensions = FileExtensionSource(paths)
+    val builtins = BuiltinExtensions(this)
+    /** Embedded browser, created lazily (Chromium is downloaded on first use). */
+    val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
+
+    val extensions = ExtensionManager(
+        sources = listOf(builtins, fileExtensions),
+        settings = settings.app,
+        extensionSettings = settings,
+        users = users,
+        events = events,
+        webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
+    )
+    val streamProxy = StreamProxy(http, config.playback.resumeAttempts)
+
+    /** Null when libmpv cannot be loaded; the UI then explains the problem. */
+    val engine: AudioEngine? = try {
+        MpvEngine(
+            File(paths.cache, "mpv"), mediaControls = true,
+            bufferMb = config.playback.bufferMb, networkTimeoutSeconds = config.playback.networkTimeoutSeconds,
+        )
+    } catch (e: Throwable) {
+        log.error("Audio engine unavailable", e)
+        null
+    }
+
+    val audio = AudioPrefs(settings.app, engine)
+
+    val player: PlayerController? = engine?.let {
+        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher)
+    }
+
+    val downloads = DownloadManager(
+        env = object : DownloadEnvironment {
+            override suspend fun downloaders(): List<Extension<*>> = extensions.misc.value.filter { ext ->
+                ext.isEnabled && ext.instance.value().getOrNull() is DownloadClient
+            }
+            override suspend fun musicExtension(id: String): Extension<*>? = extensions.music.value.find { it.id == id && it.isEnabled }
+            override suspend fun lyricsExtensions(): List<Extension<*>> = extensions.lyrics.value.filter { it.isEnabled }
+        },
+        events = events,
+        stateFile = File(paths.database, "downloads.json"),
+        downloadsDir = paths.downloads,
+        scope = scope,
+        cipher = cipher,
+    ).apply {
+        onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
+    }
+
+    init {
+        // TrackMix also draws from the local library when the Offline extension is enabled.
+        player?.trackMixer?.providers = listOf(
+            dev.echodesktop.core.playback.mix.MixCandidateProvider { query ->
+                val enabled = extensions.music.value.any { it.id == OfflineExtension.ID && it.isEnabled }
+                if (!enabled) emptyList() else (builtins.offline.value as? OfflineExtension)?.mixCandidates(query).orEmpty()
+            },
+        )
+        // Downloaded tracks are played from disk rather than streamed.
+        player?.downloadedFile = { extensionId, trackId ->
+            downloads.tasks.value.lastOrNull {
+                it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed &&
+                    it.context.extensionId == extensionId && it.context.track.id == trackId
+            }?.file?.let(::File)
+        }
+    }
+
+    /** Loads every track of an album or playlist (used by downloads and "play all"). */
+    suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track> {
+        val ext = extensions.music.value.find { it.id == extensionId } ?: error("Extension $extensionId is not available")
+        return when (item) {
+            is Track -> listOf(item)
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }.getOrThrow()
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }.getOrThrow()
+            else -> throw IllegalArgumentException("This item cannot be downloaded")
+        }
+    }
+
+    val extensionUpdates = ExtensionUpdates(this)
+
+    fun start() {
+        dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
+        scope.launch {
+            runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
+            builtins.refresh()
+            audio.apply()
+            player?.restore()
+            downloads.resume()
+            extensionUpdates.startAutoCheck()
+        }
+    }
+
+    override fun close() {
+        runCatching { kotlinx.coroutines.runBlocking { player?.saveNow() } }
+        runCatching { engine?.close() }
+        runCatching { streamProxy.close() }
+        runCatching { web.close() }
+    }
+}

@@ -1,0 +1,473 @@
+package dev.echodesktop.app
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import dev.echodesktop.app.ui.App
+import dev.echodesktop.app.ui.AppActions
+import dev.echodesktop.app.ui.EchoTheme
+import dev.echodesktop.app.ui.Navigator
+import dev.echodesktop.app.ui.Screen
+import dev.echodesktop.app.ui.SearchHistory
+import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.components.isPlayPauseShortcut
+import dev.echodesktop.app.ui.components.rememberTypingGuard
+import dev.echodesktop.app.ui.player.MiniPlayer
+import dev.echodesktop.core.AppPaths
+import dev.echodesktop.core.security.KeyFileCipher
+import dev.echodesktop.core.security.KeyProtector
+import dev.echodesktop.platformwindows.Dpapi
+import dev.echodesktop.platformwindows.ProtocolRegistration
+import org.slf4j.LoggerFactory
+import org.slf4j.bridge.SLF4JBridgeHandler
+import java.io.File
+import javax.swing.JOptionPane
+
+/** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
+const val KEY_CLOSE_PLAYER = "close_player"
+
+/** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
+const val KEY_INSTANT_OPEN = "instant_open"
+
+/** Whether the mini player shows its live lyrics strip (remembered between sessions). */
+const val KEY_MINI_LYRICS = "mini_player_lyrics"
+
+/** Set by the packaging plugin when it runs the app once to build the class-data archive. */
+private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
+
+/** Closes the launcher splash (-splash) when no window will replace it. */
+private fun closeSplash() {
+    runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
+}
+
+fun main(args: Array<String>) {
+    val mainEntered = StartupTimer.sinceLaunch()
+    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
+    // launcher's splash closes when the window shows; a start hidden in the tray has none.
+    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
+    if (background) closeSplash()
+    val paths = AppPaths.default()
+    paths.logs.mkdirs()
+    // Must be set before the first logger is created (used by logback.xml).
+    System.setProperty("echo.logDir", paths.logs.absolutePath)
+    // Native libraries shipped with the installer (libmpv) live in the resources folder.
+    System.getProperty("compose.application.resources.dir")?.let { dir ->
+        val current = System.getProperty("jna.library.path")
+        System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
+    }
+    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
+    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
+    val instance = SingleInstance(paths.root)
+    if (!instance.tryAcquire()) {
+        // Another window is running: hand it the arguments and quit.
+        if (instance.forward(args.toList())) {
+            closeSplash()
+            return
+        }
+    }
+    // A short id per run, on every log line, to tell sessions apart in the files.
+    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
+    // The graphics library (a large native DLL) loads while the services below are built
+    // (not in a launch that only hands its arguments over to the running window).
+    Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
+    Thread({ StartupTimer.warmUpWindowing() }, "warm-up-awt").apply { isDaemon = true }.start()
+    SLF4JBridgeHandler.removeHandlersForRootLogger()
+    SLF4JBridgeHandler.install()
+    val log = LoggerFactory.getLogger("EchoDesktop")
+    log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
+        System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
+    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, StartupTimer.sinceLaunch())
+    // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
+    Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
+    CpuWatch.start(log)
+    with(dev.echodesktop.app.ui.components.PerfFlags) {
+        log.info("Perf flags: blurCache={} lyricsFade={} ecoQos={}", blurCache, lyricsFade, ecoQos)
+    }
+
+    val container = try {
+        val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
+        AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), protector))
+    } catch (e: Throwable) {
+        log.error("Fatal start-up error", e)
+        JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+        return
+    }
+    // No silent crash: every uncaught error is logged and shown to the user.
+    Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        log.error("Uncaught exception in {}", thread.name, e)
+        if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
+        container.events.errors.tryEmit(e)
+    }
+    runCatching { ImageCache.install(java.io.File(paths.cache, "images"), container.settings.app) }
+    runCatching { dev.echodesktop.app.builtin.LocalCovers.install(java.io.File(paths.cache, "local-covers")) }
+        .onFailure { log.warn("Image cache unavailable", it) }
+    dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
+    log.info("Startup: services ready {} ms after launch", StartupTimer.sinceLaunch())
+    // Extensions, player restore and downloads start once the first frame is on screen, so they
+    // don't compete with the window for the CPU (a tray start has no frame: start right away).
+    val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+    val startServices: () -> Unit = { if (servicesStarted.compareAndSet(false, true)) container.start() }
+    if (background) startServices()
+    instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
+    val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
+    if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
+    // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
+    if (!TRAINING_RUN) Thread({
+        val launcher = ProtocolRegistration.launcher()
+        launcher?.let(ProtocolRegistration::register)
+        dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
+    }, "registration").apply { isDaemon = true }.start()
+
+    application(exitProcessOnExit = true) {
+        remember { log.info("Startup: compose application {} ms after launch", StartupTimer.sinceLaunch()) }
+        val navigator = remember { Navigator() }
+        val actions = remember { AppActions(container, navigator) }
+        val themeStore = remember { ThemeStore(container.settings.app) }
+        val history = remember { SearchHistory(container.settings.app) }
+        val theme by themeStore.settings.collectAsState()
+        // Never larger than the screen minus the taskbar (a 1280x800 window overflowed a 1366x768
+        // laptop at 125 %): centred, and maximized when the screen is too small for a comfortable size.
+        val windowState = remember {
+            val usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+            val width = minOf(1280f, usable.width * 0.92f)
+            val height = minOf(800f, usable.height * 0.92f)
+            androidx.compose.ui.window.WindowState(
+                placement = if (usable.width < 1100 || usable.height < 700) {
+                    androidx.compose.ui.window.WindowPlacement.Maximized
+                } else {
+                    androidx.compose.ui.window.WindowPlacement.Floating
+                },
+                position = androidx.compose.ui.window.WindowPosition(androidx.compose.ui.Alignment.Center),
+                size = DpSize(width.dp, height.dp),
+            )
+        }
+        // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
+        val settingsVersionTray by container.settings.app.changes.collectAsState()
+        val stopOnClose = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) ?: true }
+        val instantOpen = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true }
+        val keepInTray = (instantOpen || !stopOnClose) && androidx.compose.ui.window.isTraySupported
+        var windowVisible by remember { mutableStateOf(!(background && keepInTray)) }
+        val quit = {
+            container.close()
+            instance.close()
+            exitApplication()
+        }
+        if (keepInTray) {
+            val trayIcon = remember { appIcon() }
+            if (trayIcon != null) {
+                Tray(
+                    icon = trayIcon,
+                    tooltip = AppInfo.NAME,
+                    onAction = { windowVisible = true },
+                    menu = {
+                        Item(dev.echodesktop.app.i18n.tr("Show"), onClick = { windowVisible = true })
+                        container.player?.let { p ->
+                            Item(dev.echodesktop.app.i18n.tr("Play / pause"), onClick = { p.togglePlay() })
+                            Item(dev.echodesktop.app.i18n.tr("Next"), onClick = { p.next() })
+                            Item(dev.echodesktop.app.i18n.tr("Previous"), onClick = { p.previous() })
+                        }
+                        Separator()
+                        Item(dev.echodesktop.app.i18n.tr("Quit"), onClick = quit)
+                    },
+                )
+            }
+        }
+        val typing = rememberTypingGuard()
+        // Bumped to bring the main window to the front (the mini player's "open the main window").
+        var raiseMain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        Window(
+            onCloseRequest = {
+                if (actions.miniPlayerOpen.value) {
+                    // The mini player stays on screen: the music goes on and only this window hides.
+                    windowVisible = false
+                } else if (keepInTray) {
+                    windowVisible = false
+                    if (stopOnClose) container.player?.pause()
+                } else {
+                    quit()
+                }
+            },
+            visible = windowVisible,
+            state = windowState,
+            title = AppInfo.NAME,
+            icon = remember { appIcon() },
+            onKeyEvent = { e ->
+                if (e.type != KeyEventType.KeyDown) return@Window false
+                val player = container.player
+                when {
+                    e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
+                    e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
+                    e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
+                    e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
+                    e.isCtrlPressed && (e.key == Key.F || e.key == Key.K) -> {
+                        if (navigator.top != Screen.Search) navigator.root(Screen.Search)
+                        dev.echodesktop.app.ui.SearchModel.requestFocus(); true
+                    }
+                    e.isCtrlPressed && e.key == Key.Comma -> { navigator.root(Screen.Settings); true }
+                    isPlayPauseShortcut(e.key, e.isCtrlPressed, typing.isTyping) -> { player?.togglePlay(); player != null }
+                    e.key == Key.MediaNext || (e.isCtrlPressed && e.key == Key.DirectionRight) -> { player?.next(); player != null }
+                    e.key == Key.MediaPrevious || (e.isCtrlPressed && e.key == Key.DirectionLeft) -> { player?.previous(); player != null }
+                    e.isCtrlPressed && e.key == Key.DirectionUp -> { container.audio.setVolume(container.audio.volume.value + 5); true }
+                    e.isCtrlPressed && e.key == Key.DirectionDown -> { container.audio.setVolume(container.audio.volume.value - 5); true }
+                    else -> false
+                }
+            },
+        ) {
+            remember { log.info("Startup: window content {} ms after launch", StartupTimer.sinceLaunch()) }
+            LaunchedEffect(raiseMain) {
+                if (raiseMain == 0) return@LaunchedEffect
+                androidx.compose.runtime.withFrameNanos { }
+                window.toFront()
+                window.requestFocus()
+            }
+            // Any size down to a phone-like window stays usable (drawer sidebar, two-line bars).
+            window.minimumSize = java.awt.Dimension(360, 360)
+            LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos { }
+                log.info("Startup: first frame {} ms after launch", StartupTimer.sinceLaunch())
+                startServices()
+                if (TRAINING_RUN) {
+                    // Packaging training run (AppCdsPrebuild): visit the main screens so their
+                    // classes land in the shipped class-data archive, then quit cleanly.
+                    for (screen in listOf(Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads, Screen.History,
+                        Screen.Extensions, Screen.Settings, Screen.Home)) {
+                        navigator.root(screen)
+                        kotlinx.coroutines.delay(1_500)
+                    }
+                    actions.nowPlayingOpen.value = true
+                    kotlinx.coroutines.delay(1_500)
+                    actions.nowPlayingOpen.value = false
+                    kotlinx.coroutines.delay(2_000)
+                    quit()
+                }
+            }
+            // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
+            // Only "paused" is read here: collecting the whole engine state (position included)
+            // recomposed the entire window several times a second during playback.
+            val enginePaused = container.player?.engineState?.let { flow ->
+                remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
+            }
+            val hasCurrent = container.player?.state?.let { flow ->
+                remember(flow) { flow.map { it.current != null }.distinctUntilChanged() }.collectAsState(flow.value.current != null).value
+            } ?: false
+            // The taskbar vinyl stays still in energy saver mode.
+            val spinning = hasCurrent && enginePaused == false && !dev.echodesktop.app.energy.EnergySaver.active
+            LaunchedEffect(spinning, windowVisible) {
+                dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
+                // Hidden in the tray: no taskbar button to animate, so no icon churn either.
+                if (!spinning || !windowVisible) return@LaunchedEffect
+                val frames = TaskbarVinyl.frames()
+                var shown = -1
+                while (true) {
+                    val step = (dev.echodesktop.app.ui.components.VinylSpin.angleAt() / TaskbarVinyl.STEP).toInt() % frames.size
+                    if (step != shown) { window.iconImages = frames[step]; shown = step }
+                    kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
+                }
+            }
+            LaunchedEffect(Unit) {
+                container.launchRequests.collect { requests ->
+                    windowVisible = true
+                    requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
+                }
+            }
+            // Optional: the whole interface takes the dominant colour of the current cover.
+            val settingsVersion by container.settings.app.changes.collectAsState()
+            val coverColours = remember(settingsVersion) { container.settings.app.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false }
+            val playing = container.player?.state?.collectAsState()?.value
+            val cover = (playing?.loadedTrack ?: playing?.current?.track)?.cover
+            var coverAccent by remember { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+            LaunchedEffect(cover, coverColours) {
+                coverAccent = if (coverColours && cover != null) dev.echodesktop.app.ui.player.Palette.dominant(cover) else null
+            }
+            val shownTheme = coverAccent?.let { theme.copy(accent = it) } ?: theme
+            val uiActive = windowVisible && !windowState.isMinimized
+            androidx.compose.runtime.CompositionLocalProvider(dev.echodesktop.app.ui.components.LocalUiActive provides uiActive) {
+            typing.Watch {
+            EchoTheme(shownTheme, isSystemInDarkTheme()) {
+                // Title bar in the colour of the interface (dark glass uses the graphite tone).
+                val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                val caption = if (scheme.background.alpha < 1f) dev.echodesktop.app.ui.Tones.Background else scheme.background
+                LaunchedEffect(caption, scheme.onBackground) {
+                    dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
+                }
+                if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) {
+                    androidx.compose.foundation.layout.Box {
+                        dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
+                        App(container, navigator, actions, themeStore, history)
+                    }
+                } else {
+                    App(container, navigator, actions, themeStore, history)
+                }
+            }
+            }
+            }
+        }
+        val mini by actions.miniPlayerOpen.collectAsState()
+        if (mini && container.player != null) {
+            val closeMini: () -> Unit = {
+                actions.miniPlayerOpen.value = false
+                // Closing the mini player while the main window is hidden is like closing the main window.
+                if (!windowVisible) {
+                    if (!keepInTray) quit() else if (stopOnClose) container.player.pause()
+                }
+            }
+            val showMain: () -> Unit = {
+                windowVisible = true
+                windowState.isMinimized = false
+                raiseMain++
+                actions.miniPlayerOpen.value = false
+            }
+            var miniLyrics by remember { mutableStateOf(container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
+            val miniState = rememberWindowState(
+                size = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics),
+                position = remember { miniPlayerPosition(dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)) },
+            )
+            // The lyrics strip grows the window upwards: its bottom edge stays where it was.
+            LaunchedEffect(miniLyrics) {
+                val target = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)
+                val grow = target.height - miniState.size.height
+                if (grow == 0.dp) return@LaunchedEffect
+                (miniState.position as? androidx.compose.ui.window.WindowPosition.Absolute)?.let {
+                    miniState.position = androidx.compose.ui.window.WindowPosition(it.x, it.y - grow)
+                }
+                miniState.size = target
+            }
+            Window(
+                onCloseRequest = closeMini,
+                state = miniState,
+                title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
+                undecorated = true,
+                alwaysOnTop = true,
+                resizable = false,
+                icon = remember { appIcon() },
+            ) {
+                EchoTheme(theme, isSystemInDarkTheme()) {
+                    val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
+                    val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
+                        else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                    LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
+                    val lyricsSources by container.extensions.lyrics.collectAsState()
+                    val lyrics = if (miniLyrics) {
+                        dev.echodesktop.app.ui.player.rememberTrackLyrics(
+                            container.player, lyricsSources, remember { dev.echodesktop.app.ui.localLyricsAudio(container) },
+                            remember { dev.echodesktop.app.ui.keepLyricsFor(container) },
+                        )
+                    } else {
+                        null
+                    }
+                    val volume by container.audio.volume.collectAsState()
+                    MiniPlayer(
+                        container.player, glass, theme.accent, container.events.errors,
+                        lyrics = lyrics,
+                        onToggleLyrics = {
+                            miniLyrics = !miniLyrics
+                            container.settings.app.putBoolean(KEY_MINI_LYRICS, miniLyrics)
+                        },
+                        onShowMainWindow = showMain,
+                        onOpenNowPlaying = {
+                            actions.nowPlayingOpen.value = true
+                            showMain()
+                        },
+                        volume = volume,
+                        onVolume = container.audio::setVolume,
+                        onClose = closeMini,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Bottom-right corner of the work area (above the taskbar), with a small margin. */
+private fun miniPlayerPosition(size: DpSize): androidx.compose.ui.window.WindowPosition = runCatching {
+    // AWT bounds are in scaled (logical) units, the same as dp on Windows.
+    val area = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val margin = 16
+    androidx.compose.ui.window.WindowPosition(
+        (area.x + area.width - size.width.value - margin).dp,
+        (area.y + area.height - size.height.value - margin).dp,
+    )
+}.getOrDefault(androidx.compose.ui.window.WindowPosition.PlatformDefault)
+
+/** Frames of the turning taskbar icon, drawn once on first playback, off the UI thread. */
+/** Start-up timings in the log, measured from the process start (the launcher, not the JVM). */
+private object StartupTimer {
+    private val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
+        .orElse(System.currentTimeMillis())
+
+    fun sinceLaunch(): Long = System.currentTimeMillis() - launched
+
+    fun warmUpGraphics() {
+        runCatching {
+            val library = Class.forName("org.jetbrains.skiko.Library")
+            library.getMethod("load").invoke(library.getField("INSTANCE").get(null))
+        }
+        // The system font manager (DirectWrite) and the default typeface are what the first text
+        // layout waits for: set them up here, in parallel with the services.
+        runCatching {
+            val fonts = org.jetbrains.skia.FontMgr.default
+            fonts.matchFamilyStyle("Segoe UI", org.jetbrains.skia.FontStyle.NORMAL)
+            fonts.legacyMakeTypeface("", org.jetbrains.skia.FontStyle.NORMAL)
+        }
+    }
+
+    /** AWT's toolkit and screen list, needed by the window, initialised off the main thread. */
+    fun warmUpWindowing() {
+        runCatching {
+            java.awt.Toolkit.getDefaultToolkit()
+            java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        }
+    }
+}
+
+private object TaskbarVinyl {
+    const val STEP = 15f
+    const val TICK_MS = 75L
+    private val sizes = listOf(16, 20, 24, 32, 40, 48, 64)
+    @Volatile private var cache: List<List<java.awt.Image>>? = null
+
+    suspend fun frames(): List<List<java.awt.Image>> = cache ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        (0 until (360 / STEP).toInt()).map { i -> sizes.map { dev.echodesktop.app.ui.components.VinylArt.frame(it, i * STEP) } }
+    }.also { cache = it }
+}
+
+private fun appIcon(): BitmapPainter? = runCatching {
+    AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
+}.getOrNull()
+
+/** Machine facts useful to troubleshoot (no user data): memory, CPUs, screens and scaling, locale. */
+private fun logEnvironment(log: org.slf4j.Logger) = runCatching {
+    val rt = Runtime.getRuntime()
+    log.info("CPUs {}, max heap {} MB, locale {}, time zone {}", rt.availableProcessors(), rt.maxMemory() / 1_048_576,
+        java.util.Locale.getDefault(), java.time.ZoneId.systemDefault())
+    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.forEachIndexed { i, d ->
+            val mode = d.displayMode
+            val scale = d.defaultConfiguration.defaultTransform.scaleX
+            log.info("Screen {}: {}x{} @ {} Hz, scale {}%", i, mode.width, mode.height, mode.refreshRate, (scale * 100).toInt())
+        }
+    }
+    log.info("Rendering API: {}", System.getProperty("skiko.renderApi") ?: "default")
+}.onFailure { log.debug("Environment details unavailable", it) }

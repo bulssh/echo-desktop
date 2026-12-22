@@ -1,0 +1,15 @@
+{
+  "network": {
+    "connectTimeoutSeconds": 20,
+    "readTimeoutSeconds": 60
+  },
+  "updates": {
+    "checkIntervalHours": 2,
+    "maxExtensionSizeMb": 300
+  },
+  "playback": {
+    "bufferMb": 64,
+    "networkTimeoutSeconds": 30,
+    "resumeAttempts": 3
+  }
+}

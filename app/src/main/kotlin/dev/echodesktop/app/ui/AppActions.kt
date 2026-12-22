@@ -1,0 +1,214 @@
+package dev.echodesktop.app.ui
+
+import dev.echodesktop.app.i18n.tr
+
+import dev.brahmkshatriya.echo.common.clients.AlbumClient
+import dev.brahmkshatriya.echo.common.clients.ArtistClient
+import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.Shelf
+import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
+import dev.brahmkshatriya.echo.common.clients.SaveClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import dev.brahmkshatriya.echo.common.clients.PlaylistClient
+import dev.brahmkshatriya.echo.common.clients.ShareClient
+import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.components.ItemAction
+import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.launch
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+
+/** User actions shared by every screen. */
+class AppActions(private val container: AppContainer, val navigator: Navigator) {
+    private val scope get() = container.scope
+    private val player get() = container.player
+
+    /** Loaded clients of music extensions, to show only the actions they support. */
+    @Volatile private var clients: Map<String, ExtensionClient?> = emptyMap()
+
+    /** Dialog currently shown (playlist picker, editor, confirmation). */
+    val dialog = MutableStateFlow<DialogRequest?>(null)
+
+    /** Full-window player and always-on-top mini player. */
+    val nowPlayingOpen = MutableStateFlow(false)
+    val miniPlayerOpen = MutableStateFlow(false)
+
+    init {
+        scope.launch {
+            container.extensions.music.collect { list ->
+                clients = list.associate { it.id to it.instance.value().getOrNull() }
+            }
+        }
+    }
+
+    fun client(extensionId: String): ExtensionClient? = clients[extensionId]
+
+    private fun requirePlayer() = player ?: run {
+        scope.launch { container.events.messages.emit(Message("Audio engine unavailable: see the log file")) }
+        null
+    }
+
+    fun playTracks(extensionId: String, tracks: List<Track>, start: Int, context: EchoMediaItem?, shuffle: Boolean = false) {
+        requirePlayer()?.play(extensionId, tracks, start, context, shuffle)
+    }
+
+    fun open(extensionId: String, item: EchoMediaItem) {
+        if (item is Track) playTracks(extensionId, listOf(item), 0, null)
+        else navigator.open(Screen.Media(extensionId, item))
+    }
+
+    /** Loads every track of a list item (album, playlist) and plays it. */
+    fun playItem(extensionId: String, item: EchoMediaItem, shuffle: Boolean = false, mode: QueueMode = QueueMode.Replace) {
+        scope.launch {
+            val tracks = loadTracks(extensionId, item) ?: return@launch
+            when (mode) {
+                QueueMode.Replace -> playTracks(extensionId, tracks, 0, item, shuffle)
+                QueueMode.Next -> requirePlayer()?.addNext(extensionId, tracks, item)
+                QueueMode.Last -> requirePlayer()?.addToQueue(extensionId, tracks, item)
+            }
+        }
+    }
+
+    enum class QueueMode { Replace, Next, Last }
+
+    suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track>? {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return null
+        val result = when (item) {
+            is Track -> Result.success(listOf(item))
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }
+            // Artist: the tracks of the first page of the artist feed (top tracks first), else a radio.
+            is Artist -> ext.getAs<ArtistClient, List<Track>> {
+                val feed = loadFeed(loadArtist(item))
+                feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data.flatMap { shelf ->
+                    when (shelf) {
+                        is Shelf.Lists.Tracks -> shelf.list
+                        is Shelf.Item -> listOfNotNull(shelf.media as? Track)
+                        else -> emptyList()
+                    }
+                }.distinctBy { it.id }
+            }.map { tracks ->
+                if (tracks.isEmpty() && item.isRadioSupported) {
+                    player?.startRadio(extensionId, item)
+                    return null
+                }
+                tracks
+            }
+            else -> return null
+        }
+        return result.getOrElse { container.events.errors.emit(it); null }
+    }
+
+    fun share(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<ShareClient, String> { onShare(item) }
+            .onSuccess {
+                Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null)
+                container.events.messages.emit(Message("Link copied to the clipboard"))
+            }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    fun actionsFor(extensionId: String, item: EchoMediaItem): List<ItemAction> = buildList {
+        add(ItemAction(tr("Play"), LineIcons.Play) { if (item is Track) playTracks(extensionId, listOf(item), 0, null) else playItem(extensionId, item) })
+        if (item is Track || item is Album || item is Playlist) {
+            add(ItemAction(tr("Play next"), LineIcons.PlayNext) { playItem(extensionId, item, mode = QueueMode.Next) })
+            add(ItemAction(tr("Add to queue"), LineIcons.QueueAdd) { playItem(extensionId, item, mode = QueueMode.Last) })
+        }
+        add(ItemAction.Separator)
+        if (item !is Track) add(ItemAction(tr("Open"), LineIcons.Expand) { navigator.open(Screen.Media(extensionId, item)) })
+        if (item.isRadioSupported) add(ItemAction(tr("Start radio"), LineIcons.Radio) { player?.startRadio(extensionId, item) })
+        if (item is Track) {
+            item.album?.let { album -> add(ItemAction(tr("Go to album"), LineIcons.Disc) { navigator.open(Screen.Media(extensionId, album)) }) }
+            item.artists.firstOrNull()?.let { artist -> add(ItemAction(tr("Go to artist"), LineIcons.User) { navigator.open(Screen.Media(extensionId, artist)) }) }
+        }
+        add(ItemAction.Separator)
+        if (item.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, item) })
+        val client = client(extensionId)
+        if (client is PlaylistEditClient && (item is Track || item is Album || item is Playlist)) {
+            add(ItemAction(tr("Add to playlist…"), LineIcons.Plus) { dialog.value = DialogRequest.AddToPlaylist(extensionId, item) })
+        }
+        if (client is LikeClient && item is Track) add(ItemAction(tr("Like / unlike"), LineIcons.Heart) { toggleLike(extensionId, item) })
+        if (client is SaveClient) add(ItemAction(tr("Save / remove from library"), LineIcons.Library) { toggleSave(extensionId, item) })
+        if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+            add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, item) })
+        }
+    }
+
+    /**
+     * Right-click menu of a playlist in the sidebar: play, shuffle, queue, download, then the
+     * editing actions the extension supports. [onChanged] runs after a rename / delete.
+     */
+    fun playlistMenu(extensionId: String, playlist: Playlist, onChanged: () -> Unit): List<ItemAction> = buildList {
+        add(ItemAction(tr("Play"), LineIcons.Play) { playItem(extensionId, playlist) })
+        add(ItemAction(tr("Shuffle"), LineIcons.Shuffle) { playItem(extensionId, playlist, shuffle = true) })
+        add(ItemAction(tr("Play next"), LineIcons.PlayNext) { playItem(extensionId, playlist, mode = QueueMode.Next) })
+        add(ItemAction(tr("Add to queue"), LineIcons.QueueAdd) { playItem(extensionId, playlist, mode = QueueMode.Last) })
+        if (playlist.isRadioSupported) add(ItemAction(tr("Start radio"), LineIcons.Radio) { player?.startRadio(extensionId, playlist) })
+        add(ItemAction.Separator)
+        add(ItemAction(tr("Open"), LineIcons.Expand) { navigator.open(Screen.Media(extensionId, playlist)) })
+        if (extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+            add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, playlist) })
+        }
+        if (playlist.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, playlist) })
+        val client = client(extensionId)
+        if (client is PlaylistEditClient && playlist.isEditable) {
+            add(ItemAction.Separator)
+            add(ItemAction(tr("Rename / edit…"), LineIcons.Edit) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
+            if (client is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient) {
+                add(ItemAction(tr("Change image…"), LineIcons.Image) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
+            }
+            add(ItemAction(tr("Delete"), LineIcons.Trash, destructive = true) {
+                dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${playlist.title}\"? This cannot be undone.") {
+                    scope.launch {
+                        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+                        ext.getAs<PlaylistEditClient, Unit> { deletePlaylist(playlist) }
+                            .onSuccess {
+                                val screen = navigator.current
+                                if (screen is Screen.Media && screen.item.id == playlist.id) navigator.back()
+                                onChanged()
+                            }
+                            .onFailure { container.events.errors.emit(it) }
+                    }
+                }
+            })
+        }
+    }
+
+    private fun toggleLike(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<LikeClient, Boolean> { val liked = isItemLiked(item); likeItem(item, !liked); !liked }
+            .onSuccess { container.events.messages.emit(Message(if (it) "Liked ${item.title}" else "Removed like from ${item.title}")) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    private fun toggleSave(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<SaveClient, Boolean> { val saved = isItemSaved(item); saveToLibrary(item, !saved); !saved }
+            .onSuccess { container.events.messages.emit(Message(if (it) "Saved ${item.title}" else "Removed ${item.title} from the library")) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    fun reportError(error: Throwable) {
+        scope.launch { container.events.errors.emit(error) }
+    }
+
+    /** Asks the quality first (only the ones the track really offers), then downloads. */
+    fun download(extensionId: String, item: EchoMediaItem) {
+        dialog.value = DialogRequest.DownloadQuality(extensionId, item)
+    }
+
+    fun startDownload(extensionId: String, item: EchoMediaItem, quality: Int?) {
+        container.downloads.enqueue(extensionId, item, targetQuality = quality)
+        scope.launch { container.events.messages.emit(Message("Added to downloads: ${item.title}")) }
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "_comment": "Public extensions used only by CI to check compatibility. Nothing is stored or redistributed.",
+  "repositoryCodes": ["extension"],
+  "repositories": [
+    "GuruOfTheMoon/echo-deezer-extension",
+    "itsmechinmoy/echo-spotify-extension",
+    "LuftVerbot/echo-echodown-extension"
+  ],
+  "required": ["deezer", "spotify", "youtube", "ytm", "echodown"]
+}

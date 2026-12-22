@@ -1,0 +1,248 @@
+package dev.echodesktop.core.playback
+
+import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
+import dev.brahmkshatriya.echo.common.clients.TrackClient
+import dev.brahmkshatriya.echo.common.models.Chapter
+import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.brahmkshatriya.echo.common.models.Feed
+import dev.brahmkshatriya.echo.common.models.ImportType
+import dev.brahmkshatriya.echo.common.models.Metadata
+import dev.brahmkshatriya.echo.common.models.NetworkRequest
+import dev.brahmkshatriya.echo.common.models.Shelf
+import dev.brahmkshatriya.echo.common.models.Streamable
+import dev.brahmkshatriya.echo.common.models.Streamable.Media.Companion.toServerMedia
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.brahmkshatriya.echo.common.models.User
+import dev.brahmkshatriya.echo.common.settings.Setting
+import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.extensions.ExtensionEntry
+import dev.echodesktop.core.extensions.ExtensionManager
+import dev.echodesktop.core.extensions.ExtensionSettingsProvider
+import dev.echodesktop.core.extensions.ExtensionSource
+import dev.echodesktop.core.extensions.UserStore
+import dev.echodesktop.core.settings.KeyValueStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PlayerControllerTest {
+    @TempDir lateinit var dir: File
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @AfterEach fun tearDown() = runBlocking { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() }
+
+    private class FakeEngine : AudioEngine {
+        val loaded = CopyOnWriteArrayList<EngineSource>()
+        val seeks = CopyOnWriteArrayList<Long>()
+        override val state = MutableStateFlow(EngineState())
+        override val events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 8)
+        override fun load(source: EngineSource, startMs: Long, play: Boolean) {
+            loaded += source
+            state.value = state.value.copy(isIdle = false, isPaused = !play, positionMs = startMs)
+        }
+        override fun play() { state.value = state.value.copy(isPaused = false) }
+        override fun pause() { state.value = state.value.copy(isPaused = true) }
+        override fun stop() { state.value = EngineState() }
+        override fun seekTo(positionMs: Long) { seeks += positionMs; state.value = state.value.copy(positionMs = positionMs) }
+        override val remoteCommands = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 8)
+        override fun setVolume(percent: Int) {}
+        override fun setEffects(effects: AudioEffects) {}
+        override fun setVideoWindow(handle: Long?) {}
+        override fun close() {}
+    }
+
+    private class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
+        override suspend fun getSettingItems(): List<Setting> = emptyList()
+        override fun setSettings(settings: Settings) {}
+        override suspend fun loadTrack(track: Track, isDownload: Boolean) =
+            if (track.id == "broken") error("server down") else track.copy(streamables = listOf(Streamable.server("s-${track.id}", 0)))
+        override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media =
+            "https://example.invalid/${streamable.id}".toServerMedia()
+        override suspend fun loadFeed(track: Track): Feed<Shelf>? = null
+        override suspend fun getChapters(track: Track) = chapters
+    }
+
+    private val registry = object : StreamRegistry {
+        override fun register(provider: Streamable.InputProvider) = "http://127.0.0.1/p"
+        override fun register(request: NetworkRequest) = request.url
+        override fun clear() {}
+    }
+
+    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList()): Pair<PlayerController, AppEvents> {
+        val events = AppEvents()
+        val meta = Metadata("x", "", ImportType.BuiltIn, ExtensionType.MUSIC, "music", "Music", "1", "", "test")
+        val source = object : ExtensionSource {
+            override val extensions = flowOf(listOf(Result.success<ExtensionEntry>(meta to lazy<ExtensionClient> { FakeMusic(chapters) })))
+            override suspend fun refresh() {}
+        }
+        val settingsProvider = object : ExtensionSettingsProvider {
+            override fun settingsFor(metadata: Metadata): Settings = KeyValueStore(File(dir, "ext-${metadata.id}.json"))
+            override fun globalSettings(): Settings = KeyValueStore(File(dir, "global.json"))
+        }
+        val users = object : UserStore {
+            override val currentUsers = MutableStateFlow(emptyMap<Pair<ExtensionType, String>, String?>())
+            override suspend fun users(type: ExtensionType, extensionId: String) = emptyList<User>()
+            override suspend fun saveUsers(type: ExtensionType, extensionId: String, users: List<User>) {}
+            override suspend fun setCurrent(type: ExtensionType, extensionId: String, userId: String?) {}
+            override suspend fun remove(type: ExtensionType, extensionId: String, userId: String) {}
+        }
+        val settings = KeyValueStore(File(dir, "settings.json"))
+        val manager = ExtensionManager(listOf(source), settings, settingsProvider, users, events, scope = scope)
+        runBlocking { withTimeout(5000) { manager.music.first { it.isNotEmpty() } } }
+        return PlayerController(manager, engine, registry, settings, events, File(dir, "queue.json"), scope) to events
+    }
+
+    private fun waitUntil(condition: () -> Boolean) = runBlocking {
+        withTimeout(5000) { while (!condition()) kotlinx.coroutines.delay(10) }
+    }
+
+    @Test
+    fun `plays the selected track and moves through the queue`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")), startIndex = 0)
+        waitUntil { engine.loaded.size == 1 }
+        assertEquals("https://example.invalid/s-a", engine.loaded.single().url)
+        player.next()
+        waitUntil { engine.loaded.size == 2 }
+        assertEquals(1, player.state.value.index, engine.loaded.toString() + player.state.value.items.map { it.track.id })
+        assertTrue(engine.loaded.last().url.endsWith("s-b"))
+    }
+
+    @Test
+    fun `a restored queue is paused until the user plays it`() {
+        val first = controller(FakeEngine()).first
+        first.play("music", listOf(Track("a", "A")))
+        waitUntil { first.state.value.loadedTrack != null }
+        runBlocking { first.saveNow() }
+
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        runBlocking { player.restore() }
+        assertEquals("a", player.state.value.current?.track?.id)
+        assertTrue(engine.state.value.isPaused)
+        assertTrue(engine.loaded.isEmpty())
+        // The "play" media key loads the track instead of only unpausing an empty engine.
+        waitUntil { engine.remoteCommands.subscriptionCount.value > 0 }
+        engine.remoteCommands.tryEmit(RemoteCommand.Play)
+        waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
+    }
+
+    @Test
+    fun `play does nothing when the queue is empty`() {
+        val engine = FakeEngine()
+        controller(engine).first.togglePlay()
+        assertTrue(engine.state.value.isPaused)
+    }
+
+    @Test
+    fun `the end of the queue shows as paused`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A", isRadioSupported = false)))
+        waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
+        engine.state.value = engine.state.value.copy(isIdle = true)
+        engine.events.tryEmit(EngineEvent.Ended)
+        waitUntil { engine.state.value.isPaused }
+    }
+
+    @Test
+    fun `a downloaded copy is played instead of streaming`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        val file = File(dir, "a.mp3").apply { writeBytes(ByteArray(16)) }
+        player.downloadedFile = { ext, id -> if (ext == "music" && id == "a") file else null }
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        assertEquals(file.absolutePath, engine.loaded.single().url)
+    }
+
+    @Test
+    fun `a missing downloaded file falls back to streaming`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.downloadedFile = { _, _ -> File(dir, "deleted.mp3") }
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        assertTrue(engine.loaded.single().url.startsWith("https://"))
+    }
+
+    @Test
+    fun `a downloaded copy that does not play falls back to streaming`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        val file = File(dir, "a.mp3").apply { writeBytes(ByteArray(16)) }
+        player.downloadedFile = { _, _ -> file }
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.startsWith("https://"), engine.loaded.toString())
+    }
+
+    @Test
+    fun `an extension error is reported and does not crash the player`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("broken", "Broken"), Track("b", "B")))
+        // The failing track is skipped to the next one.
+        waitUntil { engine.loaded.any { it.url.endsWith("s-b") } || player.state.value.error != null }
+    }
+
+    @Test
+    fun `skip chapters are jumped over`() {
+        val engine = FakeEngine()
+        val chapters = listOf(Chapter("intro", 0, 10_000, Chapter.SkipType.SKIP), Chapter("song", 10_000))
+        val (player, _) = controller(engine, chapters)
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { player.state.value.chapters.size == 2 }
+        engine.state.value = engine.state.value.copy(positionMs = 500)
+        waitUntil { engine.seeks.contains(10_000L) }
+    }
+
+    @Test
+    fun `an engine error after a new pick retries the picked track, never the previous one`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { engine.loaded.size == 1 }
+        player.play("music", listOf(Track("c", "C"), Track("d", "D")))
+        waitUntil { engine.loaded.size == 2 && player.state.value.loadedTrack?.id == "c" }
+        // (Errors of a replaced file are dropped by the engine itself, see MpvEngineTest.)
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 3 }
+        assertTrue(engine.loaded.last().url.endsWith("s-c"), engine.loaded.toString())
+        assertEquals("c", player.state.value.current?.track?.id)
+    }
+
+    @Test
+    fun `a track that keeps failing shows its error instead of loading forever`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.size == 1 }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { engine.loaded.size == 2 }
+        waitUntil { player.state.value.loadedTrack != null }
+        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        waitUntil { player.state.value.error == "loading failed" }
+        assertEquals(false, player.state.value.isLoading)
+        assertEquals(2, engine.loaded.size)
+    }
+}

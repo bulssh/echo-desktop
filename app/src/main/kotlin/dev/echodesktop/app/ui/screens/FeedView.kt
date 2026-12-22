@@ -1,0 +1,290 @@
+package dev.echodesktop.app.ui.screens
+
+import dev.echodesktop.app.i18n.tr
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.HorizontalScrollbar
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.models.Shelf
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.ui.AppActions
+import dev.echodesktop.app.ui.FeedState
+import dev.echodesktop.app.ui.Screen
+import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.ErrorBox
+import dev.echodesktop.app.ui.components.MediaCard
+import dev.echodesktop.app.ui.components.SectionTitle
+import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.app.ui.components.TrackTableHeader
+import dev.echodesktop.app.ui.components.menuItems
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.components.parseHex
+
+private const val CATEGORY_PREVIEW = 24
+
+/** Renders a feed of shelves with tabs, infinite scrolling and error handling. */
+@Composable
+fun FeedView(
+    state: FeedState<Shelf>,
+    extensionId: String,
+    actions: AppActions,
+    currentTrackId: String?,
+    header: @Composable (() -> Unit)? = null,
+    extraItems: (LazyListScope.() -> Unit)? = null,
+    emptyText: String = "Nothing here yet",
+    quickFirstShelf: Boolean = false,
+) {
+    val listState = rememberLazyListState()
+    val nearEnd by remember {
+        derivedStateOf {
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            last >= listState.layoutInfo.totalItemsCount - 3
+        }
+    }
+    LaunchedEffect(nearEnd, state.items.size) { if (nearEnd) state.loadMore() }
+
+    val trackItemsState = remember(state) {
+        derivedStateOf { state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
+    }
+    val entries = remember(state) { derivedStateOf { feedEntries(state.items) } }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (header != null) item("header") { header() }
+            extraItems?.invoke(this)
+            if (state.tabs.size > 1) {
+                item("tabs") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itemsIndexed(state.tabs) { _, tab ->
+                            FilterChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) },
+                                shape = MaterialTheme.shapes.small)
+                        }
+                    }
+                }
+            }
+            val buttons = state.buttons
+            if (buttons?.showPlayAndShuffle == true) {
+                item("play-buttons") {
+                    val tracks = buttons.customTrackList ?: state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
+                    Row(Modifier.padding(horizontal = 32.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Play")) }
+                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Shuffle")) }
+                    }
+                }
+            }
+            // Track shelves are split into one lazy item per row: composing a 10-50 row shelf as a
+            // single item made vertical scrolling of the home page stutter when it came into view.
+            items(entries.value, contentType = { it.contentType }) { entry ->
+                when (entry) {
+                    is FeedEntry.Whole -> if (quickFirstShelf && entry.index == 0 && entry.shelf is Shelf.Lists.Items && entry.shelf.list.size >= 3) {
+                        QuickTiles(entry.shelf, extensionId, actions)
+                    } else {
+                        ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value)
+                    }
+                    is FeedEntry.TracksHeader -> Column {
+                        SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
+                        TrackTableHeader(Modifier.padding(horizontal = 24.dp))
+                    }
+                    is FeedEntry.TrackLine -> {
+                        val track = entry.shelf.list[entry.row]
+                        val itemActions = remember(track) { actions.actionsFor(extensionId, track) }
+                        TrackRow(track, entry.row, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, entry.shelf.list, entry.row, null) },
+                            actions = itemActions, modifier = Modifier.padding(horizontal = 24.dp))
+                    }
+                }
+            }
+            item("footer") {
+                when {
+                    state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
+                    state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
+                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = 32.dp, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (dev.echodesktop.app.ui.LocalUiPrefs.current.scrollbar) VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 2.dp))
+    }
+}
+
+@Composable
+private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, currentTrackId: String?, siblingTracks: List<Track>) {
+    when (shelf) {
+        is Shelf.Item -> {
+            val media = shelf.media
+            if (media is Track) {
+                // The row's own instance first: equal copies of a track (the same song twice) must
+                // start at the clicked one. A track missing from the list plays alone instead of the
+                // list's first track.
+                val index = siblingTracks.indexOfFirst { it === media }.takeIf { it >= 0 } ?: siblingTracks.indexOf(media)
+                TrackRow(media, index.takeIf { it >= 0 }, media.id == currentTrackId,
+                    onClick = {
+                        if (index >= 0) actions.playTracks(extensionId, siblingTracks, index, null)
+                        else actions.playTracks(extensionId, listOf(media), 0, null)
+                    },
+                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 24.dp))
+            } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
+                Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 32.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cover(media.cover, 56.dp, circle = media is dev.brahmkshatriya.echo.common.models.Artist)
+                    Column {
+                        Text(media.title, fontWeight = FontWeight.Medium)
+                        media.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
+        is Shelf.Category -> CategoryChip(shelf) { shelf.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } }
+        is Shelf.Lists.Tracks -> Unit // Laid out row by row by FeedView (FeedEntry).
+        is Shelf.Lists.Items -> Column {
+            SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+            val rowState = rememberLazyListState()
+            Column {
+                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    itemsIndexed(shelf.list) { _, item ->
+                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
+                            onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
+                    }
+                }
+                HorizontalScrollbar(rememberScrollbarAdapter(rowState), Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp))
+            }
+        }
+        is Shelf.Lists.Categories -> Column {
+            // A grid that wraps (countries, genres, languages…), not one endless line.
+            val list = remember(shelf) { shelf.list.filter { it.title.isNotBlank() } }
+            var expanded by remember(shelf) { mutableStateOf(false) }
+            val shown = if (expanded) list else list.take(CATEGORY_PREVIEW)
+            SectionTitle(shelf.title + if (list.size > CATEGORY_PREVIEW) "  ·  ${list.size}" else "",
+                onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                shown.forEach { category ->
+                    CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
+                }
+            }
+            if (list.size > CATEGORY_PREVIEW) {
+                OutlinedButton(
+                    onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                ) { Text(if (expanded) tr("Show less") else tr("Show all ({})", list.size)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
+    val color = category.backgroundColor?.let(::parseHex) ?: MaterialTheme.colorScheme.surfaceContainer
+    Surface(color = color, shape = RoundedCornerShape(6.dp), modifier = Modifier.padding(4.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Text(category.title, Modifier.padding(horizontal = 18.dp, vertical = 16.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    }
+}
+
+/** First shelf of the home page as wide tiles (cover, title, play), three per row. */
+@Composable
+private fun QuickTiles(shelf: Shelf.Lists.Items, extensionId: String, actions: AppActions) {
+    Column {
+        SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
+        Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            shelf.list.take(6).chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { item -> QuickTile(item, extensionId, actions, Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem, extensionId: String, actions: AppActions, modifier: Modifier) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    // Right-click opens the same menu as the cards (play next, queue, radio, like, download…).
+    androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, item).menuItems() }) {
+    Row(
+        modifier.height(64.dp).clip(RoundedCornerShape(6.dp))
+            .background(if (hovered) colors.surfaceContainerHigh else colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))
+            .hoverable(interaction)
+            .clickable { actions.open(extensionId, item) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(item.cover, 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
+        Text(item.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Box(
+            Modifier.padding(end = 10.dp).size(30.dp).clip(RoundedCornerShape(50))
+                .background(if (hovered) colors.primary else Color.Transparent)
+                .clickable { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
+        }
+    }
+    }
+}
+
+/** One lazy item of a feed: a whole shelf, or the header and the rows of a track shelf. */
+private sealed interface FeedEntry {
+    val contentType: Any
+    data class Whole(val index: Int, val shelf: Shelf) : FeedEntry { override val contentType: Any get() = shelf::class }
+    data class TracksHeader(val shelf: Shelf.Lists.Tracks) : FeedEntry { override val contentType: Any get() = "tracks-header" }
+    data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int) : FeedEntry { override val contentType: Any get() = "track-row" }
+}
+
+private fun feedEntries(shelves: List<Shelf>): List<FeedEntry> = buildList {
+    shelves.forEachIndexed { i, shelf ->
+        if (shelf is Shelf.Lists.Tracks) {
+            add(FeedEntry.TracksHeader(shelf))
+            repeat(minOf(shelf.list.size, if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10)) { add(FeedEntry.TrackLine(shelf, it)) }
+        } else {
+            add(FeedEntry.Whole(i, shelf))
+        }
+    }
+}

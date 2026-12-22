@@ -1,0 +1,331 @@
+# Suivi d'avancement
+
+## Point d'étape — 2026-12-22 : la barre espace n'interrompt plus la musique pendant la saisie
+
+- **Cause** : le raccourci global Espace = lecture/pause se déclenchait aussi quand un champ de texte avait le focus.
+- **Correction** : `TypingGuard` (ui/components) suit les sessions de saisie de Compose, donc tous les champs (recherche, dialogues, réglages, connexion), sans code dans chaque champ. La touche média lecture/pause reste active pendant la saisie.
+- Test : `TypingGuardTest`. À vérifier sur une machine de test au prochain MSI.
+
+## Point d'étape — 2026-12-22 : état au démarrage, mini-lecteur (double-clic, volume)
+
+- **« Ça joue » au démarrage sans son** : mpv démarre avec `pause=no` même sans fichier ; la file restaurée affichait donc le bouton pause et le CD tournait. Le moteur démarre maintenant en pause (`MpvEngine`), et repasse en pause quand plus rien ne joue (fin de file, titre en échec, file vidée). La touche média « Lecture » charge le titre restauré au lieu de seulement lever la pause.
+- **Double-clic** sur la pochette ou le titre du mini-lecteur : ouvre le grand lecteur (`Modifier.onDoubleClick`, ne consomme rien : le glisser de la fenêtre marche toujours).
+- **Volume** : icône dans le mini-lecteur (28 dp, taille de la fenêtre inchangée). Le slider vertical s'ouvre dans sa propre petite fenêtre au-dessus de l'icône (`MiniVolume.kt`) ; clic, glisser, molette, flèches ; se ferme au clic ailleurs ou avec Échap.
+- Tests : `PlayerControllerTest`, `MpvEngineTest`, `MiniPlayerControlsTest`. À vérifier sur une machine de test au prochain MSI.
+
+## Point d'étape — 2026-12-22 : mini-lecteur, retour à la fenêtre et paroles
+
+- **Fermer la fenêtre principale ne coupe plus la musique** quand le mini-lecteur est ouvert : seule la fenêtre se cache. Fermer ensuite le mini-lecteur agit comme fermer la fenêtre (zone de notification, pause si « arrêter à la fermeture », sinon quitter).
+- **Bouton « Ouvrir la fenêtre principale »** dans le mini-lecteur : réaffiche, restaure et met au premier plan la grande fenêtre, et ferme le mini-lecteur.
+- **Paroles en direct dans le mini-lecteur** (bouton Paroles) : bande de 88 dp au-dessus du lecteur, la fenêtre grandit vers le haut (bord bas fixe). Ligne précédente estompée, ligne chantée en gras (2 lignes max), ligne suivante. Même source que l'onglet Paroles (`rememberTrackLyrics` : .lrc local, puis BetterLyrics, puis autres extensions). Choix mémorisé (`mini_player_lyrics`). Ne recompose qu'au changement de ligne.
+- À vérifier sur une machine de test au prochain MSI.
+
+### À faire (mini-lecteur)
+- [x] Musique en pause quand on ferme la fenêtre principale avec le mini-lecteur ouvert
+- [x] Bouton pour passer du mini-lecteur à la fenêtre principale
+- [x] Paroles en direct, vue compacte
+- [ ] Vérification à l'écran sur une machine de test
+
+## Point d'étape — 2026-12-22 : nouvelles formes d'onde et taille des fichiers locaux
+
+- **Visualiseur** : 7 formes en plus, d'après la planche de référence (14 au total) : Aiguilles (traits fins en miroir), Oscilloscope (trait en zigzag avec halo), Barres d'égaliseur (depuis le bas), Flammes, Collines (3 couches translucides depuis le bas), Vagues superposées (3 couches en miroir), Fils (5 fils qui s'entrelacent), puis 4 autres après comparaison vignette par vignette : Barres lumineuses (cœur vif, pointes douces), Pics (forme pleine en dents de scie, en miroir), Poussière d'étoiles (traits pâles et points lumineux), Peigne (traits espacés sur une ligne centrale) ; 18 formes au total. Dégradés en plus : Or, Glace, Prisme, Violet, Bleu-blanc-rouge. Choix dans Réglages > Effets audio, aperçu en direct. Coût CPU : chemins réutilisés (aucune allocation par image), même cadence qu'avant (30 i/s, 10 en économie d'énergie, rien fenêtre cachée). Test `WaveStylesTest` (chaque forme × chaque palette dessine, silence sans erreur).
+- **Disponibles localement** : ligne « N titres · X Go sur le disque » sous le titre, calculée hors du fil d'interface en même temps que la vérification des fichiers (un fichier téléchargé deux fois n'est compté qu'une fois). Test `OfflineSizeTest`.
+- À vérifier sur une machine de test au prochain MSI.
+
+### À faire
+- [x] Taille totale occupée dans « Disponibles localement »
+- [x] Formes d'onde au choix (planche de référence)
+- [ ] Vérification à l'écran sur une machine de test
+
+## Point d'étape — 2026-12-19 : pochettes et accueil façon Deezer sur Offline / Unified
+
+- **Pochettes locales** : l'extension Offline ne fournissait aucune image (carrés gris). Nouveau `LocalCovers` : image du dossier (`cover`/`folder`/`front`/`album`/`albumart` .jpg/.png/.webp) sinon pochette intégrée aux tags (jaudiotagger). Extraction paresseuse, seulement quand la pochette s'affiche (intercepteur Coil), mise en cache dans `cache/local-covers` ; un fichier vide marque « sans pochette » pour ne jamais relire le fichier. Albums, pistes et artistes (pochette du premier album) en profitent, Unified aussi (son onglet Offline).
+- **Badge** : les éléments Offline portent `echo_local_file` → « Local » (coche verte) au lieu de « En ligne ».
+- **Accueil façon Deezer** : tuiles larges « Ajouté récemment » (6 derniers albums), puis étagères de cartes « Nouveaux titres », « À redécouvrir » (15 albums au hasard, si > 12 albums), « Albums », « Artistes ». Fini le long tableau « Recently added ». Les pages « Tout voir » sont construites à l'ouverture seulement.
+- CI verte (Linux + Windows, detekt, tests `LocalCoversTest`). À vérifier sur une machine de test au prochain MSI.
+
+## Point d'étape — 2026-12-19 : tous les curseurs au clavier
+
+| Curseur | Flèches | Maj+flèche / Page | Début / Fin |
+|---|---|---|---|
+| Position (barre et plein écran) | ±5 s | ±30 s | début / fin |
+| Volume | ±5 % | ±25 % | 0 / 100 % |
+| Vitesse | ±0,05× | ±0,25× | 0,25× / 3× |
+| Bass boost, bandes de l'égaliseur | ±1 dB | ±5 dB | min / max |
+| Préampli (EQ paramétrique) | ±0,5 dB | ±2,5 dB | min / max |
+| Réglages d'extension | ±1 | ±10 % de la plage | min / max |
+
+Un clic ou Tab donne le focus au curseur (anneau visible) ; Ctrl/Alt+flèches restent aux raccourcis globaux. Modificateur commun `sliderKeys` (ui/components/SliderKeys.kt), test SliderKeysTest. À vérifier sur une machine de test.
+## Point d'étape — 2026-12-19 : clic droit sur « Écouté récemment »
+
+- Les tuiles larges de l'accueil (« Écouté récemment ») et les étagères à un seul élément (album, playlist, artiste) ouvrent maintenant le menu contextuel au clic droit, comme les cartes et les pistes (`FeedView.QuickTile`, `ShelfView`).
+- Vérifié : cartes, lignes de pistes et playlists de la barre latérale avaient déjà le menu.
+- À tester sur une machine de test au prochain MSI.
+
+## Point d'étape — 2026-12-19 : basses sans perte de volume
+
+Constat : basses propres mais volume trop bas (20 → 40 pour +15 dB). Mesure avec FFmpeg 6.1 (55 Hz pulsé + 1 kHz + bruit, basses +15 dB) : la distorsion venait de l'attaque de 5 ms du limiteur, qui déforme chaque onde grave. Nouvelle chaîne : préampli = moitié du boost seulement + `alimiter` attaque 50 ms / relâche 1 s.
+
+| Variante | Niveau RMS | Distorsion |
+|---|---|---|
+| Sans marge, limiteur par défaut (avant) | −6,5 dB | −26 dB (~5 %) |
+| Marge complète −16,9 dB (correctif précédent) | −17,0 dB | −85 dB |
+| Demi-marge + limiteur lent (retenu) | −11,2 dB | −53 dB (~0,2 %) |
+
+## Point d'étape — 2026-12-19 : étude n°3, panneau Paroles (dev.239)
+
+Mesuré sur une machine de test (même titre, éco désactivé, 3×60 s, % d'un cœur) :
+
+| Technique | Gain mesuré | Impact UI | Gardé |
+|---|---|---|---|
+| Cache du flou par ligne (blurCache) | −4 pts (43,0 → 38,6 %) | aucun | oui |
+| Fondu des bords par ligne (lyricsFade) | ±0 | aucun | oui (coût nul) |
+| Cache de chaque rayon de flou + mélange | ±0 (39,4 %), plus de mémoire | aucun | non, retiré |
+| Estompage dans le dessin au lieu d'un calque alpha par ligne | −5 pts (39,4 → 34,6 %) | aucun (captures identiques) | oui |
+
+Paroles fermées : 17,2 %. Aussi corrigé : téléchargements dans un dossier accentué (chemin UTF-8 vers libmpv) et repli sur le streaming si la copie locale échoue.
+
+Suite : (1) mémoire des paroles (~250 Mo) non rendue après fermeture ; (2) page Recherche qui garde les anciens résultats après changement de source ; (3) coût restant des paroles (~17 pts) : surtout l'envoi des images au GPU.
+
+## Point d'étape — 2026-12-19 : lecture locale et mauvais titre
+
+| Élément | Contenu |
+|---|---|
+| Bugs | MP3 local qui charge sans fin ; parfois un autre titre que celui choisi se lance |
+| Causes | Chemins accentués mal encodés vers mpv (corrigé par 42f8b19) ; erreur mpv d'un fichier remplacé attribuée au nouveau titre (relance/saut du mauvais titre) ; `isBuffering` jamais remis à faux sur échec ; FeedView lançait le 1er titre si le titre cliqué n'était pas retrouvé |
+| Correctifs | MpvEngine ignore l'erreur d'un fichier remplacé (compteurs loadfile/START_FILE) et arrête le spinner ; PlayerController n'agit que sur l'erreur du titre réellement chargé et affiche l'erreur finale ; FeedView retrouve le titre cliqué par identité |
+| Tests | PlayerControllerTest (+2), MpvEngineTest (+2, libmpv en CI) |
+| À vérifier sur une machine de test | Lecture d'un titre d'un dossier accentué de `Musique\Echo` et changements rapides de titre |
+## Point d'étape — 2026-12-19 : basses qui saturent
+
+Monter le curseur des basses (ou les bandes graves de l'égaliseur) poussait le signal au-dessus de 0 dBFS, et le limiteur final l'écrasait : distorsion audible au lieu de basses plus fortes. La chaîne baisse désormais d'abord le niveau du pic de la réponse combinée (égaliseur simple + basses + égaliseur paramétrique, préampli compris) + 1 dB de marge (`AudioFilters.headroomDb`). Le volume global baisse donc un peu quand on monte les basses : c'est voulu (comme le « Preamp » d'Equalizer APO). Test de non-régression dans `ParametricEqTest`.
+
+## Point d'étape — 2026-12-19 : mode éco mesuré sur une machine de test (dev.209)
+
+| Lecture YouTube Music (% d'un cœur, 3 × 30 s) | CPU |
+|---|---|
+| Éco désactivé | 18,8 à 24,4 |
+| Éco activé avec EcoQoS | 12,0 à 13,3 |
+| Éco activé sans EcoQoS | **8,4** |
+| Moniteur désactivé (vs activé) | dans le bruit (coût affiché 0,3 %) |
+| Paroles ouvertes | ~40 (+20 pts), mémoire 557 → 850 Mo non rendue |
+
+Décision : EcoQoS retiré du mode éco par défaut (`-Decho.perf.ecoQos=true` pour le remettre). Session expirée côté fournisseur : message « Session expirée » + « Se reconnecter » ajouté.
+
+## Point d'étape — 2026-12-18 : interface responsive
+
+| Élément | Contenu |
+|---|---|
+| Fait | Fenêtre redimensionnable jusqu'à **360 × 360** (avant 800 × 560). < 640 dp : barre latérale en **tiroir** (bouton menu), barre du haut sur deux lignes (boutons puis recherche). < 760 dp : barre de lecture sur deux lignes (position, puis titre + précédent/lecture/suivant + file + **menu « plus »** : aléatoire, répétition, TrackMix, j'aime, télécharger, mini-lecteur, plein écran, volume). 760–1000 dp : menu « plus » pour mini-lecteur, plein écran, volume. Fenêtre basse (< 600 dp) : la barre latérale défile en entier. Lecteur plein écran : panneau file/paroles par-dessus sous 900 dp (bouton en haut à droite), pochette réduite puis masquée et colonne qui défile en fenêtre basse, boutons qui passent à la ligne. En-têtes de pages et rangées de boutons qui passent à la ligne (`AdaptiveHeader`, `WrappingRow`). Ultra-large : réglages et extensions limités à une largeur lisible (`readableWidth`). Source dans la barre du haut seulement à partir de 900 dp (toujours dans la barre latérale). |
+| Vérification | Nouveau job CI **« Layout at every window size »** : `LayoutShotsTest` rend la vraie interface (bibliothèque de test, file en lecture) à 9 tailles (360×640, 480×360, 640×420, 800×560, 1024×300, 1280×800, 1920×1080, 3440×1440, 700×1400) × 9 écrans ; images en artefact `layout-shots` et dans le journal (`tools/layout-shots.sh <log> <dossier>` pour les extraire). |
+| Reste | Vérifier à l'écran sur une machine de test au prochain MSI (redimensionner à la main, tiroir, menu « plus »). Les caractères CJK apparaissent en carrés dans les captures CI (police absente sur Linux, pas sur Windows). |
+
+## Point d'étape — 2026-12-18 : mini-lecteur
+
+Mini-lecteur refait (`ui/player/MiniPlayer.kt`) : fenêtre sans cadre 340 × 86 dp (avant 440 × 210 avec barre de titre), coins arrondis par DWM (`WindowsTitleBar.roundFrameless`, Windows 11), fond Verre (pochette floutée en cache, comme la fenêtre principale), boutons de la barre de lecture (`BarButton`, icônes `LineIcons`), progression en filet le long du bord bas (épaissie au survol, clic/glisser pour chercher), déplacement par glisser n'importe où, bouton fermer. Coût : aucune animation ; seuls le filet et le temps lisent la position. Reste : vérifier à l'écran sur une machine de test (prochain MSI).
+
+## Point d'étape — 2026-12-18 : étude A/B n°2
+
+dev.187, lecture YouTube Music, paroles ouvertes (2 × 30 s) :
+
+| Config | 1re image | CPU 60 s au démarrage | CPU lecture + paroles | Mémoire (WS) | Décision |
+|---|---|---|---|---|---|
+| Référence | 2,2-2,9 s (5,5 s à froid) | 38 % | 44,6 % | 797 Mo | — |
+| Sans bords en fondu des paroles | 2,9 s | 44 % | **26,8 %** | 819 Mo | fondu refait ligne par ligne (même dégradé), à mesurer |
+| `-XX:TieredStopAtLevel=1` | 2,2 s | **26,8 %** | 43,4 % | 770 Mo | pas adopté sans test du scroll (code compilé moins optimisé) |
+| `-Xmx512m` + déduplication | 2,7 s | 41 % | 43 % | 800 Mo | sans effet (mémoire surtout native : Skia) |
+| `-XX:+UseSerialGC` | — | — | — | — | non testable (G1 imposé par le .cfg) |
+
+À vérifier : la référence (44,6 %) est au-dessus de dev.165 (33,5 %) : coût probable du moniteur de ressources (fil éco prévenu). Un échec de démarrage de la JVM ne laisse aucune trace : à signaler.
+
+## Point d'étape — 2026-12-18 : mode éco et moniteur de ressources
+
+| Élément | Contenu |
+|---|---|
+| Fait | **Mode économie d'énergie** (Réglages > Énergie et performances : Désactivé / Toujours / Automatique = sur batterie ou économiseur Windows ; `EnergySaver`, `core/energy`) : mode efficacité Windows (EcoQoS via `SetProcessInformation`, `WindowsResources`), vinyle de la barre latérale et icône de la barre des tâches immobiles, visualiseur à 10 i/s, indicateurs de chargement à 15 i/s, pas de transitions de pages, moniteur échantillonné toutes les 5 s. Badge vert « eco » + batterie allongée à gauche de la source (clic : Réglages). **Moniteur de ressources** (`ResourceMonitor`, `ResourceSampler`) : mini-graphe CPU + CPU % (comme le Gestionnaire des tâches) + RAM (plage de travail) ; au clic : processeur (part d'un cœur, tout le PC, fils les plus actifs + natif), mémoire (Windows + tas JVM, hors tas, tampons, ramasse-miettes, bouton libérer), réseau (octets reçus par le client HTTP d'Echo, `TrafficInterceptor`), disque (E/S du processus, taille du cache et des journaux), lecture (diagnostics mpv), énergie, coût du moniteur lui-même. Désactivable (Réglages). |
+| Coût du moniteur | Une lecture toutes les 2 s (5 s en éco) uniquement fenêtre visible : quelques compteurs noyau/JVM ; fils et CPU global seulement panneau ouvert (1 s). Affiché en bas du panneau. |
+| Reste | Installer sur une machine de test et mesurer : CPU en lecture éco vs normal, coût réel du moniteur, absence de coupures audio avec EcoQoS. |
+
+## Point d'étape — 2026-12-18 : étude A/B du rendu
+
+Mesuré sur une machine de test (dev.156, YouTube Music, même morceau, panneau Paroles ouvert, 20 s d'attente puis 3 × 30 s) :
+
+| Technique | CPU (% d'un cœur) | Écart / tout activé | Impact visuel | Décision |
+|---|---|---|---|---|
+| Tout activé | 30,8 | — | — | référence |
+| Cache bitmap du flou des paroles (désactivé) | 37,8 | cache = −7 pts | aucun (captures A/B) | **gardé** |
+| Calques séparés + vinyle tourné par calque (désactivés) | 22,3 | calques = +8,5 pts | aucun | **retiré** |
+| Horloge commune des animations (désactivée) | 32,6 | dans le bruit (±6) | aucun | **retiré** |
+| OpenGL au lieu de DirectX | 39,5 | +9 pts | aucun | DirectX (défaut) gardé |
+| Paroles fermées | 18,8 | paroles = +12 pts | — | référence |
+
+Bugs vus pendant l'étude : capture d'une ligne de paroles de taille nulle (corrigé, `CachedBlur`) ; « loading failed » à la reprise d'un morceau après relance ou clics rapides sur « précédent » (2 fois sur 6, relance auto 1,4 s après) : à corriger.
+
+Suite : installer la build sans calques ni horloge (vérifier ~22 % en lecture paroles ouvertes) ; corriger « loading failed » à la reprise ; puis coquille légère au démarrage et lanceur natif (voir plus bas).
+
+## Point d'étape — 2026-12-18 : performance, mesures sur une machine de test
+
+Mesures réalisées sur une machine de test Windows 11 :
+
+| Mesure | v0.2.98 | dev.132 |
+|---|---|---|
+| Écran de démarrage | — | 0,1 s |
+| Fenêtre visible, 1er lancement après installation | 413 s | 10 s (analyse antivirus des nouveaux fichiers) |
+| Fenêtre visible, lancements suivants | 12 à 70 s | **2,6 à 2,8 s** |
+| Réouverture par le raccourci (Echo dans la zone de notification) | 1,8 s | **0,6 s** |
+| CPU caché dans la zone de notification | 0,9 % | 0,6 % |
+| CPU fenêtre visible, en lecture | ~40 % | 35-39 % (avant le correctif « horloge commune ») |
+
+Fait (commits `perf(...)`) : archive AppCDS préconstruite par un lancement d'apprentissage en CI (`AppCdsPrebuild`, `TRAINING_RUN` dans Main.kt) ; services lancés après la 1re image ; 2e lancement sans logback ni Skiko ; indicateurs de chargement à 30 i/s (`Spinner`) ; position de lecture par pas de 200 ms et plus de recomposition de toute la fenêtre à chaque position ; horloge commune des animations décoratives (`awaitDecorFrame`) ; journaux `Startup:` détaillés et `CPU:` (fils les plus actifs) toutes les 30 s au-delà de 8 %.
+Essayé et écarté : JDK 25 + cache AOT (`AotPrebuild`) : 5,2 s contre 1,6 s en CI.
+
+Ajouts : accueil défilé ligne par ligne (`FeedEntry`, saccades constatées sur l'accueil seulement). **Smart App Control** peut bloquer un exécutable non signé : signature de code ou machine de test dédiée à prévoir. Mesure dev.132 en lecture : **35 % d'un cœur panneau Paroles ouvert, 17 % fermé**.
+
+Scroll de l'accueil fluide en test manuel (dev.139). Poussé mais **pas encore installé ni mesuré** : flou des paroles en cache bitmap (`cachedWhiteBlur`), widgets animés dans leurs calques et vinyle tourné par `rotationZ`, interrupteurs A/B `PerfFlags` (CI du commit 12cc4eb à vérifier au redémarrage).
+
+### Suite à faire (prochaine session)
+0. Vérifier la CI de 12cc4eb (corriger si rouge), installer le MSI et faire l'**étude A/B du rendu** : en lecture, paroles ouvertes, 90 s par configuration lancée avec `JAVA_TOOL_OPTIONS` : tout activé / `-Decho.perf.blurCache=false` / `-Decho.perf.layers=false` / `-Decho.perf.decorClock=false` / `-Dskiko.renderApi=OPENGL` / paroles fermées. Lire `Perf flags:` et `CPU:` dans le log, vérifier à l'écran que le rendu est identique. Rendre un tableau technique / gain mesuré / impact UI / gardée ; retirer tout ce qui ne gagne rien (exigence : zéro dégradation UI/UX).
+1. Mesurer la CPU en lecture avec l'horloge commune (paroles ouvertes et fermées) et vérifier le scroll de l'accueil.
+2. Paroles : les lignes floutées (`Modifier.blur`, ~10 visibles) sont re-floutées à chaque image de la fenêtre (vinyle et visualiseur à 30 i/s) et doublent la CPU. Piste : enregistrer chaque ligne une fois (`rememberGraphicsLayer` + `toImageBitmap`), la flouter sur CPU (`core/util/BoxBlur`) et dessiner le bitmap tant que la ligne ne change pas. À vérifier à l'écran (rendu identique).
+3. Démarrage : la plus grosse étape restante est « interface créée → contenu de la fenêtre » (~0,9 s, initialisation Skiko/DirectX et 1re composition). Piste : composer d'abord une coquille légère (barre latérale + barre de lecture), puis le contenu.
+4. 0,5 s pour un vrai démarrage à froid n'est pas atteignable sur la JVM (Java seul prend 0,25 s, Skiko ~1 s). Ce qui est atteint : écran de démarrage 0,1 s, réouverture 0,6 s. Piste pour la réouverture : petit lanceur natif qui réveille Echo sans démarrer Java (~0,1 s), à faire avec soin pour le regroupement dans la barre des tâches.
+5. Scroll : juger la fluidité à l'écran sur une longue playlist (non jugeable sur des captures).
+
+## Point d'étape — 2026-12-18 : playlists, téléchargements, visualiseur
+
+| Élément | Contenu |
+|---|---|
+| Fait | Bouton « Télécharger » sur les pages playlist/album (choix de qualité) ; menu clic droit des playlists de la barre latérale (`AppActions.playlistMenu`) ; écrans séparés « Disponibles localement » (`Screen.Offline`, groupé par album/playlist) et « Téléchargements en cours » (`Screen.Downloads`, sections repliables par statut) ; visualiseur : 7 formes × 11 modes de couleur (`WaveStyle`, `WaveColors`, `WaveLook`, clés `wave_style`, `wave_colors`, `wave_fixed_color`), aperçu dans Paramètres |
+| Reste | Vérifier à l'écran sur une machine de test (prochain MSI) |
+
+## Point d'étape — 2026-12-17 : performance
+
+Objectif : ouverture en 0,5 s, scroll fluide, faible consommation, sans perdre de fonctionnalité.
+
+Fait (commits `perf(...)` après v0.2.0, CI verte sauf MSI en cours) :
+- Fonds flous (glass, plein écran) calculés une fois sur une copie 64 px (`BlurredBackdrop`, `core/util/BoxBlur`) au lieu d'un flou 80–110 dp à chaque image.
+- Vinyle et waveform à 30 i/s, arrêtés fenêtre réduite ou cachée (`LocalUiActive`) ; icône de barre des tâches arrêtée en zone de notification.
+- Pistes des albums/playlists en éléments paresseux (`FeedView.extraItems`), `contentType` sur le flux, requêtes Coil mémorisées.
+- Démarrage : splash du lanceur (`-splash`, `tools/splash.py`), AppCDS (`AotMode.AppCdsAuto`), Skiko chargé en parallèle, GC périodique au repos.
+- « Ouverture instantanée » (réglage, activé par défaut) : démarre avec Windows caché (`--background`, clé HKCU Run), fermer = masquer.
+- Logs : `Startup: services ready N ms` et `Startup: first frame N ms`.
+
+Reste à faire :
+- Installer le MSI de la dernière CI sur une machine de test, relever les deux lignes `Startup:` du log à froid, au 2e lancement et à la réouverture, comparer aux ~4 s de v0.2.0.
+- Vérifier le scroll sur une longue playlist et la CPU au repos (Gestionnaire des tâches).
+- Mettre à jour `docs/TESTS.md` (ligne démarrage) et le README (ouverture instantanée ; la clé Run est supprimée en désactivant le réglage).
+- Un démarrage à froid JVM en 0,5 s n'est pas réaliste : objectif honnête = splash < 0,5 s et réouverture instantanée.
+
+## Point d'étape — 2026-12-17
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Corrections après la v0.1.0. Global ≈ 92 % |
+| Fait depuis le dernier point | Refonte UI et lot de retours (texte net, logo vinyle animé, centre de notifications, égaliseur paramétrique, historique, actions groupées des téléchargements, journaux détaillés) ; curseurs centrés ; bouton « télécharger le titre en cours » ; image de playlist modifiable ; retour arrière en une étape (`rollback.ps1`, `docs/ROLLBACK.md`) ; thème « Verre » ; barre de titre Windows sombre ; badge de qualité réel (FLAC, MP3 320 kbps…) ; waveform normalisée sur le volume du morceau ; file d'attente lisible en plein écran. Testé à l'écran sur une machine de test (dev.78) : barre de titre et badge OK |
+| Nature de la réflexion en cours | Installation de la version suivante et vérification à l'écran (waveform, menus en mode verre, file) ; intégration de TrackMix et Plex quand leurs fils sont terminés |
+| Points bloquants | Spotify : HTTP 403 « PlayPlay » côté serveurs Spotify (extension à mettre à jour par son auteur, pas un bug de l'app) |
+| Temps restant estimé | ≈ 0,5 jour hors TrackMix / Plex |
+| Outils / dépendances nécessaires | JNA (déjà présent) pour la barre de titre DWM |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 3 ≈ 70 %, Phase 5 : release v0.1.0 en préparation. Global ≈ 85 % |
+| Fait depuis le dernier point | Scénarios utilisateur rejoués sur une machine de test (installation sans droits admin, dépôt `extension`, recherche, lecture, file, plein écran, mini-lecteur, réglages, mise à jour et désinstallation) ; 3 bugs trouvés et corrigés (dépôt de taille inconnue, barre de défilement qui captait les clics, mise à jour MSI à version égale) ; conversion dex : constructeurs supprimés par R8 restaurés (Spotify, SoundCloud) ; `org.json` fourni par l'hôte (Bilibili) puis mis à jour (avis GHSA-ghc9-756g-vrcv) ; traductions françaises complétées |
+| Nature de la réflexion en cours | Dernière extension incompatible (Saavn : constructeur introuvable) ; release v0.1.0 ; compte rendu final |
+| Points bloquants | Aucun. À faire : tests avec un compte ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 0,5 jour |
+| Outils / dépendances nécessaires | `org.json:json` 20261213 (domaine public) |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 93 %, Phase 2 ≈ 85 %, Phase 4 ≈ 85 %, Phase 5 : MSI validé en CI (release à faire). Global ≈ 72 % |
+| Fait depuis le dernier point | Codes de dépôt courts (ex. `extension`) dans l'app et en CI ; la CI télécharge et charge **tout** le dépôt `extension` (35 fichiers `.eapk`, 33 extensions) : **toutes chargent**, dont YouTube Music. Conversion dex → JVM corrigée : fichiers `META-INF/services` conservés (moteur HTTP Ktor), noms Kotlin `_impl`, appels de méthodes d'interface (`InterfaceMethodref`), classes `abstract` instanciées. Le test de compatibilité démarre les extensions comme l'app (fournisseurs puis `onInitialize`) |
+| Nature de la réflexion en cours | Scénarios utilisateur sur une machine de test ; release v0.1.0 |
+| Points bloquants | Aucun. À faire : mettre `main` par défaut |
+| Temps restant estimé | ≈ 1 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 92 %, Phase 2 ≈ 85 %, Phase 4 ≈ 80 %, Phase 5 : MSI validé en CI (release à faire). Global ≈ 70 % |
+| Fait depuis le dernier point | Phase 4 : disque plein, dossier non inscriptible, chemins longs Unicode, fuzzing du proxy (bug de fichiers temporaires corrigé) ; audit des dépendances OSV en CI ; detekt (règles de correction) bloquant en CI ; configuration hors du code (`app.json` + `%LOCALAPPDATA%\EchoDesktop\config.json`) ; ADR mis à jour ; `COMPTE-RENDU.md` (version intermédiaire) ; MSI reconstruit et vérifié avec toutes les nouveautés |
+| Nature de la réflexion en cours | Vidéo de fond ; scénarios utilisateur sur une machine de test ; release v0.1.0 |
+| Points bloquants | Aucun. À confirmer : `.eapk` YouTube Music à cibler ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 1 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés ; detekt-cli 1.23.8 (Maven Central) |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 90 % (≈ 120 fonctionnalités sur ≈ 140 marquées 🟨 ou 🔁). Phase 4 démarrée. Phase 5 : MSI construit, installé, lancé et désinstallé en CI. Global ≈ 60 % |
+| Fait depuis le dernier point | Smoke test MSI corrigé (dossier des logs fixé avant le premier logger) ; file réordonnable par glisser-déposer ; suggestions de recherche ; tri des listes ; chapitres (saut auto / à la demande) ; pochette : balayage trackpad = titre suivant/précédent, pincement = zoom ; couleurs de l'interface selon la pochette ; lecture prioritaire des titres téléchargés ; dépôts d'extensions (sélection multiple) ; cache disque des pochettes (taille réglable) ; transitions animées ; options d'apparence (dégradé, barre de défilement, grande pochette) ; « Se connecter » depuis une erreur ; zone de notification (option) ; ajout de titres depuis l'éditeur de playlist. **Bugs trouvés et corrigés** : course dans le lecteur (l'index de la file pouvait être écrasé, tests ajoutés) ; proxy de flux qui laissait le lecteur bloqué après une coupure réseau (réécrit, reprise par requête Range, tests ajoutés) |
+| Nature de la réflexion en cours | Phase 4 (coupure réseau ✓, disque plein, chemins longs/Unicode), puis `TESTS.md`, vidéo de fond (libmpv dans la fenêtre) |
+| Points bloquants | Aucun. À confirmer : `.eapk` YouTube Music à cibler ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 1,5 jour de travail effectif |
+| Outils / dépendances nécessaires | Inchangés (`jdk.httpserver` n'est plus nécessaire dans le runtime embarqué) |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 80 % (89 fonctionnalités sur ≈ 140 marquées 🟨 dans `FEATURES.md`). Phase 5 : MSI déjà construit et testé en CI. Global ≈ 50 % |
+| Fait depuis le dernier point | Interface compilée et verte en CI (Windows + Linux) ; MSI par utilisateur construit, installé, lancé 25 s et désinstallé automatiquement en CI (libmpv épinglé par SHA-256) ; contrôles média Windows (SMTC via mpv) ; instance unique, liens `echo://`, ouverture de `.eapk` et de fichiers audio ; connexion web par Chromium intégré (JCEF) ; mises à jour d'extensions + installation par lien ; playlists, j'aime, suivre ; EchoDown : code natif ffmpeg-kit réécrit vers `ffmpeg.exe` ; extension Unified ; lecteur plein écran + mini-lecteur toujours visible ; couleurs tirées de la pochette |
+| Nature de la réflexion en cours | Fonctionnalités restantes (traduction FR, minuterie dans l'interface, sous-titres/vidéo, chapitres, file glisser-déposer), puis durcissement (phase 2) et tests de robustesse (phase 4) |
+| Points bloquants | Aucun. À confirmer : `.eapk` YouTube Music à cibler ; mettre `main` par défaut |
+| Temps restant estimé | ≈ 2 jours de travail effectif |
+| Outils / dépendances nécessaires | Inchangés ; `ffmpeg.exe` optionnel (EchoDown, HLS) à placer à côté de l'application ou dans le PATH |
+
+## Point d'étape — 2026-12-16
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 1 ≈ 60 %. Global ≈ 35 % |
+| Fait depuis le dernier point | Chargeur `.eapk` (dex→JVM, shims Android, isolation par extension) ; CI Windows + Linux + gitleaks + compatibilité réelle (Deezer, Spotify, EchoDown se chargent) ; gestionnaire d'extensions, réglages et comptes chiffrés (AES-GCM, clé protégée par DPAPI sous Windows) ; moteur libmpv + proxy local ; contrôleur de lecture (file, aléatoire, répétition, radio, trackers, minuteur, reprise) ; interface Compose (accueil, bibliothèque, recherche, pages média, lecteur, file/paroles, extensions, connexion par formulaire, réglages, égaliseur) ; extension hors-ligne intégrée ; gestionnaire de téléchargements + téléchargeur intégré |
+| Nature de la réflexion en cours | Vérification de la compilation de l'interface en CI (l'environnement de dev ne peut pas télécharger les dépendances `androidx` de Compose) ; ensuite intégration Windows et MSI |
+| Points bloquants | Aucun bloquant dur. À demander : `.eapk` YouTube Music à cibler (le public `echo-youtube-extension-old` vise une ancienne API) ; mettre `main` comme branche par défaut |
+| Temps restant estimé | ≈ 3 jours de travail effectif (échéance 20/12) |
+| Outils / dépendances nécessaires | JDK 21, Gradle 8.14, Compose 1.13, dex2jar 2.4, libmpv (à embarquer dans le MSI), ffmpeg (optionnel, HLS/DASH et EchoDown), JCEF (connexion web), WiX (runner Windows CI) |
+
+## Point d'étape — 2026-12-15 (fin de Phase 0)
+
+| Élément | Contenu |
+|---|---|
+| Phase en cours / % estimé | Phase 0 terminée (100 %) ; Phase 1 démarrée (0 %). Global ≈ 8 % |
+| Fait depuis le dernier point | Analyse amont (`main`, fork nightly identique, branche `compose`), analyse des extensions Deezer / Spotify / YouTube Music / EchoDown, `FEATURES.md` (≈ 140 fonctionnalités), `ADR-001` (Kotlin/JVM + Compose Desktop), licence UPL confirmée, squelette du dépôt |
+| Nature de la réflexion en cours | Chargeur d'extensions `.eapk` (conversion dex → JVM + couche Android), squelette Gradle multi-modules |
+| Points bloquants | Les Releases GitHub des extensions ne sont pas téléchargeables depuis l'environnement de dev : la compatibilité réelle sera validée dans la CI GitHub Actions (réseau ouvert) et sur une machine de test Windows |
+| Temps restant estimé | ≈ 4 jours de travail effectif (échéance 20/12) |
+| Outils / dépendances nécessaires | JDK 21, Gradle, Compose Multiplatform 1.13, dex2jar 2.4, libmpv, JCEF, WiX 3 (runner Windows CI), Rust (DLL Windows) |
+
+## Journal
+
+| Date | Phase | Résumé |
+|---|---|---|
+| 2026-12-15 | 0 | Étude, inventaire, choix technique |
+| 2026-12-15/16 | 1 | Extensions, cœur, lecture, interface, téléchargements |
+
+## Reprise (pour la prochaine session)
+
+1. Lire `docs/ADR-001-choix-technique.md` §3–4 (architecture et décisions).
+2. Lire le dernier point d'étape ci-dessus et la section « Prochaines étapes ».
+3. L'application ne compile pas localement dans l'environnement cloud (Google Maven bloqué) : vérifier la compilation de `:app` via la CI (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`).
+4. Les extensions converties exigent les options JVM `-XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote` (déjà dans les tests et dans `app/build.gradle.kts`).
+
+### Prochaines étapes
+- Scénarios utilisateur sur une machine de test (U1–U16 de `TESTS.md`) avec les extensions ciblées ; installer le MSI de la dernière CI (artefact `echo-desktop-msi`).
+- Vidéo de fond : `SwingPanel` + `Canvas`, `MpvEngine.setVideoWindow(hwnd)`, couper la vidéo avant de détruire la fenêtre.
+- Tag `v0.1.0` (le job `package` publie la Release avec notes et SHA-256).
+- Finaliser `COMPTE-RENDU.md`.
+
+### Anciennes étapes
+- Intégration Windows : instance unique, protocole `echo://` et association `.eapk`, contrôles média système (SMTC), notifications.
+- Connexion web des extensions (JCEF) ; shim `ffmpeg-kit` pour EchoDown.
+- Job CI `packageMsi` (windows-latest) avec libmpv embarqué ; Release GitHub.
+- Phases 2 à 5 : durcissement, `docs/TESTS.md`, tests de robustesse, MSI.

@@ -1,0 +1,82 @@
+package dev.echodesktop.app
+
+import dev.brahmkshatriya.echo.common.models.ImportType
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.echodesktop.extensions.update.ExtensionUpdater
+import dev.echodesktop.extensions.update.RemoteExtension
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.slf4j.LoggerFactory
+import java.io.File
+import java.util.UUID
+
+/** Checks installed extensions for updates and installs extensions from links. */
+class ExtensionUpdates(private val container: AppContainer) {
+    private val log = LoggerFactory.getLogger(ExtensionUpdates::class.java)
+    private val updater = ExtensionUpdater(container.http, maxSize = container.config.updates.maxExtensionSizeMb * 1024L * 1024L)
+    private val lock = Mutex()
+    private val _available = MutableStateFlow<Map<String, RemoteExtension>>(emptyMap())
+    val available: StateFlow<Map<String, RemoteExtension>> = _available
+    val checking = MutableStateFlow(false)
+
+    val autoCheck: Boolean get() = container.settings.app.getBoolean(KEY_AUTO) ?: true
+
+    fun startAutoCheck() = container.scope.launch {
+        delay(15_000)
+        while (true) {
+            if (autoCheck) runCatching { checkAll(quiet = true) }.onFailure { log.info("Update check failed: {}", it.message) }
+            delay(container.config.updates.checkIntervalHours * 60 * 60 * 1000L)
+        }
+    }
+
+    suspend fun checkAll(quiet: Boolean = false) = lock.withLock {
+        checking.value = true
+        try {
+            val found = mutableMapOf<String, RemoteExtension>()
+            container.extensions.all.value.filter { it.metadata.importType == ImportType.File }.forEach { ext ->
+                val url = ext.metadata.updateUrl ?: return@forEach
+                runCatching { updater.findUpdate(url, ext.metadata.version) }
+                    .onSuccess { r -> if (r != null) found[ext.id] = r }
+                    .onFailure { if (!quiet) container.events.errors.emit(IllegalStateException("${ext.name}: ${it.message}", it)) }
+            }
+            _available.value = found
+            if (found.isNotEmpty()) container.events.messages.emit(Message("Extension updates available: ${found.size}"))
+            else if (!quiet) container.events.messages.emit(Message("Extensions are up to date"))
+        } finally {
+            checking.value = false
+        }
+    }
+
+    suspend fun update(id: String) {
+        val remote = _available.value[id] ?: return
+        installRemote(remote)
+        _available.value = _available.value - id
+    }
+
+    /** Installs from a GitHub repository, a releases API URL or a direct `.eapk` link. */
+    suspend fun installFromLink(link: String) {
+        val remote = updater.latest(link.trim()) ?: throw IllegalArgumentException("No .eapk file found at this link")
+        installRemote(remote)
+    }
+
+    suspend fun repository(url: String) = updater.repository(url)
+
+    private suspend fun installRemote(remote: RemoteExtension) {
+        val temp = File(container.paths.cache, "ext-download-${UUID.randomUUID()}.eapk")
+        try {
+            updater.download(remote, temp)
+            val eapk = container.fileExtensions.install(temp)
+            container.events.messages.emit(Message("Installed ${eapk.manifest.name} ${eapk.manifest.version}"))
+        } finally {
+            temp.delete()
+        }
+    }
+
+    companion object {
+        const val KEY_AUTO = "check_for_updates"
+    }
+}

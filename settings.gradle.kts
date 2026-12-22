@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        google()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        mavenCentral()
+        google()
+    }
+}
+
+rootProject.name = "echo-desktop"
+
+include(":core", ":extensions", ":playback", ":data", ":platform-windows", ":app")
+
+// Optional extension for Plex servers: built as a separate .eapk, never packaged in the installer.
+include(":plex-extension")

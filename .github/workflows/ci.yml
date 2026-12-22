@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, lint and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, lint and unit tests
+        run: ./gradlew --no-daemon check detekt
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
+        with:
+          name: test-reports-${{ matrix.os }}
+          path: "**/build/reports/tests/"
+          retention-days: 7
+
+  layout-shots:
+    name: Layout at every window size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: libmpv (player bar and full-screen player in the pictures)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libmpv-dev > /dev/null
+      - name: Render the interface at many window sizes
+        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
+      - name: Pictures in the log (decoded by tools/layout-shots.sh)
+        if: always()
+        run: |
+          for f in build/layout-shots/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "@@SHOT $(basename "$f")"
+            base64 -w 0 "$f"; echo
+          done
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
+        if: always()
+        with:
+          name: layout-shots
+          path: build/layout-shots/
+          retention-days: 7
+
+  extensions-compat:
+    name: Real extensions compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Download latest public releases (not stored, not redistributed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/eapk"
+          repos=$(jq -r '.repositories[]' config/compat-extensions.json)
+          # Repository codes resolve like in Echo for Android: https://v.gd/<code> (cookie preview=1).
+          for code in $(jq -r '.repositoryCodes[]?' config/compat-extensions.json); do
+            list="$RUNNER_TEMP/repo-$code.json"
+            if curl -fsSL --max-time 60 -H "Cookie: preview=1" "https://v.gd/$code" -o "$list" && jq -e 'type == "array"' "$list" >/dev/null; then
+              echo "Repository '$code':"
+              jq -r '.[] | "  \(.id)  \(.name)  \(.updateUrl)"' "$list"
+              repos="$repos $(jq -r '.[].updateUrl' "$list" | sed -nE 's#^https://(api\.)?github\.com/(repos/)?([^/]+/[^/]+).*#\3#p')"
+            else
+              echo "::warning::cannot resolve repository code $code"; head -c 300 "$list" 2>/dev/null || true
+            fi
+          done
+          for repo in $(echo "$repos" | tr ' ' '\n' | sort -u); do
+            gh release download --repo "$repo" --pattern '*.eapk' --dir "$RUNNER_TEMP/eapk" --skip-existing \
+              || echo "::warning::no .eapk release for $repo"
+          done
+          ls -la "$RUNNER_TEMP/eapk"
+      - name: Keep the files one day for debugging (private artifact)
+        uses: actions/upload-artifact@v4
+        continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
+        with:
+          name: compat-eapk
+          path: ${{ runner.temp }}/eapk
+          retention-days: 1
+      - name: Load each extension
+        env:
+          ECHO_REAL_EXTENSIONS_DIR: ${{ runner.temp }}/eapk
+          ECHO_REQUIRED_EXTENSIONS: deezer,spotify,youtube,ytm,echodown
+        run: ./gradlew --no-daemon :extensions:test --tests '*RealExtensionsCompatTest*'
+      - name: Upload compatibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
+        with:
+          name: compat-report
+          path: extensions/build/test-results/test/
+          retention-days: 7
+
+  security:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # The findings are in the log; the report artifact failed the scan when the quota was full.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+
+  audit:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: List runtime dependencies
+        run: ./gradlew --no-daemon dependencyList
+      - name: Check them against the OSV database
+        run: python3 .github/scripts/osv_audit.py build/dependencies.txt config/osv-allowlist.txt
+
+  package:
+    name: Windows installer (MSI)
+    runs-on: windows-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch libmpv
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MPV_REPO: shinchiro/mpv-winbuild-cmake
+          # Pinned build; update both values together.
+          MPV_TAG: "20261210"
+          MPV_SHA256: 9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
+        run: |
+          set -euo pipefail
+          gh release download "$MPV_TAG" --repo "$MPV_REPO" --pattern 'mpv-dev-x86_64-2*.7z' --dir "$RUNNER_TEMP/mpv"
+          archive=$(ls "$RUNNER_TEMP"/mpv/*.7z | head -n1)
+          echo "archive: $(basename "$archive")"
+          echo "$MPV_SHA256 *$archive" | sha256sum -c -
+          7z e -y "$archive" libmpv-2.dll -o"app/resources/windows-x64" > /dev/null
+          ls -l app/resources/windows-x64
+      - name: Release or development build?
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release is made by a v* tag, or by a push while docs/releases/v<app.version>.md exists
+          # and no release of that version exists yet (tags cannot always be pushed).
+          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          tag=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_EVENT_NAME" == push && -f "docs/releases/v$version.md" ]] \
+            && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            tag="v$version"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release tag: ${tag:-none}"
+      - name: Build MSI
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          if [[ -n "$RELEASE_TAG" ]]; then version="${RELEASE_TAG#v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          # Each build gets a higher Windows Installer version, so a newer MSI installs over an older one.
+          base="${version%%-*}"
+          msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
+          echo "version=$version msi=$msi_version"
+          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi
+          msi=$(ls app/build/compose/binaries/main-release/msi/*.msi | head -n1)
+          mkdir -p dist
+          cp "$msi" "dist/EchoDesktop-$version-x64.msi"
+          # Optional Plex extension: shipped next to the installer, never inside it.
+          ./gradlew --no-daemon :plex-extension:eapk
+          cp plex-extension/build/eapk/plex.eapk dist/echo-plex-extension.eapk
+          (cd dist && sha256sum *.msi *.eapk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Smoke test (install, start, uninstall)
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "install failed: $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $exe) { throw "installed executable not found" }
+          Write-Host "Installed at $($exe.FullName)"
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "application exited early with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName }
+          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
+          Get-Content $log.FullName -Tail 60
+          if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
+          # Rollback script: shipped with the app, and able to replace the installed version.
+          $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $rollback) { throw "rollback.ps1 not installed" }
+          Copy-Item $rollback.FullName "$env:RUNNER_TEMP\rollback.ps1"
+          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\rollback.ps1" -Msi $msi.FullName -Yes 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { throw "rollback script failed: $LASTEXITCODE" }
+          if ($out -notmatch 'Uninstalling Echo Desktop') { throw "rollback script did not find the installed version" }
+          if (-not (Test-Path $exe.FullName)) { throw "application missing after the rollback script" }
+          $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $exe.FullName) { throw "files left after uninstall" }
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-desktop-msi
+          path: dist/
+          retention-days: 30
+      - name: Publish GitHub release
+        if: steps.release.outputs.tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          notes="docs/releases/$TAG.md"
+          [[ -f "$notes" ]] || notes=docs/RELEASE-NOTES.md
+          { cat "$notes"; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --title "Echo Desktop $TAG" --notes-file "$RUNNER_TEMP/notes.md"

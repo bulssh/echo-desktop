@@ -1,0 +1,114 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose)
+}
+
+dependencies {
+    implementation(project(":core"))
+    implementation(project(":extensions"))
+    implementation(project(":playback"))
+    implementation(project(":data"))
+    implementation(project(":platform-windows"))
+    implementation(libs.jna)
+
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.jcefmaven)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.jaudiotagger)
+    implementation(libs.slf4j.api)
+    implementation(libs.logback.classic)
+    implementation("org.slf4j:jul-to-slf4j:${libs.versions.slf4j.get()}")
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(kotlin("test"))
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+val appVersion = providers.gradleProperty("app.version").get()
+// Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
+val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
+
+tasks.jar {
+    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
+}
+
+compose.desktop {
+    application {
+        mainClass = "dev.echodesktop.app.MainKt"
+        // dex2jar output is valid but not always accepted by the strict verifier (ADR-001 §4).
+        jvmArgs += listOf(
+            "-XX:+UnlockDiagnosticVMOptions",
+            "-XX:-BytecodeVerificationRemote",
+            "-Xss4m",
+            // Splash drawn by the launcher before Java even loads the app (instant feedback); it
+            // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
+            "-splash:\$APPDIR/resources/splash.png",
+            // Gives memory back to Windows when Echo idles in the tray.
+            "-XX:G1PeriodicGCInterval=60000",
+            "-XX:+UseG1GC",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Decho.version=$appVersion",
+            // Embedded Chromium (JCEF) for web logins.
+            "--add-exports=java.base/java.lang=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
+        )
+        // Faster start from the very first launch: packaging runs the app once (training run, see
+        // TRAINING_RUN in Main.kt) and ships the class-data archive ($APPDIR/app.jsa) in the MSI.
+        // AppCdsAuto only wrote it at a clean exit, which a forced close or a shutdown never does.
+        // No ProGuard: extensions load app classes by reflection.
+        buildTypes.release {
+            proguard { isEnabled.set(false) }
+            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild }
+        }
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi)
+            packageName = "Echo Desktop"
+            packageVersion = msiVersion
+            description = "Extension-based music player"
+            vendor = "Echo Desktop"
+            copyright = "Echo Desktop contributors. UPL / GPLv3."
+            licenseFile.set(rootProject.file("LICENSE.md"))
+            modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management")
+            appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
+            fileAssociation(
+                mimeType = "application/vnd.echo.extension",
+                extension = "eapk",
+                description = "Echo extension",
+                windowsIconFile = project.file("icons/echo.ico"),
+            )
+            windows {
+                perUserInstall = true
+                dirChooser = false
+                menu = true
+                menuGroup = "Echo Desktop"
+                shortcut = true
+                upgradeUuid = "6f0f6c43-2b7e-4d6a-9a54-8f3f1f7d8c21"
+                iconFile.set(project.file("icons/echo.ico"))
+            }
+        }
+        buildTypes.release.proguard {
+            isEnabled.set(false)
+        }
+    }
+}
+
+// Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
+tasks.test {
+    providers.gradleProperty("echo.layoutShots").orNull?.let { dir ->
+        systemProperty("echo.layoutShots", rootProject.file(dir).absolutePath)
+        outputs.upToDateWhen { false }
+        maxHeapSize = "2g"
+    }
+}

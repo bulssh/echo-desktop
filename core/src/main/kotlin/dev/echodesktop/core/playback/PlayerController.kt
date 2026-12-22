@@ -1,0 +1,716 @@
+package dev.echodesktop.core.playback
+
+import dev.brahmkshatriya.echo.common.MusicExtension
+import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.RadioClient
+import dev.brahmkshatriya.echo.common.clients.TrackClient
+import dev.brahmkshatriya.echo.common.clients.TrackerClient
+import dev.brahmkshatriya.echo.common.clients.TrackerMarkClient
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Streamable
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.brahmkshatriya.echo.common.models.TrackDetails
+import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.extensions.ExtensionCalls.get
+import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.extensions.ExtensionManager
+import dev.echodesktop.core.security.SealedFiles
+import dev.echodesktop.core.security.SecretCipher
+import dev.echodesktop.core.settings.KeyValueStore
+import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
+import dev.brahmkshatriya.echo.common.models.Chapter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import dev.echodesktop.core.playback.mix.TrackMixConfig
+import dev.echodesktop.core.playback.mix.TrackMixer
+import org.slf4j.LoggerFactory
+import java.io.File
+
+/** What the UI needs to render the player. */
+data class PlayerUiState(
+    val items: List<QueueItem> = emptyList(),
+    val index: Int = -1,
+    /** The current track as returned by `loadTrack` (with streamables), when loaded. */
+    val loadedTrack: Track? = null,
+    val isLoading: Boolean = false,
+    val shuffle: Boolean = false,
+    val repeat: RepeatMode = RepeatMode.Off,
+    val liked: Boolean? = null,
+    val radioLoading: Boolean = false,
+    val sleepTimerEndsAt: Long? = null,
+    val sleepAtEndOfTrack: Boolean = false,
+    val serverIndex: Int = 0,
+    val error: String? = null,
+    /** Chapters of the current track (TrackChapterClient), sorted by start time. */
+    val chapters: List<Chapter> = emptyList(),
+    /** The current stream has a video track (shown in the full player when enabled). */
+    val hasVideo: Boolean = false,
+    /** The current stream is live (radio): the player shows "Live" instead of a duration. */
+    val isLive: Boolean = false,
+    /** "Next" can go somewhere: a following item, repeat all, or a radio from the current track. */
+    val canNext: Boolean = false,
+    /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
+    val streamLabel: String? = null,
+    /** TrackMix (endless radio from a track) is running / starting. */
+    val trackMix: Boolean = false,
+    val trackMixLoading: Boolean = false,
+) {
+    val current: QueueItem? get() = items.getOrNull(index)
+
+    /** Chapter playing at [positionMs], if any. */
+    fun chapterAt(positionMs: Long): Chapter? = chapters.lastOrNull { it.startTime <= positionMs }
+}
+
+/**
+ * Desktop port of Echo's playback service: resolves tracks through extensions, drives the
+ * [AudioEngine], and implements queue, shuffle, repeat, radio, error recovery, trackers,
+ * sleep timer and queue persistence.
+ */
+class PlayerController(
+    private val extensions: ExtensionManager,
+    private val engine: AudioEngine,
+    private val registry: StreamRegistry,
+    private val settings: KeyValueStore,
+    private val events: AppEvents,
+    private val queueFile: File,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** Encrypts the saved queue (tracks may carry extension tokens in request headers). */
+    private val cipher: SecretCipher? = null,
+) {
+    private val log = LoggerFactory.getLogger(PlayerController::class.java)
+    private val queue = PlayQueue()
+    private val mutex = Mutex()
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+    val engineState get() = engine.state
+
+    /**
+     * Finds an already downloaded copy of a track (extension id, track id). When one exists it is
+     * played instead of streaming, which also works offline.
+     */
+    var downloadedFile: (String, String) -> File? = { _, _ -> null }
+
+    private var loadJob: Job? = null
+    private var sleepJob: Job? = null
+    private var markJob: Job? = null
+    private var consecutiveErrors = 0
+    private var lastErrorMessage: String? = null
+    private var retriedUid: String? = null
+    /** Queue item playing from its downloaded copy, and the one whose copy failed (streamed instead). */
+    private var localUid: String? = null
+    private var avoidLocalUid: String? = null
+
+    /** The queue item whose source the engine was last given: engine errors belong to it. */
+    @Volatile private var engineItem: QueueItem? = null
+
+    init {
+        scope.launch { engine.events.collect(::onEngineEvent) }
+        scope.launch {
+            engine.remoteCommands.collect { cmd ->
+                when (cmd) {
+                    RemoteCommand.PlayPause -> togglePlay()
+                    RemoteCommand.Play -> if (engine.state.value.let { it.isPaused || it.isIdle }) togglePlay()
+                    RemoteCommand.Pause, RemoteCommand.Stop -> engine.pause()
+                    RemoteCommand.Next -> next()
+                    RemoteCommand.Previous -> previous()
+                }
+            }
+        }
+        scope.launch {
+            engine.state.distinctUntilChangedBy { it.isPaused }.collect { s ->
+                if (_state.value.current != null) notifyTrackers { onPlayingStateChanged(details(), !s.isPaused) }
+            }
+        }
+        scope.launch {
+            // Chapters marked SKIP (intros, sponsors...) are jumped over automatically, once each.
+            var skipped: Chapter? = null
+            engine.state.collect { e ->
+                val chapter = _state.value.chapterAt(e.positionMs) ?: return@collect
+                if (chapter.skipType == Chapter.SkipType.SKIP && chapter != skipped && !e.isIdle) {
+                    val end = chapter.endTime ?: _state.value.chapters.firstOrNull { it.startTime > chapter.startTime }?.startTime
+                    skipped = chapter
+                    if (end != null && end > e.positionMs) engine.seekTo(end)
+                }
+            }
+        }
+        scope.launch {
+            // Periodic save of the position for "resume where I left".
+            while (true) {
+                delay(15_000)
+                persist()
+            }
+        }
+    }
+
+    // ---- Queue commands -------------------------------------------------------------------
+
+    fun play(extensionId: String, tracks: List<Track>, startIndex: Int = 0, context: EchoMediaItem? = null, shuffle: Boolean = false) =
+        command {
+            endTrackMix()
+            queue.set(tracks.map { QueueItem(extensionId, it, context) }, startIndex, shuffle)
+            publish()
+            startCurrent(0, true)
+        }
+
+    fun addNext(extensionId: String, tracks: List<Track>, context: EchoMediaItem? = null) = command {
+        val wasEmpty = queue.items.isEmpty()
+        queue.addNext(tracks.map { QueueItem(extensionId, it, context) })
+        publish()
+        if (wasEmpty) startCurrent(0, true)
+    }
+
+    fun addToQueue(extensionId: String, tracks: List<Track>, context: EchoMediaItem? = null) = command {
+        val wasEmpty = queue.items.isEmpty()
+        queue.addLast(tracks.map { QueueItem(extensionId, it, context) })
+        publish()
+        if (wasEmpty) startCurrent(0, true)
+    }
+
+    fun remove(position: Int) = command {
+        val wasCurrent = position == queue.index
+        queue.remove(position)
+        publish()
+        if (wasCurrent) if (queue.current != null) startCurrent(0, !engine.state.value.isPaused) else stopEngine()
+    }
+
+    fun move(from: Int, to: Int) = command { queue.move(from, to); publish() }
+    fun clear() = command { endTrackMix(); queue.clear(); stopEngine(); publish() }
+    fun jumpTo(position: Int) = command { if (queue.jumpTo(position)) { publish(); startCurrent(0, true) } }
+
+    fun next() = command { log.debug("User: next"); noteTrackMixSkip(); advance(auto = false) }
+
+    fun previous() = command {
+        log.debug("User: previous")
+        if (engine.state.value.positionMs > RESTART_THRESHOLD_MS) {
+            engine.seekTo(0)
+        } else {
+            queue.previousIndex()?.let { queue.jumpTo(it); publish(); startCurrent(0, true) } ?: engine.seekTo(0)
+        }
+    }
+
+    fun togglePlay() {
+        val s = engine.state.value
+        log.debug("User: play/pause (paused={}, idle={})", s.isPaused, s.isIdle)
+        if (s.isIdle) {
+            // Nothing is loaded: unpausing the engine alone would show "playing" without any sound.
+            if (_state.value.current != null) command { startCurrent(lastPosition, true) }
+        } else if (s.isPaused) engine.play() else engine.pause()
+    }
+
+    /** Pauses if playing (window closed with "stop when the window is closed"). */
+    fun pause() {
+        if (!engine.state.value.isPaused) engine.pause()
+    }
+
+    fun seekTo(ms: Long) {
+        log.debug("User: seek to {} ms", ms)
+        engine.seekTo(ms)
+    }
+
+    /** Native window that receives the video of the current stream, or null to stop drawing video. */
+    fun setVideoWindow(handle: Long?) = engine.setVideoWindow(handle)
+    fun setShuffle(enabled: Boolean) = command { log.debug("User: shuffle {}", enabled); queue.setShuffle(enabled); publish() }
+    fun setRepeat(mode: RepeatMode) = command { log.debug("User: repeat {}", mode); queue.repeat = mode; publish() }
+
+    fun changeServer(index: Int) = command {
+        _state.update { it.copy(serverIndex = index) }
+        startCurrent(engine.state.value.positionMs, !engine.state.value.isPaused, keepServer = true)
+    }
+
+    // ---- Radio ------------------------------------------------------------------------------
+
+    fun startRadio(extensionId: String, item: EchoMediaItem, context: EchoMediaItem? = null) = scope.launch {
+        val tracks = loadRadio(extensionId, item, context) ?: return@launch
+        play(extensionId, tracks, 0, item)
+    }
+
+    private suspend fun loadRadio(extensionId: String, item: EchoMediaItem, context: EchoMediaItem?): List<Track>? {
+        val extension = musicExtension(extensionId) ?: return null
+        _state.update { it.copy(radioLoading = true) }
+        val result = extension.getAs<RadioClient, List<Track>> {
+            val radio = radio(item, context)
+            loadTracks(loadRadio(radio)).loadAll()
+        }
+        _state.update { it.copy(radioLoading = false) }
+        return result.getOrElse { events.errors.emit(it); null }?.takeIf { it.isNotEmpty() }
+    }
+
+    // ---- TrackMix -----------------------------------------------------------------------------
+
+    /** Endless mix engine (see docs/TRACKMIX.md). The app adds the local library as a provider. */
+    val trackMixer = TrackMixer(
+        musicExtensions = { extensions.music.value },
+        history = { history.items.value },
+        config = { TrackMixConfig(preferLocal = settings.getBoolean(KEY_PREFER_DOWNLOADS) != false) },
+    )
+    private var trackMixJob: Job? = null
+
+    /** Starts a TrackMix from the current track, or stops the running one. */
+    fun toggleTrackMix() {
+        val s = _state.value
+        if (s.trackMix || s.trackMixLoading) {
+            log.debug("User: TrackMix off")
+            trackMixJob?.cancel()
+            endTrackMix()
+            return
+        }
+        val seed = s.current ?: return
+        log.debug("User: TrackMix from {}", seed.track.id)
+        trackMixJob?.cancel()
+        _state.update { it.copy(trackMixLoading = true) }
+        val seedTrack = s.loadedTrack?.takeIf { it.id == seed.track.id } ?: seed.track
+        trackMixJob = scope.launch {
+            val batch = try {
+                trackMixer.start(seed.copy(track = seedTrack))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("TrackMix failed to start", e)
+                emptyList()
+            }
+            if (batch.isEmpty()) {
+                trackMixer.stop()
+                _state.update { it.copy(trackMixLoading = false, trackMix = false) }
+                events.errors.emit(IllegalStateException("TrackMix: no similar track found"))
+                return@launch
+            }
+            command {
+                if (!trackMixer.isActive) return@command
+                queue.repeat = RepeatMode.Off
+                queue.replaceUpcoming(batch)
+                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
+                publish()
+                // Nothing was playing (or the seed was the last track and ended): start the mix.
+                if (engine.state.value.isIdle) startCurrent(0, true)
+            }
+        }
+    }
+
+    /** Ends the mix (new queue, cleared queue, user toggle). The queued tracks stay. */
+    private fun endTrackMix() {
+        if (!trackMixer.isActive && !_state.value.trackMix && !_state.value.trackMixLoading) return
+        trackMixJob?.cancel()
+        trackMixer.stop()
+        _state.update { it.copy(trackMix = false, trackMixLoading = false) }
+    }
+
+    /** A mix track skipped before the threshold is negative feedback for the next picks. */
+    private fun noteTrackMixSkip() {
+        val current = queue.current ?: return
+        if (trackMixer.isMixItem(current.uid) && engine.state.value.positionMs < TrackMixConfig().skipThresholdMs) {
+            trackMixer.onSkipped(current)
+        }
+    }
+
+    /** Keeps a few mix tracks ahead of the current one (endless radio). */
+    private fun refillTrackMix() {
+        if (!trackMixer.isActive || trackMixJob?.isActive == true) return
+        val upcoming = queue.items.drop(queue.index + 1).count { trackMixer.isMixItem(it.uid) }
+        if (upcoming >= TrackMixer.REFILL_AT) return
+        trackMixJob = scope.launch {
+            val more = runCatching { trackMixer.refill() }.onFailure {
+                if (it is CancellationException) throw it
+                log.warn("TrackMix refill failed", it)
+            }
+                .getOrNull().orEmpty()
+            if (more.isEmpty()) return@launch
+            command {
+                if (!trackMixer.isActive) return@command
+                queue.addLast(more)
+                publish()
+            }
+        }
+    }
+
+    // ---- Like ---------------------------------------------------------------------------------
+
+    fun toggleLike() = scope.launch {
+        val item = _state.value.current ?: return@launch
+        val extension = musicExtension(item.extensionId) ?: return@launch
+        val target = !(_state.value.liked ?: false)
+        extension.getAs<LikeClient, Unit> { likeItem(_state.value.loadedTrack ?: item.track, target) }
+            .onSuccess { _state.update { it.copy(liked = target) } }
+            .onFailure { events.errors.emit(it) }
+    }
+
+    // ---- Sleep timer ----------------------------------------------------------------------------
+
+    fun setSleepTimer(durationMs: Long?) {
+        sleepJob?.cancel()
+        if (durationMs == null || durationMs <= 0) {
+            _state.update { it.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = false) }
+            return
+        }
+        val endsAt = clock() + durationMs
+        _state.update { it.copy(sleepTimerEndsAt = endsAt, sleepAtEndOfTrack = false) }
+        sleepJob = scope.launch {
+            delay(durationMs)
+            engine.pause()
+            _state.update { it.copy(sleepTimerEndsAt = null) }
+        }
+    }
+
+    fun sleepAtEndOfTrack() {
+        sleepJob?.cancel()
+        _state.update { it.copy(sleepTimerEndsAt = null, sleepAtEndOfTrack = true) }
+    }
+
+    // ---- Internals ------------------------------------------------------------------------------
+
+    private fun command(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                mutex.withLock { block() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error("Player command failed", e)
+                events.errors.emit(e)
+            }
+        }
+    }
+
+    private var lastPosition = 0L
+
+    /** Applies a state change from a track load only while that track is still the current one. */
+    private inline fun setFor(item: QueueItem, crossinline transform: (PlayerUiState) -> PlayerUiState) =
+        _state.update { if (it.current?.uid == item.uid) transform(it) else it }
+
+    private fun publish() {
+        val items = queue.items
+        val index = queue.index
+        val currentId = queue.current?.track?.id
+        _state.update {
+            it.copy(
+                items = items, index = index, shuffle = queue.isShuffled, repeat = queue.repeat,
+                canNext = queue.nextIndex(false) != null || queue.current?.let(::radioCanContinue) == true,
+                loadedTrack = it.loadedTrack.takeIf { t -> t?.id == currentId },
+            )
+        }
+        scope.launch { persist() }
+    }
+
+    private fun stopEngine() {
+        loadJob?.cancel()
+        engine.stop()
+        engine.pause()
+        registry.clear()
+    }
+
+    private suspend fun musicExtension(id: String): MusicExtension? =
+        extensions.music.value.find { it.id == id } ?: run {
+            events.errors.emit(IllegalStateException("Extension '$id' is not installed or disabled"))
+            null
+        }
+
+    private fun startCurrent(startMs: Long, play: Boolean, keepServer: Boolean = false) {
+        loadJob?.cancel()
+        markJob?.cancel()
+        val item = queue.current ?: return
+        if (!keepServer) _state.update { it.copy(serverIndex = 0) }
+        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
+        loadJob = scope.launch {
+            try {
+                val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
+                    runCatching { downloadedFile(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile && it.canRead() }
+                } else null
+                if (local != null) {
+                    log.info("Playing the downloaded copy of {}", item.track.id)
+                    localUid = item.uid
+                    engineItem = item
+                    engine.load(EngineSource(local.absolutePath), startMs, play)
+                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
+                    onTrackStarted(item, item.track)
+                    return@launch
+                }
+                if (localUid == item.uid) localUid = null
+                val extension = musicExtension(item.extensionId) ?: return@launch
+                val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
+                if (track.isPlayable != Track.Playable.Yes) {
+                    throw SourceResolver.UnsupportedStreamException(playableMessage(track.isPlayable))
+                }
+                val preference = currentQuality()
+                val servers = track.servers
+                val server = servers.getOrNull(_state.value.serverIndex)
+                    ?: StreamSelection.server(servers, preference)
+                    ?: throw SourceResolver.UnsupportedStreamException("No stream available for this track")
+                val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
+                val serverMedia = media as? Streamable.Media.Server
+                    ?: throw SourceResolver.UnsupportedStreamException("Unexpected stream type")
+                val source = SourceResolver.resolve(serverMedia, preference, registry)
+                val subtitles = track.subtitles.mapNotNull { sub ->
+                    extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(sub, false) }.getOrNull()
+                        as? Streamable.Media.Subtitle
+                }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
+                engineItem = item
+                engine.load(source.copy(subtitles = subtitles), startMs, play)
+                setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label) }
+                setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
+                val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
+                setFor(item) { it.copy(liked = liked) }
+                val chapters = extension.getIf<TrackChapterClient, List<Chapter>> { getChapters(track) }.getOrNull().orEmpty()
+                setFor(item) { it.copy(chapters = Chapters.sanitize(chapters)) }
+                onTrackStarted(item, track)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A quick skip cancels this load; some extensions turn the interruption into their own
+                // error ("Song not available"). A load that is no longer current must stay silent.
+                if (!isActive || queue.current?.uid != item.uid) {
+                    log.debug("Ignoring the failure of a superseded load of {}: {}", item.track.id, e.message)
+                    return@launch
+                }
+                onLoadFailure(item, e)
+            }
+        }
+    }
+
+    private fun currentQuality(): QualityPreference = QualityPreference.from(
+        if (events.network.value == dev.brahmkshatriya.echo.common.models.NetworkConnection.Unmetered) {
+            settings.getString(KEY_UNMETERED_QUALITY)?.takeIf { it != "off" } ?: settings.getString(KEY_QUALITY)
+        } else {
+            settings.getString(KEY_QUALITY)
+        },
+    )
+
+    private fun playableMessage(playable: Track.Playable) = when (playable) {
+        Track.Playable.RegionLocked -> "This track is not available in your region"
+        Track.Playable.Unreleased -> "This track is not released yet"
+        is Track.Playable.No -> playable.reason
+        Track.Playable.Yes -> "Playable"
+    }
+
+    private suspend fun onLoadFailure(item: QueueItem, error: Throwable) {
+        log.warn("Cannot play {}: {}", item.track.title, error.message)
+        setFor(item) { it.copy(isLoading = false, error = error.message) }
+        handleError(item, error.message ?: error.javaClass.simpleName, error)
+    }
+
+    /** One retry per item, then skip; stop after [MAX_CONSECUTIVE_ERRORS] identical errors. */
+    private suspend fun handleError(item: QueueItem, message: String, error: Throwable?) {
+        if (retriedUid != item.uid && error !is SourceResolver.UnsupportedStreamException) {
+            // First failure: retried silently (a stream link that expired while Echo was closed, or
+            // a load cut short by quick next/previous clicks, plays fine on the retry). The user is
+            // only told when the retry fails too.
+            log.info("Retrying {} after: {}", item.track.title, message)
+            retriedUid = item.uid
+            if (localUid == item.uid) {
+                // The downloaded copy does not play (unreadable or damaged file): stream it instead.
+                log.warn("Downloaded copy of {} failed, streaming it instead", item.track.id)
+                avoidLocalUid = item.uid
+            }
+            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, true) }
+            return
+        }
+        // Shown under the title: the play button no longer spins on a track that cannot play.
+        setFor(item) { it.copy(isLoading = false, error = message) }
+        events.errors.emit(error ?: Exception(message))
+        consecutiveErrors = if (message == lastErrorMessage) consecutiveErrors + 1 else 1
+        lastErrorMessage = message
+        if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+            log.warn("Stopping after {} identical errors", consecutiveErrors)
+            consecutiveErrors = 0
+            engine.pause()
+            return
+        }
+        mutex.withLock {
+            if (queue.current?.uid == item.uid) {
+                advance(auto = false)
+                // Still on the failed track (end of the queue): nothing plays any more.
+                if (queue.current?.uid == item.uid) engine.pause()
+            }
+        }
+    }
+
+    private suspend fun onEngineEvent(event: EngineEvent) {
+        when (event) {
+            EngineEvent.Loaded -> readFormat()
+            EngineEvent.Ended -> mutex.withLock {
+                consecutiveErrors = 0
+                queue.current?.let { trackMixer.onCompleted(it) }
+                if (_state.value.sleepAtEndOfTrack) {
+                    _state.update { it.copy(sleepAtEndOfTrack = false) }
+                    queue.nextIndex(auto = true)?.let { queue.jumpTo(it); publish(); startCurrent(0, false) } ?: engine.pause()
+                } else {
+                    advance(auto = true)
+                }
+            }
+            is EngineEvent.Error -> {
+                // An error is only acted on for the track that is still current: a late error of
+                // the previous one must not retry or skip the track the user has just picked.
+                val item = engineItem
+                if (item == null || queue.current?.uid != item.uid) {
+                    log.debug("Ignoring an engine error of a track that is no longer current: {}", event.message)
+                } else {
+                    handleError(item, event.message, null)
+                }
+            }
+        }
+    }
+
+    private suspend fun advance(auto: Boolean) {
+        val next = queue.nextIndex(auto)
+        if (next != null) {
+            queue.jumpTo(next)
+            publish()
+            startCurrent(0, true)
+            return
+        }
+        val current = queue.current
+        // End of the queue: a radio from the current track continues, for "next" as well as at the end.
+        if (current != null && radioCanContinue(current)) {
+            val tracks = loadRadio(current.extensionId, _state.value.loadedTrack ?: current.track, current.context)
+                ?.filter { t -> queue.items.none { it.track.id == t.id } }
+            if (!tracks.isNullOrEmpty()) {
+                queue.addLast(tracks.map { QueueItem(current.extensionId, it, current.context) })
+                queue.jumpTo(queue.index + 1)
+                publish()
+                startCurrent(0, true)
+                return
+            }
+        }
+        // Nothing after this track: "next" does nothing (the button is greyed out) instead of restarting it.
+        if (auto) engine.pause() else log.debug("Next: end of the queue, nothing to play")
+    }
+
+    private fun radioCanContinue(item: QueueItem) = settings.getBoolean(KEY_AUTO_RADIO) != false && item.track.isRadioSupported
+
+    // ---- Trackers ---------------------------------------------------------------------------------
+
+    private fun details(): TrackDetails? {
+        val item = _state.value.current ?: return null
+        val s = engine.state.value
+        return TrackDetails(item.extensionId, _state.value.loadedTrack ?: item.track, item.context, s.positionMs, s.durationMs)
+    }
+
+    private fun notifyTrackers(block: suspend TrackerClient.() -> Unit) {
+        scope.launch {
+            extensions.tracker.value.filter { it.isEnabled }.forEach { tracker ->
+                tracker.get { (this as? TrackerClient)?.block() }.onFailure { log.warn("Tracker {} failed", tracker.id, it) }
+            }
+            // Music extensions may also implement TrackerClient (e.g. to report plays).
+            val current = _state.value.current ?: return@launch
+            extensions.music.value.find { it.id == current.extensionId }
+                ?.getIf<TrackerClient, Unit> { block() }
+        }
+    }
+
+    private var formatJob: Job? = null
+
+    /** Reads the real decoded format (codec, bitrate) shortly after a stream starts, for the quality badge. */
+    private fun readFormat() {
+        formatJob?.cancel()
+        val uid = _state.value.current?.uid ?: return
+        formatJob = scope.launch {
+            // The bitrate is only known once some audio has been decoded; retry once for slow starts.
+            for (wait in longArrayOf(1_500, 4_000)) {
+                delay(wait)
+                val format = runCatching { engine.audioFormat() }.getOrNull() ?: continue
+                val label = format.label() ?: continue
+                log.debug("Decoded format: {} ({} bps, {} Hz)", format.codec, format.bitrateBps, format.sampleRateHz)
+                _state.update { if (it.current?.uid == uid) it.copy(streamLabel = label) else it }
+                if (format.bitrateBps != null || label.startsWith("FLAC")) return@launch
+            }
+        }
+    }
+
+    /** Output level 0..1 for the waveform visualizer, when enabled in the audio effects. */
+    fun level(): Float? = runCatching { engine.level() }.getOrNull()
+
+    /** Engine details for the resource monitor (see [AudioEngine.diagnostics]). */
+    fun engineDiagnostics(): List<Pair<String, String>> = runCatching { engine.diagnostics() }.getOrDefault(emptyList())
+
+    /** Download rate of the engine's own connections, for the resource monitor. */
+    fun engineNetworkRate(): Long? = runCatching { engine.networkRate() }.getOrNull()
+
+    /** Listening history (the "History" page), saved next to the queue. */
+    val history = PlayHistory(File(queueFile.absoluteFile.parentFile, "history.json"))
+
+    private fun onTrackStarted(item: QueueItem, track: Track) {
+        refillTrackMix()
+        // The queued track (not the loaded one, whose streamables may carry session tokens).
+        runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) }
+        log.info("Track started: {} [{}] from {}", track.title, track.id, item.extensionId)
+        val details = TrackDetails(item.extensionId, track, item.context, 0, track.duration)
+        engine.setNowPlaying(track.title, track.artists.joinToString(", ") { it.name }.ifEmpty { null })
+        notifyTrackers { onTrackChanged(details) }
+        markJob = scope.launch {
+            extensions.tracker.value.filter { it.isEnabled }.forEach { tracker ->
+                launch {
+                    tracker.getIf<TrackerMarkClient, Unit> {
+                        val threshold = getMarkAsPlayedDuration(details) ?: return@getIf
+                        waitForPlayedTime(threshold)
+                        onMarkAsPlayed(details())
+                    }
+                }
+            }
+        }
+    }
+
+    /** Suspends until [threshold] ms of actual (unpaused) playback have elapsed. */
+    private suspend fun waitForPlayedTime(threshold: Long) {
+        var played = 0L
+        while (played < threshold) {
+            delay(TICK_MS)
+            if (!engine.state.value.isPaused && !engine.state.value.isBuffering) played += TICK_MS
+        }
+    }
+
+    private fun TrackerMarkClient.detailsOrThrow() = details() ?: error("no track")
+    private suspend fun TrackerMarkClient.onMarkAsPlayed(details: TrackDetails?) {
+        onMarkAsPlayed(details ?: detailsOrThrow())
+    }
+
+    // ---- Persistence ------------------------------------------------------------------------------
+
+    private suspend fun persist() {
+        if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
+        val snapshot = mutex.withLock { queue.snapshot(engine.state.value.positionMs) }
+        runCatching {
+            SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
+        }.onFailure { log.warn("Cannot save the queue", it) }
+    }
+
+    /** Restores the last queue (paused) if "keep queue" is enabled. */
+    suspend fun restore() {
+        if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
+        val bytes = runCatching { SealedFiles.readOrNull(queueFile, cipher) }
+            .onFailure { log.warn("Saved queue cannot be read, ignoring it", it) }.getOrNull() ?: return
+        val snapshot = runCatching { json.decodeFromString(QueueSnapshot.serializer(), bytes.decodeToString()) }
+            .getOrElse { log.warn("Saved queue is unreadable, ignoring it", it); return }
+        mutex.withLock {
+            queue.restore(snapshot)
+            lastPosition = snapshot.positionMs
+            publish()
+        }
+    }
+
+    suspend fun saveNow() = persist()
+
+    companion object {
+        const val KEY_QUALITY = "stream_quality"
+        const val KEY_UNMETERED_QUALITY = "unmetered_stream_quality"
+        const val KEY_KEEP_QUEUE = "keep_queue"
+        const val KEY_AUTO_RADIO = "auto_start_radio"
+        const val KEY_PREFER_DOWNLOADS = "prefer_downloads"
+        private const val RESTART_THRESHOLD_MS = 3_000L
+        private const val MAX_CONSECUTIVE_ERRORS = 3
+        private const val TICK_MS = 1_000L
+        private val json = Json { ignoreUnknownKeys = true }
+    }
+}
