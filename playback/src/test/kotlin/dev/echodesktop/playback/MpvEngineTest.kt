@@ -37,6 +37,24 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
+        val backend = MemoryBackend()
+        dev.echodesktop.core.telemetry.Telemetry.backend = backend
+        try {
+            engineOrSkip().use { engine ->
+                engine.setVolume(0)
+                engine.load(EngineSource(Wav.sine(File(dir, "tone.wav"), seconds = 2).absolutePath))
+                withTimeout(10_000) { engine.state.first { it.positionMs > 200 } }
+                assertTrue(engine.properties()["audio-codec-name"].orEmpty().startsWith("pcm"), "got ${engine.properties()}")
+                engine.load(EngineSource(File(dir, "missing.wav").absolutePath))
+                withTimeout(5_000) { while (backend.lines.none { it.startsWith("mpv error") && "missing.wav" in it }) delay(20) }
+            }
+        } finally {
+            dev.echodesktop.core.telemetry.Telemetry.backend = null
+        }
+    }
+
+    @Test
     fun `is paused until something is played`() = runBlocking {
         engineOrSkip().use { engine ->
             // The first property reports of mpv arrive just after start-up.
