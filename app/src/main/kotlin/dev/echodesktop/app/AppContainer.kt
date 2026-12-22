@@ -126,6 +126,10 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
                 if (!enabled) emptyList() else (builtins.offline.value as? OfflineExtension)?.mixCandidates(query).orEmpty()
             },
         )
+        // Local tracks of a saved queue that were queued without their cover.
+        player?.restoredCover = { extensionId, track ->
+            if (extensionId != OfflineExtension.ID) null else (builtins.offline.value as? OfflineExtension)?.coverOf(track)
+        }
         // Downloaded tracks are played from disk rather than streamed.
         player?.downloadedFile = { extensionId, trackId ->
             downloads.tasks.value.lastOrNull {
@@ -149,15 +153,13 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val extensionUpdates = ExtensionUpdates(this)
 
     fun start() {
-        // Covers of downloaded files for the Offline library (before it is first shown).
-        scope.launch {
-            downloads.tasks.collectLatest { tasks ->
-                dev.echodesktop.app.builtin.LocalCovers.downloadCovers = tasks
-                    .filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed && it.file != null }
-                    .mapNotNull { t -> (t.context.track.cover ?: t.context.track.album?.cover)?.let { dev.echodesktop.app.builtin.LocalCovers.pathKey(t.file!!) to it } }
-                    .toMap()
-            }
-        }
+        // Covers of downloaded files for the Offline library and the saved queue (before either is shown).
+        fun downloadCovers(tasks: List<dev.echodesktop.core.downloads.DownloadTask>) = tasks
+            .filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed && it.file != null }
+            .mapNotNull { t -> (t.context.track.cover ?: t.context.track.album?.cover)?.let { dev.echodesktop.app.builtin.LocalCovers.pathKey(t.file!!) to it } }
+            .toMap()
+        dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(downloads.tasks.value)
+        scope.launch { downloads.tasks.collectLatest { dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(it) } }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }

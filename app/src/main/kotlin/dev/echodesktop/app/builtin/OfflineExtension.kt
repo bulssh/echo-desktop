@@ -22,6 +22,7 @@ import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Streamable.Media.Companion.toServerMedia
 import dev.brahmkshatriya.echo.common.models.Tab
+import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.SettingSlider
@@ -104,6 +105,12 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
     )
 
     private fun LocalTrack.cover() = LocalCovers.imageFor(albumKey(), path)
+
+    /** Cover of a track of this extension saved without one (an older saved queue). */
+    fun coverOf(track: Track): ImageHolder? {
+        val albumKey = track.album?.id?.removePrefix(ALBUM_PREFIX) ?: return null
+        return LocalCovers.imageFor(albumKey, track.id)
+    }
 
     private fun LocalTrack.albumKey() = "$albumArtist\u0000$album"
     private fun artistsOf(value: String) = value.split(';', '/').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(value) }

@@ -683,12 +683,22 @@ class PlayerController(
     }
 
     /** Restores the last queue (paused) if "keep queue" is enabled. */
+    /** Cover for a saved queue track that has none (local files queued before their cover was known). */
+    var restoredCover: ((extensionId: String, track: Track) -> dev.brahmkshatriya.echo.common.models.ImageHolder?)? = null
+
+    private fun withCover(item: QueueItem): QueueItem {
+        if (item.track.cover != null) return item
+        val cover = runCatching { restoredCover?.invoke(item.extensionId, item.track) }.getOrNull() ?: return item
+        return item.copy(track = item.track.copy(cover = cover))
+    }
+
     suspend fun restore() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
         val bytes = runCatching { SealedFiles.readOrNull(queueFile, cipher) }
             .onFailure { log.warn("Saved queue cannot be read, ignoring it", it) }.getOrNull() ?: return
-        val snapshot = runCatching { json.decodeFromString(QueueSnapshot.serializer(), bytes.decodeToString()) }
+        val saved = runCatching { json.decodeFromString(QueueSnapshot.serializer(), bytes.decodeToString()) }
             .getOrElse { log.warn("Saved queue is unreadable, ignoring it", it); return }
+        val snapshot = saved.copy(items = saved.items.map(::withCover), original = saved.original?.map(::withCover))
         mutex.withLock {
             queue.restore(snapshot)
             lastPosition = snapshot.positionMs
