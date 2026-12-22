@@ -25,6 +25,7 @@ import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getOrEmit
 import dev.echodesktop.core.extensions.ExtensionCalls.inject
 import dev.echodesktop.core.settings.KeyValueStore
+import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -175,12 +176,14 @@ class ExtensionManager(
     fun select(extension: MusicExtension, manual: Boolean = true) {
         if (manual) settings.putString(LAST_EXTENSION_KEY, extension.id)
         current.value = extension
-        scope.launch { extension.get { onExtensionSelected() }.getOrEmit(events.errors) }
+        Telemetry.event("extension.selected") { this["extension"] = extension.id; this["manual"] = manual }
+        scope.launch { extension.get("onExtensionSelected") { onExtensionSelected() }.getOrEmit(events.errors) }
     }
 
     fun setEnabled(type: ExtensionType, id: String, enabled: Boolean) {
         val updated = enabledOverrides.value + (key(type, id) to enabled)
         enabledOverrides.value = updated
+        Telemetry.event("extension.enabled") { this["extension"] = id; this["type"] = type.name; this["enabled"] = enabled }
         settings.putString(ENABLED_KEY, updated.entries.joinToString(",") { "${it.key}=${it.value}" })
     }
 

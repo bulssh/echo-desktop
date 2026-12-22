@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -159,6 +160,10 @@ class DownloadManager(
             DownloadTask(UUID.randomUUID().toString(), downloader.id, it, createdAt = now, targetQuality = targetQuality)
         }
         log.info("Download requested from {}: {} track(s), {} new", extensionId, contexts.size, added.size)
+        Telemetry.event("download.requested") {
+            this["source"] = extensionId; this["tracks"] = contexts.size; this["added"] = added.size; this["quality"] = targetQuality
+        }
+        added.forEach { note(null, it) }
         if (added.isEmpty()) return@launch
         _tasks.update { it + added }
         save()
@@ -216,7 +221,33 @@ class DownloadManager(
         save()
     }
 
+    /** When each download entered its current state, to time every phase. */
+    private val since = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun note(before: DownloadTask?, after: DownloadTask) {
+        if (before?.status == after.status && before.step == after.step) return
+        val now = System.nanoTime()
+        val entered = since.put(after.id, now)
+        Telemetry.event("download.state") {
+            downloadId = after.id
+            track(after.context.extensionId, after.context.track)
+            durationMs = entered?.let { (now - it) / 1_000_000 }
+            ok = if (after.status == DownloadTask.Status.Failed) false else null
+            message = after.error
+            this["status"] = after.status.name
+            this["step"] = after.step.name
+            this["previous"] = before?.let { "${it.status.name}/${it.step.name}" }
+            this["file"] = after.file
+            this["quality"] = after.targetQuality
+            this["size_bytes"] = after.file?.let { File(it).length() } ?: before?.progress?.progress?.takeIf { it > 0 }
+        }
+        if (after.status == DownloadTask.Status.Completed) {
+            Telemetry.preference("download", true, after.context.extensionId, after.context.track)
+        }
+    }
+
     private suspend fun updateTask(id: String, transform: (DownloadTask) -> DownloadTask) {
+        _tasks.value.find { it.id == id }?.let { note(it, transform(it)) }
         _tasks.update { list -> list.map { if (it.id == id) transform(it) else it } }
         save()
     }

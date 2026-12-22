@@ -4,6 +4,7 @@ import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.helpers.ClientException
 import dev.echodesktop.core.extensions.AppException.Companion.toAppException
+import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -27,7 +28,7 @@ object ExtensionCalls {
     @Volatile
     var callTimeoutMs: Long = 120_000
 
-    suspend fun <R> Extension<*>.get(block: suspend ExtensionClient.() -> R): Result<R> {
+    suspend fun <R> Extension<*>.get(operation: String = "call", block: suspend ExtensionClient.() -> R): Result<R> {
         val started = System.nanoTime()
         fun elapsed() = (System.nanoTime() - started) / 1_000_000
         return try {
@@ -35,26 +36,44 @@ object ExtensionCalls {
                 withTimeout(callTimeoutMs) { instance.value().getOrThrow().block() }
             }
             log.debug("Extension call {} ok in {} ms", metadata.id, elapsed())
+            note(operation, elapsed(), value = value)
             Result.success(value)
         } catch (e: TimeoutCancellationException) {
             log.warn("Extension call {} timed out after {} ms", metadata.id, elapsed())
+            note(operation, elapsed(), e, result = "timeout")
             Result.failure(Exception("${metadata.name} did not answer in time", e).toAppException(this))
         } catch (e: CancellationException) {
             log.debug("Extension call {} cancelled after {} ms", metadata.id, elapsed())
+            note(operation, elapsed(), result = "cancelled")
             throw e
         } catch (e: Throwable) {
             if (e is VirtualMachineError && e !is OutOfMemoryError && e !is StackOverflowError) throw e
             log.debug("Extension call {} failed in {} ms: {}: {}", metadata.id, elapsed(), e.javaClass.simpleName, e.message)
+            note(operation, elapsed(), e)
             Result.failure(e.toAppException(this))
         }
     }
 
-    suspend inline fun <reified C, R> Extension<*>.getAs(crossinline block: suspend C.() -> R): Result<R> = get {
+    /** Records the call: which extension, what was asked, how long it took and how many results came back. */
+    private fun Extension<*>.note(operation: String, ms: Long, error: Throwable? = null, value: Any? = null, result: String? = null) =
+        Telemetry.event("extension.call") {
+            extensionOpId = java.util.UUID.randomUUID().toString()
+            durationMs = ms
+            ok = if (result == "cancelled") null else error == null
+            this.error = error
+            this["extension"] = metadata.id
+            this["type"] = metadata.type.name
+            this["operation"] = operation
+            this["results"] = (value as? Collection<*>)?.size
+            this["result"] = result ?: if (error == null) "ok" else "failed"
+        }
+
+    suspend inline fun <reified C, R> Extension<*>.getAs(crossinline block: suspend C.() -> R): Result<R> = get(C::class.simpleName ?: "call") {
         val client = this as? C ?: throw ClientException.NotSupported(C::class.simpleName ?: "Unknown")
         block(client)
     }
 
-    suspend inline fun <reified C, R> Extension<*>.getIf(crossinline block: suspend C.() -> R): Result<R?> = get {
+    suspend inline fun <reified C, R> Extension<*>.getIf(crossinline block: suspend C.() -> R): Result<R?> = get(C::class.simpleName ?: "call") {
         (this as? C)?.let { block(it) }
     }
 

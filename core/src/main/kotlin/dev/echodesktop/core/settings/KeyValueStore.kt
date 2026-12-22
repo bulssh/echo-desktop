@@ -35,6 +35,9 @@ class KeyValueStore(
     private val values: MutableMap<String, JsonElement> = load()
     private val _changes = MutableStateFlow(0L)
 
+    /** Told about every changed value, on the caller's thread (debug telemetry). */
+    @Volatile var onChange: ((key: String, before: JsonElement?, after: JsonElement?) -> Unit)? = null
+
     /** Incremented after every change; collect it to react to updates. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
@@ -69,9 +72,10 @@ class KeyValueStore(
 
     private fun set(key: String, value: JsonElement?) {
         require(key.length <= MAX_KEY) { "key too long" }
-        synchronized(lock) {
-            if (value == null || value is JsonNull) values.remove(key) else values[key] = value
+        val before = synchronized(lock) {
+            if (value == null || value is JsonNull) values.remove(key) else values.put(key, value)
         }
+        if (before != value) onChange?.invoke(key, before, value)
         persist()
     }
 
