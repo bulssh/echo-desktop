@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
@@ -237,7 +238,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: 
                 // Room above the first and below the last line so that either can sit in the middle.
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MiniLyricsHeight / 2),
             ) {
-                androidx.compose.foundation.lazy.itemsIndexed(lines) { i, line ->
+                itemsIndexed(lines) { i, line ->
                     val sung = timed && i == current
                     val distance = if (timed && current >= 0) kotlin.math.abs(i - current) else 1
                     Text(
