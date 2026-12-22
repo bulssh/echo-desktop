@@ -7,6 +7,7 @@ import dev.echodesktop.core.playback.AudioFilters
 import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.core.playback.EngineState
+import dev.echodesktop.core.playback.SkippedSilence
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -67,6 +68,11 @@ class MpvEngine(
     /** [System.nanoTime] at which the current pause closes the audio output; null when nothing is due. */
     @Volatile
     private var releaseAt: Long? = null
+
+    // Read by the event thread: set before it starts.
+    private val silence = SkippedSilence()
+    private var silenceCheckedAt = 0L
+    @Volatile private var effects = AudioEffects()
 
     private val eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true }
 
@@ -137,6 +143,7 @@ class MpvEngine(
     override fun load(source: EngineSource, startMs: Long, play: Boolean) {
         require(source.url.isNotBlank()) { "empty url" }
         loading = true
+        silence.reset()
         property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
         synchronized(outputLock) {
             // A file loaded paused must not open the audio device at all.
@@ -184,9 +191,12 @@ class MpvEngine(
 
     /** Changes the output of the open file. mpv drops the audio it had buffered, so the position is set again. */
     private fun switchOutput(released: Boolean) {
-        val position = stringProperty("time-pos")
+        val position = stringProperty("time-pos")?.toDoubleOrNull()?.plus(silence.skippedMs / 1000.0)
         selectOutput(released)
-        if (position != null) command("seek", position, "absolute+exact")
+        if (position != null) {
+            silence.reset()
+            command("seek", String.format(Locale.ROOT, "%.3f", position), "absolute+exact")
+        }
     }
 
     private fun restoreOutput() {
@@ -224,13 +234,13 @@ class MpvEngine(
     }
 
     override fun seekTo(positionMs: Long) {
+        silence.reset()
         command("seek", String.format(Locale.ROOT, "%.3f", positionMs.coerceAtLeast(0) / 1000.0), "absolute")
         _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0)) }
     }
 
     private val levelsLock = Any()
     private var volumePercent = 100
-    private var effects = AudioEffects()
     private var limiter: AudioFilters.LimiterLevels? = null
 
     override fun setVolume(percent: Int) {
@@ -255,9 +265,13 @@ class MpvEngine(
         property("speed", AudioFilters.speed(effects))
         property("audio-pitch-correction", if (effects.pitchWithSpeed) "no" else "yes")
         synchronized(levelsLock) {
+            // New filters count from zero: keep the place in the song by seeking there again.
+            val skipped = silence.skippedMs
+            val position = if (skipped > 0) stringProperty("time-pos")?.toDoubleOrNull()?.plus(skipped / 1000.0) else null
             this.effects = effects
             val chain = AudioFilters.chain(effects, outputGain())
             property("af", chain)
+            if (position != null) seekTo((position * 1000).roundToLong())
             limiter = if ("@${AudioFilters.LIMITER_LABEL}:" in chain) AudioFilters.limiterLevels(effects, outputGain()) else null
         }
     }
@@ -362,6 +376,18 @@ class MpvEngine(
         }
     }
 
+    private fun countSkippedSilence() {
+        val now = System.nanoTime()
+        if (!effects.skipSilence || now - silenceCheckedAt < SILENCE_CHECK_NS) return
+        silenceCheckedAt = now
+        val before = sampleCount(AudioFilters.SILENCE_IN_LABEL) ?: return
+        val after = sampleCount(AudioFilters.SILENCE_OUT_LABEL) ?: return
+        silence.update(before, after, stringProperty("audio-params/samplerate")?.toDoubleOrNull()?.toInt() ?: return)
+        log.trace("Silence counters: {} {} -> {} ms", before, after, silence.skippedMs)
+    }
+
+    private fun sampleCount(label: String): Long? = stringProperty("af-metadata/$label")?.let(AudioFilters::sampleCount)
+
     private fun onEndFile(end: MpvEventEndFile) {
         when (end.reason) {
             MpvLibrary.END_REASON_EOF -> _events.tryEmit(EngineEvent.Ended)
@@ -387,7 +413,8 @@ class MpvEngine(
             // mpv reports the position many times a second; every change repaints the player UI.
             // Steps of POSITION_STEP_MS keep the progress bar and lyrics in time at a fraction of the CPU.
             "time-pos" -> if (data != null) {
-                val ms = (data.getDouble(0) * 1000).roundToLong()
+                countSkippedSilence()
+                val ms = (data.getDouble(0) * 1000).roundToLong() + silence.skippedMs
                 val step = positionStepMs
                 _state.update { if (ms >= it.positionMs && ms - it.positionMs < step) it else it.copy(positionMs = ms) }
             }
@@ -408,6 +435,7 @@ class MpvEngine(
     private companion object {
         const val CLOSE_TIMEOUT_MS = 2_000L
         const val RELEASE_DELAY_MS = 2_000L
+        const val SILENCE_CHECK_NS = 100_000_000L
         const val POSITION_STEP_MS = 200L
         const val LOW_POWER_POSITION_STEP_MS = 500L
         const val BUFFER_STEP_MS = 1_000L

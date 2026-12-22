@@ -5,8 +5,8 @@
 - **Constat** : pour un titre joué en streaming, les deux lecteurs affichaient des paroles décalées d'environ une minute. La position de lecture n'est pas en cause : les paroles reçues étaient minutées pour une version plus longue du titre.
 - **Correction** (`LyricsFetcher`, `LyricsTiming`) : la durée du titre est toujours transmise à l'extension ; des paroles qui dépassent la fin du titre sont écartées et les réponses suivantes, puis les autres fournisseurs de BetterLyrics et les autres extensions, sont essayés. Sans meilleure réponse, le texte s'affiche sans synchronisation.
 - **Limite** : des paroles minutées pour une version plus courte ou de même durée ne sont pas détectables par la durée seule.
-- **Défaut trouvé, à corriger** : « Passer les silences » retire des échantillons sans avancer la position de mpv (mesuré : 3 s de retard après un silence de 4 s), donc paroles en retard quand l'option est active.
-- Tests : `LyricsFetcherTest`.
+- **« Passer les silences »** : le filtre retire des échantillons sans avancer l'horloge de mpv (mesuré : 3 s de retard après un silence de 4 s). `SkippedSilence` compte les échantillons avant et après le filtre et corrige la position (barre, paroles, reprise).
+- Tests : `LyricsFetcherTest`, `SkippedSilenceTest`, `MpvEngineTest` (silence passé, avec le vrai mpv).
 
 ## Point d'étape : paroles du mini-lecteur sur fond transparent
 

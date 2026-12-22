@@ -114,6 +114,8 @@ object LrcFiles {
 }
 
 object LyricsFetcher {
+    private val log = org.slf4j.LoggerFactory.getLogger(LyricsFetcher::class.java)
+
     /** BetterLyrics gives synced lyrics: always ask it first. */
     fun preferred(sources: List<Extension<*>>): List<Extension<*>> =
         sources.sortedBy { if (it.id.contains("betterlyrics", true) || it.name.contains("betterlyrics", true) || it.name.contains("better lyrics", true)) 0 else 1 }
@@ -150,10 +152,15 @@ object LyricsFetcher {
             }.getOrNull().orEmpty()
             // Alternatives are asked one by one, only while nothing fits.
             for (candidate in candidates.asSequence() + candidates.asSequence().take(1).flatMap(::otherProviders)) {
-                val lines = ext.getIf<LyricsClient, List<Lyrics.Item>?> {
-                    (if (candidate.lyrics == null) loadLyrics(candidate) else candidate).lyrics?.toLines()
+                val answer = ext.getIf<LyricsClient, Lyrics> {
+                    if (candidate.lyrics == null) loadLyrics(candidate) else candidate
                 }.getOrNull()
+                val lines = answer?.lyrics?.toLines()
                 if (lines.isNullOrEmpty()) continue
+                log.info(
+                    "Lyrics from {} ({}): {} lines, last at {} ms, track of {} ms, {}", ext.name, answer.subtitle, lines.size,
+                    lines.maxOf { it.startTime }, durationMs, if (LyricsTiming.fits(lines, durationMs)) "accepted" else "made for a longer version",
+                )
                 val found = FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs))
                 if (!wantTimed || found.timed) return found
                 if (fallback == null) fallback = found

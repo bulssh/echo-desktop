@@ -1,8 +1,11 @@
 package dev.echodesktop.playback
 
+import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.playback.mpv.MpvEngine
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -135,6 +138,28 @@ class MpvEngineTest {
             engine.load(EngineSource(bad.absolutePath))
             val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Error || it is EngineEvent.Ended } }
             assertTrue(event is EngineEvent.Error || event is EngineEvent.Ended)
+        }
+    }
+
+    @Test
+    fun `skipping a silence keeps the position in the song`() = runBlocking {
+        engineOrSkip().use { engine ->
+            // 2 s of sound, 4 s of silence, 3 s of sound.
+            val wav = Wav.sine(File(dir, "gap.wav"), seconds = 9)
+            java.io.RandomAccessFile(wav, "rw").use { f ->
+                val second = (f.length() - 44) / 9
+                f.seek(44 + 2 * second)
+                f.write(ByteArray((4 * second).toInt()))
+            }
+            engine.setVolume(0)
+            engine.setEffects(AudioEffects(skipSilence = true))
+            engine.load(EngineSource(wav.absolutePath))
+            var last = 0L
+            withTimeout(15_000) {
+                val ended = async(start = CoroutineStart.UNDISPATCHED) { engine.events.first { it is EngineEvent.Ended } }
+                while (!ended.isCompleted) { last = maxOf(last, engine.state.value.positionMs); delay(20) }
+            }
+            assertTrue(last in 8_000L..9_300L, "last position $last")
         }
     }
 }

@@ -13,7 +13,10 @@ object AudioFilters {
     fun chain(effects: AudioEffects, outputGain: Double = 1.0): String {
         val filters = mutableListOf<String>()
         if (effects.skipSilence) {
+            // Counted before and after: the player's clock ignores what is removed (see [SkippedSilence]).
+            filters += "@$SILENCE_IN_LABEL:lavfi=[$SAMPLE_COUNT]"
             filters += "lavfi=[silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_duration=1:stop_threshold=-50dB]"
+            filters += "@$SILENCE_OUT_LABEL:lavfi=[$SAMPLE_COUNT]"
         }
         // Float from here on: boosted samples may go past 1.0 until the limiter, and FFmpeg's
         // equalizers would clip them in a 16-bit format.
@@ -91,6 +94,14 @@ object AudioFilters {
 
     const val VISUALIZER_LABEL = "viz"
     const val LIMITER_LABEL = "lim"
+    const val SILENCE_IN_LABEL = "silin"
+    const val SILENCE_OUT_LABEL = "silout"
+    private const val SAMPLE_COUNT = "astats=metadata=1:reset=0:measure_perchannel=none:measure_overall=Number_of_samples"
+    private val samples = Regex("""Overall\.Number_of_samples[=:"\s]*(\d+)""")
+
+    /** Samples counted so far by one of the silence labels, from its "af-metadata". */
+    fun sampleCount(metadata: String): Long? = samples.find(metadata)?.groupValues?.get(1)?.toLongOrNull()
+
     private val MAX_ROOM_DB = -20 * log10(MIN_LEVEL) // 36.1 dB, the range of alimiter levels
     private const val MIN_LEVEL = 0.015625
     private const val ONE_OCTAVE_Q = 1.414
