@@ -118,6 +118,12 @@ object SearchModel {
     }
 
     fun requestFocus() { focusRequests++ }
+
+    /** Incremented by Escape in the field: the search page hides its suggestions. */
+    var dismissals by mutableIntStateOf(0)
+        private set
+
+    fun dismissSuggestions() { dismissals++ }
 }
 
 /** Left column: brand, destinations and the music source in use. */
@@ -439,6 +445,8 @@ private fun Modifier.onPreviewKeyEventEnter(action: () -> Unit): Modifier =
     onPreviewKeyEvent { e ->
         if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) {
             action(); true
+        } else if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+            SearchModel.dismissSuggestions(); false
         } else {
             false
         }

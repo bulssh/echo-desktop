@@ -34,6 +34,15 @@ object LocalCovers {
     private val folderImages = ConcurrentHashMap<String, String>()
     private const val NONE = ""
 
+    /**
+     * Covers of the files Echo downloaded, from the source they came from (path key, see
+     * [pathKey]). Downloads made before the cover was embedded in the file have no artwork:
+     * without this the Offline library showed them with no cover.
+     */
+    @Volatile var downloadCovers: Map<String, ImageHolder> = emptyMap()
+
+    fun pathKey(path: String): String = File(path).absolutePath.lowercase()
+
     fun install(cacheDir: File) {
         Logger.getLogger("org.jaudiotagger").level = Level.OFF
         runCatching { cacheDir.mkdirs() }
@@ -43,6 +52,7 @@ object LocalCovers {
     /** Cover for the album [albumKey] whose file [audioPath] is one of its tracks, or null if known to have none. */
     fun imageFor(albumKey: String, audioPath: String): ImageHolder? {
         folderImage(audioPath)?.let { return it.toURI().toString().toResourceUriImageHolder() }
+        downloadCovers[pathKey(audioPath)]?.let { return it }
         val d = dir ?: return null
         val file = File(d, cacheName(albumKey))
         if (file.isFile && file.length() == 0L) return null

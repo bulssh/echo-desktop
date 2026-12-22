@@ -148,11 +148,16 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
     Column(Modifier.fillMaxSize()) {
         // Suggestions from the extension (QuickSearchClient), refreshed 300 ms after the last keystroke.
         var suggestions by remember(extension.id) { mutableStateOf<List<QuickSearchItem>>(emptyList()) }
+        // Escape hides the suggestions until the text changes.
+        var dismissedFor by remember { mutableStateOf<String?>(null) }
+        val dismissals = model.dismissals
+        LaunchedEffect(dismissals) { if (dismissals > 0) { dismissedFor = query; suggestions = emptyList() } }
         LaunchedEffect(extension.id, query, q) {
-            if (query.isBlank() || (q != null && query.trim() == q)) { suggestions = emptyList(); return@LaunchedEffect }
+            if (query.isBlank() || (q != null && query.trim() == q) || query == dismissedFor) { suggestions = emptyList(); return@LaunchedEffect }
             kotlinx.coroutines.delay(300)
-            suggestions = extension.getIf<QuickSearchClient, List<QuickSearchItem>> { quickSearch(query.trim()) }
+            val found = extension.getIf<QuickSearchClient, List<QuickSearchItem>> { quickSearch(query.trim()) }
                 .getOrNull().orEmpty().take(10)
+            if (query != dismissedFor) suggestions = found
         }
         if (suggestions.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

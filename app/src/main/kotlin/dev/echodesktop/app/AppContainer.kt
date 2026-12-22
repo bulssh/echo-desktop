@@ -149,6 +149,15 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val extensionUpdates = ExtensionUpdates(this)
 
     fun start() {
+        // Covers of downloaded files for the Offline library (before it is first shown).
+        scope.launch {
+            downloads.tasks.collectLatest { tasks ->
+                dev.echodesktop.app.builtin.LocalCovers.downloadCovers = tasks
+                    .filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed && it.file != null }
+                    .mapNotNull { t -> (t.context.track.cover ?: t.context.track.album?.cover)?.let { dev.echodesktop.app.builtin.LocalCovers.pathKey(t.file!!) to it } }
+                    .toMap()
+            }
+        }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }

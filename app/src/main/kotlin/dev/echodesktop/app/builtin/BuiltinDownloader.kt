@@ -103,9 +103,34 @@ class BuiltinDownloader(
             t.albumOrderNumber?.let { tag.setField(FieldKey.TRACK, it.toString()) }
             t.releaseDate?.let { tag.setField(FieldKey.YEAR, it.year.toString()) }
             t.genres.firstOrNull()?.let { tag.setField(FieldKey.GENRE, it) }
+            // The cover goes into the file, so the Offline library and other players show it, offline too.
+            coverBytes(t.cover ?: t.album?.cover)?.let { bytes ->
+                runCatching {
+                    tag.deleteArtworkField()
+                    tag.setField(org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply {
+                        binaryData = bytes
+                        mimeType = org.jaudiotagger.tag.reference.ImageFormats.getMimeTypeForBinarySignature(bytes)
+                        pictureType = org.jaudiotagger.tag.reference.PictureTypes.DEFAULT_ID
+                    })
+                }.onFailure { log.info("Cover not embedded in {}: {}", renamed.name, it.message) }
+            }
             audio.commit()
         }.onFailure { log.info("Tags not written for {}: {}", renamed.name, it.message) }
         renamed
+    }
+
+    private fun coverBytes(cover: dev.brahmkshatriya.echo.common.models.ImageHolder?): ByteArray? {
+        val holder = cover as? dev.brahmkshatriya.echo.common.models.ImageHolder.NetworkRequestImageHolder ?: return null
+        return runCatching {
+            val request = okhttp3.Request.Builder().url(holder.request.url)
+                .apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
+            dev.echodesktop.app.ui.player.SharedHttp.client.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return null
+                val length = r.body.contentLength()
+                if (length > MAX_COVER) return null
+                r.body.bytes().takeIf { it.isNotEmpty() && it.size <= MAX_COVER }
+            }
+        }.getOrNull()
     }
 
     private fun guessExtension(source: Streamable.Source): String = when (source) {
@@ -139,6 +164,7 @@ class BuiltinDownloader(
     companion object {
         const val ID = "builtin-downloader"
         private const val KEY_QUALITY = "quality"
+        private const val MAX_COVER = 8L * 1024 * 1024
         private val KNOWN = setOf("mp3", "m4a", "mp4", "aac", "flac", "ogg", "opus", "webm", "wav")
 
         val metadata = Metadata(
