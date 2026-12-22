@@ -183,7 +183,20 @@ COPY (SELECT * FROM sqlite_scan('listening.db', 'w_listens')) TO 'ecoutes.parque
 
 ## Coût
 
-@@COST@@
+Mesuré par la CI sur l'application installée (Windows Server 2025, 4 cœurs virtuels), 4 lancements avec et 4 sans, en alternance, 8 s chacun, sans lecture :
+
+| Moyenne | Activée | Coupée | Écart |
+|---|---|---|---|
+| Services prêts | 577 ms | 497 ms | +80 ms |
+| Première image | 1077 ms | 1016 ms | +61 ms |
+| Temps processeur des 8 premières secondes | 3,55 s | 3,21 s | +0,34 s |
+| Mémoire | 247 Mo | 243 Mo | +4 Mo |
+
+En continu, l'écriture prend 0,15 % d'un cœur en moyenne. Enregistrer un événement prend environ 1 µs à l'appelant (99 % sous 6,5 µs), sans accès au disque.
+
+Coupée, les fichiers du journal ne changent pas : la CI le vérifie à chaque installateur. Le tableau de ces lancements est affiché à la fin de l'étape « Smoke test ».
+
+Pas encore mesuré : la lecture prolongée et la consommation sur batterie d'un vrai PC.
 
 ## Limites connues
 
