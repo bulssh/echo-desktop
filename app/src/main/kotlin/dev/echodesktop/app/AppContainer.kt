@@ -126,9 +126,18 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
                 if (!enabled) emptyList() else (builtins.offline.value as? OfflineExtension)?.mixCandidates(query).orEmpty()
             },
         )
-        // Local tracks of a saved queue that were queued without their cover.
-        player?.restoredCover = { extensionId, track ->
-            if (extensionId != OfflineExtension.ID) null else (builtins.offline.value as? OfflineExtension)?.coverOf(track)
+        // Covers of local and downloaded tracks of a saved queue, registered again for this run.
+        player?.restoredCover = restoredCover@{ extensionId, track ->
+            val offline = builtins.offline.value as? OfflineExtension
+            val keep = extensionId != OfflineExtension.ID && track.cover != null // a source's own cover
+            if (keep) return@restoredCover null
+            // A local track (its id is its path), or a track of a source that was downloaded.
+            val file = if (extensionId == OfflineExtension.ID) File(track.id) else player?.downloadedFile?.invoke(extensionId, track.id)
+            (if (extensionId == OfflineExtension.ID) offline?.coverOf(track) else null)
+                ?: file?.takeIf { it.isFile }?.let { f ->
+                    dev.echodesktop.app.builtin.LocalCovers.downloadCovers[dev.echodesktop.app.builtin.LocalCovers.pathKey(f.path)]
+                        ?: dev.echodesktop.app.builtin.LocalCovers.imageFor("file\u0000" + f.path, f.path)
+                }
         }
         // Downloaded tracks are played from disk rather than streamed.
         player?.downloadedFile = { extensionId, trackId ->
