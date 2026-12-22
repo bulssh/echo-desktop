@@ -138,6 +138,13 @@ class DevTelemetryTest {
     }
 
     @Test
+    fun `switched off before the databases are open, the session is still closed properly`() {
+        val t = telemetry()
+        t.console.update(t.console.settings.value.copy(enabled = false))
+        assertEquals("telemetry_off", t.console.sessions().value(0, "end_reason"))
+    }
+
+    @Test
     fun `clearing the journal keeps the listening registry`() {
         val t = telemetry()
         val state = MutableStateFlow(EngineState())

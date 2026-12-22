@@ -67,6 +67,7 @@ internal class Recorder(
     private val thread = Thread(::loop, THREAD_NAME).apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 2 }
 
     private val started = java.util.concurrent.atomic.AtomicBoolean()
+    val isStarted: Boolean get() = started.get()
 
     /** Opens the databases, once. */
     fun start() {

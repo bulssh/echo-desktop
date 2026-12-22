@@ -95,6 +95,7 @@ internal class DevTelemetry(
     private fun resume() = synchronized(lifecycle) {
         val s = settings.value
         if (!s.active || closed.get()) return@synchronized
+        if (s.journal && !recorder.isStarted) journalAtStart = true
         recorder.start()
         val state = sources?.engineState
         if (engineJob == null && state != null) engineJob = scope.launch { state.collect { tracker.engine(it) } }
@@ -115,8 +116,11 @@ internal class DevTelemetry(
     /** Runs on the writer thread, so opening the databases never delays the window. */
     @Suppress("UNUSED_PARAMETER")
     private fun opened(debug: Db, listening: Db) {
-        if (recording) beginSession(debug)
+        if (journalAtStart) beginSession(debug)
     }
+
+    /** Whether the journal was on when the databases started to open: it may be switched off before they are ready. */
+    @Volatile private var journalAtStart = false
 
     /** Only used by the writer thread. */
     private var sessionOpened = false
@@ -131,30 +135,28 @@ internal class DevTelemetry(
         val number = debug.connection.table("SELECT COALESCE(MAX(launch_number), 0) + 1 AS n FROM sessions").rows[0][0]?.toInt() ?: 1
         val uptime = runCatching { com.sun.jna.platform.win32.Kernel32.INSTANCE.GetTickCount64() / 1000 }.getOrNull()
         val previousEnd = if (previous.rows.isEmpty()) null else previous.value(0, "end_reason")
-        if (recording) {
-            debug.run(
-                """INSERT INTO sessions(session_id, install_id, launch_number, pid, started_ms, started_local, timezone, last_seen_ms, app_version,
-                  previous_version, launch_source, windows_uptime_s, machine, user_name, os, java) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                sessionId, installId, number, ProcessHandle.current().pid(), now, Times.local(now), java.time.ZoneId.systemDefault().id, now,
-                environment.appVersion, previous.rows.firstOrNull()?.get(1), environment.launchSource, uptime, Machine.name,
-                System.getProperty("user.name"), "${System.getProperty("os.name")} ${System.getProperty("os.version")}", System.getProperty("java.version"),
-            )
-            record(
-                TelemetryEvent("app.start", now).apply {
-                    critical = true
-                    this["launch_number"] = number
-                    this["source"] = environment.launchSource
-                    this["arguments"] = environment.arguments
-                    this["windows_uptime_s"] = uptime
-                    this["previous_version"] = previous.rows.firstOrNull()?.get(1)
-                    this["previous_end"] = previousEnd
-                },
-            )
-            if (previous.rows.isNotEmpty() && previousEnd == null) reportUncleanEnd(debug, previous.rows[0][0].orEmpty(), previous.rows[0][2], previous.rows[0][4])
-            saveDetails("machine", Machine.facts())
-            details.forEach { (kind, values) -> saveDetails(kind, values) }
-            saveDetails("telemetry", mapOf("settings" to settings.value.toString(), "arguments" to environment.arguments))
-        }
+        debug.run(
+            """INSERT INTO sessions(session_id, install_id, launch_number, pid, started_ms, started_local, timezone, last_seen_ms, app_version,
+              previous_version, launch_source, windows_uptime_s, machine, user_name, os, java) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            sessionId, installId, number, ProcessHandle.current().pid(), now, Times.local(now), java.time.ZoneId.systemDefault().id, now,
+            environment.appVersion, previous.rows.firstOrNull()?.get(1), environment.launchSource, uptime, Machine.name,
+            System.getProperty("user.name"), "${System.getProperty("os.name")} ${System.getProperty("os.version")}", System.getProperty("java.version"),
+        )
+        record(
+            TelemetryEvent("app.start", now).apply {
+                critical = true
+                this["launch_number"] = number
+                this["source"] = environment.launchSource
+                this["arguments"] = environment.arguments
+                this["windows_uptime_s"] = uptime
+                this["previous_version"] = previous.rows.firstOrNull()?.get(1)
+                this["previous_end"] = previousEnd
+            },
+        )
+        if (previous.rows.isNotEmpty() && previousEnd == null) reportUncleanEnd(debug, previous.rows[0][0].orEmpty(), previous.rows[0][2], previous.rows[0][4])
+        saveDetails("machine", Machine.facts())
+        details.forEach { (kind, values) -> saveDetails(kind, values) }
+        saveDetails("telemetry", mapOf("settings" to settings.value.toString(), "arguments" to environment.arguments))
         purge(debug)
     }
 
