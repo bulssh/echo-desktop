@@ -69,6 +69,7 @@ import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.RepeatMode
 import dev.echodesktop.app.ui.components.sliderKeys
+import dev.echodesktop.app.ui.components.Tooltip
 
 /** Full-window player: large cover, blurred background, controls, queue and lyrics. */
 @Composable
@@ -276,7 +277,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
             if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
                 Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous") }
+            Tooltip(tr("Previous")) { IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous")) } }
             FilledIconButton(onClick = { player.togglePlay() }) {
                 when {
                     state.isLoading || engine.isBuffering -> dev.echodesktop.app.ui.components.Spinner(tag = "now playing", size = 20.dp, strokeWidth = 2.dp)
@@ -284,15 +285,19 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
                     else -> Text("❚❚", fontWeight = FontWeight.Bold)
                 }
             }
-            IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) }
-            if (wide) TextButton(onClick = {
-                player.setRepeat(state.repeat.toggled())
-            }) {
-                Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
-                if (state.repeat == RepeatMode.One) Text("1")
+            Tooltip(tr("Next")) { IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) } }
+            if (wide) Tooltip(repeatLabel(state.repeat)) {
+                TextButton(onClick = {
+                    player.setRepeat(state.repeat.toggled())
+                }) {
+                    Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                    if (state.repeat == RepeatMode.One) Text("1")
+                }
             }
-            if (state.liked != null) IconButton(onClick = { player.toggleLike() }) {
-                Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like")
+            if (state.liked != null) Tooltip(tr("Like")) {
+                IconButton(onClick = { player.toggleLike() }) {
+                    Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, tr("Like"))
+                }
             }
         }
     }

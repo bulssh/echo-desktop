@@ -18,7 +18,7 @@
 ## Point d'étape : bouton répéter
 
 - **Avant** : « 1 » rejouait le titre sans fin ; sans « 1 », la file ne bouclait jamais tant qu'un TrackMix tournait (il ajoute des titres en continu), et rien n'indiquait le mode choisi.
-- **Maintenant** : sans « 1 », la file tourne en boucle (un titre seul aussi) et un TrackMix en cours s'arrête. Avec « 1 », le titre est rejoué une fois, puis le bouton s'éteint et la lecture continue. L'infobulle dit le mode en cours.
+- **Maintenant** : sans « 1 », la file tourne en boucle (un titre seul aussi) et un TrackMix en cours s'arrête. Avec « 1 », le titre est rejoué une fois, puis le bouton s'éteint et la lecture continue. Une infobulle dit le mode en cours (les boutons du lecteur n'en avaient aucune).
 - Suivant / précédent et touches média gardent le mode choisi.
 - Tests : `PlayQueueTest`, `PlayerControllerTest`.
 
