@@ -39,8 +39,10 @@ flowchart LR
 Code: `core/.../playback/mix/` (`TrackMixSession` pure scoring, `TrackMixer` fetching),
 `PlayerController` (toggle, refill, skip feedback), `OfflineExtension.mixCandidates`, `TrackMixButton`.
 
-## State (WIP)
+## Tests
 
-Engine, player integration and button written; core compiles. Still to do: unit tests
-(session cooldowns, dedupe, skip feedback; PlayerController toggle with a fake RadioClient),
-CI check of the :app module, then PR and merge with the UI branch.
+- `TrackMixSessionTest`: no repeats, artist cooldown, local copy preferred, relaxation at a dead end,
+  skip feedback, expansion seed drift, title matching across versions and accents.
+- `PlayerControllerTest`: the button fills the queue from the current track, a new queue ends the mix,
+  toggling off keeps the queued tracks.
+- `PlayQueueTest`: `replaceUpcoming` keeps the played part and turns shuffle off.

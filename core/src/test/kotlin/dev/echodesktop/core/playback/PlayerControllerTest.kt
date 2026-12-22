@@ -3,6 +3,11 @@ package dev.echodesktop.core.playback
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
+import dev.brahmkshatriya.echo.common.clients.RadioClient
+import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
+import dev.brahmkshatriya.echo.common.models.Radio
 import dev.brahmkshatriya.echo.common.models.Chapter
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Feed
@@ -17,6 +22,7 @@ import dev.brahmkshatriya.echo.common.models.User
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.Settings
 import dev.echodesktop.core.AppEvents
+import dev.echodesktop.core.playback.mix.TrackMixer
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionManager
 import dev.echodesktop.core.extensions.ExtensionSettingsProvider
@@ -67,7 +73,11 @@ class PlayerControllerTest {
         override fun close() {}
     }
 
-    private class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
+    private class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient, RadioClient {
+        override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?) = Radio("r-${item.id}", "Radio")
+        override suspend fun loadRadio(radio: Radio) = radio
+        override suspend fun loadTracks(radio: Radio): Feed<Track> =
+            (1..30).map { Track("mix$it", "Mix $it", artists = listOf(Artist("ar${it % 6}", "Artist ${it % 6}"))) }.toFeed()
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
@@ -244,5 +254,34 @@ class PlayerControllerTest {
         waitUntil { player.state.value.error == "loading failed" }
         assertEquals(false, player.state.value.isLoading)
         assertEquals(2, engine.loaded.size)
+    }
+
+    @Test
+    fun `TrackMix fills the queue from the current track and stops on a new queue`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        player.toggleTrackMix()
+        waitUntil { player.state.value.trackMix }
+        val ids = player.state.value.items.map { it.track.id }
+        assertEquals("a", ids.first())
+        assertEquals(1 + TrackMixer.BATCH, ids.size, ids.toString())
+        assertTrue(ids.drop(1).all { it.startsWith("mix") } && ids.toSet().size == ids.size)
+        player.play("music", listOf(Track("c", "C")))
+        waitUntil { !player.state.value.trackMix && player.state.value.items.size == 1 }
+    }
+
+    @Test
+    fun `TrackMix toggles off and keeps the queued tracks`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.isNotEmpty() }
+        player.toggleTrackMix()
+        waitUntil { player.state.value.trackMix }
+        player.toggleTrackMix()
+        waitUntil { !player.state.value.trackMix }
+        assertEquals(1 + TrackMixer.BATCH, player.state.value.items.size)
     }
 }

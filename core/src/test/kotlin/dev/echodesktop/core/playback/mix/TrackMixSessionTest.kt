@@ -45,4 +45,30 @@ class TrackMixSessionTest {
         s.addCandidates(listOf(cand("1", "One", "Ann"), cand("2", "Two", "Ann")))
         assertTrue(s.nextBatch(2).size == 2)
     }
+
+    @Test
+    fun `an early skip pushes the skipped artist down`() {
+        // Each artist has many equal tracks; after a skip of Ann, Bob must dominate the next picks.
+        val s = TrackMixSession(cand("seed", "Seed", "Zed"), TrackMixConfig(artistGap = 0, albumGap = 0), random = Random(3))
+        s.addCandidates((1..20).flatMap { listOf(cand("a$it", "Ann $it", "Ann"), cand("b$it", "Bob $it", "Bob")) })
+        s.onSkipped(cand("a0", "Ann 0", "Ann"))
+        val picks = s.nextBatch(10)
+        assertTrue(picks.count { it.track.artists.first().name == "Bob" } >= 8, picks.map { it.track.title }.toString())
+    }
+
+    @Test
+    fun `a listened pick becomes the next expansion seed`() {
+        val s = session()
+        val pick = cand("1", "One", "Ann")
+        s.onCompleted(pick)
+        assertEquals("1", s.nextExpansionSeed().track.id)
+        assertEquals("seed", s.nextExpansionSeed().track.id)
+    }
+
+    @Test
+    fun `titles are matched across sources despite versions and accents`() {
+        val a = TrackFeatures.of(track("x", "Été (Remastered 2011)", "Zoé"))
+        val b = TrackFeatures.of(track("y", "Ete - 2011 Remaster", "Zoe"))
+        assertEquals(a.key, b.key)
+    }
 }

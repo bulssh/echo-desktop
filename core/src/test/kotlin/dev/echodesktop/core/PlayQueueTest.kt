@@ -99,4 +99,17 @@ class PlayQueueTest {
             assertEquals(q.items.size, q.items.map { it.uid }.toSet().size)
         }
     }
+
+    @Test
+    fun `replaceUpcoming keeps the played part and drops shuffle`() {
+        val q = PlayQueue(kotlin.random.Random(1))
+        val items = listOf("a", "b", "c").map { dev.echodesktop.core.playback.QueueItem("e", dev.brahmkshatriya.echo.common.models.Track(it, it)) }
+        q.set(items, 1, shuffle = true)
+        val cur = q.current
+        q.replaceUpcoming(listOf(dev.echodesktop.core.playback.QueueItem("e", dev.brahmkshatriya.echo.common.models.Track("m", "m"))))
+        kotlin.test.assertEquals(cur, q.current)
+        kotlin.test.assertEquals("m", q.items.last().track.id)
+        kotlin.test.assertEquals(q.index + 2, q.items.size)
+        kotlin.test.assertFalse(q.isShuffled)
+    }
 }
