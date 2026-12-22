@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.components.Tooltip
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.PlayerUiState
 
@@ -33,20 +34,22 @@ fun TrackMixButton(state: PlayerUiState, player: PlayerController) {
     val hovered by interaction.collectIsHoveredAsState()
     val enabled = state.current != null || state.trackMix || state.trackMixLoading
     val label = tr(if (state.trackMix || state.trackMixLoading) "Stop TrackMix" else "TrackMix: endless mix from this track")
-    Box(
-        Modifier.size(32.dp).clip(CircleShape).alpha(if (enabled) 1f else 0.35f)
-            .hoverable(interaction, enabled)
-            .clickable(enabled = enabled, onClickLabel = label) { player.toggleTrackMix() },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state.trackMixLoading) {
-            dev.echodesktop.app.ui.components.Spinner(tag = "trackmix", size = 16.dp, strokeWidth = 2.dp, color = colors.primary)
-        } else {
-            Icon(LineIcons.TrackMix, label, Modifier.size(19.dp), tint = when {
-                state.trackMix -> colors.primary
-                hovered && enabled -> colors.onSurface
-                else -> colors.onSurfaceVariant
-            })
+    Tooltip(label) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).alpha(if (enabled) 1f else 0.35f)
+                .hoverable(interaction, enabled)
+                .clickable(enabled = enabled, onClickLabel = label) { player.toggleTrackMix() },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (state.trackMixLoading) {
+                dev.echodesktop.app.ui.components.Spinner(tag = "trackmix", size = 16.dp, strokeWidth = 2.dp, color = colors.primary)
+            } else {
+                Icon(LineIcons.TrackMix, label, Modifier.size(19.dp), tint = when {
+                    state.trackMix -> colors.primary
+                    hovered && enabled -> colors.onSurface
+                    else -> colors.onSurfaceVariant
+                })
+            }
         }
     }
 }

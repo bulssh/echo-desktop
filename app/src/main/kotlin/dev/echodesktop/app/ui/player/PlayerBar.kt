@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.ui.Tones
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.components.Tooltip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -237,14 +238,16 @@ fun PlayerBar(
 @Composable
 private fun PlayButton(loading: Boolean, paused: Boolean, size: androidx.compose.ui.unit.Dp = 40.dp, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.size(size).clip(CircleShape).background(colors.inverseSurface).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        when {
-            loading -> dev.echodesktop.app.ui.components.Spinner(tag = "player bar", size = 18.dp, strokeWidth = 2.dp, color = colors.inverseOnSurface)
-            paused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
-            else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
+    Tooltip(tr(if (paused) "Play" else "Pause")) {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(colors.inverseSurface).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                loading -> dev.echodesktop.app.ui.components.Spinner(tag = "player bar", size = 18.dp, strokeWidth = 2.dp, color = colors.inverseOnSurface)
+                paused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
+                else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(18.dp), tint = colors.inverseOnSurface)
+            }
         }
     }
 }
@@ -377,22 +380,27 @@ internal fun BarButton(
     enabled: Boolean = true,
     size: androidx.compose.ui.unit.Dp = 32.dp,
     iconSize: androidx.compose.ui.unit.Dp = 19.dp,
+    /** Off for the small buttons of the mini player: its window is too low, the text would cover them. */
+    tooltip: Boolean = size >= 32.dp,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    Box(
-        Modifier.size(size).clip(CircleShape).hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, Modifier.size(iconSize), tint = when {
-            !enabled -> colors.onSurfaceVariant.copy(alpha = 0.35f)
-            active -> colors.primary
-            hovered -> colors.onSurface
-            else -> colors.onSurfaceVariant
-        })
+    val button = @Composable {
+        Box(
+            Modifier.size(size).clip(CircleShape).hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, Modifier.size(iconSize), tint = when {
+                !enabled -> colors.onSurfaceVariant.copy(alpha = 0.35f)
+                active -> colors.primary
+                hovered -> colors.onSurface
+                else -> colors.onSurfaceVariant
+            })
+        }
     }
+    if (tooltip) Tooltip(label, button) else button()
 }
 
 /**
