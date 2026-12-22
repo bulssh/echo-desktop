@@ -2,8 +2,8 @@
 
 ## Point d'étape : paroles synchronisées sur la bonne version
 
-- **Constat** : pour un titre joué en streaming, les deux lecteurs affichaient des paroles décalées d'environ une minute. La position de lecture n'est pas en cause : les paroles reçues étaient minutées pour une version plus longue du titre.
-- **Correction** (`LyricsFetcher`, `LyricsTiming`) : la durée du titre est toujours transmise à l'extension ; des paroles qui dépassent la fin du titre sont écartées et les réponses suivantes, puis les autres fournisseurs de BetterLyrics et les autres extensions, sont essayés. Sans meilleure réponse, le texte s'affiche sans synchronisation.
+- **Constat** : pour un titre joué en streaming, les deux lecteurs affichaient des paroles décalées d'environ une minute. La position de lecture n'est pas en cause : les paroles reçues étaient minutées pour une version plus longue du titre (confirmé par le journal : dernière ligne à 4:26 pour un titre de 3:33).
+- **Correction** (`LyricsFetcher`, `LyricsTiming`) : la durée du titre est toujours transmise à l'extension ; des paroles qui dépassent la fin du titre sont écartées et les réponses suivantes, puis la même recherche sans l'album (qui peut désigner la version longue) et les autres extensions, sont essayées. Sans meilleure réponse, le texte s'affiche sans synchronisation.
 - **Limite** : des paroles minutées pour une version plus courte ou de même durée ne sont pas détectables par la durée seule.
 - **« Passer les silences »** : le filtre retire des échantillons sans avancer l'horloge de mpv (mesuré : 3 s de retard après un silence de 4 s). `SkippedSilence` compte les échantillons avant et après le filtre et corrige la position (barre, paroles, reprise).
 - Tests : `LyricsFetcherTest`, `SkippedSilenceTest`, `MpvEngineTest` (silence passé, avec le vrai mpv).

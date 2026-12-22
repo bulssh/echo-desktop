@@ -5,6 +5,7 @@ import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.clients.LyricsClient
 import dev.brahmkshatriya.echo.common.helpers.Injectable
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Feed
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.Lyrics
@@ -69,24 +70,37 @@ class LyricsFetcherTest {
     }
 
     @Test
-    fun `the other providers of BetterLyrics are asked only when the first answer does not fit`() = runBlocking {
-        fun client(first: Lyrics.Lyric, asked: MutableList<String?>) = object : LyricsClient {
+    fun `the search is made again without the album only when the first answer does not fit`() = runBlocking {
+        fun client(withAlbum: Lyrics.Lyric, albums: MutableList<String?>) = object : LyricsClient {
             override suspend fun getSettingItems(): List<Setting> = emptyList()
             override fun setSettings(settings: Settings) {}
-            override suspend fun searchTrackLyrics(clientId: String, track: Track) =
-                listOf(Lyrics("a", "a", extras = mapOf("query.mode" to "auto"))).toFeed()
-            override suspend fun loadLyrics(lyrics: Lyrics): Lyrics {
-                val mode = lyrics.extras["query.mode"].also { asked += it }
-                if (mode == "qq") error("no lyrics")
-                return lyrics.copy(lyrics = if (mode == "auto") first else timed(9_000, 180_000))
+            override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> {
+                albums += track.album?.title
+                return listOf(Lyrics("a", "a", lyrics = if (track.album != null) withAlbum else timed(9_000, 180_000))).toFeed()
             }
+            override suspend fun loadLyrics(lyrics: Lyrics) = lyrics
         }
+        val track = Track("t", "Song", album = Album("al", "Long versions"))
         val wrong = mutableListOf<String?>()
-        val found = LyricsFetcher.fetch(listOf(source(client(timed(70_000, 260_000), wrong))), "music", Track("t", "Song"), true, 200_000)!!
+        val found = LyricsFetcher.fetch(listOf(source(client(timed(70_000, 260_000), wrong))), "music", track, true, 200_000)!!
         assertEquals(listOf(9_000L, 180_000L), found.lines.map { it.startTime })
-        assertEquals(listOf<String?>("auto", "qq", "kugou"), wrong)
+        assertEquals(listOf("Long versions", null), wrong)
         val right = mutableListOf<String?>()
-        LyricsFetcher.fetch(listOf(source(client(timed(10_000, 190_000), right))), "music", Track("t", "Song"), true, 200_000)
-        assertEquals(listOf<String?>("auto"), right)
+        LyricsFetcher.fetch(listOf(source(client(timed(10_000, 190_000), right))), "music", track, true, 200_000)
+        assertEquals(listOf<String?>("Long versions"), right)
+    }
+
+    @Test
+    fun `plain lyrics are not asked for again to the same extension`() {
+        val client = object : LyricsClient {
+            var loads = 0
+            override suspend fun getSettingItems(): List<Setting> = emptyList()
+            override fun setSettings(settings: Settings) {}
+            override suspend fun searchTrackLyrics(clientId: String, track: Track) = List(3) { Lyrics("$it", "a") }.toFeed()
+            override suspend fun loadLyrics(lyrics: Lyrics) = lyrics.copy(lyrics = Lyrics.Simple("text")).also { loads++ }
+        }
+        val track = Track("t", "Song", album = Album("al", "Album"))
+        assertFalse(runBlocking { LyricsFetcher.fetch(listOf(source(client)), "music", track, true, 200_000) }!!.timed)
+        assertEquals(1, client.loads)
     }
 }
