@@ -47,7 +47,8 @@ internal object Redactor {
         if (scheme.isEmpty()) return value
         val rest = value.substringAfter("://")
         val authorityEnd = rest.indexOfAny(charArrayOf('/', '?', '#')).let { if (it < 0) rest.length else it }
-        val host = host(rest.take(authorityEnd))
+        val personal = rest.contains("X-Plex", ignoreCase = true)
+        val host = if (personal) "[server]" else host(rest.take(authorityEnd))
         val tail = rest.substring(authorityEnd).substringBefore('#')
         val path = tail.substringBefore('?').split('/').joinToString("/") { if (looksRandom(it, PATH_TOKEN)) MASK else it }
         val query = tail.substringAfter('?', "")
@@ -67,6 +68,7 @@ internal object Redactor {
         return when {
             bare == "127.0.0.1" || bare == "localhost" -> name
             bare.endsWith(".plex.direct") -> "[server].plex.direct"
+            name.endsWith(PLEX_PORT) -> "[server]$PLEX_PORT"
             ipv4.matches(bare) || name.startsWith("[") -> "[server]"
             else -> name
         }
@@ -81,6 +83,7 @@ internal object Redactor {
 
     private val ipv4 = Regex("\\d{1,3}(\\.\\d{1,3}){3}")
     private val signedKeys = setOf("expires", "expire", "e", "sig", "lsig", "s", "st", "h", "x-amz-credential", "x-amz-security-token", "x-plex-token", "code", "state")
+    private const val PLEX_PORT = ":32400"
     private const val MIN_TOKEN = 12
     private const val QUERY_TOKEN = 24
     private const val PATH_TOKEN = 40
@@ -89,6 +92,7 @@ internal object Redactor {
     /** Same rules for a tree of event properties. */
     fun value(key: String, value: Any?): Any? = when {
         value is String && isSecretKey(key) && !key.endsWith("_uid") -> MASK
+        value is String && key == "host" -> host(value)
         value is String -> text(value)
         value is Map<*, *> -> value.entries.associate { (k, v) -> k.toString() to value(k.toString(), v) }
         value is Iterable<*> -> value.map { value(key, it) }

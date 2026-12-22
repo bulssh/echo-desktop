@@ -114,6 +114,9 @@ interface AudioEngine : AutoCloseable {
      */
     fun diagnostics(): List<Pair<String, String>> = emptyList()
 
+    /** Raw engine properties by their own names, for the debug telemetry. */
+    fun properties(): Map<String, String> = emptyMap()
+
     /** Bytes per second the engine is downloading by itself (streams it opens directly), or null. */
     fun networkRate(): Long? = null
 

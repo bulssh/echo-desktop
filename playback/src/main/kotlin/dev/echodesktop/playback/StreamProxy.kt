@@ -1,5 +1,6 @@
 package dev.echodesktop.playback
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.echodesktop.core.playback.StreamRegistry
@@ -231,6 +232,7 @@ class StreamProxy(
                     if (!canResume || attempt >= resumeAttempts || (length >= 0 && written >= length)) throw e
                     attempt++
                     log.info("Upstream stream cut after {} bytes, resuming (attempt {})", written, attempt)
+                    Telemetry.event("network.stream_resumed") { this["written_bytes"] = written; this["attempt"] = attempt }
                     Thread.sleep(RESUME_BACKOFF_MS shl (attempt - 1))
                     val resume = upstream.headers.toMutableMap()
                     resume["Range"] = "bytes=${requestedStart + written}-${parsed?.end ?: ""}"

@@ -4,6 +4,7 @@ import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.models.ImageHolder.Companion.toImageHolder
 import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Metadata
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionSource
@@ -81,6 +82,7 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
         .recoverCatching { throw InvalidExtensionException("${file.name}: ${it.message}", it) }
 
     private fun instantiate(eapk: EapkFile): ExtensionClient {
+        val start = System.nanoTime()
         val id = eapk.manifest.id
         val folders = ExtensionFolders(
             files = File(paths.extensionData, "$id/files"),
@@ -90,6 +92,14 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
         val (client, loader) = instantiator.instantiate(eapk, folders)
         synchronized(loaders) { loaders[eapk.file.absolutePath] = loader }
         log.info("Loaded extension {} {} ({})", id, eapk.manifest.version, eapk.manifest.type)
+        Telemetry.event("extension.loaded") {
+            this["extension"] = id
+            this["version"] = eapk.manifest.version
+            this["file"] = eapk.file.absolutePath
+            this["size_bytes"] = eapk.file.length()
+            this["sha256"] = EapkFile.sha256(eapk.file)
+            durationMs = (System.nanoTime() - start) / 1_000_000
+        }
         return client
     }
 
@@ -100,6 +110,7 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
     suspend fun install(source: File): EapkFile = withContext(Dispatchers.IO) {
         val eapk = EapkFile.open(source)
         val target = File(paths.extensions, "${eapk.manifest.id}.eapk")
+        val previous = if (Telemetry.backend == null || !target.isFile) null else runCatching { EapkFile.open(target).manifest.version }.getOrNull()
         mutex.withLock {
             loaders.remove(target.absolutePath)?.close()
             // Streamed copy (extensions can be large), then atomic replace.
@@ -113,6 +124,12 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
             }
         }
         refresh()
+        Telemetry.event("extension.installed") {
+            this["extension"] = eapk.manifest.id
+            this["version"] = eapk.manifest.version
+            this["previous_version"] = previous
+            this["file"] = source.absolutePath
+        }
         EapkFile.open(target)
     }
 
@@ -129,6 +146,7 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
                 File(paths.cache, "extensions/$id").deleteRecursively()
             }
         }
+        Telemetry.event("extension.uninstalled") { this["extension"] = id; this["delete_data"] = deleteData }
         refresh()
     }
 }

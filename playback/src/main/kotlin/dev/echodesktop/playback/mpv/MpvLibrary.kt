@@ -20,6 +20,7 @@ internal interface MpvLibrary : Library {
     fun mpv_observe_property(ctx: Pointer, replyUserdata: Long, name: String, format: Int): Int
     fun mpv_wait_event(ctx: Pointer, timeout: Double): Pointer
     fun mpv_wakeup(ctx: Pointer)
+    fun mpv_request_log_messages(ctx: Pointer, min_level: String): Int
     fun mpv_error_string(error: Int): String
     fun mpv_free(data: Pointer)
 
@@ -31,6 +32,7 @@ internal interface MpvLibrary : Library {
 
         const val EVENT_NONE = 0
         const val EVENT_SHUTDOWN = 1
+        const val EVENT_LOG_MESSAGE = 2
         const val EVENT_START_FILE = 6
         const val EVENT_END_FILE = 7
         const val EVENT_FILE_LOADED = 8
@@ -80,6 +82,19 @@ internal class MpvEventProperty(p: Pointer) : Structure(p) {
     @JvmField var name: String? = null
     @JvmField var format: Int = 0
     @JvmField var data: Pointer? = null
+
+    init {
+        read()
+    }
+}
+
+/** `mpv_event_log_message`. */
+@Structure.FieldOrder("prefix", "level", "text", "log_level")
+internal class MpvEventLogMessage(p: Pointer) : Structure(p) {
+    @JvmField var prefix: String? = null
+    @JvmField var level: String? = null
+    @JvmField var text: String? = null
+    @JvmField var log_level: Int = 0
 
     init {
         read()

@@ -7,6 +7,7 @@ import dev.echodesktop.core.playback.AudioFilters
 import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.core.playback.EngineState
+import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -109,6 +110,8 @@ class MpvEngine(
         observe(4, "paused-for-cache", MpvLibrary.FORMAT_FLAG)
         observe(5, "idle-active", MpvLibrary.FORMAT_FLAG)
         observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
+        // mpv's own messages explain most playback failures; only the debug telemetry keeps them.
+        if (Telemetry.backend != null) lib.mpv_request_log_messages(ctx, "info")
         eventThread.start()
     }
 
@@ -298,6 +301,10 @@ class MpvEngine(
             when (event.event_id) {
                 MpvLibrary.EVENT_NONE -> Unit
                 MpvLibrary.EVENT_SHUTDOWN -> break
+                MpvLibrary.EVENT_LOG_MESSAGE -> event.data?.let { data ->
+                    val line = MpvEventLogMessage(data)
+                    Telemetry.backend?.log("mpv", line.level.orEmpty(), line.prefix.orEmpty(), line.text.orEmpty().trim())
+                }
                 MpvLibrary.EVENT_START_FILE -> filesStarted.incrementAndGet()
                 MpvLibrary.EVENT_FILE_LOADED -> {
                     loading = false
@@ -351,6 +358,8 @@ class MpvEngine(
         stringProperty("audio-codec-name")?.let { out += "Decoder" to it }
         return out
     }
+
+    override fun properties(): Map<String, String> = TELEMETRY_PROPERTIES.mapNotNull { name -> stringProperty(name)?.let { name to it } }.toMap()
 
     override fun level(): Float? {
         if (closed.get()) return null
@@ -407,6 +416,14 @@ class MpvEngine(
 
     private companion object {
         const val CLOSE_TIMEOUT_MS = 2_000L
+
+        /** Read a few times a minute by the debug telemetry. */
+        val TELEMETRY_PROPERTIES = listOf(
+            "audio-codec-name", "audio-bitrate", "audio-params/samplerate", "audio-params/channel-count", "audio-params/format",
+            "current-ao", "audio-device", "audio-out-params/samplerate", "audio-out-params/channel-count", "audio-out-params/format",
+            "volume", "speed", "file-format", "file-size", "demuxer-cache-duration", "cache-speed", "cache-buffering-state", "paused-for-cache",
+            "demuxer-via-network", "avsync", "decoder-frame-drop-count", "af",
+        )
         const val RELEASE_DELAY_MS = 2_000L
         const val POSITION_STEP_MS = 200L
         const val LOW_POWER_POSITION_STEP_MS = 500L

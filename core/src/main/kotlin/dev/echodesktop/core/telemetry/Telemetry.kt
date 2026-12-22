@@ -190,6 +190,9 @@ interface TelemetryBackend : AutoCloseable {
     fun record(event: TelemetryEvent)
     fun preference(kind: String, value: Boolean, extensionId: String, item: EchoMediaItem)
 
+    /** A line of a native library's own log ([source]: "mpv"…). */
+    fun log(source: String, level: String, logger: String, message: String)
+
     /** Engine readings that the sampler and the playback tracker poll. */
     fun attach(sources: TelemetrySources)
 

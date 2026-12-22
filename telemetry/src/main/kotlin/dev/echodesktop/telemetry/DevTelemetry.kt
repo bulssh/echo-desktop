@@ -201,6 +201,9 @@ internal class DevTelemetry(
 
     override fun record(event: TelemetryEvent) {
         if (event.name == "settings.changed" && settingChanges.offer(event)) return
+        if (event.name == "settings.changed" && Redactor.isSecretKey(event.props["setting"].toString())) {
+            listOf("old", "new").forEach { k -> event.props.computeIfPresent(k) { _, _ -> Redactor.MASK } }
+        }
         val state = Telemetry.state
         val n = seq.incrementAndGet()
         val screen = state.screen
@@ -224,6 +227,12 @@ internal class DevTelemetry(
                 event.downloadId, event.extensionOpId, experiment, event.ok, event.durationMs, event.thread,
                 (event.message ?: event.error?.message)?.let(Redactor::text), event.error?.javaClass?.name, stack, jsonOf(event.props),
             )
+            if (event.name == "app.startup_step") {
+                when (event.props["step"]) {
+                    "first_frame" -> db.run("UPDATE sessions SET first_frame_ms=? WHERE session_id=?", event.durationMs, sessionId)
+                    "ready" -> db.run("UPDATE sessions SET ready_ms=? WHERE session_id=?", event.durationMs, sessionId)
+                }
+            }
         }
     }
 
@@ -239,6 +248,9 @@ internal class DevTelemetry(
         }
         if (settings.value.listening) recorder.write(Target.Listening) { ListeningRegistry.savePreference(it, kind, value, extensionId, item, now) }
     }
+
+    override fun log(source: String, level: String, logger: String, message: String) =
+        writeLog(source, System.currentTimeMillis(), level.uppercase(), logger, Thread.currentThread().name, message, null, severe = level == "error" || level == "fatal")
 
     fun writeLog(source: String, atMs: Long, level: String, logger: String?, thread: String?, message: String, stack: String?, severe: Boolean) {
         if (!recording) return

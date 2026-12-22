@@ -778,6 +778,9 @@ class PlayerController(
     /** Engine details for the resource monitor (see [AudioEngine.diagnostics]). */
     fun engineDiagnostics(): List<Pair<String, String>> = runCatching { engine.diagnostics() }.getOrDefault(emptyList())
 
+    /** Raw engine readings for the debug telemetry (see [AudioEngine.properties]). */
+    fun engineProperties(): Map<String, String> = engine.properties()
+
     /** Download rate of the engine's own connections, for the resource monitor. */
     fun engineNetworkRate(): Long? = runCatching { engine.networkRate() }.getOrNull()
 
