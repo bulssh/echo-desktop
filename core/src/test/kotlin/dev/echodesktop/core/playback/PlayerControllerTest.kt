@@ -128,6 +128,12 @@ class PlayerControllerTest {
         withTimeout(5000) { while (!condition()) kotlinx.coroutines.delay(10) }
     }
 
+    /** Events sent before the controller listens would be lost: wait for it first. */
+    private fun FakeEngine.send(event: EngineEvent) {
+        waitUntil { events.subscriptionCount.value > 0 }
+        events.tryEmit(event)
+    }
+
     @Test
     fun `plays the selected track and moves through the queue`() {
         val engine = FakeEngine()
@@ -241,8 +247,77 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("a", "A", isRadioSupported = false)))
         waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
         engine.state.value = engine.state.value.copy(isIdle = true)
-        engine.events.tryEmit(EngineEvent.Ended)
+        engine.send(EngineEvent.Ended)
         waitUntil { engine.state.value.isPaused }
+    }
+
+    private fun FakeEngine.played() = loaded.map { it.url.substringAfterLast("s-") }
+
+    @Test
+    fun `repeat one replays the track once and the queue goes on`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { engine.loaded.size == 1 }
+        player.setRepeat(RepeatMode.One)
+        waitUntil { player.state.value.repeat == RepeatMode.One }
+        engine.send(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 2 }
+        assertEquals(RepeatMode.Off, player.state.value.repeat)
+        engine.send(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 3 }
+        assertEquals(listOf("a", "a", "b"), engine.played())
+    }
+
+    @Test
+    fun `repeat all loops the queue, media keys included`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")), startIndex = 1)
+        waitUntil { engine.loaded.size == 1 }
+        player.setRepeat(RepeatMode.All)
+        waitUntil { player.state.value.repeat == RepeatMode.All }
+        engine.send(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 2 }
+        player.onRemoteCommand(RemoteCommand.Previous)
+        waitUntil { engine.loaded.size == 3 }
+        player.onRemoteCommand(RemoteCommand.Next)
+        waitUntil { engine.loaded.size == 4 }
+        assertEquals(listOf("b", "a", "b", "a"), engine.played())
+        assertEquals(RepeatMode.All, player.state.value.repeat)
+    }
+
+    @Test
+    fun `repeat all keeps looping a single track`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.size == 1 }
+        player.setRepeat(RepeatMode.All)
+        waitUntil { player.state.value.repeat == RepeatMode.All }
+        for (count in 2..4) {
+            engine.send(EngineEvent.Ended)
+            waitUntil { engine.loaded.size == count && !engine.state.value.isPaused }
+        }
+    }
+
+    @Test
+    fun `repeat all ends a running TrackMix so that the queue can loop`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine, radio = true)
+        player.play("music", listOf(Track("a", "A", artists = listOf(Artist("s", "Seed")))))
+        waitUntil { engine.loaded.size == 1 }
+        player.toggleTrackMix()
+        waitUntil { player.state.value.trackMix }
+        player.setRepeat(RepeatMode.All)
+        waitUntil { player.state.value.repeat == RepeatMode.All }
+        assertTrue(!player.state.value.trackMix)
+        val size = player.state.value.items.size
+        player.jumpTo(size - 1)
+        waitUntil { engine.loaded.size == 2 }
+        engine.send(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 3 && player.state.value.index == 0 }
+        assertEquals(size, player.state.value.items.size)
     }
 
     @Test
@@ -274,7 +349,7 @@ class PlayerControllerTest {
         player.downloadedFile = { _, _ -> file }
         player.play("music", listOf(Track("a", "A")))
         waitUntil { engine.loaded.isNotEmpty() }
-        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        engine.send(EngineEvent.Error("loading failed"))
         waitUntil { engine.loaded.size == 2 }
         assertTrue(engine.loaded.last().url.startsWith("https://"), engine.loaded.toString())
     }
@@ -308,7 +383,7 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("c", "C"), Track("d", "D")))
         waitUntil { engine.loaded.size == 2 && player.state.value.loadedTrack?.id == "c" }
         // (Errors of a replaced file are dropped by the engine itself, see MpvEngineTest.)
-        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        engine.send(EngineEvent.Error("loading failed"))
         waitUntil { engine.loaded.size == 3 }
         assertTrue(engine.loaded.last().url.endsWith("s-c"), engine.loaded.toString())
         assertEquals("c", player.state.value.current?.track?.id)
@@ -320,10 +395,10 @@ class PlayerControllerTest {
         val (player, _) = controller(engine)
         player.play("music", listOf(Track("a", "A")))
         waitUntil { engine.loaded.size == 1 }
-        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        engine.send(EngineEvent.Error("loading failed"))
         waitUntil { engine.loaded.size == 2 }
         waitUntil { player.state.value.loadedTrack != null }
-        engine.events.tryEmit(EngineEvent.Error("loading failed"))
+        engine.send(EngineEvent.Error("loading failed"))
         waitUntil { player.state.value.error == "loading failed" }
         assertEquals(false, player.state.value.isLoading)
         assertEquals(2, engine.loaded.size)

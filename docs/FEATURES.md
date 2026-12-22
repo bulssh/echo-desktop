@@ -103,7 +103,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | D17 | Priorité aux fichiers téléchargés | — | — | Identique | 🟨 |
 | D18 | Persistance de la file et reprise | `keep_queue` | Media3 | Identique (sauvegarde atomique sur disque) | 🟨 |
 | D19 | Aléatoire (ordre d'origine conservé) | ShufflePlayer | — | Identique | 🟨 |
-| D20 | Répétition off / tout / un | — | — | Identique | 🟨 |
+| D20 | Répétition off / tout / un | — | — | Tout : la file tourne en boucle. Un (« 1 ») : le titre est rejoué une fois, puis la lecture continue | 🟨 |
 | D21 | Radio / lecture auto en fin de file | `auto_start_radio` | — | Identique | 🟨 |
 | D22 | Reprise sur erreur | 1 réessai puis saut, max 3 erreurs identiques | — | Identique | 🟨 |
 | D23 | Trackers (scrobbling) | Changement de piste, lecture/pause, « marquer comme écouté » | — | Identique | 🟨 |

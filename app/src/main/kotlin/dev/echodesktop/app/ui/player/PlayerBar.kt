@@ -200,8 +200,8 @@ fun PlayerBar(
                     PlayButton(loading = state.isLoading || engine.isBuffering, paused = engine.isPaused) { player.togglePlay() }
                     BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
                     Box {
-                        BarButton(LineIcons.Repeat, tr("Repeat"), active = state.repeat != RepeatMode.Off) {
-                            player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
+                        BarButton(LineIcons.Repeat, repeatLabel(state.repeat), active = state.repeat != RepeatMode.Off) {
+                            player.setRepeat(state.repeat.toggled())
                         }
                         if (state.repeat == RepeatMode.One) {
                             Text("1", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.align(Alignment.TopEnd))
@@ -324,9 +324,8 @@ private fun MoreMenu(
             }
             if (transport) {
                 item(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, close = false) { player.setShuffle(!state.shuffle) }
-                val repeatLabel = when (state.repeat) { RepeatMode.Off -> tr("Repeat"); RepeatMode.All -> tr("Repeat all"); RepeatMode.One -> tr("Repeat one") }
-                item(LineIcons.Repeat, repeatLabel, active = state.repeat != RepeatMode.Off, close = false) {
-                    player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
+                item(LineIcons.Repeat, repeatLabel(state.repeat), active = state.repeat != RepeatMode.Off, close = false) {
+                    player.setRepeat(state.repeat.toggled())
                 }
                 item(
                     LineIcons.TrackMix, tr(if (state.trackMix || state.trackMixLoading) "Stop TrackMix" else "TrackMix: endless mix from this track"),
@@ -452,4 +451,11 @@ fun ThinSlider(
         drawRoundRect(fill, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(x, line), corner)
         if (enabled) drawCircle(fill, radius, androidx.compose.ui.geometry.Offset(x, cy))
     }
+}
+
+/** Says what the repeat button currently does. */
+internal fun repeatLabel(mode: RepeatMode): String = when (mode) {
+    RepeatMode.Off -> tr("Repeat")
+    RepeatMode.All -> tr("Repeat the queue")
+    RepeatMode.One -> tr("Repeat the track once")
 }

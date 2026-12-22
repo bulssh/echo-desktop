@@ -15,17 +15,38 @@ class PlayQueueTest {
     private fun PlayQueue.ids() = items.map { it.track.id }
 
     @Test
-    fun `next and previous honour repeat modes`() {
+    fun `repeat all loops the queue in both directions`() {
         val q = PlayQueue().apply { set(items(3), 2) }
-        assertNull(q.nextIndex(auto = true))
+        assertNull(q.takeNextAfterEnd())
         q.repeat = RepeatMode.All
-        assertEquals(0, q.nextIndex(auto = true))
-        q.repeat = RepeatMode.One
-        assertEquals(2, q.nextIndex(auto = true))
-        assertEquals(0, q.nextIndex(auto = false).let { if (it == null) 0 else it }.let { 0 })
+        assertEquals(0, q.nextIndex())
+        assertEquals(0, q.takeNextAfterEnd())
         q.jumpTo(0)
+        assertEquals(2, q.previousIndex())
+        assertEquals(RepeatMode.All, q.repeat)
         q.repeat = RepeatMode.Off
         assertNull(q.previousIndex())
+    }
+
+    @Test
+    fun `repeat one replays the track a single time`() {
+        val q = PlayQueue().apply { set(items(3), 1); repeat = RepeatMode.One }
+        // Next and previous leave the track and keep the replay for the one they reach.
+        assertEquals(2, q.nextIndex())
+        assertEquals(0, q.previousIndex())
+        assertEquals(RepeatMode.One, q.repeat)
+        assertEquals(1, q.takeNextAfterEnd())
+        assertEquals(RepeatMode.Off, q.repeat)
+        assertEquals(2, q.takeNextAfterEnd())
+    }
+
+    @Test
+    fun `repeat modes with a single track`() {
+        val q = PlayQueue().apply { set(items(1)); repeat = RepeatMode.All }
+        repeat(3) { assertEquals(0, q.takeNextAfterEnd()) }
+        q.repeat = RepeatMode.One
+        assertEquals(0, q.takeNextAfterEnd())
+        assertNull(q.takeNextAfterEnd())
     }
 
     @Test
@@ -92,7 +113,7 @@ class PlayQueueTest {
                 3 -> q.remove(r.nextInt(-1, 8))
                 4 -> q.move(r.nextInt(-1, 8), r.nextInt(-1, 8))
                 5 -> q.setShuffle(r.nextBoolean())
-                6 -> q.nextIndex(r.nextBoolean())?.let { q.jumpTo(it) }
+                6 -> (if (r.nextBoolean()) q.takeNextAfterEnd() else q.nextIndex())?.let { q.jumpTo(it) }
                 else -> q.previousIndex()?.let { q.jumpTo(it) }
             }
             if (q.items.isEmpty()) assertEquals(-1, q.index) else assertTrue(q.index in q.items.indices)

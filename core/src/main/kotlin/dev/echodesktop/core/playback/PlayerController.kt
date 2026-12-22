@@ -222,7 +222,14 @@ class PlayerController(
     /** Native window that receives the video of the current stream, or null to stop drawing video. */
     fun setVideoWindow(handle: Long?) = engine.setVideoWindow(handle)
     fun setShuffle(enabled: Boolean) = command { log.debug("User: shuffle {}", enabled); queue.setShuffle(enabled); publish() }
-    fun setRepeat(mode: RepeatMode) = command { log.debug("User: repeat {}", mode); queue.repeat = mode; publish() }
+
+    fun setRepeat(mode: RepeatMode) = command {
+        log.debug("User: repeat {}", mode)
+        // A running mix keeps adding tracks, so the end of the queue would never come: looping ends it.
+        if (mode == RepeatMode.All) endTrackMix()
+        queue.repeat = mode
+        publish()
+    }
 
     fun changeServer(index: Int) = command {
         _state.update { it.copy(serverIndex = index) }
@@ -395,7 +402,7 @@ class PlayerController(
         _state.update {
             it.copy(
                 items = items, index = index, shuffle = queue.isShuffled, repeat = queue.repeat,
-                canNext = queue.nextIndex(false) != null || queue.current?.let(::radioCanContinue) == true,
+                canNext = queue.nextIndex() != null || queue.current?.let(::radioCanContinue) == true,
                 loadedTrack = it.loadedTrack.takeIf { t -> t?.id == currentId },
             )
         }
@@ -542,7 +549,7 @@ class PlayerController(
                 queue.current?.let { trackMixer.onCompleted(it) }
                 if (_state.value.sleepAtEndOfTrack) {
                     _state.update { it.copy(sleepAtEndOfTrack = false) }
-                    queue.nextIndex(auto = true)?.let { queue.jumpTo(it); publish(); startCurrent(0, false) } ?: engine.pause()
+                    queue.takeNextAfterEnd()?.let { queue.jumpTo(it); publish(); startCurrent(0, false) } ?: engine.pause()
                 } else {
                     advance(auto = true)
                 }
@@ -561,7 +568,7 @@ class PlayerController(
     }
 
     private suspend fun advance(auto: Boolean) {
-        val next = queue.nextIndex(auto)
+        val next = if (auto) queue.takeNextAfterEnd() else queue.nextIndex()
         if (next != null) {
             queue.jumpTo(next)
             publish()

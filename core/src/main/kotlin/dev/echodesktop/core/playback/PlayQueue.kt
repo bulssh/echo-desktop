@@ -6,8 +6,17 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlin.random.Random
 
+/**
+ * [All] loops the whole queue. [One] plays the current track once more, then goes back to [Off].
+ * The names are stored in the saved queue: do not rename them.
+ */
 @Serializable
-enum class RepeatMode { Off, All, One }
+enum class RepeatMode {
+    Off, All, One;
+
+    /** Mode the repeat button switches to. */
+    fun toggled(): RepeatMode = when (this) { Off -> All; All -> One; One -> Off }
+}
 
 /** One entry of the play queue. [uid] distinguishes duplicates of the same track. */
 @Serializable
@@ -102,12 +111,18 @@ class PlayQueue(private val random: Random = Random.Default) {
     }
 
     /**
-     * Index of the item after the current one, or null at the end of the queue.
-     * [auto] is true when the current item finished on its own (repeat-one applies).
+     * Index to play when the current item finished on its own, or null at the end of the queue.
+     * Uses up [RepeatMode.One]: the item is replayed a single time.
      */
-    fun nextIndex(auto: Boolean): Int? = when {
+    fun takeNextAfterEnd(): Int? {
+        if (items.isEmpty() || repeat != RepeatMode.One) return nextIndex()
+        repeat = RepeatMode.Off
+        return index
+    }
+
+    /** Index of the item after the current one, or null at the end of the queue. */
+    fun nextIndex(): Int? = when {
         items.isEmpty() -> null
-        auto && repeat == RepeatMode.One -> index
         index < items.lastIndex -> index + 1
         repeat == RepeatMode.All -> 0
         else -> null

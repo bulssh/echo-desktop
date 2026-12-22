@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape : bouton répéter
+
+- **Avant** : « 1 » rejouait le titre sans fin ; sans « 1 », la file ne bouclait jamais tant qu'un TrackMix tournait (il ajoute des titres en continu), et rien n'indiquait le mode choisi.
+- **Maintenant** : sans « 1 », la file tourne en boucle (un titre seul aussi) et un TrackMix en cours s'arrête. Avec « 1 », le titre est rejoué une fois, puis le bouton s'éteint et la lecture continue. L'infobulle dit le mode en cours.
+- Suivant / précédent et touches média gardent le mode choisi.
+- Tests : `PlayQueueTest`, `PlayerControllerTest`.
+
 ## Point d'étape : renforcement des basses sans baisse de volume
 
 Constat : avec le renforcement des basses, tout le reste (voix, médiums) baissait d'environ 10 dB, quel que soit le volume. Cause : la marge prise avant l'égaliseur ignorait que mpv applique son volume après les filtres. Le limiteur lent (même réglage, attaque 50 ms / relâche 1 s, même filtre de basses) suit maintenant le volume du lecteur : `alimiter` `level_in`/`level_out` mis à jour en direct par `af-command` (`AudioFilters.limiterLevels`, `MpvEngine.setVolume`). Chaîne en flottant (`aformat`) pour ne pas écrêter avant le limiteur.

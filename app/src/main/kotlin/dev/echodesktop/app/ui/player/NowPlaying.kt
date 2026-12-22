@@ -286,9 +286,9 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
             }
             IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) }
             if (wide) TextButton(onClick = {
-                player.setRepeat(when (state.repeat) { RepeatMode.Off -> RepeatMode.All; RepeatMode.All -> RepeatMode.One; RepeatMode.One -> RepeatMode.Off })
+                player.setRepeat(state.repeat.toggled())
             }) {
-                Icon(Icons.Default.Refresh, "Repeat", tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                 if (state.repeat == RepeatMode.One) Text("1")
             }
             if (state.liked != null) IconButton(onClick = { player.toggleLike() }) {
