@@ -37,3 +37,10 @@ fixtures/thirdparty/
 native/**/target/
 *.dll
 *.msi
+
+# Local telemetry and listening history never leave the machine
+dev-telemetry/
+listening/
+*.db
+*.db-wal
+*.db-shm
