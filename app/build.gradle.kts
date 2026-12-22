@@ -115,4 +115,10 @@ tasks.test {
         outputs.upToDateWhen { false }
         maxHeapSize = "2g"
     }
+    // Pictures of the README (ReadmeShotsTest): only when -Pecho.readmeShots=<folder> is given.
+    providers.gradleProperty("echo.readmeShots").orNull?.let { dir ->
+        systemProperty("echo.readmeShots", rootProject.file(dir).absolutePath)
+        outputs.upToDateWhen { false }
+        maxHeapSize = "3g"
+    }
 }

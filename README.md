@@ -1,14 +1,55 @@
+<p align="center">
+  <img src="app/src/main/resources/echo.png" alt="Logo d'Echo Desktop" width="96">
+</p>
+
 # Echo Desktop — lecteur de musique Windows à extensions
 
-Portage Windows 10/11 (x64) d'[Echo](https://github.com/brahmkshatriya/echo), le lecteur de musique Android basé sur des extensions : Deezer, YouTube Music, SoundCloud, radios, fichiers locaux… dans une seule application de bureau.
+[**Echo**](https://github.com/brahmkshatriya/echo), le lecteur de musique Android à extensions, en application Windows 10/11 : fichiers locaux, services de streaming, radios et serveur Plex dans une seule interface, en français ou en anglais.
 
-> Projet personnel, non officiel et non commercial. Echo Desktop n'héberge aucun contenu et ne fournit aucune extension tierce : comme l'original, c'est un lecteur, et les sources sont des extensions que l'utilisateur installe lui-même.
+Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmkshatriya/echo) et de son système d'extensions. Il y ajoute une interface de bureau, un moteur audio mpv, l'intégration à Windows et des outils de confort.
 
-## Télécharger
+> Projet personnel, **non officiel et non commercial**. Echo Desktop n'héberge aucun contenu et ne fournit aucune extension tierce : comme l'original, c'est un lecteur, et les sources sont des extensions que l'utilisateur installe lui-même. Voir [NOTICE](NOTICE).
+
+## Aperçu
+
+<p align="center">
+  <a href="docs/screenshots/Accueil.jpg">
+    <img src="docs/screenshots/Accueil.jpg" alt="Page d'accueil d'Echo Desktop" width="100%">
+  </a>
+  <br>
+  <strong>L'accueil — vos sources, votre bibliothèque et la lecture en cours</strong>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Lecteur plein écran avec paroles synchronisées" width="100%"></a><br>
+      <strong>Lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, les couleurs suivent la pochette</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Album.jpg"><img src="docs/screenshots/Album.jpg" alt="Page d'un album" width="100%"></a><br>
+      <strong>Album</strong><br><sub>Lecture, aléatoire, radio et tri des titres</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Theme-clair.jpg"><img src="docs/screenshots/Theme-clair.jpg" alt="Interface en thème clair" width="100%"></a><br>
+      <strong>Thèmes</strong><br><sub>Clair, Sombre, Sombre pur et Verre</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Effets-audio.jpg"><img src="docs/screenshots/Effets-audio.jpg" alt="Réglages de lecture et effets audio" width="100%"></a><br>
+      <strong>Réglages</strong><br><sub>Qualité, égaliseur, visualiseur, énergie</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>Captures de la vraie interface, avec une bibliothèque de démonstration : artistes, titres, paroles et pochettes sont inventés.</sub></p>
+
+## Installer
 
 | Quoi | Où |
 |---|---|
-| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | Onglet **Releases** du dépôt ; chaque push sur `main` y ajoute une préversion `v<version>-dev.<n>` |
+| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | [Releases](../../releases) du dépôt ; chaque push sur `main` y ajoute une préversion `v<version>-dev.<n>` |
 | Empreintes SHA-256 | `SHA256SUMS.txt`, à côté du `.msi` |
 | Extension Plex (facultative) | `echo-plex-extension.eapk`, à côté du `.msi` (jamais incluse dans l'installateur) |
 | Nouveautés de chaque version | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) |
@@ -22,7 +63,7 @@ L'installateur n'est pas signé : Windows affiche « Windows a protégé votre o
 ### Vérifier le fichier téléchargé
 
 ```powershell
-Get-FileHash .\EchoDesktop-0.1.0-x64.msi -Algorithm SHA256
+Get-FileHash .\EchoDesktop-<version>-x64.msi -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -40,39 +81,53 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 
 ## Fonctionnalités
 
-- **Extensions Echo** : les `.eapk` Android sont convertis en bytecode JVM au chargement et isolés les uns des autres. Dépôts d'extensions par code court (par exemple `extension`), mises à jour automatiques.
-- **Lecture** : moteur mpv, file d'attente glisser-déposer, répétition, aléatoire, radio en fin de file, reprise de la file au démarrage.
-- **TrackMix** : mix sans fin à partir du titre en cours, qui combine les recommandations des extensions, les fichiers locaux et l'historique ([docs/TRACKMIX.md](docs/TRACKMIX.md)).
-- **Qualité** : plafond de qualité de flux, badge de la qualité réellement décodée, préférence pour les fichiers locaux.
-- **Téléchargements** : choix de la qualité parmi celles que le titre propose vraiment, actions groupées (pause, reprise, annulation, nouvelle tentative), étiquettes des fichiers.
-- **Égaliseur** : égaliseur simple 10 bandes et égaliseur paramétrique pro (import AutoEQ / Equalizer APO), vitesse, normalisation du volume.
-- **Paroles** : paroles synchronisées (BetterLyrics et extensions) avec la ligne chantée centrée, les autres estompées et floutées, fond teinté par la pochette, clic sur une ligne pour y sauter, mode plein écran.
-- **Visualiseur** : 7 formes et 11 modes de couleur (fixe, dégradés, pochette, énergie du son), avec aperçu en direct dans Paramètres > Effets audio.
-- **Playlists** : bouton Télécharger sur les playlists et albums avec choix de la qualité, clic droit sur les playlists de la barre latérale, bibliothèque hors ligne séparée du gestionnaire de téléchargements.
-- **Performances** : archive de démarrage livrée dans l'installateur, écran de démarrage immédiat, « ouverture instantanée » depuis la zone de notification, animations à 30 images/s arrêtées quand la fenêtre est cachée.
-- **Énergie** : mode économie d'énergie (toujours, ou automatique sur batterie) et moniteur de ressources (CPU, mémoire, réseau) dans la barre du haut.
-- **Interface responsive** : fenêtre utilisable jusqu'à 360 × 360, barre latérale en tiroir et barre de lecture compacte dans les petites fenêtres.
-- **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre ; couleurs tirées de la pochette ; forme d'onde en direct ; texte net en HiDPI ; barre de titre Windows assortie au thème ; navigation au trackpad ; mini-lecteur toujours visible ; raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
-- **Windows** : touches multimédia du clavier, icône de barre des tâches animée pendant la lecture, liens `echo://`, instance unique, lecture en arrière-plan dans la zone de notification.
+### Écouter
+- **Extensions Echo** : les `.eapk` Android sont convertis pour le PC au chargement et isolés les uns des autres. Dépôts d'extensions par code court (par exemple `extension`), mises à jour automatiques.
+- **Lecture** : moteur mpv, file d'attente à glisser-déposer, répétition, aléatoire, radio en fin de file, reprise de la file au démarrage.
+- **TrackMix** : mix sans fin à partir du titre en cours, nourri par les extensions, les fichiers locaux et l'historique ([docs/TRACKMIX.md](docs/TRACKMIX.md)).
+- **Paroles synchronisées** : ligne chantée centrée, clic sur une ligne pour y sauter, plein écran. Les paroles enregistrées avec un fichier fonctionnent hors ligne.
+- **Téléchargements** : choix de la qualité parmi celles que le titre propose, actions groupées, bibliothèque hors ligne séparée.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
-- **Journaux** : journal détaillé et horodaté dans `%LOCALAPPDATA%\EchoDesktop\logs`, centre de notifications pour les erreurs.
+
+### Régler le son
+- **Égaliseur** : 10 bandes, ou paramétrique avec import AutoEQ / Equalizer APO ; vitesse, basses et saut des silences.
+- **Qualité** : plafond de qualité de flux, badge de la qualité réellement décodée, préférence pour les fichiers locaux.
+- **Visualiseur** : 18 formes et 16 modes de couleur, avec aperçu en direct.
+
+### Au quotidien sous Windows
+- **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre, couleurs tirées de la pochette, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
+- **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
+- **Intégration** : touches multimédia, icône de barre des tâches animée, liens `echo://`, lecture en arrière-plan dans la zone de notification.
+- **Économe** : démarrage accéléré, animations arrêtées quand la fenêtre est cachée, mode économie d'énergie, moniteur de ressources dans la barre du haut.
+- **Diagnostics locaux** : journal, mesures et historique d'écoute enregistrés sur l'ordinateur seulement, exportables en CSV ou JSONL, et désactivables dans les Réglages ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)).
 
 Inventaire complet et statut de chaque fonctionnalité Android : [docs/FEATURES.md](docs/FEATURES.md).
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    E["Extensions .eapk"] -->|"conversion et isolation"| C["Logique : file, TrackMix, téléchargements"]
+    L["Fichiers locaux"] --> C
+    C --> I["Interface Compose Desktop"]
+    C --> P["Moteur audio mpv"]
+    C --> W["Windows : touches multimédia, DPAPI, echo://"]
+```
 
 ## Organisation du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `app/` | Application Compose Desktop : interface, réglages, extensions intégrées, empaquetage MSI |
-| `core/` | Logique sans interface : file de lecture, TrackMix, téléchargements, réglages chiffrés, historique |
-| `extensions/` | Chargement des `.eapk` : lecture du manifeste, conversion dex → JVM, isolation, couche de compatibilité Android |
-| `playback/` | Moteur audio mpv (libmpv par JNA), proxy de flux local, filtres audio |
-| `data/` | Bibliothèque locale et base de données |
-| `platform-windows/` | DPAPI, enregistrement du protocole `echo://`, intégrations Windows |
-| `telemetry/` | Télémétrie locale, activable dans les Réglages ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)) |
-| `plex-extension/` | Extension Plex, construite en `.eapk` séparé |
-| `config/` | detekt, liste des extensions testées en CI, exceptions d'audit des dépendances |
-| `docs/` | Documentation, notes de version |
+| [`app/`](app) | Application Compose Desktop : interface, réglages, extensions intégrées, empaquetage MSI |
+| [`core/`](core) | Logique sans interface : file de lecture, TrackMix, téléchargements, réglages chiffrés, historique |
+| [`extensions/`](extensions) | Chargement des `.eapk` : lecture du manifeste, conversion dex → JVM, isolation, couche de compatibilité Android |
+| [`playback/`](playback) | Moteur audio mpv (libmpv par JNA), proxy de flux local, filtres audio |
+| [`data/`](data) | Bibliothèque locale et base de données |
+| [`platform-windows/`](platform-windows) | DPAPI, enregistrement du protocole `echo://`, intégrations Windows |
+| [`telemetry/`](telemetry) | Télémétrie locale, activable dans les Réglages ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)) |
+| [`plex-extension/`](plex-extension) | Extension Plex, construite en `.eapk` séparé |
+| [`config/`](config) | detekt, liste des extensions testées en CI, exceptions d'audit des dépendances |
+| [`docs/`](docs) | Documentation, notes de version, captures |
 
 ## Développer
 
@@ -99,6 +154,14 @@ Le `.msi` est dans `app\build\compose\binaries\main-release\msi\`. L'extension P
 ```
 
 La CI (GitHub Actions) exécute à chaque push : compilation, tests et analyse statique sous Windows et Linux, compatibilité des 33 extensions du dépôt `extension`, audit des dépendances (OSV), recherche de secrets (gitleaks), puis construction, installation silencieuse, démarrage, retour arrière et désinstallation du `.msi`. Détail des tests : [docs/TESTS.md](docs/TESTS.md).
+
+### Refaire les captures du README
+
+Elles sont rendues par [`ReadmeShotsTest`](app/src/test/kotlin/dev/echodesktop/app/ui/ReadmeShotsTest.kt), à partir d'une bibliothèque générée par le test (libmpv et une sortie audio sont nécessaires) :
+
+```powershell
+.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots"
+```
 
 ### Configuration
 
