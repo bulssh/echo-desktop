@@ -5,6 +5,8 @@ import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.ImageHolder.Companion.toImageHolder
+import dev.brahmkshatriya.echo.common.models.ImageHolder.Companion.toResourceUriImageHolder
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.Radio
@@ -137,6 +139,32 @@ class PlayerControllerTest {
         waitUntil { engine.loaded.size == 2 }
         assertEquals(1, player.state.value.index, engine.loaded.toString() + player.state.value.items.map { it.track.id })
         assertTrue(engine.loaded.last().url.endsWith("s-b"))
+    }
+
+    @Test
+    fun `covers of a restored queue are looked up again`() {
+        // Saved queue: a downloaded track without cover, one with a stale local cover, one with a source cover.
+        val stale = "file:///cache/covers/old.jpg".toResourceUriImageHolder()
+        val online = "https://example.invalid/c.jpg".toImageHolder()
+        val first = controller(FakeEngine()).first
+        first.play("music", listOf(Track("dl", "Downloaded"), Track("loc", "Local", cover = stale), Track("web", "Web", cover = online)))
+        waitUntil { first.state.value.loadedTrack != null }
+        runBlocking { first.saveNow() }
+
+        val fresh = "file:///cache/covers/new.jpg".toResourceUriImageHolder()
+        val asked = mutableListOf<String>()
+        val (player, _) = controller(FakeEngine())
+        player.restoredCover = { extensionId, track ->
+            asked += "$extensionId/${track.id}"
+            // Same rule as the app: a source's own cover is kept, local ones are registered again.
+            if (track.cover == online) null else fresh
+        }
+        runBlocking { player.restore() }
+        val covers = player.state.value.items.associate { it.track.id to it.track.cover }
+        assertEquals(listOf("music/dl", "music/loc", "music/web"), asked.distinct())
+        assertEquals(fresh, covers["dl"])
+        assertEquals(fresh, covers["loc"])
+        assertEquals(online, covers["web"])
     }
 
     @Test
