@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape : télémétrie et paroles vérifiées (v0.4.0-dev.42)
+
+- **Vérifié sur la machine de test** : démarrage à chaud 2,8 s jusqu'au premier affichage (5,2 s en dev.32 ; 5,7 s au premier lancement à froid après installation). Diagnostics rempli (sessions, chronologie). Interrupteur : une fois coupé, plus aucune écriture dans telemetry.db ni son WAL. Export « Dossier de bug (ZIP) » OK. Paroles d'un titre dont la version longue était proposée : première réponse écartée, seconde recherche acceptée, synchronisée, source affichée exacte, note BetterLyrics disparue.
+- **Défaut noté** : Genius peut accepter un texte sans rapport (une pièce de théâtre de plus de 1400 lignes acceptée comme paroles). Piste : écarter les textes anormalement longs pour la durée du titre, ou vérifier artiste et titre de la page.
+- **Interrupteur** : il est en haut de l'écran Diagnostics, pas dans les Réglages comme prévu ; à décider.
+- **Suite** : avertissements af-command au changement de volume ; paroles cherchées en triple et seulement à l'ouverture de l'onglet ; connexion Deezer non fermée au démarrage ; mesure CPU en longue lecture avec et sans télémétrie.
+
 ## Point d'étape : titres sautés en pause, pochettes, recherche
 
 - **Fait et vérifié sur la machine de test (v0.4.0-dev.32)** : un flux coupé en cours de route n'est plus pris pour la fin du titre ; il est rechargé là où il s'est arrêté, en pause s'il l'était (journal : « ended early »). Pochettes des titres téléchargés (accueil Offline, barre du lecteur, file restaurée). Échap masque les suggestions de recherche. La recherche est relancée après un changement de source. La mémoire des paroles est rendue après fermeture (tas Java 41 à 74 Mo).
