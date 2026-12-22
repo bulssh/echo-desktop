@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.loginTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -116,6 +117,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         container.events.errors.collect { e ->
             // Every error shown to the user is also logged (messages only, never credentials).
             org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
+            Telemetry.event("error.reported") { error = e }
             val login = loginTarget(e)
             // Errors go to the notification centre (top right): a short toast, then the full detail under the bell.
             NotificationCenter.post(
@@ -163,6 +165,11 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             }
         }
         Unit
+    }
+    LaunchedEffect(nowPlaying, showQueue, effects.visualizer) {
+        Telemetry.feature("now_playing", nowPlaying)
+        Telemetry.feature("queue_panel", showQueue && !nowPlaying)
+        Telemetry.feature("visualizer", effects.visualizer)
     }
     if (nowPlaying && container.player != null) {
         NowPlaying(
@@ -356,6 +363,7 @@ private fun Content(
     when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator)
         Screen.Settings -> SettingsScreen(container, themeStore)
+        Screen.Diagnostics -> Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) }
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
         Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)

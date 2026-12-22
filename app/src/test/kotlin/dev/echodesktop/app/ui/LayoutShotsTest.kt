@@ -7,6 +7,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
@@ -42,7 +43,7 @@ class LayoutShotsTest {
 
     private val screens = listOf(
         Screen.Home, Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads,
-        Screen.History, Screen.Extensions, Screen.Settings,
+        Screen.History, Screen.Extensions, Screen.Settings, Screen.Diagnostics,
     )
 
     @Test
@@ -52,7 +53,9 @@ class LayoutShotsTest {
         val music = File(root, "music").apply { mkdirs() }
         val paths = AppPaths(File(root, "data"), music).create()
         val files = sampleLibrary(music)
+        AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
         val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
+        AppTelemetry.connect(container)
         container.start()
         Thread.sleep(4_000)
         // A queue of local files, so the player bar and the full-screen player have something to show.

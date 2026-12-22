@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.menuItems
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -106,6 +107,9 @@ object SearchModel {
         query = q
         submitted[extensionId] = q
         lastSubmitted = q
+        Telemetry.event("search.submitted") {
+            this["query"] = q; this["characters"] = q.length; this["words"] = q.split(Regex("\\s+")).size; this["source"] = extensionId
+        }
     }
 
     /**
@@ -168,6 +172,7 @@ fun Sidebar(
         SectionLabel(tr("Application"), compact)
         NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
         NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)
+        if (Telemetry.backend != null) NavEntry(navigator, Screen.Diagnostics, tr("Diagnostics"), LineIcons.Activity, compact)
         // Quick access to the playlists of the current source; the list scrolls on its own.
         Column(if (low) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (playlists.isNotEmpty() || onNewPlaylist != null) {
