@@ -106,7 +106,7 @@ internal fun SeriesCard(title: String, unit: String, points: List<Pair<Float, Fl
                 when {
                     points.isEmpty() -> "–"
                     read != null -> "${clock(read.first)} · ${short(read.second)} $unit"
-                    else -> tr("average {} · max {}", short(points.map { it.second }.average().toFloat()), short(top)) + " $unit"
+                    else -> tr("average {} · max {}", short(points.map { it.second }.average().toFloat()), short(points.maxOf { it.second })) + " $unit"
                 },
                 fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (read != null) color else muted, maxLines = 1,
             )

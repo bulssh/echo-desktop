@@ -227,6 +227,8 @@ jobs:
           if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $exe) { throw "installed executable not found" }
           Write-Host "Installed at $($exe.FullName)"
+          # Left by the training run of the build.
+          Remove-Item "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry", "$env:LOCALAPPDATA\EchoDesktop\listening" -Recurse -Force -ErrorAction SilentlyContinue
           $app = Start-Process $exe.FullName -PassThru
           Start-Sleep -Seconds 25
           if ($app.HasExited) { throw "application exited early with code $($app.ExitCode)" }
@@ -242,16 +244,28 @@ jobs:
           if (-not (Test-Path $journal)) { throw "no telemetry journal" }
           python .github\scripts\telemetry_check.py $journal
           if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
-          Set-Content "$folder\config.json" '{"enabled": false}'
-          $before = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
-          $app = Start-Process $exe.FullName -PassThru
-          Start-Sleep -Seconds 25
-          if ($app.HasExited) { throw "application exited early with telemetry off" }
-          Stop-Process -Id $app.Id -Force
-          $after = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
-          if ($before -ne $after) { throw "telemetry written while switched off: $before / $after" }
-          Write-Host "Start-up of each run (telemetry on, then off):"
-          Select-String -Path $log.FullName -Pattern "Startup: (services ready|first frame)" | ForEach-Object { $_.Line }
+          # Same launch with telemetry on and off in turn, all warm: the difference is what it costs.
+          $cost = foreach ($round in 1..4) {
+            foreach ($on in $true, $false) {
+              Set-Content "$folder\config.json" "{`"enabled`": $("$on".ToLower())}"
+              $before = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
+              $app = Start-Process $exe.FullName -PassThru
+              Start-Sleep -Seconds 8
+              if ($app.HasExited) { throw "application exited early with telemetry $on" }
+              $cpu = (Get-Process "Echo Desktop" | Measure-Object -Property CPU -Sum).Sum
+              $ram = (Get-Process "Echo Desktop" | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
+              Stop-Process -Id $app.Id -Force
+              Start-Sleep -Seconds 1
+              $after = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
+              if ($on -eq ($before -eq $after)) { throw "telemetry $on, but the journal went from $before to $after" }
+              $ms = @{}
+              foreach ($step in "services ready", "first frame") {
+                $ms[$step] = [int](Select-String -Path $log.FullName -Pattern "Startup: $step (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
+              }
+              [pscustomobject]@{ Telemetry = $on; ServicesMs = $ms["services ready"]; FirstFrameMs = $ms["first frame"]; CpuSeconds = [math]::Round($cpu, 2); RamMb = [math]::Round($ram) }
+            }
+          }
+          $cost | Format-Table | Out-String | Write-Host
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
