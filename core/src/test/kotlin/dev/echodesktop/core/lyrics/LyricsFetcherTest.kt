@@ -57,6 +57,13 @@ class LyricsFetcherTest {
     }
 
     @Test
+    fun `plain text of the track is preferred to the text of a longer version, and names its own source`() {
+        val found = fetch(FakeLyrics(listOf(timed(10_000, 340_000))), FakeLyrics(listOf(Lyrics.Simple("right text"))))!!
+        assertEquals("s1", found.source)
+        assertEquals(listOf("right text"), found.lines.map { it.text })
+    }
+
+    @Test
     fun `lyrics are kept when they end with the track or its duration is unknown`() {
         assertTrue(fetch(FakeLyrics(listOf(timed(10_000, 201_000))))!!.timed)
         assertTrue(fetch(FakeLyrics(listOf(timed(10_000, 340_000))), durationMs = null)!!.timed)

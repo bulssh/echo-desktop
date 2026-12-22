@@ -118,7 +118,10 @@ object LyricsFetcher {
 
     /** BetterLyrics gives synced lyrics: always ask it first. */
     fun preferred(sources: List<Extension<*>>): List<Extension<*>> =
-        sources.sortedBy { if (it.id.contains("betterlyrics", true) || it.name.contains("betterlyrics", true) || it.name.contains("better lyrics", true)) 0 else 1 }
+        sources.sortedBy { if (isBetterLyrics(it)) 0 else 1 }
+
+    fun isBetterLyrics(extension: Extension<*>): Boolean =
+        extension.id.contains("betterlyrics", true) || extension.name.replace(" ", "").contains("betterlyrics", true)
 
     /** Answers of one extension that are looked at: the first is not always the right version. */
     private const val MAX_CANDIDATES = 3
@@ -134,7 +137,7 @@ object LyricsFetcher {
     ): FoundLyrics? {
         // Extensions match the version of a song on its duration: give it whenever it is known.
         val query = if ((track.duration ?: 0) <= 0 && durationMs != null && durationMs > 0) track.copy(duration = durationMs) else track
-        var fallback: FoundLyrics? = null
+        var fallback: Answer? = null
         for (ext in sources) {
             // The album narrows the search to one release, sometimes the long version: without it the
             // extension can choose among all of them, on the duration. Asked only while nothing fits.
@@ -142,11 +145,12 @@ object LyricsFetcher {
             for (q in queries) {
                 val answer = search(ext, extensionId, q, durationMs) ?: break
                 if (answer.fits && (!wantTimed || answer.found.timed)) return answer.found
-                if (fallback == null) fallback = answer.found
+                // Text meant for this track is better than the text of a longer version.
+                if (fallback == null || (answer.fits && !fallback.fits)) fallback = answer
                 if (answer.fits) break // Plain lyrics: this extension has no better answer.
             }
         }
-        return fallback
+        return fallback?.found
     }
 
     private class Answer(val found: FoundLyrics, val fits: Boolean)
