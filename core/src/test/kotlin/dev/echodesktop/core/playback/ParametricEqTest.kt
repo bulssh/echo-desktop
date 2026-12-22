@@ -76,17 +76,41 @@ class ParametricEqTest {
     }
 
     @Test
-    fun `boosting the bass lowers the level first so the limiter does not distort`() {
-        assertEquals(0.0, AudioFilters.headroomDb(AudioEffects()))
-        assertEquals(0.0, AudioFilters.headroomDb(AudioEffects(equalizerEnabled = true, equalizerDb = List(10) { -6 })))
-        val bass = AudioFilters.headroomDb(AudioEffects(bassBoostDb = 12))
-        assertTrue(bass in 5.5..6.5, "$bass")
+    fun `the peak boost sums overlapping bands and ignores cuts`() {
+        assertEquals(0.0, AudioFilters.peakBoostDb(AudioEffects()))
+        assertEquals(0.0, AudioFilters.peakBoostDb(AudioEffects(equalizerEnabled = true, equalizerDb = List(10) { -6 })))
+        val bass = AudioFilters.peakBoostDb(AudioEffects(bassBoostDb = 12))
+        assertTrue(bass in 11.5..13.0, "$bass")
         // Neighbouring one-octave bands overlap: the summed peak is above the largest slider.
         val eq = AudioEffects(equalizerEnabled = true, equalizerDb = listOf(12, 12, 0, 0, 0, 0, 0, 0, 0, 0))
-        assertTrue(AudioFilters.headroomDb(eq) > 6.5, "${AudioFilters.headroomDb(eq)}")
-        val chain = AudioFilters.chain(AudioEffects(bassBoostDb = 12))
-        assertTrue(chain.startsWith("lavfi=[volume=-"), chain)
-        assertTrue(chain.indexOf("volume=") < chain.indexOf("bass="), chain)
-        assertTrue("alimiter=limit=0.95:attack=50:release=1000" in chain, chain)
+        assertTrue(AudioFilters.peakBoostDb(eq) > 13.0, "${AudioFilters.peakBoostDb(eq)}")
+    }
+
+    @Test
+    fun `a bass boost at a normal volume keeps the rest of the music as loud`() {
+        val boost = AudioEffects(bassBoostDb = 15)
+        // Volume 20 % = -42 dB after the chain: the limiter only scales its own threshold.
+        val quiet = AudioFilters.limiterLevels(boost, 0.2 * 0.2 * 0.2)
+        assertEquals(1.0, quiet.levelIn * quiet.levelOut, 1e-9)
+        assertEquals(64.0, quiet.levelOut, 1e-9)
+        // Full volume: no room left, so half of the boost is taken back before the limiter.
+        val loud = AudioFilters.limiterLevels(boost, 1.0)
+        assertEquals(1.0, loud.levelOut, 1e-9)
+        assertTrue(20 * kotlin.math.log10(loud.levelIn) in -8.5..-7.0, "${loud.levelIn}")
+        // Volume 70 % (-9.3 dB) leaves part of the room: less is taken back.
+        val mid = AudioFilters.limiterLevels(boost, 0.7 * 0.7 * 0.7)
+        assertTrue(mid.levelIn * mid.levelOut in loud.levelIn..0.999, "$mid")
+        // Nothing boosted: no attenuation at all.
+        val flat = AudioFilters.limiterLevels(AudioEffects(skipSilence = true), 1.0)
+        assertEquals(AudioFilters.LimiterLevels(1.0, 1.0), flat)
+    }
+
+    @Test
+    fun `boosted chains run in float and end with the labelled slow limiter`() {
+        val chain = AudioFilters.chain(AudioEffects(bassBoostDb = 12), 0.008)
+        assertTrue(chain.startsWith("lavfi=[aformat=sample_fmts=flt|fltp]"), chain)
+        assertTrue("volume=" !in chain, chain)
+        assertTrue("@lim:lavfi=[alimiter=level_in=0.015625:level_out=64.000000:limit=0.95:attack=50:release=1000:level=0]" in chain, chain)
+        assertEquals("", AudioFilters.chain(AudioEffects()))
     }
 }

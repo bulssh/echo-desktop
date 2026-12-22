@@ -228,13 +228,53 @@ class MpvEngine(
         _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0)) }
     }
 
-    override fun setVolume(percent: Int) = property("volume", percent.coerceIn(0, 100).toString())
+    private val levelsLock = Any()
+    private var volumePercent = 100
+    private var effects = AudioEffects()
+    private var limiter: AudioFilters.LimiterLevels? = null
+
+    override fun setVolume(percent: Int) {
+        val volume = percent.coerceIn(0, 100)
+        property("volume", volume.toString())
+        synchronized(levelsLock) {
+            volumePercent = volume
+            val old = limiter ?: return
+            val new = AudioFilters.limiterLevels(effects, outputGain())
+            if (new == old) return
+            // Two commands: change first the level that goes down, so the instant between them
+            // is a short dip, never a jump in loudness.
+            val label = AudioFilters.LIMITER_LABEL
+            val levelIn = { command("af-command", label, "level_in", num(new.levelIn)) }
+            val levelOut = { command("af-command", label, "level_out", num(new.levelOut)) }
+            if (new.levelOut < old.levelOut) { levelOut(); levelIn() } else { levelIn(); levelOut() }
+            limiter = new
+        }
+    }
 
     override fun setEffects(effects: AudioEffects) {
         property("speed", AudioFilters.speed(effects))
         property("audio-pitch-correction", if (effects.pitchWithSpeed) "no" else "yes")
-        property("af", AudioFilters.chain(effects))
+        synchronized(levelsLock) {
+            this.effects = effects
+            val chain = AudioFilters.chain(effects, outputGain())
+            property("af", chain)
+            limiter = if ("@${AudioFilters.LIMITER_LABEL}:" in chain) AudioFilters.limiterLevels(effects, outputGain()) else null
+        }
     }
+
+    /**
+     * Gain mpv applies after the filters: its volume, cubic. mpv multiplies the samples in the
+     * output format, so samples above 1.0 survive only in float; with an integer output the
+     * limiter must keep them at full scale (gain 1). Unknown before the first file: float is
+     * what mpv uses on Windows (WASAPI shared mode).
+     */
+    private fun outputGain(): Double {
+        val format = stringProperty("audio-out-params/format")
+        if (format != null && !format.startsWith("float") && !format.startsWith("double")) return 1.0
+        return (volumePercent / 100.0).let { it * it * it }
+    }
+
+    private fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v)
 
     @Volatile private var videoWindow: Long? = null
     @Volatile private var currentIsVideo = false
