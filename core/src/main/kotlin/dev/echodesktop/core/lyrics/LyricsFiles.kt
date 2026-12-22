@@ -22,6 +22,25 @@ data class FoundLyrics(val source: String, val lines: List<Lyrics.Item>) {
     val timed: Boolean get() = lines.any { it.startTime >= 0 }
 }
 
+/** Timings checked against the audio: lyrics of a longer version of a song run past its end. */
+object LyricsTiming {
+    /** Rounded durations and trailing credits may put the last line slightly after the end. */
+    private const val TOLERANCE_MS = 2_000L
+
+    /** False when a line starts after the end of the track; true for plain lyrics or an unknown duration. */
+    fun fits(lines: List<Lyrics.Item>, durationMs: Long?): Boolean {
+        if (durationMs == null || durationMs <= 0) return true
+        return lines.none { it.text.isNotBlank() && it.startTime > durationMs + TOLERANCE_MS }
+    }
+
+    /** The same text without its timings. */
+    fun plain(lines: List<Lyrics.Item>): List<Lyrics.Item> = lines.map { Lyrics.Item(it.text, -1, -1) }
+
+    /** [lines], losing their timings when these belong to another version: still readable, never out of time. */
+    fun checked(lines: List<Lyrics.Item>, durationMs: Long?): List<Lyrics.Item> =
+        if (fits(lines, durationMs)) lines else plain(lines)
+}
+
 /**
  * Lyrics saved next to audio files as standard `.lrc` files, so downloaded tracks keep their
  * (synced) lyrics offline and other players can read them too.
@@ -99,20 +118,46 @@ object LyricsFetcher {
     fun preferred(sources: List<Extension<*>>): List<Extension<*>> =
         sources.sortedBy { if (it.id.contains("betterlyrics", true) || it.name.contains("betterlyrics", true) || it.name.contains("better lyrics", true)) 0 else 1 }
 
-    /** First lyrics found for [track] in [sources] order; with [wantTimed], keeps looking for synced ones. */
-    suspend fun fetch(sources: List<Extension<*>>, extensionId: String, track: Track, wantTimed: Boolean = false): FoundLyrics? {
+    /** Answers of one extension that are looked at: the first is not always the right version. */
+    private const val MAX_CANDIDATES = 3
+
+    /**
+     * BetterLyrics answers with the first of its providers that knows the song, whatever the version.
+     * Its candidates name the provider order in their extras: the same request to the others may give
+     * timings for the right version.
+     */
+    private fun otherProviders(candidate: Lyrics): Sequence<Lyrics> =
+        if (candidate.lyrics != null || candidate.extras[PROVIDER_KEY] != "auto") emptySequence()
+        else sequenceOf("qq", "kugou").map { candidate.copy(extras = candidate.extras + (PROVIDER_KEY to it)) }
+
+    private const val PROVIDER_KEY = "query.mode"
+
+    /**
+     * First lyrics found for [track] in [sources] order; with [wantTimed], keeps looking for synced ones.
+     * Timings that run past [durationMs] belong to another version of the song: they are passed over,
+     * and only their text is kept when nothing better is found.
+     */
+    suspend fun fetch(
+        sources: List<Extension<*>>, extensionId: String, track: Track, wantTimed: Boolean = false,
+        durationMs: Long? = track.duration,
+    ): FoundLyrics? {
+        // Extensions match the version of a song on its duration: give it whenever it is known.
+        val query = if ((track.duration ?: 0) <= 0 && durationMs != null && durationMs > 0) track.copy(duration = durationMs) else track
         var fallback: FoundLyrics? = null
         for (ext in sources) {
-            val lines = ext.getIf<LyricsClient, List<Lyrics.Item>?> {
-                val first = searchTrackLyrics(extensionId, track).pagedDataOfFirst().loadPage(null).data.firstOrNull()
-                    ?: return@getIf null
-                val full = if (first.lyrics == null) loadLyrics(first) else first
-                full.lyrics?.toLines()
-            }.getOrNull()
-            if (lines.isNullOrEmpty()) continue
-            val found = FoundLyrics(ext.name, lines)
-            if (!wantTimed || found.timed) return found
-            if (fallback == null) fallback = found
+            val candidates = ext.getIf<LyricsClient, List<Lyrics>> {
+                searchTrackLyrics(extensionId, query).pagedDataOfFirst().loadPage(null).data.take(MAX_CANDIDATES)
+            }.getOrNull().orEmpty()
+            // Alternatives are asked one by one, only while nothing fits.
+            for (candidate in candidates.asSequence() + candidates.asSequence().take(1).flatMap(::otherProviders)) {
+                val lines = ext.getIf<LyricsClient, List<Lyrics.Item>?> {
+                    (if (candidate.lyrics == null) loadLyrics(candidate) else candidate).lyrics?.toLines()
+                }.getOrNull()
+                if (lines.isNullOrEmpty()) continue
+                val found = FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs))
+                if (!wantTimed || found.timed) return found
+                if (fallback == null) fallback = found
+            }
         }
         return fallback
     }

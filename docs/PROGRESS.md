@@ -1,5 +1,13 @@
 # Suivi d'avancement
 
+## Point d'étape : paroles synchronisées sur la bonne version
+
+- **Constat** : pour un titre joué en streaming, les deux lecteurs affichaient des paroles décalées d'environ une minute. La position de lecture n'est pas en cause : les paroles reçues étaient minutées pour une version plus longue du titre.
+- **Correction** (`LyricsFetcher`, `LyricsTiming`) : la durée du titre est toujours transmise à l'extension ; des paroles qui dépassent la fin du titre sont écartées et les réponses suivantes, puis les autres fournisseurs de BetterLyrics et les autres extensions, sont essayés. Sans meilleure réponse, le texte s'affiche sans synchronisation.
+- **Limite** : des paroles minutées pour une version plus courte ou de même durée ne sont pas détectables par la durée seule.
+- **Défaut trouvé, à corriger** : « Passer les silences » retire des échantillons sans avancer la position de mpv (mesuré : 3 s de retard après un silence de 4 s), donc paroles en retard quand l'option est active.
+- Tests : `LyricsFetcherTest`.
+
 ## Point d'étape : paroles du mini-lecteur sur fond transparent
 
 - **Fond transparent** : avec les paroles ouvertes, la fenêtre du mini-lecteur devient transparente ; les lignes flottent sur le bureau (texte blanc, halo sombre pour rester lisible sur tout fond d'écran) et seul le lecteur garde son panneau aux coins arrondis. La fenêtre est recréée à l'ouverture / fermeture des paroles (la transparence ne peut pas changer après affichage).
