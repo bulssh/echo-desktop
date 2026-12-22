@@ -73,6 +73,8 @@ class MpvEngine(
     @Volatile
     private var releaseAt: Long? = null
 
+    private val eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true }
+
     init {
         option("vid", "no")
         option("video", "no")
@@ -116,7 +118,7 @@ class MpvEngine(
         observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
         // System media keys are routed back to the player (next / previous need the queue).
         REMOTE_KEYS.forEach { (key, cmd) -> command("keybind", key, "script-message echo-remote ${cmd.name}") }
-        Thread(::eventLoop, "mpv-events").apply { isDaemon = true }.start()
+        eventThread.start()
     }
 
     private fun option(name: String, value: String) {
@@ -385,6 +387,7 @@ class MpvEngine(
     }
 
     private companion object {
+        const val CLOSE_TIMEOUT_MS = 2_000L
         const val RELEASE_DELAY_MS = 2_000L
         const val POSITION_STEP_MS = 200L
         const val LOW_POWER_POSITION_STEP_MS = 500L
@@ -398,6 +401,9 @@ class MpvEngine(
 
     override fun close() {
         if (closed.compareAndSet(false, true)) {
+            // The event thread also calls mpv: it must be done before the handle is destroyed.
+            lib.mpv_wakeup(ctx)
+            if (Thread.currentThread() !== eventThread) eventThread.join(CLOSE_TIMEOUT_MS)
             lib.mpv_terminate_destroy(ctx)
         }
     }

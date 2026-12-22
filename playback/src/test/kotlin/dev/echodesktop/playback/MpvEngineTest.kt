@@ -61,7 +61,9 @@ class MpvEngineTest {
             delay(300)
             val paused = engine.state.value
             assertTrue(paused.isPaused && !paused.isIdle, "got $paused")
-            assertTrue(paused.positionMs in 900L..1_800L, "got $paused")
+            // The output is mpv's null driver on both sides here; after a seek it reports its own buffer
+            // (up to 200 ms) as not played yet. A real output keeps the exact position.
+            assertTrue(paused.positionMs in 750L..1_800L, "got $paused")
             engine.play()
             assertTrue(!engine.outputReleased)
             delay(300)
