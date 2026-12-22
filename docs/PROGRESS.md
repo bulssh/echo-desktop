@@ -1,5 +1,10 @@
 # Suivi d'avancement
 
+## Point d'étape : titres sautés en pause, pochettes, recherche
+
+- **Fait et vérifié sur la machine de test (v0.4.0-dev.32)** : un flux coupé en cours de route n'est plus pris pour la fin du titre ; il est rechargé là où il s'est arrêté, en pause s'il l'était (journal : « ended early »). Pochettes des titres téléchargés (accueil Offline, barre du lecteur, file restaurée). Échap masque les suggestions de recherche. La recherche est relancée après un changement de source. La mémoire des paroles est rendue après fermeture (tas Java 41 à 74 Mo).
+- **Suite** : avertissements « mpv af-command failed » au changement de volume ; paroles cherchées seulement à l'ouverture de l'onglet et en triple ; étiquette de source des paroles (affiche Better Lyrics au lieu de Genius) ; connexion Deezer non fermée au démarrage (OkHttp « connection leaked »). Prochaine installation groupée : télémétrie + seconde recherche de paroles (vérifier Diagnostics, interrupteur, export, temps de démarrage).
+
 ## Point d'étape : télémétrie locale de debug
 
 - **Quoi** : un enregistreur local très détaillé, activable ou non par un interrupteur dans les Réglages, avec un écran **Diagnostics** (sessions, chronologie, graphiques, erreurs, tableaux, exports). Rien n'est envoyé. Mode d'emploi, schéma, requêtes et coût : [TELEMETRIE.md](TELEMETRIE.md).
