@@ -427,7 +427,7 @@ private fun Modifier.edgeFade(fade: EdgeFade?): Modifier {
 }
 
 /** Scrolls so that item [index] sits in the middle of the viewport. */
-private suspend fun LazyListState.centerOn(index: Int, animate: Boolean) {
+internal suspend fun LazyListState.centerOn(index: Int, animate: Boolean) {
     var info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
     if (info == null) {
         scrollToItem(index)

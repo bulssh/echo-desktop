@@ -354,46 +354,51 @@ fun main(args: Array<String>) {
                 }
                 miniState.size = target
             }
-            Window(
-                onCloseRequest = closeMini,
-                state = miniState,
-                title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
-                undecorated = true,
-                alwaysOnTop = true,
-                resizable = false,
-                icon = remember { appIcon() },
-            ) {
-                EchoTheme(theme, isSystemInDarkTheme()) {
-                    val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
-                    val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
-                        else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
-                    LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
-                    val lyricsSources by container.extensions.lyrics.collectAsState()
-                    val lyrics = if (miniLyrics) {
-                        dev.echodesktop.app.ui.player.rememberTrackLyrics(
-                            container.player, lyricsSources, remember { dev.echodesktop.app.ui.localLyricsAudio(container) },
-                            remember { dev.echodesktop.app.ui.keepLyricsFor(container) },
+            // A window cannot switch transparency once shown: it is created again when the lyrics strip opens or closes.
+            androidx.compose.runtime.key(miniLyrics) {
+                Window(
+                    onCloseRequest = closeMini,
+                    state = miniState,
+                    title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
+                    undecorated = true,
+                    // Lyrics float over the desktop: transparent window (the player strip draws its own pane).
+                    transparent = miniLyrics,
+                    alwaysOnTop = true,
+                    resizable = false,
+                    icon = remember { appIcon() },
+                ) {
+                    EchoTheme(theme, isSystemInDarkTheme()) {
+                        val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
+                        val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
+                            else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                        if (!miniLyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
+                        val lyricsSources by container.extensions.lyrics.collectAsState()
+                        val lyrics = if (miniLyrics) {
+                            dev.echodesktop.app.ui.player.rememberTrackLyrics(
+                                container.player, lyricsSources, remember { dev.echodesktop.app.ui.localLyricsAudio(container) },
+                                remember { dev.echodesktop.app.ui.keepLyricsFor(container) },
+                            )
+                        } else {
+                            null
+                        }
+                        val volume by container.audio.volume.collectAsState()
+                        MiniPlayer(
+                            container.player, glass, theme.accent, container.events.errors,
+                            lyrics = lyrics,
+                            onToggleLyrics = {
+                                miniLyrics = !miniLyrics
+                                container.settings.app.putBoolean(KEY_MINI_LYRICS, miniLyrics)
+                            },
+                            onShowMainWindow = showMain,
+                            onOpenNowPlaying = {
+                                actions.nowPlayingOpen.value = true
+                                showMain()
+                            },
+                            volume = volume,
+                            onVolume = container.audio::setVolume,
+                            onClose = closeMini,
                         )
-                    } else {
-                        null
                     }
-                    val volume by container.audio.volume.collectAsState()
-                    MiniPlayer(
-                        container.player, glass, theme.accent, container.events.errors,
-                        lyrics = lyrics,
-                        onToggleLyrics = {
-                            miniLyrics = !miniLyrics
-                            container.settings.app.putBoolean(KEY_MINI_LYRICS, miniLyrics)
-                        },
-                        onShowMainWindow = showMain,
-                        onOpenNowPlaying = {
-                            actions.nowPlayingOpen.value = true
-                            showMain()
-                        },
-                        volume = volume,
-                        onVolume = container.audio::setVolume,
-                        onClose = closeMini,
-                    )
                 }
             }
         }

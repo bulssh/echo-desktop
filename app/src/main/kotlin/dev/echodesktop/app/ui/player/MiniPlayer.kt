@@ -33,6 +33,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -105,17 +108,27 @@ fun WindowScope.MiniPlayer(
     }
     val track = state.loadedTrack ?: state.current?.track
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().background(if (glass) Tones.Background else colors.surfaceContainerHigh)) {
+    // With the lyrics strip the window is transparent: the lines float over the desktop and only
+    // the player strip below draws a pane, with its own rounded corners and hairline edge.
+    val paneShape = RoundedCornerShape(8.dp)
+    val edge = if (glass) Color(0xFF3A3D44) else colors.outlineVariant
+    Column(Modifier.fillMaxSize()) {
+        if (lyrics != null) {
+            WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
+                MiniLyrics(player, lyrics, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
+            }
+        }
+    Box(
+        Modifier.fillMaxWidth().height(MiniPlayerSize.height)
+            .then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
+            .background(if (glass) Tones.Background else colors.surfaceContainerHigh),
+    ) {
         if (glass) {
             GlassBackdrop(track?.cover, accent)
             // The pane: a faint light wash with a sheen at the top edge, as on the main window's panels.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)))))
         }
         WindowDraggableArea(Modifier.fillMaxSize()) {
-          Column(Modifier.fillMaxSize()) {
-            if (lyrics != null) {
-                MiniLyrics(player, lyrics, Modifier.fillMaxWidth().height(MiniLyricsHeight).padding(start = 14.dp, end = 14.dp, top = 10.dp))
-            }
             Row(
                 Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -132,7 +145,7 @@ fun WindowScope.MiniPlayer(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontSize = 13.sp, fontWeight = FontWeight(650),
+                            fontSize = 13.sp, fontWeight = FontWeight(650), color = colors.onSurface,
                             modifier = Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
                         )
                         BarButton(
@@ -169,21 +182,24 @@ fun WindowScope.MiniPlayer(
                     }
                 }
             }
-          }
         }
         if (!state.isLive && track != null) {
             MiniProgress(player, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).padding(horizontal = 12.dp))
         }
     }
+    }
 }
 
+/** Lyrics over the desktop: white with a soft dark halo, readable on light and dark wallpapers alike. */
+private val LyricShadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1f), blurRadius = 6f)
+
 /**
- * Live lyrics in a few lines: the line before (dim), the sung line (bright, up to two lines) and
- * the next one. Recomposes only when the sung line changes.
+ * Live lyrics in a few lines over the desktop. The lines scroll smoothly as in the full player
+ * (700 ms ease), the sung line bright and bold, the others fading with distance and towards
+ * the strip's edges. Recomposes only when the sung line changes.
  */
 @Composable
 private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
     val lines = lyrics.lines
     val timed = remember(lines) { lines?.any { it.startTime >= 0 } == true }
     var current by remember(lines) { androidx.compose.runtime.mutableIntStateOf(-1) }
@@ -191,29 +207,57 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: 
         if (lines == null || !timed) return@LaunchedEffect
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
     }
-    val dim = colors.onSurfaceVariant.copy(alpha = 0.7f)
-    Column(modifier, verticalArrangement = Arrangement.Center) {
-        when {
-            lyrics.loading -> dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp)
-            lines.isNullOrEmpty() -> Text(tr("No lyrics found"), fontSize = 12.sp, color = dim)
-            !timed -> {
-                Text(tr("These lyrics are not synced"), fontSize = 10.sp, color = dim, maxLines = 1)
-                Text(
-                    lines.take(3).joinToString("\n") { it.text }, fontSize = 12.sp, color = colors.onSurface,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp,
-                )
+    val dim = Color.White.copy(alpha = 0.6f)
+    val small = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = dim, shadow = LyricShadow)
+    when {
+        lyrics.loading -> Box(modifier, contentAlignment = Alignment.BottomStart) {
+            dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = Color.White)
+        }
+        lines.isNullOrEmpty() -> Box(modifier, contentAlignment = Alignment.BottomStart) { Text(tr("No lyrics found"), style = small) }
+        else -> {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            var placed by remember(lines) { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(lines, current) {
+                val target = current.coerceAtLeast(0)
+                listState.centerOn(target, animate = placed)
+                placed = true
             }
-            else -> {
-                val before = lines.getOrNull(current - 1)?.text.orEmpty()
-                val sung = if (current < 0) "♪" else lines[current].text.ifBlank { "♪" }
-                val after = lines.getOrNull(current + 1)?.text.orEmpty()
-                Text(before, fontSize = 11.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    sung, fontSize = 14.sp, fontWeight = FontWeight(650), color = colors.onSurface,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp,
-                    modifier = Modifier.padding(vertical = 2.dp),
-                )
-                Text(after, fontSize = 11.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            androidx.compose.foundation.lazy.LazyColumn(
+                modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        // Lines melt away at the top and bottom of the strip instead of being cut.
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Transparent, 0.28f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    },
+                state = listState,
+                userScrollEnabled = false,
+                // Room above the first and below the last line so that either can sit in the middle.
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MiniLyricsHeight / 2),
+            ) {
+                androidx.compose.foundation.lazy.itemsIndexed(lines) { i, line ->
+                    val sung = timed && i == current
+                    val distance = if (timed && current >= 0) kotlin.math.abs(i - current) else 1
+                    Text(
+                        line.text.ifBlank { "♪" },
+                        // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
+                        Modifier.padding(vertical = 2.dp).graphicsLayer {
+                            alpha = if (sung) 1f else (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f)
+                            val k = if (sung) 1f else 0.86f
+                            scaleX = k
+                            scaleY = k
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                        },
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 14.sp,
+                            fontWeight = if (sung) FontWeight(700) else FontWeight(500),
+                            color = Color.White, shadow = LyricShadow, lineHeight = 18.sp,
+                        ),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
