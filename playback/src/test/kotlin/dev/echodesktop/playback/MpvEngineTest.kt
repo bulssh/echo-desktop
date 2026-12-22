@@ -3,6 +3,7 @@ package dev.echodesktop.playback
 import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.playback.mpv.MpvEngine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -17,8 +18,8 @@ class MpvEngineTest {
     @TempDir
     lateinit var dir: File
 
-    private fun engineOrSkip(): MpvEngine {
-        val engine = runCatching { MpvEngine(audioOutput = "null") }.getOrNull()
+    private fun engineOrSkip(releaseDelayMs: Long = 2_000): MpvEngine {
+        val engine = runCatching { MpvEngine(audioOutput = "null", releaseDelayMs = releaseDelayMs) }.getOrNull()
         assumeTrue(engine != null, "libmpv not available")
         return engine!!
     }
@@ -39,12 +40,63 @@ class MpvEngineTest {
     fun `is paused until something is played`() = runBlocking {
         engineOrSkip().use { engine ->
             // The first property reports of mpv arrive just after start-up.
-            kotlinx.coroutines.delay(500)
+            delay(500)
             assertTrue(engine.state.value.isPaused)
             engine.setVolume(0)
             engine.load(EngineSource(Wav.sine(File(dir, "tone.wav"), seconds = 1).absolutePath))
             withTimeout(10_000) { engine.state.first { !it.isPaused } }
             Unit
+        }
+    }
+
+    @Test
+    fun `a pause releases the audio output and play resumes at the same place`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            engine.setVolume(0)
+            engine.load(EngineSource(Wav.sine(File(dir, "tone.wav"), seconds = 4).absolutePath))
+            withTimeout(10_000) { engine.state.first { it.positionMs >= 1_000 } }
+            assertTrue(!engine.outputReleased)
+            engine.pause()
+            withTimeout(5_000) { while (!engine.outputReleased) delay(20) }
+            delay(300)
+            val paused = engine.state.value
+            assertTrue(paused.isPaused && !paused.isIdle, "got $paused")
+            assertTrue(paused.positionMs in 900L..1_800L, "got $paused")
+            engine.play()
+            assertTrue(!engine.outputReleased)
+            delay(300)
+            val resumed = engine.state.value
+            assertTrue(!resumed.isPaused && resumed.positionMs - paused.positionMs in -250L..900L, "$paused then $resumed")
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
+    fun `a short pause keeps the audio output`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 1_000).use { engine ->
+            engine.setVolume(0)
+            engine.load(EngineSource(Wav.sine(File(dir, "tone.wav"), seconds = 5).absolutePath))
+            withTimeout(10_000) { engine.state.first { it.positionMs >= 200 } }
+            engine.pause()
+            delay(300)
+            engine.play()
+            delay(2_000)
+            assertTrue(!engine.outputReleased)
+        }
+    }
+
+    @Test
+    fun `a file loaded paused does not open the audio output`() = runBlocking {
+        engineOrSkip().use { engine ->
+            engine.setVolume(0)
+            engine.load(EngineSource(Wav.sine(File(dir, "tone.wav"), seconds = 1).absolutePath), play = false)
+            assertTrue(engine.outputReleased)
+            withTimeout(10_000) { engine.state.first { !it.isBuffering && !it.isIdle } }
+            engine.play()
+            assertTrue(!engine.outputReleased)
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
         }
     }
 

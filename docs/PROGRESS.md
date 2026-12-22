@@ -1,5 +1,18 @@
 # Suivi d'avancement
 
+## Point d'étape — 2026-12-22 : sortie audio libérée en pause (Bluetooth Multipoint)
+
+- **Constat** : à la pause, mpv arrêtait bien le flux WASAPI, mais le gardait ouvert tant que l'application tournait.
+- **Correction** (`MpvEngine`) : le flux s'arrête tout de suite à la pause ; après 2 s, la sortie est fermée pour de bon et Echo n'a plus de session audio. « Lecture » la rouvre au même endroit, sans recharger le titre. Une pause plus courte reste instantanée.
+- Un titre chargé en pause n'ouvre plus la sortie audio. En fin de file, mpv la ferme lui-même.
+- Mode partagé et absence de flux silencieux fixés explicitement (`audio-exclusive=no`, `audio-stream-silence=no`).
+- Pas de gestionnaire Bluetooth : la bascule est décidée par les écouteurs et le système.
+- Tests : `MpvEngineTest` (libération, reprise au même endroit, pause courte, chargement en pause). Contrôle sous Linux avec PulseAudio : le flux d'Echo disparaît de la liste du système après la pause et revient à la reprise.
+
+### À faire (Bluetooth Multipoint)
+- [x] Libérer la sortie audio en pause
+- [ ] Vérification sous Windows avec des écouteurs multipoint, au prochain MSI
+
 ## Point d'étape — 2026-12-22 : la barre espace n'interrompt plus la musique pendant la saisie
 
 - **Cause** : le raccourci global Espace = lecture/pause se déclenchait aussi quand un champ de texte avait le focus.

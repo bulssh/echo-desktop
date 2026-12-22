@@ -88,7 +88,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | D2 | Moteur audio | ExoPlayer | Media3 | **libmpv** (HTTP, HLS, DASH, en-têtes, vidéo, filtres audio) | 🟨 |
 | D3 | Saut des silences | `skip_silence` | SilenceSkippingAudioProcessor | Filtre `silenceremove` libmpv | 🟨 |
 | D4 | Déchargement audio (offload) | Économie batterie | AudioOffload | Sans objet sur PC : option masquée | ⛔ Sans objet sur PC (pas de DSP d'offload) |
-| D5 | Focus audio | Pause / reprise sur perte transitoire | AudioFocus | Windows ne gère pas de focus audio entre applis ; pause automatique optionnelle si changement de périphérique de sortie | 🔁 |
+| D5 | Focus audio | Pause / reprise sur perte transitoire | AudioFocus | Windows ne gère pas de focus audio entre applis ; la sortie audio est libérée 2 s après une pause (bascule des écouteurs Bluetooth Multipoint) ; pause automatique optionnelle si changement de périphérique de sortie | 🔁 |
 | D6 | Pause au débranchement du casque | Becoming noisy | — | Détection du changement de périphérique par défaut (WASAPI via libmpv `audio-device`) | 🔁 |
 | D7 | Notification média + écran verrouillé | MediaSession | Media3 | **Contrôles média Windows (SMTC)** : overlay volume, écran verrouillé, touches multimédia | 🟨 |
 | D8 | Boutons J'aime / Répétition dans la notification | — | — | Boutons de la miniature de barre des tâches (ThumbBar) | 🔁 |

@@ -29,13 +29,15 @@ class MpvEngine(
     /** Folder used by mpv for its own cache; null keeps everything in memory. */
     cacheDir: java.io.File? = null,
     /** mpv audio output driver; null lets mpv choose (WASAPI on Windows). */
-    audioOutput: String? = null,
+    private val audioOutput: String? = null,
     /** Publish playback to the system media controls (SMTC on Windows). */
     mediaControls: Boolean = false,
     /** Read-ahead buffer for network streams (configuration `playback.bufferMb`). */
     bufferMb: Int = 64,
     /** Seconds without data before a network stream fails (configuration `playback.networkTimeoutSeconds`). */
     networkTimeoutSeconds: Int = 30,
+    /** How long a pause lasts before the system audio session is closed (see [releaseOutputIfPaused]). */
+    private val releaseDelayMs: Long = RELEASE_DELAY_MS,
 ) : AudioEngine {
     private val log = LoggerFactory.getLogger(MpvEngine::class.java)
     private val lib = MpvLibrary.load()
@@ -58,6 +60,18 @@ class MpvEngine(
      */
     private val filesRequested = AtomicLong()
     private val filesStarted = AtomicLong()
+
+    /** Guards [outputReleased] and the order of the pause / audio output changes. */
+    private val outputLock = Any()
+
+    /** True while mpv plays into its null output: Echo then holds no audio session in the system. */
+    @Volatile
+    internal var outputReleased = false
+        private set
+
+    /** [System.nanoTime] at which the current pause closes the audio output; null when nothing is due. */
+    @Volatile
+    private var releaseAt: Long? = null
 
     init {
         option("vid", "no")
@@ -83,6 +97,10 @@ class MpvEngine(
         option("audio-client-name", "Echo")
         option("user-agent", "EchoDesktop")
         audioOutput?.let { option("ao", it) }
+        // Shared mode, and no silence sent while paused: other applications, and headphones connected
+        // to a second device (Bluetooth multipoint), must be able to take over.
+        option("audio-exclusive", "no")
+        option("audio-stream-silence", "no")
         // Windows media overlay, media keys and lock screen (mpv >= 0.39, ignored elsewhere).
         if (mediaControls) option("media-controls", "yes")
         cacheDir?.let {
@@ -127,7 +145,11 @@ class MpvEngine(
         require(source.url.isNotBlank()) { "empty url" }
         loading = true
         property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
-        property("pause", if (play) "no" else "yes")
+        synchronized(outputLock) {
+            // A file loaded paused must not open the audio device at all.
+            if (outputReleased == play) selectOutput(released = !play)
+            property("pause", if (play) "no" else "yes")
+        }
         currentIsVideo = source.isVideo
         // Video is only decoded when a window is attached; otherwise mpv would open its own window.
         property("vid", if (source.isVideo && videoWindow != null) "auto" else "no")
@@ -152,9 +174,61 @@ class MpvEngine(
         source.subtitles.forEach { command("sub-add", it, "auto") }
     }
 
-    override fun play() = property("pause", "no")
+    override fun play() = synchronized(outputLock) {
+        restoreOutput()
+        property("pause", "no")
+    }
+
     override fun pause() = property("pause", "yes")
     override fun stop() { command("stop") }
+
+    private fun selectOutput(released: Boolean) {
+        // An empty list is mpv's default: it picks the system output (WASAPI on Windows).
+        property("ao", if (released) "null" else audioOutput.orEmpty())
+        outputReleased = released
+        releaseAt = null
+    }
+
+    /** Changes the output of the open file. mpv drops the audio it had buffered, so the position is set again. */
+    private fun switchOutput(released: Boolean) {
+        val position = stringProperty("time-pos")
+        selectOutput(released)
+        if (position != null) command("seek", position, "absolute+exact")
+    }
+
+    private fun restoreOutput() {
+        if (outputReleased) switchOutput(released = false)
+    }
+
+    /**
+     * Pausing stops the audio stream at once, but mpv keeps the stopped stream open. After a short
+     * delay (so that a quick pause / play stays instant) the output is closed for real: the system
+     * then sees that Echo no longer uses the headphones. The file, its buffer and position are kept.
+     */
+    private fun releaseOutputIfPaused() {
+        val due = releaseAt ?: return
+        if (loading || System.nanoTime() - due < 0) return
+        synchronized(outputLock) {
+            releaseAt = null
+            // Asked to mpv, not read from [state]: play() may have run since the last event.
+            if (outputReleased || stringProperty("pause") != "yes") return
+            switchOutput(released = true)
+            log.debug("Audio output released (paused)")
+        }
+    }
+
+    private fun onPauseChanged(paused: Boolean) {
+        _state.update { it.copy(isPaused = paused) }
+        if (paused) {
+            releaseAt = System.nanoTime() + releaseDelayMs * 1_000_000
+            return
+        }
+        synchronized(outputLock) {
+            releaseAt = null
+            // Unpaused by mpv itself (system media controls) and not through [play].
+            if (stringProperty("pause") == "no") restoreOutput()
+        }
+    }
 
     override fun seekTo(positionMs: Long) {
         command("seek", String.format(Locale.ROOT, "%.3f", positionMs.coerceAtLeast(0) / 1000.0), "absolute")
@@ -202,6 +276,7 @@ class MpvEngine(
                 MpvLibrary.EVENT_PROPERTY_CHANGE -> event.data?.let { onProperty(MpvEventProperty(it)) }
                 MpvLibrary.EVENT_CLIENT_MESSAGE -> event.data?.let { onClientMessage(MpvEventClientMessage(it).arguments()) }
             }
+            releaseOutputIfPaused()
         }
     }
 
@@ -242,7 +317,7 @@ class MpvEngine(
         // Raw bytes per second: the monitor formats it like its other sizes.
         stringProperty("cache-speed")?.toDoubleOrNull()?.let { out += dev.echodesktop.core.playback.EngineDiagnostics.DOWNLOAD to it.toLong().toString() }
         stringProperty("demuxer-cache-duration")?.toDoubleOrNull()?.let { out += "Buffered ahead" to "%.1f s".format(it) }
-        stringProperty("current-ao")?.let { out += "Audio output" to it }
+        if (!outputReleased) stringProperty("current-ao")?.let { out += "Audio output" to it }
         val rate = stringProperty("audio-out-params/samplerate")
         val channels = stringProperty("audio-out-params/channel-count")
         val format = stringProperty("audio-out-params/format")
@@ -296,7 +371,7 @@ class MpvEngine(
                 _state.update { if (ms >= it.positionMs && ms - it.positionMs < step) it else it.copy(positionMs = ms) }
             }
             "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
-            "pause" -> if (data != null) _state.update { it.copy(isPaused = data.getInt(0) != 0) }
+            "pause" -> if (data != null) onPauseChanged(data.getInt(0) != 0)
             "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }
             "idle-active" -> if (data != null) _state.update { it.copy(isIdle = data.getInt(0) != 0 && !loading) }
             // Reported as the download goes (many times a second): rounded so the progress bar's
@@ -310,6 +385,7 @@ class MpvEngine(
     }
 
     private companion object {
+        const val RELEASE_DELAY_MS = 2_000L
         const val POSITION_STEP_MS = 200L
         const val LOW_POWER_POSITION_STEP_MS = 500L
         const val BUFFER_STEP_MS = 1_000L
