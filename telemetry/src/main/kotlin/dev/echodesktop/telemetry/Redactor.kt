@@ -68,7 +68,7 @@ internal object Redactor {
         return when {
             bare == "127.0.0.1" || bare == "localhost" -> name
             bare.endsWith(".plex.direct") -> "[server].plex.direct"
-            name.endsWith(PLEX_PORT) -> "[server]$PLEX_PORT"
+            name.endsWith(PLEX_PORT) -> "[server]"
             ipv4.matches(bare) || name.startsWith("[") -> "[server]"
             else -> name
         }

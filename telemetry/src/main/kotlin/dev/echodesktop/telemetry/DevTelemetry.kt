@@ -428,7 +428,7 @@ internal class DevTelemetry(
             recent += "${values["local"]} cpu=${values["cpu_core_pct"]}% ram=${values["ram_mb"]}MB heap=${values["heap_used_mb"]}MB fps=${values["fps"]} frame_max=${values["frame_max_ms"]}ms"
             if (recent.size > RECENT) recent.removeFirst()
             val sql = insertSample ?: "INSERT INTO samples(${values.keys.joinToString()}) VALUES(${values.keys.joinToString { "?" }})".also { insertSample = it }
-            recorder.write(Target.Debug) { db -> db.run(sql, *values.values.toTypedArray()) }
+            recorder.write(Target.Debug) { db -> db.runAll(sql, values.values.toList()) }
         }
 
         private var insertSample: String? = null

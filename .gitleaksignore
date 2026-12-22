@@ -1,0 +1,3 @@
+# Invented values of the redaction tests, not credentials (since built from pieces).
+7c421f4cb630fa3b62569ee2b3f8471947da3033:telemetry/src/test/kotlin/dev/echodesktop/telemetry/RedactorTest.kt:generic-api-key:9
+7c421f4cb630fa3b62569ee2b3f8471947da3033:telemetry/src/test/kotlin/dev/echodesktop/telemetry/DevTelemetryTest.kt:generic-api-key:29

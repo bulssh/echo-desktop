@@ -18,7 +18,9 @@ internal enum class Target { Debug, Listening }
 internal class Db(val connection: Connection) : AutoCloseable {
     private val prepared = HashMap<String, PreparedStatement>()
 
-    fun run(sql: String, vararg values: Any?): Int = prepared.getOrPut(sql) { connection.prepareStatement(sql) }.bind(*values).executeUpdate()
+    fun run(sql: String, vararg values: Any?): Int = runAll(sql, values.asList())
+
+    fun runAll(sql: String, values: List<Any?>): Int = prepared.getOrPut(sql) { connection.prepareStatement(sql) }.bind(values).executeUpdate()
 
     override fun close() {
         prepared.values.forEach { runCatching { it.close() } }

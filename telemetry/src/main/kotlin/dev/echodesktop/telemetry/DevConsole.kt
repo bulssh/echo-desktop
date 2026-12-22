@@ -52,11 +52,11 @@ internal class DevConsole(private val owner: DevTelemetry) : TelemetryConsole {
         val order = if (filter.newestFirst) "DESC" else "ASC"
         values += filter.limit
         return debug {
-            it.table(
+            it.query(
                 "SELECT local, category, name, severity, screen, player_state, duration_ms, ok, message, props, error_type, stack, origin, window_state, " +
                     "position_ms, playback_id, ui_action_id, session_id, seq FROM events " +
                     (if (where.isEmpty()) "" else "WHERE " + where.joinToString(" AND ")) + " ORDER BY ts_ms $order, seq $order LIMIT ?",
-                *values.toTypedArray(),
+                values,
             )
         }
     }

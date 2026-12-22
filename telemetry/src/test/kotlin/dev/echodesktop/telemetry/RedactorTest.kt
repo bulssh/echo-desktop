@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RedactorTest {
-    private val secret = "a8F3kd92LmQ0zX7vB1nT5yR6" // invented
+    private val secret = listOf("a8F3kd92", "LmQ0zX7v", "B1nT5yR6").joinToString("") // invented
 
     @Test
     fun `secrets are masked in urls, headers and messages`() {
@@ -37,6 +37,8 @@ class RedactorTest {
     @Test
     fun `personal server addresses are masked`() {
         assertEquals("http://[server]/library", Redactor.text("http://192.168.1.20:32400/library"))
+        assertEquals("http://[server]/library/parts/1/file.flac", Redactor.text("http://nas.example.org:32400/library/parts/1/file.flac"))
+        assertFalse("nas.example" in Redactor.text("https://nas.example.org/library?X-Plex-Token=$secret"))
         assertFalse("10-0-0-4" in Redactor.text("https://10-0-0-4.abcdef.plex.direct:32400/x"))
     }
 

@@ -50,7 +50,7 @@ internal object Sql {
         .split(";").map(String::trim).filter(String::isNotEmpty)
 }
 
-internal fun PreparedStatement.bind(vararg values: Any?): PreparedStatement = apply {
+internal fun PreparedStatement.bind(values: List<Any?>): PreparedStatement = apply {
     values.forEachIndexed { i, v ->
         when (v) {
             null -> setObject(i + 1, null)
@@ -64,10 +64,10 @@ internal fun PreparedStatement.bind(vararg values: Any?): PreparedStatement = ap
     }
 }
 
-internal fun Connection.run(sql: String, vararg values: Any?): Int = prepareStatement(sql).use { it.bind(*values).executeUpdate() }
+internal fun Connection.table(sql: String, vararg values: Any?): TelemetryTable = query(sql, values.asList())
 
-internal fun Connection.table(sql: String, vararg values: Any?): TelemetryTable = prepareStatement(sql).use { statement ->
-    statement.bind(*values).executeQuery().use { rs ->
+internal fun Connection.query(sql: String, values: List<Any?>): TelemetryTable = prepareStatement(sql).use { statement ->
+    statement.bind(values).executeQuery().use { rs ->
         val columns = (1..rs.metaData.columnCount).map { rs.metaData.getColumnLabel(it) }
         val rows = ArrayList<List<String?>>()
         while (rs.next()) rows += columns.indices.map { rs.getString(it + 1) }
@@ -76,9 +76,9 @@ internal fun Connection.table(sql: String, vararg values: Any?): TelemetryTable 
 }
 
 /** Streams a query without keeping its rows in memory (exports). */
-internal fun Connection.each(sql: String, vararg values: Any?, onColumns: (List<String>) -> Unit = {}, onRow: (List<Any?>) -> Unit) {
+internal fun Connection.each(sql: String, values: List<Any?>, onColumns: (List<String>) -> Unit = {}, onRow: (List<Any?>) -> Unit) {
     prepareStatement(sql).use { statement ->
-        statement.bind(*values).executeQuery().use { rs ->
+        statement.bind(values).executeQuery().use { rs ->
             val count = rs.metaData.columnCount
             onColumns((1..count).map { rs.metaData.getColumnLabel(it) })
             while (rs.next()) onRow((1..count).map { rs.getObject(it) })

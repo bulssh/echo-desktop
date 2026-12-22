@@ -11,10 +11,10 @@ import java.util.zip.ZipOutputStream
 /** CSV for spreadsheets and JSON lines for scripts and LLMs, written row by row. */
 internal object Exports {
     /** Comma-separated UTF-8 with a byte-order mark, so Excel shows the accents. */
-    fun csv(c: Connection, sql: String, out: OutputStream, vararg values: Any?) {
+    fun csv(c: Connection, sql: String, out: OutputStream, values: List<Any?> = emptyList()) {
         val writer = out.writer().buffered()
         writer.write("\uFEFF")
-        c.each(sql, *values, onColumns = { writer.write(it.joinToString(",") + "\r\n") }) { row ->
+        c.each(sql, values, onColumns = { writer.write(it.joinToString(",") + "\r\n") }) { row ->
             writer.write(row.joinToString(",") { cell(it) } + "\r\n")
         }
         writer.flush()
@@ -29,10 +29,10 @@ internal object Exports {
     }
 
     /** One object per line; the columns holding JSON are nested, not quoted. */
-    fun jsonl(c: Connection, sql: String, out: OutputStream, vararg values: Any?) {
+    fun jsonl(c: Connection, sql: String, out: OutputStream, values: List<Any?> = emptyList()) {
         val writer = out.writer().buffered()
         var columns = emptyList<String>()
-        c.each(sql, *values, onColumns = { columns = it }) { row ->
+        c.each(sql, values, onColumns = { columns = it }) { row ->
             val fields = LinkedHashMap<String, Any?>()
             columns.forEachIndexed { i, name -> row[i]?.let { fields[name] = if (name in JSON_COLUMNS) parsed(it.toString()) else it } }
             writer.write(toJson(fields).toString() + "\n")
@@ -54,8 +54,8 @@ internal object Exports {
             names.forEach { name ->
                 zip.putNextEntry(ZipEntry(name + if (csv) ".csv" else ".jsonl"))
                 val sql = "SELECT * FROM $name" + if (sessionId != null) " WHERE session_id = ?" else ""
-                val values = listOfNotNull(sessionId).toTypedArray()
-                if (csv) csv(c, sql, zip, *values) else jsonl(c, sql, zip, *values)
+                val values = listOfNotNull(sessionId)
+                if (csv) csv(c, sql, zip, values) else jsonl(c, sql, zip, values)
                 zip.closeEntry()
             }
         }

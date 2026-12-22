@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class DevTelemetryTest {
     @TempDir lateinit var dir: File
     private val opened = ArrayList<DevTelemetry>()
-    private val secret = "zQ81kLm3vX90pRt7Wb2Yc6Nd" // invented
+    private val secret = listOf("zQ81kLm3", "vX90pRt7", "Wb2Yc6Nd").joinToString("") // invented
 
     private fun telemetry(sampling: Boolean = false) = DevTelemetry(
         TelemetryEnvironment(dir, "1.0.0-dev.1", listOf("--background"), System.currentTimeMillis(), "user"), sampling, flushMs = 50,

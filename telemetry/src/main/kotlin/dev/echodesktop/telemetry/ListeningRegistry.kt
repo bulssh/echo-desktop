@@ -37,7 +37,7 @@ internal object ListeningRegistry {
         val release = track.releaseDate ?: album?.releaseDate
         val path = File(track.id).takeIf { it.isAbsolute }?.path
         val before = db.connection.prepareStatement("SELECT metadata FROM tracks WHERE track_uid=?").use { s ->
-            s.bind(uid).executeQuery().use { if (it.next()) it.getString(1).orEmpty() else null }
+            s.bind(listOf(uid)).executeQuery().use { if (it.next()) it.getString(1).orEmpty() else null }
         }
         // A list entry carries less than the full track: known values are never replaced by nothing.
         db.run(
