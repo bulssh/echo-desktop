@@ -355,6 +355,33 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `a stream cut short is reloaded where it stopped, still paused`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A", duration = 200_000), Track("b", "B", duration = 200_000)))
+        waitUntil { engine.loaded.size == 1 && player.state.value.loadedTrack != null }
+        engine.state.value = engine.state.value.copy(positionMs = 30_000, isPaused = true)
+        engine.events.tryEmit(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.endsWith("s-a"), engine.loaded.toString())
+        assertEquals("a", player.state.value.current?.track?.id)
+        assertTrue(engine.state.value.isPaused)
+        assertEquals(30_000, engine.state.value.positionMs)
+    }
+
+    @Test
+    fun `the real end of a track moves on`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("a", "A", duration = 200_000), Track("b", "B", duration = 200_000)))
+        waitUntil { engine.loaded.size == 1 && player.state.value.loadedTrack != null }
+        engine.state.value = engine.state.value.copy(positionMs = 199_500)
+        engine.events.tryEmit(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.endsWith("s-b"), engine.loaded.toString())
+    }
+
+    @Test
     fun `an extension error is reported and does not crash the player`() {
         val engine = FakeEngine()
         val (player, _) = controller(engine)

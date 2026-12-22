@@ -518,7 +518,9 @@ class PlayerController(
                 log.warn("Downloaded copy of {} failed, streaming it instead", item.track.id)
                 avoidLocalUid = item.uid
             }
-            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, true) }
+            // Reloaded where it stopped, and still paused if it was (a stream cut short during a pause).
+            val play = !engine.state.value.isPaused
+            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, play) }
             return
         }
         // Shown under the title: the play button no longer spins on a track that cannot play.
@@ -542,6 +544,7 @@ class PlayerController(
     }
 
     private suspend fun onEngineEvent(event: EngineEvent) {
+        if (event == EngineEvent.Ended && endedEarly()) return
         when (event) {
             EngineEvent.Loaded -> readFormat()
             EngineEvent.Ended -> mutex.withLock {
@@ -565,6 +568,25 @@ class PlayerController(
                 }
             }
         }
+    }
+
+    /**
+     * A stream cut short (connection dropped, or a seek the server could not serve) reads as the
+     * end of the file, and moving on skipped the track, during a pause too. When the track's own
+     * duration says it is far from over, it is treated as a load error: reloaded where it stopped.
+     */
+    private suspend fun endedEarly(): Boolean {
+        val item = queue.current ?: return false
+        if (engineItem?.uid != item.uid || _state.value.isLive) return false
+        val expected = (_state.value.loadedTrack?.takeIf { it.id == item.track.id } ?: item.track).duration ?: return false
+        val position = engine.state.value.positionMs
+        if (expected - position <= EARLY_END_MS) {
+            log.info("Track ended: {}", item.track.id)
+            return false
+        }
+        log.warn("Track {} ended early at {} ms of {} ms", item.track.id, position, expected)
+        handleError(item, "Stream ended early", null)
+        return true
     }
 
     private suspend fun advance(auto: Boolean) {
@@ -729,6 +751,8 @@ class PlayerController(
         const val KEY_PREFER_DOWNLOADS = "prefer_downloads"
         private const val RESTART_THRESHOLD_MS = 3_000L
         private const val MAX_CONSECUTIVE_ERRORS = 3
+        /** An end more than this before the track's duration is a stream cut short. */
+        private const val EARLY_END_MS = 10_000L
         private const val TICK_MS = 1_000L
         private val json = Json { ignoreUnknownKeys = true }
     }
