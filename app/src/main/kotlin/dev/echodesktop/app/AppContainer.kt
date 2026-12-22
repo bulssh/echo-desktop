@@ -132,7 +132,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             val keep = extensionId != OfflineExtension.ID && track.cover != null // a source's own cover
             if (keep) return@restoredCover null
             // A local track (its id is its path), or a track of a source that was downloaded.
-            val file = if (extensionId == OfflineExtension.ID) File(track.id) else player?.downloadedFile?.invoke(extensionId, track.id)
+            val file = if (extensionId == OfflineExtension.ID) File(track.id) else player.downloadedFile.invoke(extensionId, track.id)
             (if (extensionId == OfflineExtension.ID) offline?.coverOf(track) else null)
                 ?: file?.takeIf { it.isFile }?.let { f ->
                     dev.echodesktop.app.builtin.LocalCovers.downloadCovers[dev.echodesktop.app.builtin.LocalCovers.pathKey(f.path)]
