@@ -109,7 +109,7 @@ class BuiltinDownloader(
                     tag.deleteArtworkField()
                     tag.setField(org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply {
                         binaryData = bytes
-                        mimeType = org.jaudiotagger.tag.reference.ImageFormats.getMimeTypeForBinarySignature(bytes)
+                        mimeType = org.jaudiotagger.tag.id3.valuepair.ImageFormats.getMimeTypeForBinarySignature(bytes)
                         pictureType = org.jaudiotagger.tag.reference.PictureTypes.DEFAULT_ID
                     })
                 }.onFailure { log.info("Cover not embedded in {}: {}", renamed.name, it.message) }
