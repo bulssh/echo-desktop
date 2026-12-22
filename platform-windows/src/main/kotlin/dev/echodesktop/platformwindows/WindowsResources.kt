@@ -10,6 +10,9 @@ import org.slf4j.LoggerFactory
 /** Power source of the computer. [batteryPercent] is null without a battery. */
 data class PowerStatus(val onBattery: Boolean, val batteryPercent: Int?, val windowsSaverOn: Boolean)
 
+/** Battery flow in milliwatts (negative while discharging) and charge in milliwatt-hours, as reported by the driver. */
+data class BatteryFlow(val powerMw: Int?, val remainingMwh: Long, val fullMwh: Long, val charging: Boolean)
+
 /** Memory of the Echo process as Windows sees it (Task Manager's "Memory" is [privateBytes]). */
 data class ProcessMemory(val workingSet: Long, val peakWorkingSet: Long, val privateBytes: Long, val pageFaults: Long)
 
@@ -35,6 +38,23 @@ object WindowsResources {
         fun GetLastError(): Int
         fun GetSystemTimes(idle: Pointer, kernel: Pointer, user: Pointer): Boolean
     }
+
+    @Suppress("FunctionName")
+    private interface PowrProf : Library {
+        fun CallNtPowerInformation(level: Int, input: Pointer?, inputSize: Int, output: Pointer, outputSize: Int): Int
+    }
+
+    @Suppress("FunctionName")
+    private interface User32Ex : Library {
+        fun GetGuiResources(process: Pointer, flags: Int): Int
+    }
+
+    private inline fun <reified T : Library> load(name: String): T? =
+        if (!WindowsPlatform.isWindows) null
+        else runCatching { Native.load(name, T::class.java) }.onFailure { log.debug("{} unavailable", name, it) }.getOrNull()
+
+    private val powrProf: PowrProf? by lazy { load<PowrProf>("powrprof") }
+    private val user32: User32Ex? by lazy { load<User32Ex>("user32") }
 
     private val k32: Kernel32Ex? by lazy {
         if (!WindowsPlatform.isWindows) null
@@ -117,4 +137,28 @@ object WindowsResources {
         val count = IntByReference()
         return if (k.GetProcessHandleCount(k.GetCurrentProcess(), count)) count.value else null
     }
+
+    /** SYSTEM_BATTERY_STATE; null without a battery. The rate is unknown on some drivers. */
+    fun battery(): BatteryFlow? {
+        val p = powrProf ?: return null
+        val buf = Memory(BATTERY_STATE_SIZE.toLong())
+        if (p.CallNtPowerInformation(SYSTEM_BATTERY_STATE, null, 0, buf, BATTERY_STATE_SIZE) != 0 || buf.getByte(1).toInt() == 0) return null
+        val rate = buf.getInt(16)
+        return BatteryFlow(
+            powerMw = rate.takeIf { it != Int.MIN_VALUE && it != 0 },
+            remainingMwh = buf.getInt(12).toLong() and 0xFFFFFFFFL,
+            fullMwh = buf.getInt(8).toLong() and 0xFFFFFFFFL,
+            charging = buf.getByte(2).toInt() != 0,
+        )
+    }
+
+    /** GDI and USER objects held by the process (a leak of either ends in drawing failures). */
+    fun guiObjects(): Pair<Int, Int>? {
+        val u = user32 ?: return null
+        val process = k32?.GetCurrentProcess() ?: return null
+        return u.GetGuiResources(process, 0) to u.GetGuiResources(process, 1)
+    }
+
+    private const val SYSTEM_BATTERY_STATE = 5
+    private const val BATTERY_STATE_SIZE = 32
 }

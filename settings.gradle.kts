@@ -18,5 +18,8 @@ rootProject.name = "echo-desktop"
 
 include(":core", ":extensions", ":playback", ":data", ":platform-windows", ":app")
 
+// Local debug recorder: packaged by development builds only (see app/build.gradle.kts).
+include(":telemetry")
+
 // Optional extension for Plex servers: built as a separate .eapk, never packaged in the installer.
 include(":plex-extension")
