@@ -1,5 +1,20 @@
 # Suivi d'avancement
 
+## Point d'étape : renforcement des basses sans baisse de volume
+
+Constat : avec le renforcement des basses, tout le reste (voix, médiums) baissait d'environ 10 dB, quel que soit le volume. Cause : la marge prise avant l'égaliseur ignorait que mpv applique son volume après les filtres. Le limiteur lent (même réglage, attaque 50 ms / relâche 1 s, même filtre de basses) suit maintenant le volume du lecteur : `alimiter` `level_in`/`level_out` mis à jour en direct par `af-command` (`AudioFilters.limiterLevels`, `MpvEngine.setVolume`). Chaîne en flottant (`aformat`) pour ne pas écrêter avant le limiteur.
+
+Mesure FFmpeg 6.1 (signal test riche en basses, basses +15 dB, volume du lecteur simulé après la chaîne) :
+
+| Volume | Médiums sans boost | Médiums, ancienne chaîne | Médiums, nouvelle chaîne | Basses, nouvelle chaîne |
+|---|---|---|---|---|
+| 20 | −60,4 LUFS | −70,0 | **−60,5** | +14 dB |
+| 50 | −36,6 | −49,9 | **−36,6** | +14 dB |
+| 70 | −27,8 | −41,1 | −33,5 | +8 dB |
+| 100 | −18,5 | −31,8 | −32,3 | ≈ 0 (plus de marge) |
+
+À fort volume il n'y a physiquement plus de place sous 0 dBFS : le comportement reste celui d'avant.
+
 ## Point d'étape — 2026-12-22 : touches média du clavier
 
 - **Cause** : les contrôles média de mpv agissaient sur sa liste interne d'un seul fichier (suivant / précédent désactivés) et ne transmettaient rien à Echo.
