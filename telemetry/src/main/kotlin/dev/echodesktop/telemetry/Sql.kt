@@ -10,17 +10,23 @@ import java.sql.PreparedStatement
 internal object Sql {
     fun open(file: File, readOnly: Boolean = false): Connection {
         val connection = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
-        connection.createStatement().use {
-            if (readOnly) {
-                it.execute("PRAGMA query_only=ON")
-            } else {
-                it.execute("PRAGMA auto_vacuum=INCREMENTAL")
-                it.execute("PRAGMA journal_mode=WAL")
-                // A killed process loses nothing already committed; a power cut may lose the last seconds.
-                it.execute("PRAGMA synchronous=NORMAL")
+        try {
+            connection.createStatement().use {
+                if (readOnly) {
+                    it.execute("PRAGMA query_only=ON")
+                } else {
+                    it.execute("PRAGMA auto_vacuum=INCREMENTAL")
+                    it.execute("PRAGMA journal_mode=WAL")
+                    // A killed process loses nothing already committed; a power cut may lose the last seconds.
+                    it.execute("PRAGMA synchronous=NORMAL")
+                }
+                it.execute("PRAGMA busy_timeout=4000")
+                it.execute("PRAGMA cache_size=-2000")
             }
-            it.execute("PRAGMA busy_timeout=4000")
-            it.execute("PRAGMA cache_size=-2000")
+        } catch (e: java.sql.SQLException) {
+            // Windows cannot rename a file that is still open (see Recorder.open).
+            connection.close()
+            throw e
         }
         return connection
     }
