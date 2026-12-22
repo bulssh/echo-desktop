@@ -73,11 +73,15 @@ class PlayerControllerTest {
         override fun close() {}
     }
 
-    private class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient, RadioClient {
+    /** Same extension with a radio (only for the TrackMix tests: a radio also continues at the end of the queue). */
+    private class FakeRadioMusic : FakeMusic(emptyList()), RadioClient {
         override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?) = Radio("r-${item.id}", "Radio")
         override suspend fun loadRadio(radio: Radio) = radio
         override suspend fun loadTracks(radio: Radio): Feed<Track> =
             (1..30).map { Track("mix$it", "Mix $it", artists = listOf(Artist("ar${it % 6}", "Artist ${it % 6}"))) }.toFeed()
+    }
+
+    private open class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
@@ -94,11 +98,11 @@ class PlayerControllerTest {
         override fun clear() {}
     }
 
-    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList()): Pair<PlayerController, AppEvents> {
+    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList(), radio: Boolean = false): Pair<PlayerController, AppEvents> {
         val events = AppEvents()
         val meta = Metadata("x", "", ImportType.BuiltIn, ExtensionType.MUSIC, "music", "Music", "1", "", "test")
         val source = object : ExtensionSource {
-            override val extensions = flowOf(listOf(Result.success<ExtensionEntry>(meta to lazy<ExtensionClient> { FakeMusic(chapters) })))
+            override val extensions = flowOf(listOf(Result.success<ExtensionEntry>(meta to lazy<ExtensionClient> { if (radio) FakeRadioMusic() else FakeMusic(chapters) })))
             override suspend fun refresh() {}
         }
         val settingsProvider = object : ExtensionSettingsProvider {
@@ -259,7 +263,7 @@ class PlayerControllerTest {
     @Test
     fun `TrackMix fills the queue from the current track and stops on a new queue`() {
         val engine = FakeEngine()
-        val (player, _) = controller(engine)
+        val (player, _) = controller(engine, radio = true)
         player.play("music", listOf(Track("a", "A"), Track("b", "B")))
         waitUntil { engine.loaded.isNotEmpty() }
         player.toggleTrackMix()
@@ -275,7 +279,7 @@ class PlayerControllerTest {
     @Test
     fun `TrackMix toggles off and keeps the queued tracks`() {
         val engine = FakeEngine()
-        val (player, _) = controller(engine)
+        val (player, _) = controller(engine, radio = true)
         player.play("music", listOf(Track("a", "A")))
         waitUntil { engine.loaded.isNotEmpty() }
         player.toggleTrackMix()
