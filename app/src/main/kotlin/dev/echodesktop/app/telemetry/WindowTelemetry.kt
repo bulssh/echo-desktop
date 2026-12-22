@@ -1,5 +1,6 @@
 package dev.echodesktop.app.telemetry
 
+import androidx.compose.runtime.tooling.ComposeToolingApi
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
@@ -188,7 +189,7 @@ object WindowTelemetry {
         }
 
         /** Names the element under the pointer from what screen readers would be told. */
-        @OptIn(ExperimentalComposeUiApi::class)
+        @OptIn(ExperimentalComposeUiApi::class, ComposeToolingApi::class)
         private fun find(window: ComposeWindow, e: MouseEvent): Target {
             val start = System.nanoTime()
             val point = SwingUtilities.convertPoint(e.component, e.point, window.contentPane)

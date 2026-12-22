@@ -236,6 +236,16 @@ jobs:
           if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
           Get-Content $log.FullName -Tail 60
           if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
+          # Local debug telemetry: working in a development build, absent from a release.
+          $journal = "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry\telemetry.db"
+          $recorder = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter 'telemetry*.jar' -ErrorAction SilentlyContinue
+          if ($msi.Name -match '-dev\.') {
+            if (-not $recorder -or -not (Test-Path $journal)) { throw "development build without telemetry" }
+            python .github\scripts\telemetry_check.py $journal
+            if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
+          } elseif ($recorder -or (Test-Path (Split-Path $journal))) {
+            throw "telemetry found in a release build"
+          }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
