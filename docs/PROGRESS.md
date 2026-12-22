@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape : paroles du mini-lecteur sur fond transparent
+
+- **Fond transparent** : avec les paroles ouvertes, la fenêtre du mini-lecteur devient transparente ; les lignes flottent sur le bureau (texte blanc, halo sombre pour rester lisible sur tout fond d'écran) et seul le lecteur garde son panneau aux coins arrondis. La fenêtre est recréée à l'ouverture / fermeture des paroles (la transparence ne peut pas changer après affichage).
+- **Défilement fluide** : liste des paroles centrée sur la ligne chantée, même animation que le grand lecteur (700 ms, `centerOn`), lignes voisines réduites et estompées, fondu en haut et en bas.
+- **Titre** : il était noir sur fond sombre (couleur par défaut), il suit maintenant la couleur du thème.
+- À vérifier sur la machine de test au prochain MSI (transparence Windows).
+
 ## Point d'étape : bouton répéter
 
 - **Avant** : « 1 » rejouait le titre sans fin ; sans « 1 », la file ne bouclait jamais tant qu'un TrackMix tournait (il ajoute des titres en continu), et rien n'indiquait le mode choisi.
