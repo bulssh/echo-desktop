@@ -1,5 +1,11 @@
 # Suivi d'avancement
 
+## Point d'étape : le mini-lecteur ne disparaît plus en changeant de vue
+
+- **Constat** : le mini-lecteur disparaissait environ 0,5 s à l'ouverture et à la fermeture des paroles. L'ancienne fenêtre était fermée avant que la nouvelle soit dessinée.
+- **Correction** (`MiniPlayerWindows`) : la nouvelle fenêtre s'ouvre sous l'ancienne, passe devant une fois dessinée, puis l'ancienne se ferme.
+- Test : `MiniPlayerWindowsTest`, avec de vraies fenêtres sous Windows (l'écran est relu en continu pendant les bascules).
+
 ## Point d'étape : paroles sans minutage
 
 - **Constat** : quand seules des paroles sans minutage existent (Genius), le mini-lecteur restait figé sur la première ligne, sans explication.

@@ -17,12 +17,10 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
@@ -75,7 +73,6 @@ private fun closeSplash() {
     runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
 }
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
@@ -365,81 +362,59 @@ fun main(args: Array<String>) {
                 raiseMain++
                 actions.miniPlayerOpen.value = false
             }
-            var miniWindow by remember {
+            val miniWindows = remember {
                 val lyrics = container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false
                 val size = dev.echodesktop.app.ui.player.miniPlayerSize(lyrics)
-                mutableStateOf(
+                dev.echodesktop.app.ui.player.MiniPlayerWindows(
                     dev.echodesktop.app.ui.player.MiniPlayerWindow(
                         lyrics, androidx.compose.ui.window.WindowState(position = miniPlayerPosition(size), size = size),
                     ),
                 )
             }
-            val miniLyrics = miniWindow.lyrics
+            val miniLyrics = miniWindows.current.lyrics
             androidx.compose.runtime.DisposableEffect(miniLyrics) {
                 Telemetry.feature("mini_player_lyrics", miniLyrics)
                 onDispose { Telemetry.feature("mini_player_lyrics", false) }
             }
             val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
             val pane = dev.echodesktop.app.ui.player.miniPaneColor(glass, dev.echodesktop.app.ui.colorScheme(theme, isSystemInDarkTheme()))
-            // A window cannot switch transparency once shown: it is created again when the lyrics strip opens or closes.
-            androidx.compose.runtime.key(miniWindow) {
-                SwingWindow(
-                    onCloseRequest = closeMini,
-                    state = miniWindow.state,
-                    title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
-                    decoration = androidx.compose.ui.window.WindowDecoration.Undecorated(),
-                    // Lyrics float over the desktop: transparent window (the player strip draws its own pane).
-                    transparent = miniLyrics,
-                    alwaysOnTop = true,
-                    resizable = false,
-                    icon = remember { appIcon() },
-                    init = { window ->
-                        // Until its first frame an opaque window shows its own background, white by default.
-                        if (!miniLyrics) {
-                            val color = java.awt.Color(pane.copy(alpha = 1f).toArgb())
-                            window.background = color
-                            window.contentPane.background = color
-                        }
-                    },
-                ) {
-                    androidx.compose.runtime.DisposableEffect(window) {
-                        val size = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)
-                        val stop = dev.echodesktop.app.ui.WindowsScreen.keepSize(
-                            window, java.awt.Dimension(size.width.value.toInt(), size.height.value.toInt()),
+            // A window cannot switch transparency once shown: another one takes over when the lyrics strip opens or closes.
+            dev.echodesktop.app.ui.player.MiniPlayerWindowHost(
+                miniWindows,
+                title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
+                icon = remember { appIcon() },
+                pane = pane,
+                onClose = closeMini,
+            ) { miniWindow ->
+                EchoTheme(theme, isSystemInDarkTheme()) {
+                    val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
+                        else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                    if (!miniWindow.lyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
+                    val lyricsSources by container.extensions.lyrics.collectAsState()
+                    val lyrics = if (miniWindow.lyrics) {
+                        dev.echodesktop.app.ui.player.rememberTrackLyrics(
+                            container.player, lyricsSources, remember { dev.echodesktop.app.ui.localLyricsAudio(container) },
+                            remember { dev.echodesktop.app.ui.keepLyricsFor(container) },
                         )
-                        onDispose { stop() }
+                    } else {
+                        null
                     }
-                    EchoTheme(theme, isSystemInDarkTheme()) {
-                        val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
-                            else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
-                        if (!miniLyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
-                        val lyricsSources by container.extensions.lyrics.collectAsState()
-                        val lyrics = if (miniLyrics) {
-                            dev.echodesktop.app.ui.player.rememberTrackLyrics(
-                                container.player, lyricsSources, remember { dev.echodesktop.app.ui.localLyricsAudio(container) },
-                                remember { dev.echodesktop.app.ui.keepLyricsFor(container) },
-                            )
-                        } else {
-                            null
-                        }
-                        val volume by container.audio.volume.collectAsState()
-                        MiniPlayer(
-                            container.player, glass, theme.accent, container.events.errors,
-                            lyrics = lyrics,
-                            onToggleLyrics = {
-                                miniWindow = miniWindow.toggled()
-                                container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindow.lyrics)
-                            },
-                            onShowMainWindow = showMain,
-                            onOpenNowPlaying = {
-                                actions.nowPlayingOpen.value = true
-                                showMain()
-                            },
-                            volume = volume,
-                            onVolume = container.audio::setVolume,
-                            onClose = closeMini,
-                        )
-                    }
+                    val volume by container.audio.volume.collectAsState()
+                    MiniPlayer(
+                        container.player, glass, theme.accent, container.events.errors,
+                        lyrics = lyrics,
+                        onToggleLyrics = {
+                            if (miniWindows.toggle()) container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindows.current.lyrics)
+                        },
+                        onShowMainWindow = showMain,
+                        onOpenNowPlaying = {
+                            actions.nowPlayingOpen.value = true
+                            showMain()
+                        },
+                        volume = volume,
+                        onVolume = container.audio::setVolume,
+                        onClose = closeMini,
+                    )
                 }
             }
         }

@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.GraphicsEnvironment
 import javax.swing.JWindow
 import javax.swing.SwingUtilities
 import kotlin.test.assertEquals
@@ -40,7 +39,7 @@ class WindowsScreenTest {
 
     @Test
     fun `reads how light the real screen is`() {
-        assumeTrue(WindowsScreen.supported && !GraphicsEnvironment.isHeadless())
+        assumeTrue(WindowsScreen.supported)
         for ((color, light) in listOf(Color.WHITE to true, Color.BLACK to false)) {
             lateinit var window: JWindow
             SwingUtilities.invokeAndWait {

@@ -52,9 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowScope
-import androidx.compose.ui.window.WindowState
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.GlassBackdrop
@@ -80,26 +78,6 @@ val MiniLyricsHeight = 88.dp
 /** Mini player window size, with or without its lyrics strip. */
 fun miniPlayerSize(lyrics: Boolean) =
     if (lyrics) MiniPlayerSize.copy(height = MiniPlayerSize.height + MiniLyricsHeight) else MiniPlayerSize
-
-/**
- * One mini player window. Opening or closing the lyrics strip needs a new native window (its
- * transparency is fixed once shown), so each one gets its own [state], already at its final size.
- * With a shared state resized afterwards, the new window opened at the old size, and its first
- * "resized" event could restore that size for good: an empty white area instead of the lyrics.
- */
-class MiniPlayerWindow(val lyrics: Boolean, val state: WindowState) {
-    /** The window that replaces this one: same place, its bottom edge does not move. */
-    fun toggled(): MiniPlayerWindow {
-        val size = miniPlayerSize(!lyrics)
-        val from = state.position
-        val position = if (from is WindowPosition.Absolute) {
-            WindowPosition(from.x, from.y + miniPlayerSize(lyrics).height - size.height)
-        } else {
-            from
-        }
-        return MiniPlayerWindow(!lyrics, WindowState(position = position, size = size))
-    }
-}
 
 /** Opaque colour under the player strip, also given to the native window (white by default). */
 fun miniPaneColor(glass: Boolean, colors: ColorScheme): Color = if (glass) Tones.Background else colors.surfaceContainerHigh
