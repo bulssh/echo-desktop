@@ -246,9 +246,10 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     // Right-click opens the same menu as the cards (play next, queue, radio, like, download…).
-    androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, item).menuItems() }) {
+    // The caller's modifier (weight) goes on this box: inside ContextMenuArea it would be lost.
+    Box(modifier) { androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, item).menuItems() }) {
     Row(
-        modifier.height(64.dp).clip(RoundedCornerShape(6.dp))
+        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp))
             .background(if (hovered) colors.surfaceContainerHigh else colors.surfaceContainer)
             .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))
             .hoverable(interaction)
@@ -267,7 +268,7 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
             Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
         }
     }
-    }
+    } }
 }
 
 /** One lazy item of a feed: a whole shelf, or the header and the rows of a track shelf. */
