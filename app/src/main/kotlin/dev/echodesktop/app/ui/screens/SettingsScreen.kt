@@ -175,6 +175,18 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }
                 }
             }
+            Labeled(tr("Quality on an unlimited connection"), tr("Used instead when Windows does not mark the connection as metered (a phone hotspot often is)")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val stored = store.getString(PlayerController.KEY_UNMETERED_QUALITY)?.takeIf { it != "off" }
+                    val selected = stored?.let { dev.echodesktop.core.playback.QualityPreference.from(it) }
+                    FilterChip(selected == null, onClick = { store.putString(PlayerController.KEY_UNMETERED_QUALITY, "off") },
+                        shape = MaterialTheme.shapes.small, label = { Text(tr("Same quality")) })
+                    dev.echodesktop.core.playback.QualityPreference.choices.forEach { q ->
+                        FilterChip(selected == q, onClick = { store.putString(PlayerController.KEY_UNMETERED_QUALITY, q.key) }, shape = MaterialTheme.shapes.small,
+                            label = { Text(qualityLabel(q)) })
+                    }
+                }
+            }
             Toggle(tr("Restore the queue on startup"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
             }
