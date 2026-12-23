@@ -10,7 +10,7 @@ $rows = foreach ($round in 0..$Rounds) {
     $app = Start-Process "$($v.FullName)\Echo Desktop.exe" -PassThru
     $deadline = (Get-Date).AddSeconds(40); $text = ''
     while ((Get-Date) -lt $deadline -and $text -notmatch 'first frame \d+ ms') {
-      Start-Sleep -Milliseconds 400
+      Start-Sleep -Milliseconds 300
       if (Test-Path "$logs\echo.log") { $text = Get-Content "$logs\echo.log" -Raw }
     }
     Start-Sleep -Milliseconds 1500
@@ -20,6 +20,8 @@ $rows = foreach ($round in 0..$Rounds) {
     $procs | Stop-Process -Force
     Start-Sleep -Milliseconds 700
     if ($round -eq 0) { continue } # Reads the files into the disk cache.
+    $text = Get-Content "$logs\echo.log" -Raw -ErrorAction SilentlyContinue
+    if ($text -notmatch 'first frame \d+ ms') { Write-Host "$($v.Name) $round no first frame: $($text.Length) $(Get-ChildItem $logs | Out-String)"; Write-Host ($text -split "`n" | Select-String 'Startup' | Out-String) }
     $row = [ordered]@{ Variant = $v.Name; Round = $round }
     foreach ($s in $steps) { $row[$s] = if ($text -match "$s (\d+) ms") { [int]$Matches[1] } else { $null } }
     $row['cpu'] = [math]::Round($cpu, 2); $row['ram'] = [math]::Round($ram)
