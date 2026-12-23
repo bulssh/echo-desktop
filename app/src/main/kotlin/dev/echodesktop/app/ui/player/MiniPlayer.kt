@@ -234,6 +234,16 @@ private const val BACKDROP_CHECK_MS = 1_000L
 internal fun darkTextOver(lightness: Float, darkNow: Boolean): Boolean =
     if (darkNow) lightness >= LIGHT_TEXT_BELOW else lightness > DARK_TEXT_ABOVE
 
+/**
+ * Opacity of a lyric at [offset] in the strip: full while it fits, gone once a third of it sticks
+ * out, so that no line is ever left sliced in half at an edge. Smooth while the list scrolls.
+ */
+internal fun wholeLineAlpha(offset: Int, size: Int, start: Int, end: Int): Float {
+    if (size <= 0) return 1f
+    val outside = maxOf(start - offset, offset + size - end, 0)
+    return (1f - 3f * outside / size).coerceIn(0f, 1f)
+}
+
 /** Text and halo colours of the floating lyrics. */
 private class LyricInk(val text: Color, halo: Color) {
     val shadow = androidx.compose.ui.graphics.Shadow(halo, Offset(0f, 1f), blurRadius = 6f)
@@ -299,7 +309,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
                         drawContent()
                         // Lines melt away at the top and bottom of the strip instead of being cut.
                         drawRect(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.28f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent),
+                            Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent),
                             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                         )
                     },
@@ -315,7 +325,12 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
                         line.text.ifBlank { "♪" },
                         // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
                         Modifier.padding(vertical = 2.dp).graphicsLayer {
-                            alpha = if (sung) 1f else (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f)
+                            val info = listState.layoutInfo
+                            val item = info.visibleItemsInfo.firstOrNull { it.index == i }
+                            val whole = if (item == null) 1f else {
+                                wholeLineAlpha(item.offset, item.size, info.viewportStartOffset, info.viewportEndOffset)
+                            }
+                            alpha = whole * if (sung) 1f else (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f)
                             val k = if (sung) 1f else 0.86f
                             scaleX = k
                             scaleY = k

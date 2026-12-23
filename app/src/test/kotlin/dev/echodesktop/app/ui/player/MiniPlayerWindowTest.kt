@@ -39,6 +39,15 @@ class MiniPlayerWindowTest {
     }
 
     @Test
+    fun `a lyric cut by the edge of the strip is hidden, not sliced`() {
+        assertEquals(1f, wholeLineAlpha(offset = 0, size = 22, start = 0, end = 88))
+        assertEquals(1f, wholeLineAlpha(offset = 66, size = 22, start = 0, end = 88))
+        assertEquals(0f, wholeLineAlpha(offset = -11, size = 22, start = 0, end = 88))
+        assertEquals(0f, wholeLineAlpha(offset = 77, size = 22, start = 0, end = 88))
+        assertEquals(0.5f, wholeLineAlpha(offset = -5, size = 30, start = 0, end = 88))
+    }
+
+    @Test
     fun `a position left to the system stays so`() {
         assertEquals(WindowPosition.PlatformDefault, window(lyrics = true, WindowPosition.PlatformDefault).toggled().state.position)
     }

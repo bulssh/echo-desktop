@@ -4,6 +4,8 @@
 
 - **Couleur adaptée au fond** : texte clair et halo sombre sur fond sombre, l'inverse sur fond clair, fondu de 600 ms. La luminosité de l'écran sous les paroles est relevée une fois par seconde (toutes les 3 s en économie d'énergie), seulement quand les paroles sont ouvertes. Windows réduit l'image à 64 × 16 points avant lecture ; rien n'est journalisé ni enregistré (`WindowsScreen.lightness`). Deux seuils différents évitent le clignotement (`darkTextOver`).
 - **Bas du mini-lecteur coupé** (artiste tronqué, boutons absents) : d'après les proportions d'une capture, la fenêtre avait la taille en pixels d'un écran à 100 % et un contenu dessiné à 125 %. La taille réelle est maintenant contrôlée et corrigée (`WindowsScreen.keepSize`).
+- **Confirmé par deux autres captures** : 340 × 174 pixels pour un contenu à 125 %, donc aussi pochette rognée et temps coupé à droite ; et, paroles masquées, une fenêtre restée à 174 pixels de haut (le rectangle blanc).
+- **Paroles tranchées au bord** : une ligne qui ne tient pas en entier s'efface au lieu d'être coupée en deux (`wholeLineAlpha`).
 - **À vérifier sur la machine de test** : passer les paroles d'un fond sombre à une fenêtre blanche ; ouvrir et fermer les paroles sur chaque écran si les zooms diffèrent.
 
 ## Point d'étape : rectangle blanc du mini-lecteur
