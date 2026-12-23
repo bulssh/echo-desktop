@@ -163,7 +163,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | # | Fonctionnalité | Description | Dépendance Android | Équivalent Desktop | Statut |
 |---|---|---|---|---|---|
 | G1 | Extension Hors ligne (bibliothèque locale) | Accueil, recherche, bibliothèque, pages, radio, J'aime, playlists, filtres (durée min, dossiers exclus, mots-clés, séparateurs d'artistes), arborescence de dossiers | MediaStore | Dossiers choisis (par défaut `Musique`), tags lus par jaudiotagger ; fichiers et réglages modifiés pris en compte sans redémarrer ; playlists et J'aime tenus par Echo (`PlaylistStore`) | 🟨 |
-| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Playlists mélangeant les services et J'aime tenus par Echo (`PlaylistStore`) ; reste à porter : « Enregistrer » dans Unified et l'ajout automatique des téléchargements | 🟨 |
+| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Playlists mélangeant les services et J'aime tenus par Echo (`PlaylistStore`) ; « Enregistrer » pour tous les services ; une playlist par album ou playlist téléchargé | 🟨 |
 | G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
 | G5 | Bases de données | extension-db, download-db, Unified | Room | Fichiers JSON écrits de façon atomique (un par playlist) | 🔁 |
