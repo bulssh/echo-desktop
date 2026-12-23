@@ -42,9 +42,10 @@ dependencies {
 // Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
 val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 
-// Java shipped in the installer: 25 when it is installed next to the Java of the build (CI does it),
-// for its ahead-of-time cache; otherwise the Java of the build. The code itself targets Java 21.
-val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
+// Off by default: Java 25 and its ahead-of-time cache (-Pecho.aotCache=true, with JAVA_HOME_25_X64).
+// On an installed machine this cache held Java back for 13 s before the application even began.
+val packagedJava = providers.gradleProperty("echo.aotCache").filter { it.toBoolean() }
+    .flatMap { providers.environmentVariable("JAVA_HOME_25_X64") }.orNull?.takeIf { it.isNotBlank() }
 
 // Java refuses its start-up cache when the time of a jar has changed, and the installer does not keep
 // times as they are: all jars get this one, which the application puts back (InstalledJars.kt).
