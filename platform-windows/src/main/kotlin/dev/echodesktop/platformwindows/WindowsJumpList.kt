@@ -13,13 +13,14 @@ object WindowsJumpList {
 
     private val log = LoggerFactory.getLogger(WindowsJumpList::class.java)
 
-    /** Replaces the shortcuts. Each one starts [executable] with its argument. True when Windows took them. */
-    fun set(executable: File, entries: List<Entry>): Boolean {
-        if (!WindowsPlatform.isWindows || !executable.isFile) return false
-        return ShellCom.run { write(executable, entries) }.onFailure { log.warn("Cannot fill the jump list", it) }.isSuccess
+    /** Replaces the shortcuts. Each one starts [executable] with its argument. */
+    fun set(executable: File, entries: List<Entry>) {
+        if (!WindowsPlatform.isWindows || !executable.isFile) return
+        ShellCom.run { write(executable, entries) }.onFailure { log.warn("Cannot fill the jump list", it) }
     }
 
-    private fun write(executable: File, entries: List<Entry>) {
+    /** Runs on a [ShellCom] thread. */
+    internal fun write(executable: File, entries: List<Entry>) {
         ShellCom.create(DESTINATION_LIST_CLASS, DESTINATION_LIST).use { list ->
             list.get(BEGIN_LIST, IntByReference(), GUID(OBJECT_ARRAY)).close()
             if (entries.isNotEmpty()) ShellCom.create(COLLECTION_CLASS, COLLECTION).use { links ->

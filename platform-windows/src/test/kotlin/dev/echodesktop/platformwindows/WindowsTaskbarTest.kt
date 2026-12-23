@@ -8,7 +8,6 @@ import java.awt.Rectangle
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class WindowsTaskbarTest {
     @Test
@@ -33,7 +32,7 @@ class WindowsTaskbarTest {
     @EnabledOnOs(OS.WINDOWS)
     fun `Windows takes the jump list`() {
         val java = File(System.getProperty("java.home"), "bin/java.exe")
-        assertTrue(WindowsJumpList.set(java, listOf(WindowsJumpList.Entry("Été", "echo://music/test"))))
-        assertTrue(WindowsJumpList.set(java, emptyList()))
+        ShellCom.run { WindowsJumpList.write(java, listOf(WindowsJumpList.Entry("Été", "echo://music/test"))) }.getOrThrow()
+        ShellCom.run { WindowsJumpList.write(java, emptyList()) }.getOrThrow()
     }
 }
