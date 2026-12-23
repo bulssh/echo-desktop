@@ -58,6 +58,8 @@ class LayoutShotsTest {
         AppTelemetry.connect(container)
         container.start()
         Thread.sleep(4_000)
+        // The home page shows the sample library: its first shelf is laid out as tiles, with covers.
+        container.extensions.select(container.extensions.music.value.first { it.id == dev.echodesktop.app.builtin.OfflineExtension.ID })
         // A queue of local files, so the player bar and the full-screen player have something to show.
         container.player?.play(
             dev.echodesktop.app.builtin.OfflineExtension.ID,
@@ -114,7 +116,7 @@ class LayoutShotsTest {
         }.onFailure { failures += "$name: $it" }
     }
 
-    /** A few short silent WAV files with long and non-Latin names, in artist/album folders. */
+    /** A few short silent WAV files with long and non-Latin names, in artist/album folders with a cover. */
     private fun sampleLibrary(music: File): List<File> {
         val names = listOf(
             "Aurora Lindqvist/Northern Lights and the Very Long Album Title That Never Ends/01 Opening.wav",
@@ -123,8 +125,17 @@ class LayoutShotsTest {
             "Les Étoiles/Café de la Gare/01 Été indien.wav",
             "Les Étoiles/Café de la Gare/02 Matin.wav",
             "Quartet/Live/01 Intro.wav",
+            "Quartet/Déjà vu en été/01 Prélude.wav",
+            "Quartet/Studio/01 Take.wav",
         )
-        return names.map { File(music, it).apply { parentFile.mkdirs(); writeBytes(silentWav()) } }
+        val files = names.map { File(music, it).apply { parentFile.mkdirs(); writeBytes(silentWav()) } }
+        files.map { it.parentFile }.distinct().forEachIndexed { i, album ->
+            val cover = java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            val color = java.awt.Color.HSBtoRGB(i / 6f, 0.6f, 0.8f)
+            for (y in 0 until 64) for (x in 0 until 64) cover.setRGB(x, y, color)
+            javax.imageio.ImageIO.write(cover, "png", File(album, "cover.png"))
+        }
+        return files
     }
 
     private fun silentWav(seconds: Int = 3, rate: Int = 8_000): ByteArray {
