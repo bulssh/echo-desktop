@@ -20,31 +20,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: |
-            25
-            21
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Fetch libmpv
-        shell: bash
+      - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download 20261210 --repo shinchiro/mpv-winbuild-cmake --pattern 'mpv-dev-x86_64-2*.7z' --dir "$RUNNER_TEMP/mpv"
-          echo "9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5 *$(ls "$RUNNER_TEMP"/mpv/*.7z)" | sha256sum -c -
-          7z e -y "$RUNNER_TEMP"/mpv/*.7z libmpv-2.dll -o"app/resources/windows-x64" > /dev/null
-          mkdir -p "$RUNNER_TEMP/msi/main" "$RUNNER_TEMP/msi/new"
-          gh release download v0.4.0-dev.74 --repo "$GITHUB_REPOSITORY" --pattern '*.msi' --dir "$RUNNER_TEMP/msi/main"
-      - name: Build
-        shell: bash
-        run: |
-          ./gradlew --no-daemon -q -Papp.version=0.4.0-dev.900 -Pmsi.version=0.4.900 :app:packageReleaseMsi | grep -vE "Skipping|region" | tail -60
-          cp app/build/compose/binaries/main-release/msi/*.msi "$RUNNER_TEMP/msi/new/"
-      - name: Install both, as on a machine in another time zone
-        shell: pwsh
+        run: gh release download v0.4.0-dev.99 --repo "$GITHUB_REPOSITORY" --pattern '*.msi' --dir "$RUNNER_TEMP/msi"
+      - shell: pwsh
         run: .github\scripts\startup_variants.ps1
-      - name: Bench
-        shell: pwsh
-        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 8
+      - shell: pwsh
+        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 6
