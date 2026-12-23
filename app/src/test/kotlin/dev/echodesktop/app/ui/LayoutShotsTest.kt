@@ -116,7 +116,7 @@ class LayoutShotsTest {
         }.onFailure { failures += "$name: $it" }
     }
 
-    /** A few short silent WAV files with long and non-Latin names, in artist/album folders with a cover. */
+    /** A few silent WAV files (over 10 s: shorter ones are hidden) with long and non-Latin names, in artist/album folders with a cover. */
     private fun sampleLibrary(music: File): List<File> {
         val names = listOf(
             "Aurora Lindqvist/Northern Lights and the Very Long Album Title That Never Ends/01 Opening.wav",
@@ -138,7 +138,7 @@ class LayoutShotsTest {
         return files
     }
 
-    private fun silentWav(seconds: Int = 3, rate: Int = 8_000): ByteArray {
+    private fun silentWav(seconds: Int = 12, rate: Int = 8_000): ByteArray {
         val data = rate * seconds * 2
         val b = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
