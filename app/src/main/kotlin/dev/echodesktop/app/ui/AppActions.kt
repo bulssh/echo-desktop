@@ -217,7 +217,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
         if (playlist.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, playlist) })
         val client = client(extensionId)
-        if (client is PlaylistEditClient && playlist.isEditable) {
+        if (client is PlaylistEditClient && playlist.isEditable && !dev.echodesktop.app.builtin.LocalPlaylists.isFixed(playlist)) {
             add(ItemAction.Separator)
             add(ItemAction(tr("Rename / edit…"), LineIcons.Edit) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
             if (client is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient) {

@@ -15,8 +15,9 @@ class RecorderTest {
         val r = Recorder(File(dir, "a.db"), File(dir, "b.db"), flushMs = 10, capacity = 100)
         r.start()
         val gate = CountDownLatch(1)
-        r.write(Target.Debug, critical = true) { gate.await() }
-        Thread.sleep(300)
+        val busy = CountDownLatch(1)
+        r.write(Target.Debug, critical = true) { busy.countDown(); gate.await() }
+        assertTrue(busy.await(30, java.util.concurrent.TimeUnit.SECONDS)) // Out of the queue: it no longer takes a place in it.
         var critical = 0
         val start = System.nanoTime()
         repeat(1_000) { r.write(Target.Debug) { } }

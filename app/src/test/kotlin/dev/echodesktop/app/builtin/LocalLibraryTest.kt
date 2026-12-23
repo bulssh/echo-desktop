@@ -1,5 +1,6 @@
 package dev.echodesktop.app.builtin
 
+import dev.echodesktop.core.library.PlaylistStore
 import dev.echodesktop.core.settings.KeyValueStore
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
@@ -98,7 +99,7 @@ class LocalLibraryTest {
         val other = File(dir, "Autres").also { wav(File(it, "two.wav")) }
         val library = LocalLibrary(index)
         val store = KeyValueStore(File(dir, "settings.json"))
-        val offline = OfflineExtension(library, music).apply { setSettings(store) }
+        val offline = OfflineExtension(library, music, PlaylistStore(File(dir, "playlists"))).apply { setSettings(store) }
         offline.ensureScanned(force = false)
         assertEquals(listOf("one"), titles(library))
 
@@ -117,7 +118,7 @@ class LocalLibraryTest {
         val sub = File(music, "Album").apply { mkdirs() }
         wav(File(sub, "one.wav"))
         val library = LocalLibrary(index)
-        val offline = OfflineExtension(library, music).apply { setSettings(KeyValueStore(File(dir, "settings.json"))) }
+        val offline = OfflineExtension(library, music, PlaylistStore(File(dir, "playlists"))).apply { setSettings(KeyValueStore(File(dir, "settings.json"))) }
         offline.ensureScanned(force = false)
         wav(File(sub, "two.wav"))
         val end = System.nanoTime() + 10_000_000_000

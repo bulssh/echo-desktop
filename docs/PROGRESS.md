@@ -1,5 +1,16 @@
 # Suivi d'avancement
 
+## Point d'étape : playlists et J'aime tenus par Echo
+
+- **Constat** : la musique locale n'avait ni playlists ni J'aime, et Unified ne pouvait pas mélanger plusieurs services, contrairement à Android.
+- **Musique locale** (`OfflineExtension`) : onglet Playlists, création, modification, image, ordre, suppression, J'aime, radio d'une playlist.
+- **Unified** : ses propres playlists, avec des titres de n'importe quel service et de la musique locale. « Ajouter des titres » cherche dans tous les services à la fois. Un J'aime est gardé dans Unified et transmis au service s'il l'accepte. Les playlists des services y sont en lecture seule, comme sur Android.
+- **Stockage** (`PlaylistStore`, dossier de données `playlists/`) : un fichier par playlist, écrit de façon atomique avant de rendre la main, version précédente conservée (`.bak`), fichier abîmé mis de côté (`.corrupt`) et jamais effacé. Celles d'Unified sont chiffrées, comme la file d'attente, car un titre de service peut contenir un jeton d'accès.
+- **Nouvelle analyse de la bibliothèque** : un fichier absent reste dans la playlist ; un fichier déplacé ou renommé est retrouvé si un seul fichier a le même titre, artiste, album et durée.
+- La playlist « J'aime » se modifie, mais ne se renomme pas et ne se supprime pas.
+- Tests : `PlaylistStoreTest`, `OfflinePlaylistsTest`, `UnifiedExtensionTest`.
+- **À vérifier à l'écran** : cœur du lecteur sur un titre local, menu « Ajouter à une playlist », barre latérale, onglet « Mes playlists » d'Unified.
+
 ## Point d'étape : démarrage
 
 - **Constat** : le cache de démarrage livré dans le `.msi` (`app.jsa`) était refusé sur toute machine autre que celle de la construction, car Java 21 y retient le chemin de construction des fichiers. La CI ne le voyait pas : elle installait là où elle construisait. Mesuré sur la machine de test : 2,5 s à chaud, sans cache.

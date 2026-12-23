@@ -301,9 +301,10 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         FollowButton(extension, loaded, actions)
                         val current = loaded
                         if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
-                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
+                            val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
+                            if (!fixed) OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
                             OutlinedButton(onClick = { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }) { Text(tr("Add tracks")) }
-                            OutlinedButton(onClick = {
+                            if (!fixed) OutlinedButton(onClick = {
                                 actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
                                     scope.launch {
                                         extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
