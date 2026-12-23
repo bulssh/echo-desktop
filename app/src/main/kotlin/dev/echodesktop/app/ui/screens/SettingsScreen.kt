@@ -134,6 +134,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
         }
 
+        Telemetry.backend?.console?.let { console ->
+            Section(tr("Telemetry")) {
+                TelemetrySwitch(console)
+                OutlinedButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
+            }
+        }
+
         Section(tr("Energy and performance")) {
             Labeled(
                 tr("Energy saver"),
@@ -321,13 +328,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
             Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        Telemetry.backend?.console?.let { console ->
-            Section(tr("Telemetry")) {
-                TelemetrySwitch(console)
-                OutlinedButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
-            }
         }
 
         Section(tr("About")) {
