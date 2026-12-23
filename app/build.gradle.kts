@@ -46,6 +46,10 @@ val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.subst
 // for its ahead-of-time cache; otherwise the Java of the build. The code itself targets Java 21.
 val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
 
+// Java refuses its start-up cache when the time of a jar has changed, and the installer does not keep
+// times as they are: all jars get this one, which the application puts back (InstalledJars.kt).
+val jarTime = 1_577_836_800_000L // 2020-01-01T00:00:00Z
+
 tasks.jar {
     manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
 }
@@ -70,6 +74,7 @@ compose.desktop {
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",
+            "-Decho.jarTime=$jarTime",
             // Embedded Chromium (JCEF) for web logins.
             "--add-exports=java.base/java.lang=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
@@ -121,14 +126,13 @@ compose.desktop {
     }
 }
 
-// Java refuses its start-up cache when the time of a jar has changed, and the installer keeps file
-// times to 2 seconds: whole ones from the start, so that the installed files are the same.
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractCreateAotArchiveTask>().configureEach {
     val images = layout.buildDirectory.dir("compose/binaries")
+    val time = jarTime
     doFirst {
         images.get().asFile.walk().filter { it.extension == "jar" }.forEach { jar ->
             jar.setWritable(true)
-            check(jar.setLastModified(jar.lastModified() / 2_000 * 2_000)) { "cannot set the time of $jar" }
+            check(jar.setLastModified(time)) { "cannot set the time of $jar" }
         }
     }
 }

@@ -6,7 +6,7 @@ $steps = 'main entered', 'logging ready', 'services ready', 'compose application
 $variants = Get-ChildItem $Root -Directory | Where-Object { -not $Only -or $_.Name -in $Only }
 $rows = foreach ($round in 0..$Rounds) {
   foreach ($v in $variants) {
-    Remove-Item "$logs\*" -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 20 -and (Test-Path "$logs\echo.log"); $i++) { Remove-Item "$logs\*" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 100 }
     $app = Start-Process "$($v.FullName)\Echo Desktop.exe" -PassThru
     $deadline = (Get-Date).AddSeconds(40); $text = ''
     while ((Get-Date) -lt $deadline -and $text -notmatch 'first frame \d+ ms') {
@@ -14,6 +14,8 @@ $rows = foreach ($round in 0..$Rounds) {
       if (Test-Path "$logs\echo.log") { $text = Get-Content "$logs\echo.log" -Raw }
     }
     Start-Sleep -Milliseconds 1500
+    # Opening it again while it runs hands over to the first one: how long that takes.
+    $again = Measure-Command { Start-Process "$($v.FullName)\Echo Desktop.exe" -Wait }
     $procs = Get-Process 'Echo Desktop' -ErrorAction SilentlyContinue
     $cpu = ($procs | Measure-Object CPU -Sum).Sum
     $ram = ($procs | Measure-Object WorkingSet64 -Sum).Sum / 1MB
@@ -24,14 +26,14 @@ $rows = foreach ($round in 0..$Rounds) {
     if ($text -notmatch 'first frame \d+ ms') { Write-Host "$($v.Name) $round no first frame: $($text.Length) $(Get-ChildItem $logs | Out-String)"; Write-Host ($text -split "`n" | Select-String 'Startup' | Out-String) }
     $row = [ordered]@{ Variant = $v.Name; Round = $round }
     foreach ($s in $steps) { $row[$s] = if ($text -match "$s (\d+) ms") { [int]$Matches[1] } else { $null } }
-    $row['cpu'] = [math]::Round($cpu, 2); $row['ram'] = [math]::Round($ram)
+    $row['again'] = [int]$again.TotalMilliseconds; $row['cpu'] = [math]::Round($cpu, 2); $row['ram'] = [math]::Round($ram)
     [pscustomobject]$row
   }
 }
 function Median($values) { $s = @($values | Where-Object { $null -ne $_ } | Sort-Object); if ($s.Count) { $s[[int][math]::Floor(($s.Count - 1) / 2)] } }
 $rows | Group-Object Variant | ForEach-Object {
   $g = $_.Group; $o = [ordered]@{ Variant = $_.Name; N = @($g | Where-Object 'first frame').Count }
-  foreach ($s in $steps + 'cpu' + 'ram') { $o[$s -replace ' (entered|ready|application)', ''] = Median $g.$s }
+  foreach ($s in $steps + 'again' + 'cpu' + 'ram') { $o[$s -replace ' (entered|ready|application)', ''] = Median $g.$s }
   $f = $g.'first frame' | Measure-Object -Minimum -Maximum
   $o['min'] = $f.Minimum; $o['max'] = $f.Maximum
   [pscustomobject]$o

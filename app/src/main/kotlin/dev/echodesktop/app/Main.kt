@@ -181,6 +181,7 @@ fun main(args: Array<String>) {
         if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
         // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
         if (!TRAINING_RUN) {
+            InstalledJars.restoreTimes()
             val launcher = ProtocolRegistration.launcher()
             launcher?.let(ProtocolRegistration::register)
             dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
