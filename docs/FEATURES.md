@@ -162,11 +162,11 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 
 | # | Fonctionnalité | Description | Dépendance Android | Équivalent Desktop | Statut |
 |---|---|---|---|---|---|
-| G1 | Extension Hors ligne (bibliothèque locale) | Accueil, recherche, bibliothèque, pages, radio, J'aime, playlists, filtres (durée min, dossiers exclus, mots-clés, séparateurs d'artistes), arborescence de dossiers | MediaStore | Analyse des dossiers choisis (par défaut `Musique`) avec lecture des tags (jaudiotagger), playlists locales en base | 🟨 |
-| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Identique | 🟨 |
+| G1 | Extension Hors ligne (bibliothèque locale) | Accueil, recherche, bibliothèque, pages, radio, J'aime, playlists, filtres (durée min, dossiers exclus, mots-clés, séparateurs d'artistes), arborescence de dossiers | MediaStore | Analyse des dossiers choisis (par défaut `Musique`) avec lecture des tags (jaudiotagger), playlists locales en base. Playlists et J'aime tenus par Echo (Windows n'a pas d'équivalent des playlists MediaStore), voir `PlaylistStore` | 🟨 |
+| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Playlists mélangeant les services et J'aime tenus par Echo (`PlaylistStore`) ; reste à porter : « Enregistrer » dans Unified et l'ajout automatique des téléchargements | 🟨 |
 | G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
-| G5 | Bases de données | extension-db, download-db, Unified | Room | SQLite | 🔁 |
+| G5 | Bases de données | extension-db, download-db, Unified | Room | Fichiers JSON écrits de façon atomique (un par playlist) | 🔁 |
 | G6 | Serveur Plex (ajout Desktop) | Bibliothèques musicales d'un Plex Media Server, comme l'extension Jellyfin | — (aucune extension Echo Plex n'existe) | Extension Echo dédiée, module `plex-extension`, livrée à part en `.eapk` (jamais dans le `.msi`), voir `docs/PLEX.md` | 🟨 |
 
 ## H. Réglages
