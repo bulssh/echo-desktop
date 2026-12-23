@@ -16,6 +16,13 @@
 - **Paroles tranchées au bord** : une ligne qui ne tient pas en entier s'efface au lieu d'être coupée en deux (`wholeLineAlpha`).
 - **À vérifier sur la machine de test** : passer les paroles d'un fond sombre à une fenêtre blanche ; ouvrir et fermer les paroles sur chaque écran si les zooms diffèrent.
 
+## Point d'étape : paroles sans rapport, connexion Deezer
+
+- **Paroles** (`LyricsMatch`, `LyricsText`) : certaines sources répondent toujours quelque chose. Le titre et l'artiste de chaque réponse sont maintenant comparés à ceux du titre joué : un autre titre est écarté sans être téléchargé ; le même titre par un autre artiste n'est gardé que synchronisé et faute de mieux. Un texte trop long pour être chanté dans la durée du titre (pièce de théâtre) est refusé. Le journal dit pourquoi (« refused »).
+- **Limites** : un titre écrit dans un autre alphabet n'est jugé que sur l'artiste. Un mauvais texte déjà enregistré à côté d'un fichier téléchargé (`.lrc`) n'est pas retiré.
+- **Connexion Deezer** : l'extension (`DeezerApi.getSid`) lit un cookie dans les en-têtes d'une réponse sans jamais la fermer. `UnclosedResponseFixer` la ferme à la conversion de l'extension. Les extensions sont donc reconverties une fois au premier lancement de cette version, qui sera un peu plus long.
+- **À vérifier sous Windows** : plus de ligne « was leaked » pour deezer.com au démarrage ; le titre concerné n'affiche plus la pièce de théâtre.
+
 ## Point d'étape : rectangle blanc du mini-lecteur
 
 - **Constat** : en masquant les paroles du mini-lecteur, un rectangle blanc pouvait rester à leur place.
