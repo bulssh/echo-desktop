@@ -138,6 +138,19 @@ private object LyricsMemory {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FoundLyrics>?) = size > 64
     }
 
+    /** Counts the lyrics chosen by hand, so that every open view shows them. */
+    var choices by mutableIntStateOf(0)
+        private set
+    private val chosen = java.util.concurrent.ConcurrentHashMap<String, FoundLyrics>()
+
+    fun choose(extensionId: String, trackId: String, found: FoundLyrics) {
+        chosen["$extensionId\u0000$trackId"] = found
+        choices++
+    }
+
+    /** Lyrics the user chose for this track: they win over saved and searched ones. */
+    fun chosen(extensionId: String, trackId: String): FoundLyrics? = chosen["$extensionId\u0000$trackId"]
+
     private val searches = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
 
     /** One search at a time per track: the lyrics tab and the mini player open together share its result. */
@@ -174,7 +187,7 @@ fun rememberTrackLyrics(
     var lines by remember(track?.id) { mutableStateOf<List<Lyrics.Item>?>(null) }
     var loading by remember(track?.id) { mutableStateOf(true) }
     var source by remember(track?.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(track?.id, sources.map { it.id }) {
+    LaunchedEffect(track?.id, sources.map { it.id }, LyricsMemory.choices) {
         loading = true
         lines = null
         if (track == null || item == null) { loading = false; return@LaunchedEffect }
@@ -187,7 +200,9 @@ fun rememberTrackLyrics(
             player.state.first { !it.isLoading || it.error != null }
             player.engineState.first { (it.durationMs ?: 0) > 0 }.durationMs
         }
+        val chosen = LyricsMemory.chosen(item.extensionId, item.track.id)
         val found = when {
+            chosen != null -> chosen
             saved != null -> FoundLyrics(tr("this computer"), LyricsTiming.checked(saved, duration))
             else -> LyricsMemory.getOrSearch(item.extensionId, item.track.id) {
                 LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true, durationMs = duration)
@@ -232,6 +247,23 @@ fun LyricsView(
     val loading = found.loading
     val source = found.source
     var fullScreen by remember { mutableStateOf(false) }
+    var picking by remember(track?.id) { mutableStateOf(false) }
+    val playing = state.current
+    if (picking && track != null && playing != null) {
+        LyricsPicker(
+            sources, playing.extensionId, track, track.duration ?: player.engineState.value.durationMs,
+            onChosen = { found ->
+                // A downloaded file keeps the chosen lyrics, in place of the wrong ones.
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        localAudio(playing.extensionId, playing.track.id)?.takeIf { it.isFile && keepLyricsFor(it) }?.let { LrcFiles.write(it, found.lines) }
+                    }
+                }
+                LyricsMemory.choose(playing.extensionId, playing.track.id, found)
+            },
+            onClose = { picking = false },
+        )
+    }
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(track?.cover) { tint = Palette.dominant(track?.cover) }
 
@@ -244,6 +276,11 @@ fun LyricsView(
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                if (track != null && !loading) {
+                    IconButton(onClick = { picking = true }) {
+                        Icon(LineIcons.Search, tr("Choose other lyrics"), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                    }
+                }
                 if (lines != null) {
                     IconButton(onClick = { fullScreen = true }) {
                         Icon(LineIcons.Expand, tr("Full-screen lyrics"), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
