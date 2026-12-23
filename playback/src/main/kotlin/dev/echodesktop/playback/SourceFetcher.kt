@@ -57,7 +57,9 @@ class SourceFetcher(private val http: OkHttpClient, private val ffmpeg: FfmpegLo
             .build()
         http.newCall(call).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Server answered HTTP ${response.code}")
-            response.body.byteStream().use { copy(it, part, response.body.contentLength().coerceAtLeast(0), listener) }
+            val total = response.body.contentLength().coerceAtLeast(0)
+            dev.echodesktop.core.util.DiskSpace.require(part, total)
+            response.body.byteStream().use { copy(it, part, total, listener) }
         }
     }
 

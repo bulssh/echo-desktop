@@ -8,6 +8,7 @@ import dev.brahmkshatriya.echo.common.clients.ArtistClient
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.HideClient
 import dev.brahmkshatriya.echo.common.clients.LikeClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
 import dev.brahmkshatriya.echo.common.clients.SaveClient
@@ -24,7 +25,12 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
@@ -48,6 +54,17 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             container.extensions.music.collect { list ->
                 clients = list.associate { it.id to it.instance.value().getOrNull() }
             }
+        }
+    }
+
+    /** Loads the open page again (F5); local music folders are looked through first. */
+    fun refresh() {
+        scope.launch {
+            val id = container.extensions.current.value?.id
+            if (id == dev.echodesktop.app.builtin.OfflineExtension.ID || id == dev.echodesktop.app.builtin.UnifiedExtension.ID) {
+                runCatching { container.rescanLocalMusic() }.onFailure { container.events.errors.emit(it) }
+            }
+            navigator.refresh()
         }
     }
 
@@ -109,6 +126,29 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         return result.getOrElse { container.events.errors.emit(it); null }
     }
 
+    private val installQuestion = Mutex()
+
+    /** Asks before running the code of an extension file; false when refused. */
+    suspend fun confirmInstall(eapk: dev.echodesktop.extensions.eapk.EapkFile): Boolean {
+        val m = eapk.manifest
+        val answer = CompletableDeferred<Boolean>()
+        val installed = container.extensions.all.value.find { it.id == m.id }?.version
+        // One question at a time when several files are opened together.
+        return installQuestion.withLock {
+            dialog.value = DialogRequest.InstallExtension(m.name, m.author, m.type.name, m.version, installed, eapk.sha256, answer)
+            answer.await()
+        }
+    }
+
+    /** Installs an extension file chosen by the user, after a confirmation. */
+    suspend fun installExtension(file: java.io.File) {
+        runCatching {
+            val eapk = withContext(Dispatchers.IO) { dev.echodesktop.extensions.eapk.EapkFile.open(file) }
+            if (confirmInstall(eapk)) container.fileExtensions.install(file) else null
+        }.onSuccess { if (it != null) container.events.messages.emit(Message(tr("Installed {} {}", it.manifest.name, it.manifest.version))) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
     fun share(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<ShareClient, String> { onShare(item) }
@@ -139,8 +179,21 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         if (client is PlaylistEditClient && (item is Track || item is Album || item is Playlist)) {
             add(ItemAction(tr("Add to playlist…"), LineIcons.Plus) { dialog.value = DialogRequest.AddToPlaylist(extensionId, item) })
         }
-        if (client is LikeClient && item is Track) add(ItemAction(tr("Like / unlike"), LineIcons.Heart) { toggleLike(extensionId, item) })
-        if (client is SaveClient) add(ItemAction(tr("Save / remove from library"), LineIcons.Library) { toggleSave(extensionId, item) })
+        if (client is LikeClient && item.isLikeable) {
+            add(ItemAction(tr("Like / unlike"), LineIcons.Heart, liveLabel = {
+                label<LikeClient>(extensionId, "Like", "Unlike") { isItemLiked(item) }
+            }) { toggleLike(extensionId, item) })
+        }
+        if (client is SaveClient && item.isSaveable) {
+            add(ItemAction(tr("Save / remove from library"), LineIcons.Library, liveLabel = {
+                label<SaveClient>(extensionId, "Save to the library", "Remove from the library") { isItemSaved(item) }
+            }) { toggleSave(extensionId, item) })
+        }
+        if (client is HideClient && item.isHideable) {
+            add(ItemAction(tr("Hide / show again"), LineIcons.Close, liveLabel = {
+                label<HideClient>(extensionId, "Hide", "Show again") { isItemHidden(item) }
+            }) { toggleHide(extensionId, item) })
+        }
         if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
             add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, item) })
         }
@@ -163,14 +216,14 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
         if (playlist.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, playlist) })
         val client = client(extensionId)
-        if (client is PlaylistEditClient && playlist.isEditable) {
+        if (client is PlaylistEditClient && playlist.isEditable && !dev.echodesktop.app.builtin.LocalPlaylists.isFixed(playlist)) {
             add(ItemAction.Separator)
             add(ItemAction(tr("Rename / edit…"), LineIcons.Edit) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
             if (client is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient) {
                 add(ItemAction(tr("Change image…"), LineIcons.Image) { dialog.value = DialogRequest.EditPlaylist(extensionId, playlist, onChanged) })
             }
             add(ItemAction(tr("Delete"), LineIcons.Trash, destructive = true) {
-                dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${playlist.title}\"? This cannot be undone.") {
+                dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", playlist.title)) {
                     scope.launch {
                         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
                         ext.getAs<PlaylistEditClient, Unit> { deletePlaylist(playlist) }
@@ -186,12 +239,27 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
     }
 
+    /** Name of a menu action from the current state of the item; null (generic name kept) when it cannot be read. */
+    private suspend inline fun <reified C> label(
+        extensionId: String, off: String, on: String, crossinline state: suspend C.() -> Boolean,
+    ): String? {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return null
+        return ext.getAs<C, Boolean> { state() }.getOrNull()?.let { tr(if (it) on else off) }
+    }
+
+    private fun toggleHide(extensionId: String, item: EchoMediaItem) = scope.launch {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
+        ext.getAs<HideClient, Boolean> { val hidden = isItemHidden(item); hideItem(item, !hidden); !hidden }
+            .onSuccess { container.events.messages.emit(Message(tr(if (it) "{} is hidden" else "{} is shown again", item.title))) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
     private fun toggleLike(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<LikeClient, Boolean> { val liked = isItemLiked(item); likeItem(item, !liked); !liked }
             .onSuccess {
                 Telemetry.preference("like", it, extensionId, item)
-                container.events.messages.emit(Message(if (it) "Liked ${item.title}" else "Removed like from ${item.title}"))
+                container.events.messages.emit(Message(tr(if (it) "Liked {}" else "Removed like from {}", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }
     }
@@ -201,7 +269,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         ext.getAs<SaveClient, Boolean> { val saved = isItemSaved(item); saveToLibrary(item, !saved); !saved }
             .onSuccess {
                 Telemetry.preference("save", it, extensionId, item)
-                container.events.messages.emit(Message(if (it) "Saved ${item.title}" else "Removed ${item.title} from the library"))
+                container.events.messages.emit(Message(tr(if (it) "Saved {}" else "Removed {} from the library", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }
     }
@@ -217,6 +285,6 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
 
     fun startDownload(extensionId: String, item: EchoMediaItem, quality: Int?) {
         container.downloads.enqueue(extensionId, item, targetQuality = quality)
-        scope.launch { container.events.messages.emit(Message("Added to downloads: ${item.title}")) }
+        scope.launch { container.events.messages.emit(Message(tr("Added to downloads: {}", item.title))) }
     }
 }

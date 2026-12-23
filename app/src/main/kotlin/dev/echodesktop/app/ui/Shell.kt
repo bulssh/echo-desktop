@@ -306,6 +306,7 @@ fun BrandMark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorS
 fun TopBar(
     navigator: Navigator,
     current: MusicExtension?,
+    onRefresh: () -> Unit,
     onMenu: (() -> Unit)? = null,
     status: @Composable () -> Unit = {},
     trailing: @Composable () -> Unit = {},
@@ -323,6 +324,7 @@ fun TopBar(
                 onMenu?.let { HistoryButton(LineIcons.Menu, tr("Menu"), true, it) }
                 HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
                 HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
+                HistoryButton(LineIcons.Refresh, tr("Refresh (F5)"), true, onRefresh)
                 Box(Modifier.weight(1f).clipToBounds(), contentAlignment = Alignment.CenterEnd) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { status() }
                 }
@@ -340,6 +342,7 @@ fun TopBar(
         onMenu?.let { HistoryButton(LineIcons.Menu, tr("Menu"), true, it) }
         HistoryButton(LineIcons.Left, tr("Back (Alt+Left)"), navigator.canGoBack) { navigator.back() }
         HistoryButton(LineIcons.Right, tr("Forward (Alt+Right)"), true) { navigator.forward() }
+        HistoryButton(LineIcons.Refresh, tr("Refresh (F5)"), true, onRefresh)
         Spacer(Modifier.width(4.dp))
         SearchField(navigator, current, Modifier.width(searchWidth))
         Box(Modifier.weight(1f).clipToBounds(), contentAlignment = Alignment.CenterEnd) {

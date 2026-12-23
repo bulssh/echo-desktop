@@ -65,6 +65,106 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `the adaptive bass plays through pause, seek and the next track`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val bass = Wav.sine(File(dir, "bass.wav"), seconds = 4, hz = 60.0, amplitude = 20_000).absolutePath
+            engine.setVolume(20)
+            engine.setEffects(AudioEffects(bassBoostDb = 15, adaptiveBass = true, visualizer = true))
+            assertTrue("acrossover" in engine.properties()["af"].orEmpty(), engine.properties()["af"])
+            suspend fun sounds() = withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            engine.load(EngineSource(bass))
+            withTimeout(10_000) { engine.state.first { it.positionMs > 300 } }
+            sounds()
+            // Paused past the output release, then played: the output is switched and the filters rebuilt.
+            engine.pause()
+            delay(600)
+            engine.play()
+            withTimeout(5_000) { engine.state.first { !it.isPaused && it.positionMs > 600 } }
+            sounds()
+            engine.seekTo(2_000)
+            withTimeout(5_000) { engine.state.first { it.positionMs > 2_100 } }
+            sounds()
+            engine.load(EngineSource(bass))
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
+    fun `slowed playback with the pitch kept follows the song`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val tone = Wav.sine(File(dir, "tone.wav"), seconds = 4).absolutePath
+            suspend fun sounds() = withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            suspend fun reach(ms: Long) = withTimeout(10_000) { engine.state.first { it.positionMs > ms } }
+            engine.setVolume(20)
+            val slow = AudioEffects(speed = 0.5, bassBoostDb = 10, visualizer = true)
+            engine.setEffects(slow)
+            val chain = engine.properties()["af"].orEmpty()
+            assertTrue("rubberband" in chain && "bass=" in chain, chain)
+            engine.load(EngineSource(tone))
+            reach(300)
+            sounds()
+            // Half speed: the position moves half as fast as the clock.
+            val from = engine.state.value.positionMs
+            delay(1_500)
+            val moved = engine.state.value.positionMs - from
+            assertTrue(moved in 500L..1_000L, "moved $moved ms in 1500 ms")
+            // Paused past the output release, then played.
+            engine.pause()
+            delay(600)
+            val paused = engine.state.value.positionMs
+            engine.play()
+            reach(paused + 200)
+            sounds()
+            engine.seekTo(3_000)
+            reach(3_100)
+            sounds()
+            // Changed while playing: pitch following the speed, slowest speed, normal speed.
+            engine.setEffects(slow.copy(pitchWithSpeed = true))
+            assertTrue("rubberband" !in engine.properties()["af"].orEmpty())
+            engine.seekTo(1_000)
+            sounds()
+            engine.setEffects(slow.copy(speed = AudioEffects.MIN_SPEED))
+            engine.seekTo(1_000)
+            reach(1_050)
+            sounds()
+            engine.setEffects(AudioEffects(speed = 0.5))
+            engine.seekTo(3_500)
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
+    fun `the adaptive bass plays slowed down through a speed change, a pause and a seek`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val bass = Wav.sine(File(dir, "bass.wav"), seconds = 6, hz = 60.0, amplitude = 20_000).absolutePath
+            suspend fun plays(afterMs: Long) {
+                withTimeout(10_000) { engine.state.first { it.positionMs > afterMs } }
+                withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            }
+            val slow = AudioEffects(speed = 0.7, bassBoostDb = 15, adaptiveBass = true, visualizer = true)
+            engine.setVolume(20)
+            engine.setEffects(slow)
+            val chain = engine.properties()["af"].orEmpty()
+            assertTrue("rubberband" in chain && "acrossover" in chain, chain)
+            engine.load(EngineSource(bass))
+            plays(300)
+            engine.setEffects(slow.copy(speed = 0.5))
+            plays(engine.state.value.positionMs + 300)
+            engine.pause()
+            delay(600)
+            val paused = engine.state.value.positionMs
+            engine.play()
+            plays(paused + 200)
+            engine.seekTo(5_000)
+            plays(5_100)
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
     fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
         val backend = MemoryBackend()
         dev.echodesktop.core.telemetry.Telemetry.backend = backend
@@ -185,7 +285,13 @@ class MpvEngineTest {
     }
 
     @Test
-    fun `skipping a silence keeps the position in the song`() = runBlocking {
+    fun `skipping a silence keeps the position in the song`() = skipsSilence(AudioEffects(skipSilence = true))
+
+    @Test
+    fun `skipping a silence keeps the position in a slowed song`() =
+        skipsSilence(AudioEffects(speed = 0.5, skipSilence = true, bassBoostDb = 15, adaptiveBass = true))
+
+    private fun skipsSilence(effects: AudioEffects) = runBlocking {
         engineOrSkip().use { engine ->
             // 2 s of sound, 4 s of silence, 3 s of sound.
             val wav = Wav.sine(File(dir, "gap.wav"), seconds = 9)
@@ -195,10 +301,10 @@ class MpvEngineTest {
                 f.write(ByteArray((4 * second).toInt()))
             }
             engine.setVolume(0)
-            engine.setEffects(AudioEffects(skipSilence = true))
+            engine.setEffects(effects)
             engine.load(EngineSource(wav.absolutePath))
             var last = 0L
-            withTimeout(15_000) {
+            withTimeout(25_000) {
                 val ended = async(start = CoroutineStart.UNDISPATCHED) { engine.events.first { it is EngineEvent.Ended } }
                 while (!ended.isCompleted) { last = maxOf(last, engine.state.value.positionMs); delay(20) }
             }
@@ -209,14 +315,14 @@ class MpvEngineTest {
 
 object Wav {
     /** Writes a 16-bit mono 44.1 kHz sine wave. */
-    fun sine(file: File, seconds: Int): File {
+    fun sine(file: File, seconds: Int, hz: Double = 440.0, amplitude: Int = 8000): File {
         val rate = 44_100
         val samples = rate * seconds
         val data = java.nio.ByteBuffer.allocate(44 + samples * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         data.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVE".toByteArray())
         data.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
         data.put("data".toByteArray()).putInt(samples * 2)
-        repeat(samples) { i -> data.putShort((Math.sin(2 * Math.PI * 440 * i / rate) * 8000).toInt().toShort()) }
+        repeat(samples) { i -> data.putShort((Math.sin(2 * Math.PI * hz * i / rate) * amplitude).toInt().toShort()) }
         file.writeBytes(data.array())
         return file
     }

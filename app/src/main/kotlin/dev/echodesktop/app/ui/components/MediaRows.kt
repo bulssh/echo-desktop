@@ -49,7 +49,12 @@ import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Track
 
 /** Actions offered in the context menu (right click, long press or Menu key). */
-data class ItemAction(val label: String, val icon: ImageVector? = null, val destructive: Boolean = false, val run: () -> Unit) {
+data class ItemAction(
+    val label: String, val icon: ImageVector? = null, val destructive: Boolean = false,
+    /** For an action that switches something: its exact name, once the current state is known. */
+    val liveLabel: (suspend () -> String?)? = null,
+    val run: () -> Unit,
+) {
     val isSeparator get() = label.isEmpty()
 
     companion object {
@@ -61,7 +66,7 @@ data class ItemAction(val label: String, val icon: ImageVector? = null, val dest
 /** Context menu entries (icons and separators), without a separator at either end. */
 fun List<ItemAction>.menuItems(): List<androidx.compose.foundation.ContextMenuItem> =
     dropWhile { it.isSeparator }.dropLastWhile { it.isSeparator }
-        .map { IconMenuItem(it.label, it.icon, it.destructive, it.run) }
+        .map { IconMenuItem(it.label, it.icon, it.destructive, it.liveLabel, it.run) }
 
 fun formatDuration(ms: Long?): String {
     if (ms == null || ms < 0) return ""
@@ -190,7 +195,7 @@ fun TrackRow(
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         actions.filterNot { it.isSeparator }.forEach { a ->
-                            DropdownMenuItem(text = { Text(a.label) }, leadingIcon = a.icon?.let { i -> { Icon(i, null, Modifier.size(17.dp)) } }, onClick = { menu = false; a.run() })
+                            DropdownMenuItem(text = { Text(menuLabel(a.label, a.liveLabel)) }, leadingIcon = a.icon?.let { i -> { Icon(i, null, Modifier.size(17.dp)) } }, onClick = { menu = false; a.run() })
                         }
                     }
                 }

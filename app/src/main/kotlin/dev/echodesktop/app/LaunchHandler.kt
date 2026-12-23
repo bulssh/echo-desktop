@@ -8,7 +8,6 @@ import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import kotlinx.coroutines.launch
 import java.awt.Frame
-import javax.swing.JOptionPane
 
 /** Executes [LaunchRequest]s in the running window. */
 object LaunchHandler {
@@ -26,18 +25,7 @@ object LaunchHandler {
                 if (ext == null) container.events.messages.emit(Message("Extension '${request.extensionId}' is not installed"))
                 else actions.open(ext.id, request.item)
             }
-            is LaunchRequest.InstallExtension -> {
-                val answer = JOptionPane.showConfirmDialog(
-                    window,
-                    "Install the extension \"${request.file.name}\"?\n\nExtensions run code on your computer: only install files you trust.",
-                    "Install extension", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE,
-                )
-                if (answer == JOptionPane.OK_OPTION) container.scope.launch {
-                    runCatching { container.fileExtensions.install(request.file) }
-                        .onSuccess { container.events.messages.emit(Message("Installed ${it.manifest.name}")) }
-                        .onFailure { container.events.errors.emit(it) }
-                }
-            }
+            is LaunchRequest.InstallExtension -> container.scope.launch { actions.installExtension(request.file) }
             is LaunchRequest.PlayFiles -> {
                 val offline = container.builtins.offline.value as? OfflineExtension ?: return
                 val tracks: List<Track> = request.files.mapNotNull { offline.trackForFile(it) }

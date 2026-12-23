@@ -34,6 +34,7 @@ import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import dev.echodesktop.app.ui.SearchHistory
 import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.acceptFiles
 import dev.echodesktop.app.ui.components.isPlayPauseShortcut
 import dev.echodesktop.app.ui.components.rememberTypingGuard
 import dev.echodesktop.app.ui.player.MiniPlayer
@@ -50,6 +51,7 @@ import kotlin.system.exitProcess
 
 /** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
 const val KEY_CLOSE_PLAYER = "close_player"
+const val KEY_PAUSE_ON_DISCONNECT = "pause_on_disconnect"
 
 /** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
 const val KEY_INSTANT_OPEN = "instant_open"
@@ -136,7 +138,6 @@ private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long
 
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
-    StartupSampler.start()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
     // launcher's splash closes when the window shows; a start hidden in the tray has none.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
@@ -278,6 +279,7 @@ fun main(args: Array<String>) {
                     e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
                     e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    e.key == Key.F5 -> { actions.refresh(); true }
                     e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
                     e.isCtrlPressed && (e.key == Key.F || e.key == Key.K) -> {
                         if (navigator.top != Screen.Search) navigator.root(Screen.Search)
@@ -309,7 +311,6 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 StartupTimer.step("first frame", "first_frame")
-                StartupSampler.stop()
                 WindowTelemetry.watchMain(window)
                 shown = true
                 startServices(container)
@@ -383,7 +384,10 @@ fun main(args: Array<String>) {
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
                 }
-                androidx.compose.foundation.layout.Box(with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }) {
+                androidx.compose.foundation.layout.Box(
+                    with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }
+                        .acceptFiles { files -> container.launchRequests.tryEmit(DeepLinks.parse(files.map { it.path })) },
+                ) {
                     if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
                     App(container, navigator, actions, themeStore, history)
                 }

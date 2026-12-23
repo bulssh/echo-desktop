@@ -159,6 +159,14 @@ private fun SleepTimer(player: PlayerController) {
             FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
         FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
+        var time by remember { mutableStateOf("") }
+        val wait = dev.echodesktop.core.playback.SleepClock.delayUntil(time)
+        androidx.compose.material3.OutlinedTextField(
+            time, { time = it.take(5) }, modifier = Modifier.width(110.dp), singleLine = true, placeholder = { Text("23:30") },
+        )
+        FilterChip(selected = false, enabled = wait != null, onClick = {
+            dev.echodesktop.core.playback.SleepClock.delayUntil(time)?.let { player.setSleepTimer(it) }
+        }, label = { Text(tr("At this time")) }, modifier = Modifier.align(Alignment.CenterVertically))
     }
 }
 

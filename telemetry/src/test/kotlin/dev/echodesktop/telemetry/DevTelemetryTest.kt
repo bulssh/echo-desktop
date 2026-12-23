@@ -103,6 +103,9 @@ class DevTelemetryTest {
 
     @Test
     fun `the switch stops everything at once, is remembered, and keeps what is recorded`() {
+        // The threads of an earlier test may still be ending.
+        val end = System.nanoTime() + 5_000_000_000
+        while (threads().isNotEmpty() && System.nanoTime() < end) Thread.sleep(20)
         val t = telemetry(sampling = true)
         t.watchUi(Thread.currentThread()) { it.run() }
         val state = MutableStateFlow(EngineState())

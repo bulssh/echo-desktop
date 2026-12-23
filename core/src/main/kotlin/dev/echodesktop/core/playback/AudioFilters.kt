@@ -8,9 +8,10 @@ import kotlin.math.pow
 object AudioFilters {
     /**
      * [outputGain] is the linear gain the player applies after this chain (mpv's volume, cubic:
-     * (percent / 100)³), or 1.0 when that gain is not applied to float samples.
+     * (percent / 100)³), or 1.0 when that gain is not applied to float samples. [fineStretch] is false when
+     * the player has no Rubber Band filter (see [stretches]).
      */
-    fun chain(effects: AudioEffects, outputGain: Double = 1.0): String {
+    fun chain(effects: AudioEffects, outputGain: Double = 1.0, fineStretch: Boolean = true): String {
         val filters = mutableListOf<String>()
         if (effects.skipSilence) {
             // Counted before and after: the player's clock ignores what is removed (see [SkippedSilence]).
@@ -33,7 +34,9 @@ object AudioFilters {
             eq.bands.filter { it.enabled && (!it.type.hasGain || it.gainDb != 0.0) }.forEach { filters += "lavfi=[${it.ffmpeg()}]" }
         }
         val bass = effects.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB)
-        if (bass > 0) filters += "lavfi=[bass=g=$bass:f=110:t=q:w=0.6]"
+        if (bass > 0) filters += if (effects.adaptiveBass) "lavfi=[${adaptiveBass(bass)}]" else "lavfi=[bass=g=$bass:f=110:t=q:w=0.6]"
+        // Before the limiter: rebuilt waves can peak a little higher than the original ones.
+        if (fineStretch && stretches(effects)) filters += STRETCH
         // Slow attack/release: a 5 ms attack (the default) reshapes each bass wave and distorts it.
         // The limiter watches the level after the player's volume (see [limiterLevels]): at a
         // normal listening volume a boost fits below full scale and nothing gets quieter.
@@ -46,6 +49,26 @@ object AudioFilters {
         if (effects.visualizer) filters += "@$VISUALIZER_LABEL:lavfi=[astats=metadata=1:reset=1]"
         return filters.joinToString(",")
     }
+
+    /**
+     * True when the sound is slowed down with its pitch kept. mpv's own filter (scaletempo2) then
+     * repeats 12 ms pieces, heard as a rough, choppy sound. Rubber Band's fine engine rebuilds
+     * the sound instead. mpv hands its speed to the first filter of the chain that accepts it, so
+     * scaletempo2 stays idle. It costs more CPU, hence only for this case: faster than normal,
+     * pieces are dropped, not repeated.
+     */
+    fun stretches(effects: AudioEffects): Boolean = !effects.pitchWithSpeed && speed(effects).toDouble() < 1.0
+
+    /**
+     * Same shelf, but only on the band below 200 Hz, followed by a slow compressor (attack 0.3 s,
+     * release 3 s, so it follows the track, not each beat): bass that is already loud gets less of
+     * the boost. Measured at +15 dB on test signals: +12 dB on a bass-light mix, +9 dB on a
+     * medium one, +6 dB on a bass-heavy one; mids and treble untouched. Small boosts stay whole.
+     */
+    internal fun adaptiveBass(gainDb: Int): String =
+        "acrossover=split=200:order=4th[lo][hi];" +
+            "[lo]bass=g=$gainDb:f=110:t=q:w=0.6,acompressor=threshold=1:ratio=3:attack=300:release=3000:knee=4:detection=rms[l];" +
+            "[l][hi]amix=inputs=2:normalize=0"
 
     /** Input and output levels of the limiter, changed live with mpv's `af-command`. */
     data class LimiterLevels(val levelIn: Double, val levelOut: Double)
@@ -92,6 +115,7 @@ object AudioFilters {
         return peak.coerceAtLeast(0.0)
     }
 
+    private const val STRETCH = "rubberband=engine=finer"
     const val VISUALIZER_LABEL = "viz"
     const val LIMITER_LABEL = "lim"
     const val SILENCE_IN_LABEL = "silin"

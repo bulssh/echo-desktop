@@ -13,6 +13,9 @@
 | extensions | `RealExtensionsCompatTest` (job dédié) | Les 33 extensions du dépôt `extension` : chargement, démarrage, puis recherche, album, playlist, titre et flux sans compte |
 | playback | `MpvEngineTest`, `StreamProxyTest` | Lecture jusqu'à la fin, fichier audio corrompu, proxy local (jetons, Range, 404) |
 | platform-windows | `DpapiTest` (Windows uniquement) | Clé protégée par DPAPI, migration d'une clé non protégée |
+| app | `LocalLibraryTest` | Bibliothèque locale : 120 fichiers audio abîmés, chemins longs et accentués, dossiers en double, index illisible, nouveaux fichiers sans redémarrage |
+| core | `DiskSpaceTest`, `LyricsSearchTest` | Disque presque plein refusé, choix manuel des paroles |
+| platform-windows | `WindowsNetworkTest`, `WindowsAudioOutputTest`, `WindowsAccentTest` | Connexion limitée, écouteurs débranchés, couleur de Windows |
 | app | `DeepLinksTest` | Liens `echo://`, liens hostiles, 20 000 entrées aléatoires, fichiers Unicode, instance unique |
 | CI `package` | Test de fumée MSI | Installation silencieuse, démarrage 25 s sans plantage, désinstallation, aucun fichier programme restant |
 
@@ -25,7 +28,7 @@ Exécutés sur une machine de test Windows le 16/12/2026 (MSI de la CI), en pilo
 | U1 | Premier lancement | Installer le MSI, lancer depuis le menu Démarrer | Fenêtre ouverte, extension « Offline » sélectionnée, aucun message d'erreur | ✅ installation sans droits administrateur, raccourci du menu Démarrer |
 | U2 | Musique locale | Mettre des fichiers dans `Musique`, ouvrir Accueil puis Bibliothèque | Morceaux, albums et artistes listés avec pochettes et tags | ⬜ |
 | U3 | Lecture de base | Lire un album, pause (Espace), suivant (Ctrl+→), recherche dans la barre | Lecture fluide, position mise à jour, raccourcis actifs | ✅ (radio en direct : « Live », sans durée ni barre de position) |
-| U4 | Touches multimédia | Touches Lecture/Suivant du clavier, superposition de volume Windows | Titre affiché par Windows, commandes prises en compte | ⬜ |
+| U4 | Touches multimédia | Touches Lecture/Suivant du clavier, superposition de volume Windows | Titre affiché par Windows, commandes prises en compte | ✅ |
 | U5 | Installer une extension | Extensions → « + » → code de dépôt `extension`, cocher plusieurs extensions | Extensions listées, réglages affichés | ✅ 33 extensions proposées ; plusieurs extensions installées avec succès. **Bug trouvé et corrigé** : réponse du dépôt de taille inconnue refusée (`ExtensionUpdaterTest`) |
 | U6 | Double-clic sur `.eapk` | Double-cliquer un `.eapk` dans l'Explorateur | Confirmation puis installation dans la fenêtre déjà ouverte | ⬜ |
 | U7 | Connexion | Spotify / Deezer : se connecter | Compte enregistré (chiffré), contenu personnalisé | ⬜ nécessite un compte ; formulaires de connexion affichés |
@@ -67,6 +70,8 @@ Les scénarios encore ⬜ demandent un compte, des fichiers locaux ou du matéri
 | Serveur injoignable | Port fermé | Erreur claire, pas de blocage | `StreamProxyTest`, `ExtensionUpdaterTest` |
 | Coupure pendant le téléchargement d'une extension | Connexion coupée à mi-fichier | Erreur, **aucun fichier partiel** (corrigé) | `ExtensionUpdaterTest` |
 | Disque plein pendant une sauvegarde | Écriture qui échoue avec « No space left on device » | Ancien fichier conservé, fichier temporaire supprimé (corrigé) | `AtomicFilesTest` |
+| Disque presque plein avant un téléchargement | Espace libre simulé | Refus avant d'écrire, message clair, rien sur le disque | `DownloadManagerTest`, `DiskSpaceTest` |
+| Fichiers audio abîmés dans la bibliothèque | En-têtes réels suivis d'octets aléatoires, fichier vide | Listés par leur nom ou ignorés, l'analyse continue | `LocalLibraryTest` |
 | Dossier non inscriptible | Un fichier à la place du dossier | Échec propre, rien n'est écrasé | `AtomicFilesTest` |
 | Dossier de téléchargements inutilisable | Un fichier à la place du dossier | Tâches en échec avec message ; **fichiers temporaires supprimés** (corrigé : ils restaient sur le disque) | `DownloadManagerTest` |
 | Chemins longs et Unicode | Arborescence > 260 caractères, accents, idéogrammes, emoji | Lecture / écriture correctes (Windows : chemins UTF-16, préfixe long géré par le JDK) | `AtomicFilesTest` (exécuté en CI Windows) |
@@ -108,6 +113,6 @@ Tests manuels à l'écran, en essayant de mettre l'application en défaut.
 | Fenêtre restaurée (bouton « Niveau inférieur ») | Plus grande que l'écran, barre de lecture cachée sous la barre des tâches ; corrigé (taille bornée à l'écran, centrée) | ✅ corrigé |
 | Libellé sous les résultats | « À importer » peu clair pour un titre en streaming ; remplacé par « En ligne » | ✅ corrigé |
 | En-tête du lecteur plein écran pendant un TrackMix | Affichait « Lecture depuis <album> » ; affiche « Lecture depuis TrackMix » | ✅ corrigé |
-| Temps de démarrage | ≈ 4 s ; cache de classes Java (AppCDS) ajouté, gain à partir du 2e lancement — mesure en cours | 🔁 |
+| Temps de démarrage | 2,5 s sur la machine de test, cache de Java refusé ; en CI, 28 à 49 % de moins avec le cache accepté et le travail en parallèle. À remesurer sur la machine de test | 🔁 |
 | Spotify | Erreur « PlayPlay HTTP 403 » : refus des serveurs Spotify, à corriger par l'auteur de l'extension | ⛔ hors app |
 | « 13 Songs » non traduit (page album d'une extension) | Texte fourni par l'extension, pas par l'application | ⛔ hors app |

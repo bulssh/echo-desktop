@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import dev.echodesktop.app.ui.components.ItemAction
 
 import dev.echodesktop.app.ui.DialogRequest
+import dev.echodesktop.app.ui.editing
 
 import dev.brahmkshatriya.echo.common.clients.FollowClient
 
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,7 +103,7 @@ fun ExtensionFeedScreen(
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
     }, emptyText = emptyText, quickFirstShelf = quickFirstShelf)
@@ -138,7 +140,8 @@ fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
 @Composable
-fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: List<String>, onSearched: (String) -> Unit) {
+fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: dev.echodesktop.app.ui.SearchHistory, onSearched: (String) -> Unit) {
+    val recent by history.items.collectAsState()
     // The field is in the top bar (SearchModel); this page shows suggestions, history and results.
     val model = dev.echodesktop.app.ui.SearchModel
     val query = model.query
@@ -178,13 +181,20 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
                 Column(Modifier.padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
                     Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (history.isNotEmpty()) {
-                        Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
+                    if (recent.isNotEmpty()) {
+                        Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge)
+                            TextButton(onClick = history::clear) { Text(tr("Clear")) }
+                        }
                         androidx.compose.foundation.layout.FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            history.take(15).forEach { h ->
-                                OutlinedButton(onClick = { model.submit(extension.id, h) }, shape = MaterialTheme.shapes.small) { Text(h) }
+                            recent.take(15).forEach { h ->
+                                OutlinedButton(onClick = { model.submit(extension.id, h) }, shape = MaterialTheme.shapes.small) {
+                                    Text(h)
+                                    Icon(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"),
+                                        Modifier.padding(start = 8.dp).size(14.dp).clickable { history.remove(h) })
+                                }
                             }
                         }
                     }
@@ -193,7 +203,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
         } else {
             val scope = rememberCoroutineScope()
             val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
-            LaunchedEffect(state) { state.load() }
+            LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
             FeedView(state, extension.id, actions, currentTrackId, header = { PageTitle(tr("Results for “{}”", q)) })
         }
     }
@@ -226,7 +236,7 @@ fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () 
 fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?) {
     val scope = rememberCoroutineScope()
     val state = remember(feed) { FeedState(scope) { feed } }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) })
 }
 
@@ -237,7 +247,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     var loaded by remember(item) { mutableStateOf(item) }
     var tracks by remember(item) { mutableStateOf<List<Track>?>(null) }
     var reload by remember(item) { mutableStateOf(0) }
-    LaunchedEffect(item, reload) {
+    LaunchedEffect(item, reload, actions.navigator.refreshes) {
         val full = when (item) {
             is Album -> extension.getIf<AlbumClient, EchoMediaItem> { loadAlbum(item) }
             is Playlist -> extension.getIf<PlaylistClient, EchoMediaItem> { loadPlaylist(item) }
@@ -260,13 +270,14 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             feed ?: emptyList<Shelf>().toFeed()
         }
     }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
+    val listed = remember(tracks) { tracks?.mapTo(HashSet()) { it.id }.orEmpty() }
     var sort by remember(item) { mutableStateOf(TrackSort.Original) }
     var reversed by remember(item) { mutableStateOf(false) }
     val list = remember(tracks, sort, reversed) { tracks?.let { sort.apply(it, reversed) }.orEmpty() }
     // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
     val editable = sort == TrackSort.Original && !reversed
-    FeedView(state, extension.id, actions, currentTrackId, header = {
+    FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
         Column {
             Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
                 Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else 196.dp, circle = loaded is Artist,
@@ -290,10 +301,11 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         FollowButton(extension, loaded, actions)
                         val current = loaded
                         if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
-                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
+                            val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
+                            if (!fixed) OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
                             OutlinedButton(onClick = { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }) { Text(tr("Add tracks")) }
-                            OutlinedButton(onClick = {
-                                actions.dialog.value = DialogRequest.Confirm("Delete playlist", "Delete \"${current.title}\"? This cannot be undone.") {
+                            if (!fixed) OutlinedButton(onClick = {
+                                actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
                                     scope.launch {
                                         extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
                                             .onSuccess { actions.navigator.back() }
@@ -341,7 +353,7 @@ private fun playlistTrackActions(
 ): List<ItemAction> {
     if (item !is Playlist || !item.isEditable || actions.client(extension.id) !is PlaylistEditClient) return emptyList()
     fun edit(block: suspend PlaylistEditClient.() -> Unit) = scope.launch {
-        extension.getAs<PlaylistEditClient, Unit> { block() }.onSuccess { onChanged() }.onFailure { actions.reportError(it) }
+        extension.getAs<PlaylistEditClient, Unit> { editing(item, tracks) { block() } }.onSuccess { onChanged() }.onFailure { actions.reportError(it) }
     }
     return buildList {
         add(ItemAction(tr("Remove from playlist")) { edit { removeTracksFromPlaylist(item, tracks, listOf(index)) } })

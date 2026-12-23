@@ -104,12 +104,14 @@ class LayoutShotsTest {
 
     private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {
         runCatching {
-            val scene = ImageComposeScene(w, h, Density(1f), content = content)
+            val thread = RenderThread()
+            val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = thread, content = content)
             try {
                 val start = System.nanoTime()
                 var image: Image = scene.render(0)
                 repeat(FRAMES) {
                     Thread.sleep(FRAME_GAP_MS)
+                    thread.runPending()
                     image = scene.render(System.nanoTime() - start)
                 }
                 File(out, "$name.jpg").writeBytes(encode(image))
@@ -117,6 +119,16 @@ class LayoutShotsTest {
                 scene.close()
             }
         }.onFailure { failures += "$name: $it" }
+    }
+
+    /**
+     * Keeps the work of the interface on the thread that draws, as the real window does. By default a
+     * scene goes on with it on whichever background thread changed something, in the middle of a drawing.
+     */
+    private class RenderThread : kotlinx.coroutines.CoroutineDispatcher() {
+        private val pending = java.util.concurrent.ConcurrentLinkedQueue<Runnable>()
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { pending += block }
+        fun runPending() { while (true) (pending.poll() ?: return).run() }
     }
 
     /** A few silent WAV files (over 10 s: shorter ones are hidden) with long and non-Latin names, in artist/album folders with a cover. */

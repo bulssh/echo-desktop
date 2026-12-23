@@ -9,9 +9,12 @@ import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.NetworkConnection
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.builtin.LocalCovers
+import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.downloads.DownloadEnvironment
@@ -27,6 +30,8 @@ import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.data.EncryptedUserStore
 import dev.echodesktop.data.StoredSettings
 import dev.echodesktop.extensions.FileExtensionSource
+import dev.echodesktop.platformwindows.OutputLoss
+import dev.echodesktop.platformwindows.WindowsAudioOutput
 import dev.echodesktop.platformwindows.WindowsMediaControls
 import dev.echodesktop.platformwindows.WindowsPlatform
 import dev.echodesktop.playback.StreamProxy
@@ -34,12 +39,17 @@ import dev.echodesktop.playback.mpv.MpvEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Builds and owns every service of the application (manual dependency injection). */
@@ -67,7 +77,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val settings = StoredSettings(paths, cipher)
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
     val fileExtensions = FileExtensionSource(paths)
-    val builtins = BuiltinExtensions(this)
+    val builtins = BuiltinExtensions(this, cipher)
     /** Embedded browser, created lazily (Chromium is downloaded on first use). */
     val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
 
@@ -117,7 +127,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         scope = scope,
         cipher = cipher,
     ).apply {
-        onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
+        onCompleted = { rescanLocalMusic() }
     }
 
     init {
@@ -150,6 +160,11 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         }
     }
 
+    /** Looks through the music folders again (new download, F5). */
+    suspend fun rescanLocalMusic() {
+        (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true)
+    }
+
     /** Loads every track of an album or playlist (used by downloads and "play all"). */
     suspend fun loadTracks(extensionId: String, item: EchoMediaItem): List<Track> {
         val ext = extensions.music.value.find { it.id == extensionId } ?: error("Extension $extensionId is not available")
@@ -171,6 +186,20 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             .toMap()
         dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(downloads.tasks.value)
         scope.launch { downloads.tasks.collectLatest { dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(it) } }
+        if (WindowsPlatform.isWindows && engine != null && player != null) watchOutput(engine, player)
+        // Limited connection (phone hotspot…): the stream quality and the extensions follow it.
+        if (WindowsPlatform.isWindows) scope.launch(Dispatchers.IO) {
+            while (true) {
+                events.network.value = if (dev.echodesktop.platformwindows.WindowsNetwork.isMetered()) NetworkConnection.Metered else NetworkConnection.Unmetered
+                delay(60_000)
+            }
+        }
+        scope.launch {
+            val batch = dev.echodesktop.core.downloads.DownloadBatch()
+            downloads.tasks.collect { tasks ->
+                batch.look(tasks)?.let { events.messages.emit(Message(trCount(it, "{} track downloaded", "{} tracks downloaded"))) }
+            }
+        }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
         scope.launch {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
@@ -181,6 +210,32 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             downloads.resume()
             extensionUpdates.startAutoCheck()
             dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
+        }
+    }
+
+    /** Pauses when the headphones being used go away, rather than playing on the speakers. */
+    private fun watchOutput(engine: AudioEngine, player: PlayerController) {
+        // Windows wants its audio objects used from the thread that opened them.
+        val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "audio-output").apply { isDaemon = true } }.asCoroutineDispatcher()
+        scope.launch(thread) {
+            engine.state.map { !it.isPaused && !it.isIdle }.distinctUntilChanged().collectLatest { playing ->
+                if (!playing) return@collectLatest
+                try {
+                    WindowsAudioOutput().use { output ->
+                        val loss = OutputLoss(output::isActive)
+                        while (true) {
+                            if (loss.look(output.defaultId()) && settings.app.getBoolean(KEY_PAUSE_ON_DISCONNECT) != false) {
+                                log.info("The audio output in use is gone: paused")
+                                player.pause()
+                            }
+                            delay(500)
+                        }
+                    }
+                } catch (e: IllegalStateException) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    log.warn("The audio output cannot be watched", e)
+                }
+            }
         }
     }
 

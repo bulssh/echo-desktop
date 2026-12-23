@@ -1,5 +1,75 @@
 # Suivi d'avancement
 
+## Point d'étape : playlists et J'aime tenus par Echo
+
+- **Constat** : la musique locale n'avait ni playlists ni J'aime, et Unified ne pouvait pas mélanger plusieurs services, contrairement à Android.
+- **Musique locale** (`OfflineExtension`) : onglet Playlists, création, modification, image, ordre, suppression, J'aime, radio d'une playlist.
+- **Unified** : ses propres playlists, avec des titres de n'importe quel service et de la musique locale. « Ajouter des titres » cherche dans tous les services à la fois. Un J'aime est gardé dans Unified et transmis au service s'il l'accepte. Les playlists des services y sont en lecture seule, comme sur Android.
+- **Stockage** (`PlaylistStore`, dossier de données `playlists/`) : un fichier par playlist, écrit de façon atomique avant de rendre la main, version précédente conservée (`.bak`), fichier abîmé mis de côté (`.corrupt`) et jamais effacé. Celles d'Unified sont chiffrées, comme la file d'attente, car un titre de service peut contenir un jeton d'accès.
+- **Nouvelle analyse de la bibliothèque** : un fichier absent reste dans la playlist ; un fichier déplacé ou renommé est retrouvé si un seul fichier a le même titre, artiste, album et durée.
+- La playlist « J'aime » se modifie, mais ne se renomme pas et ne se supprime pas.
+- Tests : `PlaylistStoreTest`, `OfflinePlaylistsTest`, `UnifiedExtensionTest`.
+- **À vérifier à l'écran** : cœur du lecteur sur un titre local, menu « Ajouter à une playlist », barre latérale, onglet « Mes playlists » d'Unified.
+
+## Point d'étape : démarrage
+
+- **Constat** : le cache de démarrage livré dans le `.msi` (`app.jsa`) était refusé sur toute machine autre que celle de la construction, car Java 21 y retient le chemin de construction des fichiers. La CI ne le voyait pas : elle installait là où elle construisait. Mesuré sur la machine de test : 2,5 s à chaud, sans cache.
+- **Java 25 et son cache** (`app.aot`) : ne dépend plus du chemin, et contient aussi les classes déjà liées et leurs profils. L'essai précédent avait échoué (5,2 s) parce que Java refuse ce cache si l'heure d'un `.jar` change, or Windows Installer enregistre des heures locales. Les `.jar` ont maintenant une heure fixe, remise en place par Echo au premier lancement (`InstalledJars`) : **le premier lancement après une installation reste lent, les suivants profitent du cache**.
+- **En parallèle** (`Main.kt`, `StartupWarmUp`) : le journal et les services se préparent pendant que la fenêtre se crée. L'icône n'est décodée qu'une fois (deux avant), l'icône de notification attend la première image.
+- **Mesuré en CI** (`.msi` installés, 10 à 12 lancements chacun, médianes jusqu'à la première image) : 1,63 s → 0,83 s sur une machine, 2,67 s → 1,93 s sur une autre plus lente, où Java met 1 s à charger son cache (cause à l'étude).
+- **Garde-fou** : la CI installe dans un autre fuseau horaire et sans le dossier de construction, puis échoue si Java refuse le cache.
+- **0,5 s** : pas atteint à froid. L'ouverture instantanée (Echo prêt dans la zone de notification, réglage activé par défaut) reste le moyen d'y arriver.
+- Au passage : l'identifiant de session, vide dans le journal (`[-]`), est de nouveau écrit.
+
+## Point d'étape : écarts entre la mission et le code
+
+Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
+
+| Manque trouvé | État |
+|---|---|
+| Listes de titres coupées à 10, sans suite | Bouton « Tout afficher » |
+| Nouveaux fichiers ou dossiers locaux ignorés jusqu'au redémarrage | Dossiers surveillés par Windows (`LibraryWatcher`), `F5` et bouton Actualiser |
+| `.eapk` installé et désinstallé sans confirmation | Fenêtre avec auteur, version et SHA-256 ; confirmation avant de désinstaller |
+| Espace disque jamais vérifié | `DiskSpace`, avant chaque téléchargement |
+| Masquer, état du J'aime, playlist privée, effacer l'historique | Ajoutés aux menus |
+| Paroles fausses impossibles à changer | Choix manuel (`LyricsPicker`) ; un titre téléchargé garde le choix |
+| Connexion limitée jamais détectée | `WindowsNetwork` et second réglage de qualité |
+| Musique qui continue sur les haut-parleurs, écouteurs débranchés | `WindowsAudioOutput`, réglable |
+| Glisser-déposer annoncé mais absent | Fichiers audio et `.eapk` déposés sur la fenêtre |
+| Couleur personnalisée ou de Windows | Réglages, Apparence |
+
+- **Reste** : langues autres que le français et l'anglais, boutons de la barre des tâches, Jump List, mise à jour depuis l'application.
+- **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
+
+## Point d'étape : ralenti propre sans changement de hauteur
+
+- **Constat** : au ralenti, hauteur conservée, le son était rugueux et saccadé. Le filtre par défaut de mpv (`scaletempo2`) répète des morceaux de 12 ms.
+- **Correction** (`AudioFilters.stretches`) : Rubber Band, moteur « finer », déjà présent dans la libmpv fournie. Seulement sous 1× avec la hauteur conservée ; hauteur liée, vitesse normale et accéléré inchangés. Placé avant le limiteur. Sans Rubber Band dans la libmpv, retour au filtre de mpv.
+- **Mesure** (mpv 0.37, signaux de synthèse, écart au même son généré directement au ralenti, plus bas = mieux) :
+
+| Signal | 0,5× avant | 0,5× après | 0,8× avant | 0,8× après |
+|---|---|---|---|---|
+| Voix | -15,7 dB | -21,5 dB | -13,9 dB | -20,5 dB |
+| Nappe d'accords | -3,4 dB | -4,3 dB | -4,1 dB | -4,5 dB |
+| Mélange complet | -5,1 dB | -5,5 dB | -4,9 dB | -5,5 dB |
+| Batterie | -0,9 dB | 0,2 dB | -3,9 dB | -6,4 dB |
+| Accord pur | -13,5 dB | -11,9 dB | -15,1 dB | -13,2 dB |
+
+- **Coût** : environ 13 % d'un cœur au lieu de 1 % à 0,7×, seulement pendant ce ralenti. Des fenêtres plus longues dans `scaletempo2` ne corrigeaient pas le défaut.
+- **À juger à l'oreille** : batterie à 0,5× et moins (attaques un peu adoucies).
+
+## Point d'étape : basses adaptées à chaque titre (option)
+
+Nouvelle option « Adapter les basses à chaque titre » sous le curseur des basses, désactivée par défaut (le renforcement fixe reste identique). Activée : même filtre de basses, mais seulement sur la bande sous 200 Hz (`acrossover` 4e ordre), suivi d'un compresseur lent (`acompressor` seuil 0 dBFS RMS, ratio 3, attaque 0,3 s, relâche 3 s), puis recombinaison ; limiteur inchangé. Mesure FFmpeg 6.1, basses +15 dB, signaux test :
+
+| Signal | Graves, fixe | Graves, adapté | Médiums |
+|---|---|---|---|
+| Pauvre en basses | +14 dB | +12 dB | inchangés |
+| Moyen | +14 dB | +9 dB | inchangés |
+| Riche en basses | +14 dB | +6 dB | inchangés |
+
+Test `MpvEngineTest` avec la vraie libmpv : lecture, pause avec libération de la sortie, reprise, recherche et titre suivant.
+
 ## Point d'étape : le mini-lecteur ne disparaît plus en changeant de vue
 
 - **Constat** : le mini-lecteur disparaissait environ 0,5 s à l'ouverture et à la fermeture des paroles. L'ancienne fenêtre était fermée avant que la nouvelle soit dessinée.
