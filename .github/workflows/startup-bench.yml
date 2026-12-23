@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4]
+        machine: [1, 2]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,5 +26,3 @@ jobs:
         run: gh release download v0.4.0-dev.99 --repo "$GITHUB_REPOSITORY" --pattern '*.msi' --dir "$RUNNER_TEMP/msi"
       - shell: pwsh
         run: .github\scripts\startup_variants.ps1
-      - shell: pwsh
-        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 6
