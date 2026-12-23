@@ -60,6 +60,7 @@ class RealExtensionsCompatTest {
                     throw e
                 }
                 printPlatformReferences(File(dir, "code"), m.id)
+                printClosedResponses(File(dir, "code"), m.id)
                 loader.use {
                     // ffmpeg-kit (EchoDown) must initialise without its Android native library.
                     runCatching { Class.forName("com.arthenica.ffmpegkit.FFmpegKitConfig", false, loader) }.getOrNull()?.let { cls ->
@@ -260,6 +261,22 @@ class RealExtensionsCompatTest {
             }
         }
         refs.forEach { println("  uses $it") }
+    }
+
+    /** Methods changed by UnclosedResponseFixer: none for Deezer means its code has changed. */
+    private fun printClosedResponses(codeDir: File, id: String) {
+        codeDir.listFiles { f -> f.extension == "jar" && f.name.startsWith("$id-") }.orEmpty().forEach { jar ->
+            java.util.zip.ZipFile(jar).use { zip ->
+                zip.entries().asSequence().filter { it.name.endsWith("/DeezerApi.class") }.forEach { entry ->
+                    val cls = org.objectweb.asm.tree.ClassNode()
+                    org.objectweb.asm.ClassReader(zip.getInputStream(entry).readBytes()).accept(cls, 0)
+                    val fixed = cls.methods.filter { m ->
+                        m.instructions.any { it is org.objectweb.asm.tree.MethodInsnNode && it.owner == "dev/echodesktop/shim/HttpResponses" }
+                    }
+                    println("  responses closed after their headers in ${cls.name}: ${fixed.map { it.name }}")
+                }
+            }
+        }
     }
 
     private fun Class<*>.allInterfaces(): Set<Class<*>> =

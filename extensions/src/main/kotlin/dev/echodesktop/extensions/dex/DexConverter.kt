@@ -26,7 +26,7 @@ data class ConversionResult(val jar: File, val failedMethods: List<String>)
  */
 object DexConverter {
     /** Bumped whenever the produced code changes, so cached jars are regenerated. */
-    const val VERSION = 10 // 10: constructors called but missing, whatever the call site
+    const val VERSION = 11 // 11: Deezer's response left open at startup
 
     private fun rewriteNatives(root: java.nio.file.Path, constructors: TrivialConstructorFix) {
         val classes = Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".class") }.toList() }
@@ -56,6 +56,7 @@ object DexConverter {
             pass("fix Kotlin names") { KotlinNameFixer.fix(it) }
             pass("fix interface calls") { interfaceFixer.fix(it) }
             pass("fix abstract flag") { InstantiatedAbstractFixer.fix(it, instantiated) }
+            pass("close unread responses") { UnclosedResponseFixer.fix(it) }
             pass("rewrite native methods") { NativeRewriter.rewrite(it) }
             if (dirty) Files.write(path, bytes)
         }
