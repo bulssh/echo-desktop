@@ -69,6 +69,8 @@ data class AudioEffects(
     val pitchWithSpeed: Boolean = false,
     val skipSilence: Boolean = false,
     val bassBoostDb: Int = 0,
+    /** Adapts the bass boost to each track: full on tracks with little bass, lighter on bass-heavy ones. */
+    val adaptiveBass: Boolean = false,
     /** Gain in dB for each band of [EQ_BANDS_HZ]. */
     val equalizerDb: List<Int> = List(EQ_BANDS_HZ.size) { 0 },
     val equalizerEnabled: Boolean = false,

@@ -198,6 +198,9 @@ internal val French: Map<String, String> = mapOf(
     "Response too large" to "Réponse trop volumineuse",
     "Speed: {}" to "Vitesse : {}",
     "Bass boost: {} dB" to "Renforcement des basses : {} dB",
+    "Adapt the bass to each track" to "Adapter les basses à chaque titre",
+    "Full boost on tracks with little bass, lighter on bass-heavy ones, for a more even sound. The effect changes slowly within a track" to
+        "Renforcement complet sur les titres pauvres en basses, plus léger sur les titres déjà chargés, pour un rendu plus régulier. L'effet évolue lentement au fil du titre",
     "Add to queue" to "Ajouter à la file",
     "Go to artist" to "Aller à l'artiste",
     "Stops at the end of this track" to "S'arrête à la fin de ce titre",

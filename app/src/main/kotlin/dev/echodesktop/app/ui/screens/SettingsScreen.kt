@@ -216,6 +216,11 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 Slider(effects.bassBoostDb.toFloat(), setBass, valueRange = bassRange,
                     modifier = Modifier.width(260.dp).sliderKeys(effects.bassBoostDb.toFloat(), bassRange, 1f, setBass, ownFocus = false))
             }
+            Toggle(
+                tr("Adapt the bass to each track"),
+                tr("Full boost on tracks with little bass, lighter on bass-heavy ones, for a more even sound. The effect changes slowly within a track"),
+                effects.adaptiveBass,
+            ) { container.audio.setEffects(effects.copy(adaptiveBass = it)) }
             Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
             if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }
             Toggle(

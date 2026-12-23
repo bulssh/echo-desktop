@@ -33,6 +33,7 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         store.putBoolean(KEY_PITCH, e.pitchWithSpeed)
         store.putBoolean(KEY_SKIP_SILENCE, e.skipSilence)
         store.putInt(KEY_BASS, e.bassBoostDb)
+        store.putBoolean(KEY_ADAPTIVE_BASS, e.adaptiveBass)
         store.putBoolean(KEY_EQ_ENABLED, e.equalizerEnabled)
         store.putString(KEY_EQ, e.equalizerDb.joinToString(","))
         store.putBoolean(KEY_PEQ_ENABLED, e.parametric.enabled)
@@ -50,6 +51,7 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
                 pitchWithSpeed = store.getBoolean(KEY_PITCH) ?: false,
                 skipSilence = store.getBoolean(KEY_SKIP_SILENCE) ?: false,
                 bassBoostDb = store.getInt(KEY_BASS) ?: 0,
+                adaptiveBass = store.getBoolean(KEY_ADAPTIVE_BASS) ?: false,
                 equalizerDb = bands ?: List(AudioEffects.EQ_BANDS_HZ.size) { 0 },
                 equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED) ?: false,
                 parametric = dev.echodesktop.core.playback.ParametricEq.decode(store.getString(KEY_PEQ), store.getBoolean(KEY_PEQ_ENABLED) ?: false),
@@ -64,6 +66,7 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         const val KEY_PITCH = "playback_pitch_follows_speed"
         const val KEY_SKIP_SILENCE = "skip_silence"
         const val KEY_BASS = "bass_boost"
+        const val KEY_ADAPTIVE_BASS = "bass_boost_adaptive"
         const val KEY_EQ = "equalizer_bands"
         const val KEY_EQ_ENABLED = "equalizer_enabled"
         const val KEY_PEQ = "parametric_eq"

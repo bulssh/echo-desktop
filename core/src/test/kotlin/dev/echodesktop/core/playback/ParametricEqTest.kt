@@ -113,4 +113,17 @@ class ParametricEqTest {
         assertTrue("@lim:lavfi=[alimiter=level_in=0.015625:level_out=64.000000:limit=0.95:attack=50:release=1000:level=0]" in chain, chain)
         assertEquals("", AudioFilters.chain(AudioEffects()))
     }
+
+    @Test
+    fun `the adaptive bass is off by default and leaves the fixed boost unchanged`() {
+        assertEquals(false, AudioEffects().adaptiveBass)
+        val fixed = AudioFilters.chain(AudioEffects(bassBoostDb = 15), 0.008)
+        assertTrue("lavfi=[bass=g=15:f=110:t=q:w=0.6]" in fixed && "acrossover" !in fixed, fixed)
+        val adaptive = AudioFilters.chain(AudioEffects(bassBoostDb = 15, adaptiveBass = true), 0.008)
+        assertTrue("lavfi=[acrossover=split=200:order=4th[lo][hi];[lo]bass=g=15:" in adaptive, adaptive)
+        assertTrue("acompressor=threshold=1:ratio=3:attack=300:release=3000" in adaptive, adaptive)
+        // Same limiter levels: the compressor only lowers what the fixed boost would give.
+        assertEquals(fixed.substringAfter("@lim:"), adaptive.substringAfter("@lim:"))
+        assertEquals("", AudioFilters.chain(AudioEffects(adaptiveBass = true)))
+    }
 }

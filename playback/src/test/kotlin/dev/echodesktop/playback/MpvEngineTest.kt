@@ -65,6 +65,32 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `the adaptive bass plays through pause, seek and the next track`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val bass = Wav.sine(File(dir, "bass.wav"), seconds = 4, hz = 60.0, amplitude = 20_000).absolutePath
+            engine.setVolume(20)
+            engine.setEffects(AudioEffects(bassBoostDb = 15, adaptiveBass = true, visualizer = true))
+            assertTrue("acrossover" in engine.properties()["af"].orEmpty(), engine.properties()["af"])
+            suspend fun sounds() = withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            engine.load(EngineSource(bass))
+            withTimeout(10_000) { engine.state.first { it.positionMs > 300 } }
+            sounds()
+            // Paused past the output release, then played: the output is switched and the filters rebuilt.
+            engine.pause()
+            delay(600)
+            engine.play()
+            withTimeout(5_000) { engine.state.first { !it.isPaused && it.positionMs > 600 } }
+            sounds()
+            engine.seekTo(2_000)
+            withTimeout(5_000) { engine.state.first { it.positionMs > 2_100 } }
+            sounds()
+            engine.load(EngineSource(bass))
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
     fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
         val backend = MemoryBackend()
         dev.echodesktop.core.telemetry.Telemetry.backend = backend
@@ -209,14 +235,14 @@ class MpvEngineTest {
 
 object Wav {
     /** Writes a 16-bit mono 44.1 kHz sine wave. */
-    fun sine(file: File, seconds: Int): File {
+    fun sine(file: File, seconds: Int, hz: Double = 440.0, amplitude: Int = 8000): File {
         val rate = 44_100
         val samples = rate * seconds
         val data = java.nio.ByteBuffer.allocate(44 + samples * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         data.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVE".toByteArray())
         data.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
         data.put("data".toByteArray()).putInt(samples * 2)
-        repeat(samples) { i -> data.putShort((Math.sin(2 * Math.PI * 440 * i / rate) * 8000).toInt().toShort()) }
+        repeat(samples) { i -> data.putShort((Math.sin(2 * Math.PI * hz * i / rate) * amplitude).toInt().toShort()) }
         file.writeBytes(data.array())
         return file
     }
