@@ -1,5 +1,25 @@
 # Suivi d'avancement
 
+## Point d'étape : écarts entre la mission et le code
+
+Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
+
+| Manque trouvé | État |
+|---|---|
+| Listes de titres coupées à 10, sans suite | Bouton « Tout afficher » |
+| Nouveaux fichiers ou dossiers locaux ignorés jusqu'au redémarrage | Dossiers surveillés par Windows (`LibraryWatcher`), `F5` et bouton Actualiser |
+| `.eapk` installé et désinstallé sans confirmation | Fenêtre avec auteur, version et SHA-256 ; confirmation avant de désinstaller |
+| Espace disque jamais vérifié | `DiskSpace`, avant chaque téléchargement |
+| Masquer, état du J'aime, playlist privée, effacer l'historique | Ajoutés aux menus |
+| Paroles fausses impossibles à changer | Choix manuel (`LyricsPicker`) ; un titre téléchargé garde le choix |
+| Connexion limitée jamais détectée | `WindowsNetwork` et second réglage de qualité |
+| Musique qui continue sur les haut-parleurs, écouteurs débranchés | `WindowsAudioOutput`, réglable |
+| Glisser-déposer annoncé mais absent | Fichiers audio et `.eapk` déposés sur la fenêtre |
+| Couleur personnalisée ou de Windows | Réglages, Apparence |
+
+- **Reste** : langues autres que le français et l'anglais, boutons de la barre des tâches, Jump List, notification de fin de téléchargement, heure précise de la minuterie, mise à jour depuis l'application.
+- **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
+
 ## Point d'étape : ralenti propre sans changement de hauteur
 
 - **Constat** : au ralenti, hauteur conservée, le son était rugueux et saccadé. Le filtre par défaut de mpv (`scaletempo2`) répète des morceaux de 12 ms.
