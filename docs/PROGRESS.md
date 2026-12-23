@@ -1,5 +1,17 @@
 # Suivi d'avancement
 
+## Point d'étape : basses adaptées à chaque titre (option)
+
+Nouvelle option « Adapter les basses à chaque titre » sous le curseur des basses, désactivée par défaut (le renforcement fixe reste identique). Activée : même filtre de basses, mais seulement sur la bande sous 200 Hz (`acrossover` 4e ordre), suivi d'un compresseur lent (`acompressor` seuil 0 dBFS RMS, ratio 3, attaque 0,3 s, relâche 3 s), puis recombinaison ; limiteur inchangé. Mesure FFmpeg 6.1, basses +15 dB, signaux test :
+
+| Signal | Graves, fixe | Graves, adapté | Médiums |
+|---|---|---|---|
+| Pauvre en basses | +14 dB | +12 dB | inchangés |
+| Moyen | +14 dB | +9 dB | inchangés |
+| Riche en basses | +14 dB | +6 dB | inchangés |
+
+Test `MpvEngineTest` avec la vraie libmpv : lecture, pause avec libération de la sortie, reprise, recherche et titre suivant.
+
 ## Point d'étape : le mini-lecteur ne disparaît plus en changeant de vue
 
 - **Constat** : le mini-lecteur disparaissait environ 0,5 s à l'ouverture et à la fermeture des paroles. L'ancienne fenêtre était fermée avant que la nouvelle soit dessinée.
