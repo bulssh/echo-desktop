@@ -19,9 +19,10 @@ object WindowsJumpList {
         ShellCom.run { write(executable, entries) }.onFailure { log.warn("Cannot fill the jump list", it) }
     }
 
-    /** Runs on a [ShellCom] thread. */
-    internal fun write(executable: File, entries: List<Entry>) {
+    /** Runs on a [ShellCom] thread. [appId]: only for a process Windows does not take for an application of its own. */
+    internal fun write(executable: File, entries: List<Entry>, appId: String? = null) {
         ShellCom.create(DESTINATION_LIST_CLASS, DESTINATION_LIST).use { list ->
+            if (appId != null) list.call(SET_APP_ID, WString(appId))
             list.get(BEGIN_LIST, IntByReference(), GUID(OBJECT_ARRAY)).close()
             if (entries.isNotEmpty()) ShellCom.create(COLLECTION_CLASS, COLLECTION).use { links ->
                 entries.forEach { entry -> link(executable, entry).use { links.call(ADD_OBJECT, it.pointer) } }
@@ -58,6 +59,7 @@ object WindowsJumpList {
     private const val TITLE_KEY = "{F29F85E0-4FF9-1068-AB91-08002B27B3D9}"
     private const val TITLE_ID = 2
     private const val WIDE_STRING: Short = 31
+    private const val SET_APP_ID = 3
     private const val BEGIN_LIST = 4
     private const val ADD_USER_TASKS = 7
     private const val COMMIT_LIST = 8

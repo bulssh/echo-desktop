@@ -32,7 +32,12 @@ class WindowsTaskbarTest {
     @EnabledOnOs(OS.WINDOWS)
     fun `Windows takes the jump list`() {
         val java = File(System.getProperty("java.home"), "bin/java.exe")
-        ShellCom.run { WindowsJumpList.write(java, listOf(WindowsJumpList.Entry("Été", "echo://music/test"))) }.getOrThrow()
-        ShellCom.run { WindowsJumpList.write(java, emptyList()) }.getOrThrow()
+        ShellCom.run { WindowsJumpList.write(java, listOf(WindowsJumpList.Entry("Été", "echo://music/test")), TEST_APP) }.getOrThrow()
+        ShellCom.run { WindowsJumpList.write(java, emptyList(), TEST_APP) }.getOrThrow()
+    }
+
+    private companion object {
+        // The tests run in java.exe, which the taskbar does not treat as an application by itself.
+        const val TEST_APP = "EchoDesktop.Tests"
     }
 }
