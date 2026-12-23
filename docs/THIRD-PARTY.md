@@ -10,7 +10,8 @@
 | Coil 3 | Chargement d'images | Apache 2.0 |
 | dex2jar (de.femtopedia) | Conversion dex → JVM des extensions | Apache 2.0 |
 | JNA / JNA Platform | Accès à libmpv et aux API Windows (DPAPI, registre) | Apache 2.0 / LGPL 2.1 |
-| libmpv (mpv) | Lecture audio, contrôles média Windows | LGPL 2.1+ (build LGPL) |
+| libmpv (mpv) | Lecture audio, contrôles média Windows | GPL (la DLL fournie contient Rubber Band) |
+| Rubber Band (inclus dans libmpv) | Ralenti sans changement de hauteur | GPL 2.0+ |
 | jaudiotagger | Lecture / écriture des tags audio | LGPL 2.1 |
 | SLF4J, Logback | Journalisation | MIT / EPL 1.0 – LGPL 2.1 |
 | JUnit 5 | Tests | EPL 2.0 |

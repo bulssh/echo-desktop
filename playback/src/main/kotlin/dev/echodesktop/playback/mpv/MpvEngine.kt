@@ -124,10 +124,12 @@ class MpvEngine(
         if (rc < 0) log.warn("mpv option {}={} rejected: {}", name, value, lib.mpv_error_string(rc))
     }
 
-    private fun property(name: String, value: String) {
-        if (closed.get()) return
+    /** False when mpv refused the value. */
+    private fun property(name: String, value: String): Boolean {
+        if (closed.get()) return true
         val rc = lib.mpv_set_property_string(ctx, name, value)
         if (rc < 0) log.warn("mpv property {} rejected: {}", name, lib.mpv_error_string(rc))
+        return rc >= 0
     }
 
     private fun observe(id: Long, name: String, format: Int) {
@@ -185,9 +187,10 @@ class MpvEngine(
     override fun play() = synchronized(outputLock) {
         restoreOutput()
         property("pause", "no")
+        Unit
     }
 
-    override fun pause() = property("pause", "yes")
+    override fun pause() { property("pause", "yes") }
     override fun stop() { command("stop") }
 
     private fun selectOutput(released: Boolean) {
@@ -250,6 +253,7 @@ class MpvEngine(
     }
 
     private val levelsLock = Any()
+    private var fineStretch = true
     private var volumePercent = 100
     /** Limiter levels written in the `af` option, the ones mpv uses whenever it rebuilds the chain. */
     private var afLevels: AudioFilters.LimiterLevels? = null
@@ -292,8 +296,14 @@ class MpvEngine(
     }
 
     private fun writeChain(): String {
-        val chain = AudioFilters.chain(effects, outputGain())
-        property("af", chain)
+        var chain = AudioFilters.chain(effects, outputGain(), fineStretch)
+        if (!property("af", chain) && fineStretch && AudioFilters.stretches(effects)) {
+            // A libmpv built without Rubber Band refuses the whole chain: keep the other effects.
+            log.warn("No Rubber Band in this libmpv: slowed playback uses mpv's own filter")
+            fineStretch = false
+            chain = AudioFilters.chain(effects, outputGain(), fineStretch)
+            property("af", chain)
+        }
         afLevels = if ("@${AudioFilters.LIMITER_LABEL}:" in chain) AudioFilters.limiterLevels(effects, outputGain()) else null
         liveLevels = afLevels
         return chain

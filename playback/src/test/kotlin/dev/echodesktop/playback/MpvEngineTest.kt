@@ -91,6 +91,51 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `slowed playback with the pitch kept follows the song`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val tone = Wav.sine(File(dir, "tone.wav"), seconds = 4).absolutePath
+            suspend fun sounds() = withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            suspend fun reach(ms: Long) = withTimeout(10_000) { engine.state.first { it.positionMs > ms } }
+            engine.setVolume(20)
+            val slow = AudioEffects(speed = 0.5, bassBoostDb = 10, visualizer = true)
+            engine.setEffects(slow)
+            val chain = engine.properties()["af"].orEmpty()
+            assertTrue("rubberband" in chain && "bass=" in chain, chain)
+            engine.load(EngineSource(tone))
+            reach(300)
+            sounds()
+            // Half speed: the position moves half as fast as the clock.
+            val from = engine.state.value.positionMs
+            delay(1_500)
+            val moved = engine.state.value.positionMs - from
+            assertTrue(moved in 500L..1_000L, "moved $moved ms in 1500 ms")
+            // Paused past the output release, then played.
+            engine.pause()
+            delay(600)
+            val paused = engine.state.value.positionMs
+            engine.play()
+            reach(paused + 200)
+            sounds()
+            engine.seekTo(3_000)
+            reach(3_100)
+            sounds()
+            // Changed while playing: pitch following the speed, slowest speed, normal speed.
+            engine.setEffects(slow.copy(pitchWithSpeed = true))
+            assertTrue("rubberband" !in engine.properties()["af"].orEmpty())
+            engine.seekTo(1_000)
+            sounds()
+            engine.setEffects(slow.copy(speed = AudioEffects.MIN_SPEED))
+            engine.seekTo(1_000)
+            reach(1_050)
+            sounds()
+            engine.setEffects(AudioEffects(speed = 0.5))
+            engine.seekTo(3_500)
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
     fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
         val backend = MemoryBackend()
         dev.echodesktop.core.telemetry.Telemetry.backend = backend
