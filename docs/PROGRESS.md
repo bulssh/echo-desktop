@@ -1,5 +1,9 @@
 # Suivi d'avancement
 
+## Point d'étape : basses, baisse de volume revenue
+
+Constat : avec le renforcement des basses à 15 dB, le son redevenait faible. Cause : les niveaux du limiteur changés par `af-command` étaient perdus quand mpv reconstruit les filtres depuis l'option `af` (recherche, reprise après pause qui change de sortie audio, titre suivant), et l'`af-command` échouait sans lecture en cours. Correctif dans `MpvEngine` : l'option `af` est réécrite avec les niveaux du volume actuel juste avant ces reconstructions (`syncChain`), et directement quand rien ne joue ; `af-command` vise `alimiter` (plus de faux avertissement). Test `MpvEngineTest` avec la vraie libmpv : volume réglé avant lecture, entre deux fichiers et avant une recherche.
+
 ## Point d'étape : télémétrie et paroles vérifiées (v0.4.0-dev.42)
 
 - **Vérifié sur la machine de test** : démarrage à chaud 2,8 s jusqu'au premier affichage (5,2 s en dev.32 ; 5,7 s au premier lancement à froid après installation). Diagnostics rempli (sessions, chronologie). Interrupteur : une fois coupé, plus aucune écriture dans telemetry.db ni son WAL. Export « Dossier de bug (ZIP) » OK. Paroles d'un titre dont la version longue était proposée : première réponse écartée, seconde recherche acceptée, synchronisée, source affichée exacte, note BetterLyrics disparue.
