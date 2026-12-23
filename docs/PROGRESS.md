@@ -4,6 +4,7 @@
 
 - **Constat** : le mini-lecteur disparaissait environ 0,5 s à l'ouverture et à la fermeture des paroles. L'ancienne fenêtre était fermée avant que la nouvelle soit dessinée.
 - **Correction** (`MiniPlayerWindows`) : la nouvelle fenêtre s'ouvre sous l'ancienne, passe devant une fois dessinée, puis l'ancienne se ferme.
+- **Paroles irrégulières** : la ligne chantée pouvait être presque invisible en arrivant au bord, et ses voisines disparaissaient quand une ligne prenait deux rangées. La bande passe de 88 à 130 dp (trois paroles de deux rangées, toujours entières), la ligne chantée n'est jamais estompée, la place du gras est réservée d'avance et le défilement s'accélère quand les lignes se suivent vite. Test : `MiniLyricLinesTest`.
 - Test : `MiniPlayerWindowsTest`, avec de vraies fenêtres sous Windows (l'écran est relu en continu pendant les bascules).
 
 ## Point d'étape : paroles sans minutage

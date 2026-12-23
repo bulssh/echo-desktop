@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +63,7 @@ import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.app.ui.components.onDoubleClick
 import dev.echodesktop.core.playback.PlayerController
+import dev.brahmkshatriya.echo.common.models.Lyrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,8 +73,8 @@ import kotlinx.coroutines.withContext
 /** Size of the frameless mini player window. */
 val MiniPlayerSize = androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
 
-/** Height of the live lyrics strip that opens above the mini player. */
-val MiniLyricsHeight = 88.dp
+/** Height of the live lyrics strip that opens above the mini player: three lyrics of two rows each, always whole. */
+val MiniLyricsHeight = 130.dp
 
 /** Mini player window size, with or without its lyrics strip. */
 fun miniPlayerSize(lyrics: Boolean) =
@@ -223,7 +224,7 @@ internal fun wholeLineAlpha(offset: Int, size: Int, start: Int, end: Int): Float
 }
 
 /** Text and halo colours of the floating lyrics. */
-private class LyricInk(val text: Color, halo: Color) {
+internal class LyricInk(val text: Color, halo: Color) {
     val shadow = androidx.compose.ui.graphics.Shadow(halo, Offset(0f, 1f), blurRadius = 6f)
 }
 
@@ -275,58 +276,80 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
             dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = ink.text)
         }
         lines.isNullOrEmpty() -> Box(modifier, contentAlignment = Alignment.BottomStart) { Text(tr("No lyrics found"), style = small) }
-        else -> {
-            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-            var placed by remember(lines) { mutableStateOf(false) }
-            androidx.compose.runtime.LaunchedEffect(lines, current) {
-                val target = current.coerceAtLeast(0)
-                listState.centerOn(target, animate = placed)
-                placed = true
-            }
-            androidx.compose.foundation.lazy.LazyColumn(
-                modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        // Lines melt away at the top and bottom of the strip instead of being cut.
-                        drawRect(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                        )
-                    },
-                state = listState,
-                userScrollEnabled = !timed,
-                // Room above the first and below the last line so that either can sit in the middle.
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MiniLyricsHeight / 2),
+        else -> MiniLyricLines(lines, current, timed, ink, small, modifier)
+    }
+}
+
+private const val SCROLL_MS = 700
+private const val FAST_SCROLL_MS = 200
+
+/** Scroll time towards line [index]: shorter when the next line comes soon, so that the list never lags behind. */
+internal fun lyricScrollMs(lines: List<Lyrics.Item>, index: Int): Int {
+    val start = lines.getOrNull(index)?.startTime ?: return SCROLL_MS
+    val next = lines.getOrNull(index + 1)?.startTime ?: return SCROLL_MS
+    return ((next - start) / 2).coerceIn(FAST_SCROLL_MS.toLong(), SCROLL_MS.toLong()).toInt()
+}
+
+/** The lines of the strip: the sung one in the middle, always fully visible, its neighbours whole above and below. */
+@Composable
+internal fun MiniLyricLines(
+    lines: List<Lyrics.Item>,
+    current: Int,
+    timed: Boolean,
+    ink: LyricInk,
+    small: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier,
+) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var placed by remember(lines) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(lines, current) {
+        val target = current.coerceAtLeast(0)
+        listState.centerOn(target, animate = placed, durationMs = lyricScrollMs(lines, target))
+        placed = true
+    }
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier,
+        state = listState,
+        userScrollEnabled = !timed,
+        // Room above the first and below the last line so that either can sit in the middle.
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MiniLyricsHeight / 2),
+    ) {
+        if (!timed) item { Text(tr("Lyrics not synced: scroll to read"), Modifier.padding(vertical = 2.dp), style = small) }
+        val header = if (timed) 0 else 1
+        itemsIndexed(lines) { i, line ->
+            val sung = timed && i == current
+            val distance = if (timed && current >= 0) kotlin.math.abs(i - current) else 1
+            val rest = if (timed) (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f) else 0.9f
+            val text = line.text.ifBlank { "♪" }
+            val style = androidx.compose.ui.text.TextStyle(
+                fontSize = 14.sp,
+                fontWeight = if (sung) FontWeight(700) else FontWeight(500),
+                color = ink.text, shadow = ink.shadow, lineHeight = 18.sp,
+            )
+            Box(
+                // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
+                Modifier.padding(vertical = 2.dp).graphicsLayer {
+                    val info = listState.layoutInfo
+                    val item = info.visibleItemsInfo.firstOrNull { it.index == i + header }
+                    // The sung line is never faded, even while it scrolls in.
+                    alpha = if (sung) 1f else rest * if (item == null) 1f else {
+                        wholeLineAlpha(item.offset, item.size, info.viewportStartOffset, info.viewportEndOffset)
+                    }
+                    val k = if (sung) 1f else 0.86f
+                    scaleX = k
+                    scaleY = k
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                },
+                contentAlignment = Alignment.CenterStart,
             ) {
-                if (!timed) item { Text(tr("Lyrics not synced: scroll to read"), Modifier.padding(vertical = 2.dp), style = small) }
-                val header = if (timed) 0 else 1
-                itemsIndexed(lines) { i, line ->
-                    val sung = timed && i == current
-                    val distance = if (timed && current >= 0) kotlin.math.abs(i - current) else 1
-                    val rest = if (timed) (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f) else 0.9f
+                // Bold letters are wider: their room is kept from the start, or a line could take a second row once sung.
+                if (!sung) {
                     Text(
-                        line.text.ifBlank { "♪" },
-                        // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
-                        Modifier.padding(vertical = 2.dp).graphicsLayer {
-                            val info = listState.layoutInfo
-                            val item = info.visibleItemsInfo.firstOrNull { it.index == i + header }
-                            val whole = if (item == null) 1f else {
-                                wholeLineAlpha(item.offset, item.size, info.viewportStartOffset, info.viewportEndOffset)
-                            }
-                            alpha = whole * if (sung) 1f else rest
-                            val k = if (sung) 1f else 0.86f
-                            scaleX = k
-                            scaleY = k
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                        },
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontSize = 14.sp,
-                            fontWeight = if (sung) FontWeight(700) else FontWeight(500),
-                            color = ink.text, shadow = ink.shadow, lineHeight = 18.sp,
-                        ),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        text, Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { },
+                        style = style.copy(fontWeight = FontWeight(700)), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Text(text, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
