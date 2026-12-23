@@ -1,15 +1,25 @@
 name: CI
 
 on:
+  # Pull requests come from branches of this repository: the push already checks the same commit.
   push:
-  pull_request:
+    branches: ["**"]
+    tags: ["**"]
+    # Text alone changes nothing to the application (secrets are still looked for: secrets.yml).
+    paths:
+      - "**"
+      - "!README.md"
+      - "!docs/**"
+      - "docs/TELEMETRIE.md" # Compared with the code by a test.
+      - "docs/releases/**" # Triggers a release.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # On main each push is built to the end; elsewhere a push replaces the previous one.
+  group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && github.sha || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -50,12 +60,27 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version of the runner image
+        id: image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/debs
+          key: libmpv-debs-${{ steps.image.outputs.version }}
       - name: libmpv (player bar and full-screen player in the pictures)
-        # The package mirror sometimes stops answering: cut it off and try again (normally 30 s).
+        # The package mirror sometimes stops answering: the packages are kept from one run to the
+        # next, and a download is cut off and tried again (normally 30 s).
         run: |
+          if ls ~/debs/*.deb > /dev/null 2>&1 && sudo dpkg -i ~/debs/*.deb > /dev/null; then exit 0; fi
+          mkdir -p ~/debs/partial
           for attempt in 1 2 3; do
-            sudo timeout -k 10 90 apt-get update -qq && sudo timeout -k 10 120 apt-get install -y -qq libmpv-dev > /dev/null && exit 0
+            if sudo timeout -k 10 90 apt-get update -qq \
+              && sudo timeout -k 10 120 apt-get install -y -qq --download-only -o Dir::Cache::archives="$HOME/debs" libmpv-dev > /dev/null; then
+              sudo chown -R "$USER" ~/debs && rm -rf ~/debs/partial ~/debs/lock
+              sudo dpkg -i ~/debs/*.deb > /dev/null && exit 0
+            fi
             echo "Attempt $attempt failed"
+            mkdir -p ~/debs/partial
             sudo dpkg --configure -a || true
           done
           exit 1
@@ -130,19 +155,6 @@ jobs:
           path: extensions/build/test-results/test/
           retention-days: 7
 
-  security:
-    name: Secret scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          # The findings are in the log; the report artifact failed the scan when the quota was full.
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
-
   audit:
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
@@ -161,9 +173,10 @@ jobs:
   package:
     name: Windows installer (MSI)
     runs-on: windows-latest
-    needs: build
+    # Built while the tests run; "Tests are green" below holds the publication until they pass.
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -219,12 +232,11 @@ jobs:
           base="${version%%-*}"
           msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
           echo "version=$version msi=$msi_version"
-          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi
+          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi :plex-extension:eapk
           msi=$(ls app/build/compose/binaries/main-release/msi/*.msi | head -n1)
           mkdir -p dist
           cp "$msi" "dist/EchoDesktop-$version-x64.msi"
           # Optional Plex extension: shipped next to the installer, never inside it.
-          ./gradlew --no-daemon :plex-extension:eapk
           cp plex-extension/build/eapk/plex.eapk dist/echo-plex-extension.eapk
           (cd dist && sha256sum *.msi *.eapk > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Smoke test (install, start, uninstall)
@@ -254,28 +266,8 @@ jobs:
           if (-not (Test-Path $journal)) { throw "no telemetry journal" }
           python .github\scripts\telemetry_check.py $journal
           if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
-          # Same launch with telemetry on and off in turn, all warm: the difference is what it costs.
-          $cost = foreach ($round in 1..4) {
-            foreach ($on in $true, $false) {
-              Set-Content "$folder\config.json" "{`"enabled`": $("$on".ToLower())}"
-              $before = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
-              $app = Start-Process $exe.FullName -PassThru
-              Start-Sleep -Seconds 8
-              if ($app.HasExited) { throw "application exited early with telemetry $on" }
-              $cpu = (Get-Process "Echo Desktop" | Measure-Object -Property CPU -Sum).Sum
-              $ram = (Get-Process "Echo Desktop" | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
-              Stop-Process -Id $app.Id -Force
-              Start-Sleep -Seconds 1
-              $after = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'
-              if ($on -eq ($before -eq $after)) { throw "telemetry $on, but the journal went from $before to $after" }
-              $ms = @{}
-              foreach ($step in "services ready", "first frame") {
-                $ms[$step] = [int](Select-String -Path $log.FullName -Pattern "Startup: $step (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
-              }
-              [pscustomobject]@{ Telemetry = $on; ServicesMs = $ms["services ready"]; FirstFrameMs = $ms["first frame"]; CpuSeconds = [math]::Round($cpu, 2); RamMb = [math]::Round($ram) }
-            }
-          }
-          $cost | Format-Table | Out-String | Write-Host
+          # On and off once each here; more rounds, to measure the cost, after the publication.
+          .github\scripts\telemetry_cost.ps1 -Exe $exe.FullName -Rounds 1
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
@@ -289,6 +281,11 @@ jobs:
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
           if (Test-Path $exe.FullName) { throw "files left after uninstall" }
+      - name: Tests are green
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait_for_tests.sh
       # Release assets, not workflow artifacts: those share a small storage quota that installers
       # fill in a few builds, and freed space only counts hours later.
       - name: Publish development build
@@ -322,3 +319,11 @@ jobs:
           { cat "$notes"; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
             --title "Echo Desktop $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Telemetry cost
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "install failed: $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop", "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          .github\scripts\telemetry_cost.ps1 -Exe $exe.FullName -Rounds 4
