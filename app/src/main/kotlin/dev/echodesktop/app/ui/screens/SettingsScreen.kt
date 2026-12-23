@@ -108,8 +108,25 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                         Box(
                             Modifier.size(28.dp).clip(CircleShape).background(c)
                                 .clickable { themeStore.setAccent(c) }
-                                .then(if (theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
+                                .then(if (!themeStore.followsWindows && theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
                         )
+                    }
+                }
+            }
+            Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
+                    androidx.compose.material3.OutlinedTextField(
+                        typed,
+                        { text ->
+                            typed = text.take(7)
+                            ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
+                        },
+                        modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
+                    )
+                    if (dev.echodesktop.platformwindows.WindowsPlatform.isWindows) {
+                        FilterChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr("Windows color")) },
+                            modifier = Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }

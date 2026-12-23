@@ -533,4 +533,11 @@ internal val French: Map<String, String> = mapOf(
     "Quality on an unlimited connection" to "Qualité sur une connexion illimitée",
     "Used instead when Windows does not mark the connection as metered (a phone hotspot often is)" to "Remplace la précédente quand Windows ne considère pas la connexion comme limitée (un partage de connexion l'est souvent)",
     "Same quality" to "Même qualité",
+    "Choose other lyrics" to "Choisir d'autres paroles",
+    "No lyrics extension is enabled." to "Aucune extension de paroles n'est activée.",
+    "This result has no text." to "Ce résultat ne contient pas de texte.",
+    "These lyrics cannot be loaded: {}" to "Ces paroles ne peuvent pas être chargées : {}",
+    "Other color" to "Autre couleur",
+    "Code such as #3F88C5" to "Code comme #3F88C5",
+    "Windows color" to "Couleur de Windows",
 )
