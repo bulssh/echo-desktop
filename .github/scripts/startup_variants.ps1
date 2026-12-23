@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = "$env:LOCALAPPDATA\bench"; $temp = $env:RUNNER_TEMP
 Set-TimeZone -Id 'Romance Standard Time'
+Rename-Item app\build\compose\binaries\main-release\app app-built
 foreach ($name in 'main', 'new') {
   $msi = (Get-ChildItem "$temp\msi\$name\*.msi")[0].FullName
   Write-Host "== $name $msi $((Get-Item $msi).Length / 1MB) MB"
@@ -9,7 +10,7 @@ foreach ($name in 'main', 'new') {
   $exe = (Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop", "$env:LOCALAPPDATA\Programs" -Filter 'Echo Desktop.exe' -Recurse -ErrorAction SilentlyContinue)[0]
   Get-ChildItem "$($exe.DirectoryName)\app\*.jar" | Select-Object -First 3 | ForEach-Object { Write-Host "$($_.Name) $($_.LastWriteTimeUtc.ToString('o'))" }
   if ($name -eq 'new') {
-    Get-ChildItem app\build\compose\binaries\main-release\app\*\app\*.jar | Select-Object -First 3 | ForEach-Object { Write-Host "built $($_.Name) $($_.LastWriteTimeUtc.ToString('o'))" }
+    Get-ChildItem app\build\compose\binaries\main-release\app-built\*\app\*.jar | Select-Object -First 3 | ForEach-Object { Write-Host "built $($_.Name) $($_.LastWriteTimeUtc.ToString('o'))" }
     Get-Content "$($exe.DirectoryName)\app\Echo Desktop.cfg" | Where-Object { $_ -notmatch 'classpath' } | Write-Host
   }
   # A first launch, as after an installation.

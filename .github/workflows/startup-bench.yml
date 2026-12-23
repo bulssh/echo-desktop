@@ -43,4 +43,4 @@ jobs:
         run: .github\scripts\startup_variants.ps1
       - name: Bench
         shell: pwsh
-        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 10
+        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 12

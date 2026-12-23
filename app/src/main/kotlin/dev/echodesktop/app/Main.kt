@@ -62,13 +62,6 @@ private const val MAX_REQUEST = 300
 /** Set by the packaging plugin when it runs the app once to build the class-data archive. */
 private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
 
-/** A step of the start-up, in the log and in the debug telemetry. */
-private fun startupStep(log: org.slf4j.Logger, label: String, step: String) {
-    val ms = StartupTimer.sinceLaunch()
-    log.info("Startup: {} {} ms after launch", label, ms)
-    AppTelemetry.startupStep(step, ms)
-}
-
 /** Closes the launcher splash (-splash) when no window will replace it. */
 private fun closeSplash() {
     runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
@@ -112,6 +105,31 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
     return container
 }
 
+/** Logging, then what must be recorded from the very start. The first logger takes about 0.1 s to set up. */
+private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long): org.slf4j.Logger {
+    SLF4JBridgeHandler.removeHandlersForRootLogger()
+    SLF4JBridgeHandler.install()
+    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
+    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
+    val log = LoggerFactory.getLogger("EchoDesktop")
+    log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
+        System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
+    val loggingReady = StartupTimer.sinceLaunch()
+    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, loggingReady)
+    // Also in the training run, so that its classes are in the start-up archive.
+    AppTelemetry.install(paths, args.toList(), StartupTimer.launched)
+    AppTelemetry.startupStep("main", mainEntered)
+    AppTelemetry.startupStep("logging", loggingReady)
+    // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
+    Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
+    CpuWatch.start(log)
+    with(dev.echodesktop.app.ui.components.PerfFlags) {
+        log.info("Perf flags: blurCache={} lyricsFade={} ecoQos={}", blurCache, lyricsFade, ecoQos)
+    }
+    StartupTimer.reportTo(log)
+    return log
+}
+
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
     StartupSampler.start()
@@ -144,37 +162,18 @@ fun main(args: Array<String>) {
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
-    SLF4JBridgeHandler.removeHandlersForRootLogger()
-    SLF4JBridgeHandler.install()
-    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
-    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
-    val log = LoggerFactory.getLogger("EchoDesktop")
-    log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
-        System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
-    val loggingReady = StartupTimer.sinceLaunch()
-    log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, loggingReady)
-    // Also in the training run, so that its classes are in the start-up archive.
-    AppTelemetry.install(paths, args.toList(), StartupTimer.launched)
-    AppTelemetry.startupStep("main", mainEntered)
-    AppTelemetry.startupStep("logging", loggingReady)
-    // Screen queries take up to a second on multi-monitor set-ups: off the start-up path.
-    Thread({ logEnvironment(log) }, "environment-log").apply { isDaemon = true }.start()
-    CpuWatch.start(log)
-    with(dev.echodesktop.app.ui.components.PerfFlags) {
-        log.info("Perf flags: blurCache={} lyricsFade={} ecoQos={}", blurCache, lyricsFade, ecoQos)
-    }
-
     val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
-    // The services are built while the interface thread creates the window: each takes a few
-    // tenths of a second and neither needs the other.
+    // Logging and the services are set up while the interface thread creates the window: each takes
+    // a few tenths of a second and neither needs the other.
     val services = kotlinx.coroutines.flow.MutableStateFlow<AppContainer?>(null)
     // Extensions, player restore and downloads start once the first frame is on screen, so they
     // don't compete with the window for the CPU (a tray start has no frame: start right away).
     val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
     val startServices: (AppContainer) -> Unit = { if (servicesStarted.compareAndSet(false, true)) it.start() }
     Thread({
+        val log = startLogging(paths, args, mainEntered)
         val container = buildServices(paths, log) ?: exitProcess(1)
-        startupStep(log, "services ready", "services")
+        StartupTimer.step("services ready", "services")
         services.value = container
         if (background) startServices(container)
         instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
@@ -189,7 +188,7 @@ fun main(args: Array<String>) {
     }, "services").start()
 
     application(exitProcessOnExit = true) {
-        remember { startupStep(log, "compose application", "compose") }
+        remember { StartupTimer.step("compose application", "compose") }
         // Never larger than the screen minus the taskbar (a 1280x800 window overflowed a 1366x768
         // laptop at 125 %): centred, and maximized when the screen is too small for a comfortable size.
         val windowState = remember {
@@ -288,7 +287,7 @@ fun main(args: Array<String>) {
                 } }
             },
         ) {
-            remember { startupStep(log, "window created", "window") }
+            remember { StartupTimer.step("window created", "window") }
             LaunchedEffect(raiseMain) {
                 if (raiseMain == 0) return@LaunchedEffect
                 androidx.compose.runtime.withFrameNanos { }
@@ -298,12 +297,12 @@ fun main(args: Array<String>) {
             // Any size down to a phone-like window stays usable (drawer sidebar, two-line bars).
             window.minimumSize = java.awt.Dimension(360, 360)
             if (container == null || session == null) return@Window
-            remember { startupStep(log, "window content", "window_content") }
+            remember { StartupTimer.step("window content", "window_content") }
             val (navigator, actions, themeStore, history) = session
             val theme by themeStore.settings.collectAsState()
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
-                startupStep(log, "first frame", "first_frame")
+                StartupTimer.step("first frame", "first_frame")
                 StartupSampler.stop()
                 WindowTelemetry.watchMain(window)
                 shown = true
@@ -481,7 +480,32 @@ internal object StartupTimer {
     val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
         .orElse(System.currentTimeMillis())
 
+    private val waiting = mutableListOf<Triple<String, String, Long>>()
+    private var log: org.slf4j.Logger? = null
+
     fun sinceLaunch(): Long = System.currentTimeMillis() - launched
+
+    /** A step of the start-up, in the log and in the debug telemetry (kept until both are ready). */
+    @Synchronized
+    fun step(label: String, name: String) {
+        waiting += Triple(label, name, sinceLaunch())
+        flush()
+    }
+
+    @Synchronized
+    fun reportTo(logger: org.slf4j.Logger) {
+        log = logger
+        flush()
+    }
+
+    private fun flush() {
+        val logger = log ?: return
+        waiting.forEach { (label, name, ms) ->
+            logger.info("Startup: {} {} ms after launch", label, ms)
+            AppTelemetry.startupStep(name, ms)
+        }
+        waiting.clear()
+    }
 }
 
 private object TaskbarVinyl {

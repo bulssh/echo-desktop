@@ -236,6 +236,8 @@ jobs:
           $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
           # Installed in another time zone than the build's, like on a user's machine: the times of the files move.
           Set-TimeZone -Id 'Tokyo Standard Time'
+          # And without the folder it was built in: a start-up cache tied to that path only works here.
+          Rename-Item app\build\compose\binaries\main-release\app app-built
           $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "install failed: $($p.ExitCode)" }
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -253,6 +255,12 @@ jobs:
           if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
           Get-Content $log.FullName -Tail 60
           if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
+          # Local telemetry: records by default, and writes nothing once switched off.
+          $folder = "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry"
+          $journal = "$folder\telemetry.db"
+          if (-not (Test-Path $journal)) { throw "no telemetry journal" }
+          python .github\scripts\telemetry_check.py $journal
+          if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
           # Java must accept its start-up cache from the second launch on, or each launch takes three times as long.
           $env:JAVA_TOOL_OPTIONS = "-Xlog:aot:file=$env:RUNNER_TEMP\aot.txt"
           $app = Start-Process $exe.FullName -PassThru
@@ -262,12 +270,6 @@ jobs:
           Start-Sleep -Seconds 1
           if (-not (Select-String -Path "$env:RUNNER_TEMP\aot.txt" -Pattern "Opened AOT cache" -Quiet) -or
             (Select-String -Path "$env:RUNNER_TEMP\aot.txt" -Pattern "\[error" -Quiet)) { Get-Content "$env:RUNNER_TEMP\aot.txt" -TotalCount 40; throw "start-up cache refused" }
-          # Local telemetry: records by default, and writes nothing once switched off.
-          $folder = "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry"
-          $journal = "$folder\telemetry.db"
-          if (-not (Test-Path $journal)) { throw "no telemetry journal" }
-          python .github\scripts\telemetry_check.py $journal
-          if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
           # Same launch with telemetry on and off in turn, all warm: the difference is what it costs.
           $cost = foreach ($round in 1..4) {
             foreach ($on in $true, $false) {
