@@ -402,6 +402,13 @@ fun main(args: Array<String>) {
                         }
                     },
                 ) {
+                    androidx.compose.runtime.DisposableEffect(window) {
+                        val size = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)
+                        val stop = dev.echodesktop.app.ui.WindowsScreen.keepSize(
+                            window, java.awt.Dimension(size.width.value.toInt(), size.height.value.toInt()),
+                        )
+                        onDispose { stop() }
+                    }
                     EchoTheme(theme, isSystemInDarkTheme()) {
                         val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
                             else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant

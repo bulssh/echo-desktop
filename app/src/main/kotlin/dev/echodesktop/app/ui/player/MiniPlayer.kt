@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,17 +55,21 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowScope
 import androidx.compose.ui.window.WindowState
+import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.GlassBackdrop
 import dev.echodesktop.app.ui.Tones
+import dev.echodesktop.app.ui.WindowsScreen
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.app.ui.components.onDoubleClick
 import dev.echodesktop.core.playback.PlayerController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** Size of the frameless mini player window. */
 val MiniPlayerSize = androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
@@ -144,7 +151,7 @@ fun WindowScope.MiniPlayer(
     Column(Modifier.fillMaxSize().then(if (lyrics == null) Modifier.background(pane) else Modifier)) {
         if (lyrics != null) {
             WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
-                MiniLyrics(player, lyrics, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
+                MiniLyrics(player, lyrics, window, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
             }
         }
     Box(
@@ -219,8 +226,42 @@ fun WindowScope.MiniPlayer(
     }
 }
 
-/** Lyrics over the desktop: white with a soft dark halo, readable on light and dark wallpapers alike. */
-private val LyricShadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1f), blurRadius = 6f)
+private const val DARK_TEXT_ABOVE = 0.6f
+private const val LIGHT_TEXT_BELOW = 0.45f
+private const val BACKDROP_CHECK_MS = 1_000L
+
+/** Dark text over a light screen. Between the two limits nothing changes, so the colour never flickers. */
+internal fun darkTextOver(lightness: Float, darkNow: Boolean): Boolean =
+    if (darkNow) lightness >= LIGHT_TEXT_BELOW else lightness > DARK_TEXT_ABOVE
+
+/** Text and halo colours of the floating lyrics. */
+private class LyricInk(val text: Color, halo: Color) {
+    val shadow = androidx.compose.ui.graphics.Shadow(halo, Offset(0f, 1f), blurRadius = 6f)
+}
+
+/**
+ * Light text with a dark halo over a dark screen, the opposite over a light one, with a short fade
+ * between the two. The screen behind the strip is checked once a second (less in energy saver mode).
+ */
+@Composable
+private fun rememberLyricInk(window: java.awt.Window): LyricInk {
+    var dark by remember(window) { mutableStateOf(false) }
+    val height = with(androidx.compose.ui.platform.LocalDensity.current) { MiniLyricsHeight.roundToPx() }
+    androidx.compose.runtime.LaunchedEffect(window, height) {
+        while (WindowsScreen.supported) {
+            val lightness = withContext(Dispatchers.IO) { WindowsScreen.lightness(window, height) }
+            if (lightness != null) dark = darkTextOver(lightness, dark)
+            kotlinx.coroutines.delay(EnergySaver.frameMs(BACKDROP_CHECK_MS))
+        }
+    }
+    val tone by animateFloatAsState(if (dark) 1f else 0f, tween(600))
+    return remember(tone) {
+        LyricInk(
+            text = lerp(Color.White, Tones.Background, tone),
+            halo = lerp(Color.Black, Color.White, tone).copy(alpha = 0.85f),
+        )
+    }
+}
 
 /**
  * Live lyrics in a few lines over the desktop. The lines scroll smoothly as in the full player
@@ -228,7 +269,8 @@ private val LyricShadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(a
  * the strip's edges. Recomposes only when the sung line changes.
  */
 @Composable
-private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: Modifier) {
+private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window, modifier: Modifier) {
+    val ink = rememberLyricInk(window)
     val lines = lyrics.lines
     val timed = remember(lines) { lines?.any { it.startTime >= 0 } == true }
     var current by remember(lines) { androidx.compose.runtime.mutableIntStateOf(-1) }
@@ -236,11 +278,11 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: 
         if (lines == null || !timed) return@LaunchedEffect
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
     }
-    val dim = Color.White.copy(alpha = 0.6f)
-    val small = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = dim, shadow = LyricShadow)
+    val dim = ink.text.copy(alpha = 0.6f)
+    val small = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = dim, shadow = ink.shadow)
     when {
         lyrics.loading -> Box(modifier, contentAlignment = Alignment.BottomStart) {
-            dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = Color.White)
+            dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = ink.text)
         }
         lines.isNullOrEmpty() -> Box(modifier, contentAlignment = Alignment.BottomStart) { Text(tr("No lyrics found"), style = small) }
         else -> {
@@ -282,7 +324,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, modifier: 
                         style = androidx.compose.ui.text.TextStyle(
                             fontSize = 14.sp,
                             fontWeight = if (sung) FontWeight(700) else FontWeight(500),
-                            color = Color.White, shadow = LyricShadow, lineHeight = 18.sp,
+                            color = ink.text, shadow = ink.shadow, lineHeight = 18.sp,
                         ),
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )

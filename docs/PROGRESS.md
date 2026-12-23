@@ -1,5 +1,11 @@
 # Suivi d'avancement
 
+## Point d'étape : paroles du mini-lecteur lisibles sur tout fond
+
+- **Couleur adaptée au fond** : texte clair et halo sombre sur fond sombre, l'inverse sur fond clair, fondu de 600 ms. La luminosité de l'écran sous les paroles est relevée une fois par seconde (toutes les 3 s en économie d'énergie), seulement quand les paroles sont ouvertes. Windows réduit l'image à 64 × 16 points avant lecture ; rien n'est journalisé ni enregistré (`WindowsScreen.lightness`). Deux seuils différents évitent le clignotement (`darkTextOver`).
+- **Bas du mini-lecteur coupé** (artiste tronqué, boutons absents) : d'après les proportions d'une capture, la fenêtre avait la taille en pixels d'un écran à 100 % et un contenu dessiné à 125 %. La taille réelle est maintenant contrôlée et corrigée (`WindowsScreen.keepSize`).
+- **À vérifier sur la machine de test** : passer les paroles d'un fond sombre à une fenêtre blanche ; ouvrir et fermer les paroles sur chaque écran si les zooms diffèrent.
+
 ## Point d'étape : rectangle blanc du mini-lecteur
 
 - **Constat** : en masquant les paroles du mini-lecteur, un rectangle blanc pouvait rester à leur place.
