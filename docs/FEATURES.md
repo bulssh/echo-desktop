@@ -78,7 +78,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
 | C15 | Sous-titres | — | Identique | 🟨 |
 | C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90 min, fin de piste ou heure précise | 🟨 |
-| C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; pas de réglage par piste | 🟨 |
+| C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; vitesse, hauteur et basses réglables pour un seul titre (menu du titre) | 🟨 |
 
 ## D. Moteur de lecture
 

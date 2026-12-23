@@ -2,21 +2,45 @@ package dev.echodesktop.app
 
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.AudioEngine
+import dev.echodesktop.core.playback.TrackAudio
+import dev.echodesktop.core.playback.TrackAudioStore
 import dev.echodesktop.core.settings.KeyValueStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Volume and audio effects, persisted in the application settings and applied to the engine. */
-class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngine?) {
+class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngine?, private val tracks: TrackAudioStore) {
     private val _volume = MutableStateFlow((store.getInt(KEY_VOLUME) ?: 100).coerceIn(0, 100))
     val volume: StateFlow<Int> = _volume.asStateFlow()
     private val _effects = MutableStateFlow(load())
     val effects: StateFlow<AudioEffects> = _effects.asStateFlow()
 
+    /** Extension and identifier of the track being played. */
+    @Volatile private var playing: Pair<String, String>? = null
+
+    /** What the engine gets: the general effects, with those of the track being played on top. */
+    val heard: AudioEffects
+        get() = playing?.let { (extensionId, id) -> tracks[extensionId, id] }?.over(_effects.value) ?: _effects.value
+
     fun apply() {
         engine?.setVolume(_volume.value)
-        engine?.setEffects(_effects.value)
+        engine?.setEffects(heard)
+    }
+
+    /** Told at each change of track. */
+    fun follow(extensionId: String, trackId: String) {
+        val before = heard
+        playing = extensionId to trackId
+        if (heard != before) engine?.setEffects(heard)
+    }
+
+    fun forTrack(extensionId: String, trackId: String): TrackAudio? = tracks[extensionId, trackId]
+
+    /** Gives a track its own speed, pitch and bass; null goes back to the general ones. */
+    fun setForTrack(extensionId: String, trackId: String, audio: TrackAudio?) {
+        tracks[extensionId, trackId] = audio
+        if (playing == extensionId to trackId) engine?.setEffects(heard)
     }
 
     fun setVolume(percent: Int) {
@@ -39,7 +63,7 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         store.putBoolean(KEY_PEQ_ENABLED, e.parametric.enabled)
         store.putString(KEY_PEQ, e.parametric.encode())
         store.putBoolean(KEY_VISUALIZER, e.visualizer)
-        engine?.setEffects(e)
+        engine?.setEffects(heard)
     }
 
     private fun load(): AudioEffects {

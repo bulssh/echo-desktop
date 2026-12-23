@@ -59,6 +59,7 @@ sealed interface DialogRequest {
         val name: String, val author: String, val type: String, val version: String, val installed: String?, val sha256: String,
         val answer: kotlinx.coroutines.CompletableDeferred<Boolean>,
     ) : DialogRequest
+    data class TrackAudio(val extensionId: String, val track: Track) : DialogRequest
     data class DownloadQuality(val extensionId: String, val item: EchoMediaItem) : DialogRequest
     data class AddTracks(val extensionId: String, val playlist: Playlist, val tracks: List<Track>, val onDone: () -> Unit) : DialogRequest
 }
@@ -88,6 +89,7 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         }
         is DialogRequest.EditPlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, r.playlist, close) { r.onDone() }
         is DialogRequest.AddTracks -> AddTracksDialog(container, r, close)
+        is DialogRequest.TrackAudio -> TrackAudioDialog(container.audio, r, close)
         is DialogRequest.DownloadQuality -> DownloadQualityDialog(container, actions, r, close)
     }
 }

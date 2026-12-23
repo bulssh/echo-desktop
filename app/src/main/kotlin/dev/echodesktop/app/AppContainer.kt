@@ -102,7 +102,10 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         null
     }
 
-    val audio = AudioPrefs(settings.app, engine)
+    val audio = AudioPrefs(
+        settings.app, engine,
+        dev.echodesktop.core.playback.TrackAudioStore(dev.echodesktop.core.settings.KeyValueStore(File(paths.settings, "track-audio.json"))),
+    )
 
     val player: PlayerController? = engine?.let {
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher)
@@ -205,6 +208,12 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
             builtins.refresh()
             audio.apply()
+            player?.let { player ->
+                scope.launch {
+                    player.state.map { state -> state.current?.let { it.extensionId to it.track.id } }.distinctUntilChanged()
+                        .collect { current -> current?.let { (extensionId, id) -> audio.follow(extensionId, id) } }
+                }
+            }
             player?.restore()
             mediaControls?.let { controls -> scope.launch { publishMedia(controls) } }
             downloads.resume()

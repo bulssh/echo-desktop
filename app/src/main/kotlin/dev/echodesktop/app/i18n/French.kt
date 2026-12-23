@@ -545,4 +545,8 @@ internal val French: Map<String, String> = mapOf(
     "At this time" to "À cette heure",
     "{} track downloaded" to "{} titre téléchargé",
     "{} tracks downloaded" to "{} titres téléchargés",
+    "Audio of this track…" to "Son de ce titre…",
+    "This track follows the general audio settings" to "Ce titre suit les réglages audio généraux",
+    "This track has its own audio settings" to "Ce titre a ses propres réglages audio",
+    "Use the general settings" to "Reprendre les réglages généraux",
 )
