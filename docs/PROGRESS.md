@@ -30,6 +30,13 @@
 - **Correction** : chaque fenêtre a son propre état et s'ouvre directement à sa taille finale (`MiniPlayerWindow`) ; son fond natif a la couleur du lecteur, et le contenu peint toute la fenêtre. Test : `MiniPlayerWindowTest`.
 - **À vérifier sur la machine de test** : masquer et afficher les paroles une vingtaine de fois de suite ; ni rectangle ni éclair blanc, bord bas immobile.
 
+## Point d'étape : interrupteur de télémétrie, accueil, pochettes locales
+
+- **Télémétrie** : l'interrupteur était déjà dans les Réglages, mais presque en bas de page ; la section est maintenant juste sous « Apparence ». Il reste aussi dans Diagnostics.
+- **Accueil** : la première rangée (« Ajouté récemment ») affiche ses 6 tuiles, trois par ligne ; avant, la première de chaque ligne prenait toute la largeur.
+- **Pochettes des fichiers locaux** : Coil 3.3 lit mal les adresses de fichier sous forme de texte. Sous Windows, `file:/C:/…` n'est jamais reconnu (toutes les pochettes locales concernées, accent ou non) ; ailleurs, un accent avec un espace suffit à casser le chemin. L'intercepteur de `LocalCovers` donne maintenant le fichier lui-même. Limite : chemins réseau `\\serveur\partage` non testés.
+- Tests : `LocalCoversTest` (vrai chargeur d'images, Windows et Linux) ; les images de mise en page montrent l'accueil avec une bibliothèque d'exemple. À voir sur la machine de test au prochain MSI.
+
 ## Point d'étape : basses, baisse de volume revenue
 
 Constat : avec le renforcement des basses à 15 dB, le son redevenait faible. Cause : les niveaux du limiteur changés par `af-command` étaient perdus quand mpv reconstruit les filtres depuis l'option `af` (recherche, reprise après pause qui change de sortie audio, titre suivant), et l'`af-command` échouait sans lecture en cours. Correctif dans `MpvEngine` : l'option `af` est réécrite avec les niveaux du volume actuel juste avant ces reconstructions (`syncChain`), et directement quand rien ne joue ; `af-command` vise `alimiter` (plus de faux avertissement). Test `MpvEngineTest` avec la vraie libmpv : volume réglé avant lecture, entre deux fichiers et avant une recherche.
@@ -38,7 +45,6 @@ Constat : avec le renforcement des basses à 15 dB, le son redevenait faible. Ca
 
 - **Vérifié sur la machine de test** : démarrage à chaud 2,8 s jusqu'au premier affichage (5,2 s en dev.32 ; 5,7 s au premier lancement à froid après installation). Diagnostics rempli (sessions, chronologie). Interrupteur : une fois coupé, plus aucune écriture dans telemetry.db ni son WAL. Export « Dossier de bug (ZIP) » OK. Paroles d'un titre dont la version longue était proposée : première réponse écartée, seconde recherche acceptée, synchronisée, source affichée exacte, note BetterLyrics disparue.
 - **Défaut noté** : Genius peut accepter un texte sans rapport (une pièce de théâtre de plus de 1400 lignes acceptée comme paroles). Piste : écarter les textes anormalement longs pour la durée du titre, ou vérifier artiste et titre de la page.
-- **Interrupteur** : il est en haut de l'écran Diagnostics, pas dans les Réglages comme prévu ; à décider.
 - **Suite** : avertissements af-command au changement de volume ; paroles cherchées en triple et seulement à l'ouverture de l'onglet ; connexion Deezer non fermée au démarrage ; mesure CPU en longue lecture avec et sans télémétrie.
 
 ## Point d'étape : titres sautés en pause, pochettes, recherche
