@@ -3,8 +3,8 @@ package dev.echodesktop.platformwindows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class WindowsNetworkTest {
@@ -19,7 +19,10 @@ class WindowsNetworkTest {
     @Test
     @EnabledOnOs(OS.WINDOWS)
     fun `Windows gives the cost of the connection`() {
-        // The build machine is on an unlimited connection; asked several times, as the application does.
-        repeat(3) { assertEquals(WindowsNetwork.Cost(1, roaming = false, overLimit = false), WindowsNetwork.cost()) }
+        // Build machines answer "unknown" (0) or "unlimited" (1). Asked several times, as the application does.
+        repeat(3) {
+            val cost = assertNotNull(WindowsNetwork.cost())
+            assertTrue(cost.type in 0..1 && !cost.metered, cost.toString())
+        }
     }
 }

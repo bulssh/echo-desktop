@@ -101,7 +101,7 @@ flowchart LR
 
 | Phase | Résultat | Difficulté principale | Solution |
 |---|---|---|---|
-| 0. Étude | ADR-001, inventaire de 151 fonctionnalités | Extensions livrées en code Android | Rester sur la JVM et convertir le code |
+| 0. Étude | ADR-001, inventaire de 150 fonctionnalités | Extensions livrées en code Android | Rester sur la JVM et convertir le code |
 | 1. Portage | Interface, lecteur, extensions, téléchargements | Classes Android absentes d'un PC | Petite couche de remplacement |
 | 2. Robustesse | Secrets chiffrés, CI à chaque push | Erreurs de code tiers | Chaque appel d'extension est isolé et journalisé |
 | 3. Usage réel | Défauts d'écran invisibles en CI | Zooms différents d'un écran à l'autre, sortie Bluetooth | Tests avec de vraies fenêtres sous Windows |
@@ -112,7 +112,7 @@ flowchart LR
 
 | Domaine | État |
 |---|---|
-| Fonctionnalités Android portées | 137 sur 143 portables (119 🟨 faites, 18 🔁 adaptées) ; 6 ⬜ à faire, 8 ⛔ sans objet sur PC (voir `FEATURES.md`) |
+| Fonctionnalités Android portées | 137 sur 143 portables (119 🟨 faites, 18 🔁 adaptées) ; 6 ⬜ à faire, 7 ⛔ sans objet sur PC (voir `FEATURES.md`) |
 | Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent et passent le parcours recherche → album → playlist → titre sans erreur JVM**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
 | Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
 | Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
