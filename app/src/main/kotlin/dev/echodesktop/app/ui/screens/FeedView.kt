@@ -4,6 +4,7 @@ import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -224,16 +225,20 @@ private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
     }
 }
 
-/** First shelf of the home page as wide tiles (cover, title, play), three per row. */
+/** First shelf of the home page as wide tiles (cover, title, play), up to three per row. */
 @Composable
 private fun QuickTiles(shelf: Shelf.Lists.Items, extensionId: String, actions: AppActions) {
     Column {
         SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
-        Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            shelf.list.take(6).chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { item -> QuickTile(item, extensionId, actions, Modifier.weight(1f)) }
-                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+        BoxWithConstraints(Modifier.padding(horizontal = 32.dp)) {
+            // Below this width a tile has no room left for its title.
+            val columns = (maxWidth / 190.dp).toInt().coerceIn(1, 3)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                shelf.list.take(6).chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { item -> QuickTile(item, extensionId, actions, Modifier.weight(1f)) }
+                        repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
