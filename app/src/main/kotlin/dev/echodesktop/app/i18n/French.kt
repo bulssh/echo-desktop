@@ -540,4 +540,6 @@ internal val French: Map<String, String> = mapOf(
     "Other color" to "Autre couleur",
     "Code such as #3F88C5" to "Code comme #3F88C5",
     "Windows color" to "Couleur de Windows",
+    "Pause when the headphones are disconnected" to "Pause quand les écouteurs se déconnectent",
+    "Unplugged or Bluetooth turned off: the music does not go on through the speakers" to "Débranchés ou Bluetooth coupé : la musique ne continue pas sur les haut-parleurs",
 )

@@ -34,6 +34,7 @@ import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import dev.echodesktop.app.ui.SearchHistory
 import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.acceptFiles
 import dev.echodesktop.app.ui.components.isPlayPauseShortcut
 import dev.echodesktop.app.ui.components.rememberTypingGuard
 import dev.echodesktop.app.ui.player.MiniPlayer
@@ -49,6 +50,7 @@ import javax.swing.JOptionPane
 
 /** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
 const val KEY_CLOSE_PLAYER = "close_player"
+const val KEY_PAUSE_ON_DISCONNECT = "pause_on_disconnect"
 
 /** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
 const val KEY_INSTANT_OPEN = "instant_open"
@@ -339,7 +341,10 @@ fun main(args: Array<String>) {
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
                 }
-                androidx.compose.foundation.layout.Box(with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }) {
+                androidx.compose.foundation.layout.Box(
+                    with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }
+                        .acceptFiles { files -> container.launchRequests.tryEmit(DeepLinks.parse(files.map { it.path })) },
+                ) {
                     if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
                     App(container, navigator, actions, themeStore, history)
                 }

@@ -207,6 +207,10 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             Toggle(tr("Restore the queue on startup"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
             }
+            Toggle(tr("Pause when the headphones are disconnected"), tr("Unplugged or Bluetooth turned off: the music does not go on through the speakers"),
+                store.getBoolean(dev.echodesktop.app.KEY_PAUSE_ON_DISCONNECT) ?: true) {
+                store.putBoolean(dev.echodesktop.app.KEY_PAUSE_ON_DISCONNECT, it)
+            }
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
             }

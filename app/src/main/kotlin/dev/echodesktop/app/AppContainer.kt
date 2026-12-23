@@ -28,6 +28,8 @@ import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.data.EncryptedUserStore
 import dev.echodesktop.data.StoredSettings
 import dev.echodesktop.extensions.FileExtensionSource
+import dev.echodesktop.platformwindows.OutputLoss
+import dev.echodesktop.platformwindows.WindowsAudioOutput
 import dev.echodesktop.platformwindows.WindowsMediaControls
 import dev.echodesktop.platformwindows.WindowsPlatform
 import dev.echodesktop.playback.StreamProxy
@@ -35,12 +37,17 @@ import dev.echodesktop.playback.mpv.MpvEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Builds and owns every service of the application (manual dependency injection). */
@@ -177,11 +184,12 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             .toMap()
         dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(downloads.tasks.value)
         scope.launch { downloads.tasks.collectLatest { dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(it) } }
+        if (WindowsPlatform.isWindows && engine != null && player != null) watchOutput(engine, player)
         // Limited connection (phone hotspot…): the stream quality and the extensions follow it.
         if (WindowsPlatform.isWindows) scope.launch(Dispatchers.IO) {
             while (true) {
                 events.network.value = if (dev.echodesktop.platformwindows.WindowsNetwork.isMetered()) NetworkConnection.Metered else NetworkConnection.Unmetered
-                kotlinx.coroutines.delay(60_000)
+                delay(60_000)
             }
         }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
@@ -194,6 +202,32 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             downloads.resume()
             extensionUpdates.startAutoCheck()
             dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
+        }
+    }
+
+    /** Pauses when the headphones being used go away, rather than playing on the speakers. */
+    private fun watchOutput(engine: AudioEngine, player: PlayerController) {
+        // Windows wants its audio objects used from the thread that opened them.
+        val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "audio-output").apply { isDaemon = true } }.asCoroutineDispatcher()
+        scope.launch(thread) {
+            engine.state.map { !it.isPaused && !it.isIdle }.distinctUntilChanged().collectLatest { playing ->
+                if (!playing) return@collectLatest
+                try {
+                    WindowsAudioOutput().use { output ->
+                        val loss = OutputLoss(output::isActive)
+                        while (true) {
+                            if (loss.look(output.defaultId()) && settings.app.getBoolean(KEY_PAUSE_ON_DISCONNECT) != false) {
+                                log.info("The audio output in use is gone: paused")
+                                player.pause()
+                            }
+                            delay(500)
+                        }
+                    }
+                } catch (e: IllegalStateException) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    log.warn("The audio output cannot be watched", e)
+                }
+            }
         }
     }
 
