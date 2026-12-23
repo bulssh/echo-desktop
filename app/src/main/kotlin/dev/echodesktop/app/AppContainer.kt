@@ -9,10 +9,12 @@ import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
+import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.NetworkConnection
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.builtin.LocalCovers
+import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.downloads.DownloadEnvironment
@@ -190,6 +192,12 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             while (true) {
                 events.network.value = if (dev.echodesktop.platformwindows.WindowsNetwork.isMetered()) NetworkConnection.Metered else NetworkConnection.Unmetered
                 delay(60_000)
+            }
+        }
+        scope.launch {
+            val batch = dev.echodesktop.core.downloads.DownloadBatch()
+            downloads.tasks.collect { tasks ->
+                batch.look(tasks)?.let { events.messages.emit(Message(trCount(it, "{} track downloaded", "{} tracks downloaded"))) }
             }
         }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }

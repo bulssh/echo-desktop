@@ -542,4 +542,7 @@ internal val French: Map<String, String> = mapOf(
     "Windows color" to "Couleur de Windows",
     "Pause when the headphones are disconnected" to "Pause quand les écouteurs se déconnectent",
     "Unplugged or Bluetooth turned off: the music does not go on through the speakers" to "Débranchés ou Bluetooth coupé : la musique ne continue pas sur les haut-parleurs",
+    "At this time" to "À cette heure",
+    "{} track downloaded" to "{} titre téléchargé",
+    "{} tracks downloaded" to "{} titres téléchargés",
 )

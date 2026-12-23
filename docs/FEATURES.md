@@ -77,7 +77,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | C13 | Onglets File / Paroles / Infos | Mémorise le dernier onglet | Panneau latéral à onglets | 🟨 |
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
 | C15 | Sous-titres | — | Identique | 🟨 |
-| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90 min et fin de piste ; l'heure précise manque | 🟨 |
+| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90 min, fin de piste ou heure précise | 🟨 |
 | C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; pas de réglage par piste | 🟨 |
 
 ## D. Moteur de lecture
@@ -120,7 +120,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | E2 | Travail en arrière-plan + notification de progression | Contraintes réseau et stockage | WorkManager | Progression dans l'écran Téléchargements ; espace disque vérifié avant d'écrire (200 Mo gardés libres). Rien dans la barre des tâches | 🔁 |
 | E3 | Pipeline par piste | Chargement → Téléchargement → Fusion → Tags → Ajout à Unified | — | Identique | 🟨 |
 | E4 | Limite de concurrence | `concurrentDownloads` | — | Identique | 🟨 |
-| E5 | Notification de fin avec pochette | — | Notification | Pas de notification Windows ; la fin se voit dans l'écran Téléchargements | ⬜ |
+| E5 | Notification de fin avec pochette | — | Notification | Message dans l'application à la fin de la série (pas de notification Windows) | 🔁 |
 | E6 | Journal d'erreurs par tâche | — | — | Identique (dans `%LOCALAPPDATA%`) | 🟨 |
 | E7 | Base des téléchargements | Room | Room | SQLite (SQLDelight ou Room KMP) | 🟨 |
 | E8 | Extension de téléchargement (MISC, ex. EchoDown) | `DownloadClient` | — | Identique ; **EchoDown** : `ffmpeg-kit` Android remplacé par un `ffmpeg.exe` fourni par l'utilisateur ou téléchargé à la demande (voir ADR) | 🟨 |
