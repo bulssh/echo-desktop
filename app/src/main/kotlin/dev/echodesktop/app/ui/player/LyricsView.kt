@@ -99,6 +99,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 
 /** Index of the line being sung at [positionMs], or -1. */
@@ -134,6 +136,16 @@ private const val RESUME_AFTER_MS = 3500L
 private object LyricsMemory {
     private val map = object : LinkedHashMap<String, FoundLyrics>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FoundLyrics>?) = size > 64
+    }
+
+    private val searches = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+
+    /** One search at a time per track: the lyrics tab and the mini player open together share its result. */
+    suspend fun getOrSearch(extensionId: String, trackId: String, search: suspend () -> FoundLyrics?): FoundLyrics? {
+        val key = "$extensionId\u0000$trackId"
+        return searches.computeIfAbsent(key) { Mutex() }.withLock {
+            get(extensionId, trackId) ?: search()?.also { put(extensionId, trackId, it) }
+        }
     }
 
     @Synchronized fun get(extensionId: String, trackId: String): FoundLyrics? = map["$extensionId\u0000$trackId"]
@@ -177,9 +189,8 @@ fun rememberTrackLyrics(
         }
         val found = when {
             saved != null -> FoundLyrics(tr("this computer"), LyricsTiming.checked(saved, duration))
-            else -> LyricsMemory.get(item.extensionId, item.track.id) ?: run {
+            else -> LyricsMemory.getOrSearch(item.extensionId, item.track.id) {
                 LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true, durationMs = duration)
-                    .also { if (it != null) LyricsMemory.put(item.extensionId, item.track.id, it) }
             }?.also { fetched ->
                 // A downloaded file without saved lyrics keeps them from now on: no more requests for it.
                 if (audio != null && keepLyricsFor(audio)) {
@@ -229,7 +240,7 @@ fun LyricsView(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    source?.let { tr("Lyrics from {}", it) } ?: "",
+                    source?.let { tr(if (lines?.any { l -> l.startTime >= 0 } == false) "Lyrics from {} (not synced)" else "Lyrics from {}", it) } ?: "",
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

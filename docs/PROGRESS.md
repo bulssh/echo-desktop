@@ -1,5 +1,13 @@
 # Suivi d'avancement
 
+## Point d'étape : paroles sans minutage
+
+- **Constat** : quand seules des paroles sans minutage existent (Genius), le mini-lecteur restait figé sur la première ligne, sans explication.
+- **Mini-lecteur** : il l'indique (« Paroles non synchronisées ») et le texte se fait défiler à la molette ou au pavé tactile. Aucun défilement automatique : il ferait croire à un suivi de la voix. L'onglet Paroles le précise aussi à côté de la source.
+- **Recherche** (`LyricsFetcher`) : si une extension ne trouve rien avec l'album, la recherche est refaite sans lui avant de passer à la suivante.
+- **Demandes en double** : l'onglet et le mini-lecteur ouverts ensemble partagent une seule recherche par titre.
+- Tests : `LyricsFetcherTest`. Le défilement à la main reste à vérifier sur une machine de test.
+
 ## Point d'étape : paroles du mini-lecteur lisibles sur tout fond
 
 - **Couleur adaptée au fond** : texte clair et halo sombre sur fond sombre, l'inverse sur fond clair, fondu de 600 ms. La luminosité de l'écran sous les paroles est relevée une fois par seconde (toutes les 3 s en économie d'énergie), seulement quand les paroles sont ouvertes. Windows réduit l'image à 64 × 16 points avant lecture ; rien n'est journalisé ni enregistré (`WindowsScreen.lightness`). Deux seuils différents évitent le clignotement (`darkTextOver`).

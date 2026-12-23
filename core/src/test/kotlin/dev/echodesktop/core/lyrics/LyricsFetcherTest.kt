@@ -98,6 +98,19 @@ class LyricsFetcherTest {
     }
 
     @Test
+    fun `the search is made again without the album when nothing is found with it`() = runBlocking {
+        val client = object : LyricsClient {
+            override suspend fun getSettingItems(): List<Setting> = emptyList()
+            override fun setSettings(settings: Settings) {}
+            override suspend fun searchTrackLyrics(clientId: String, track: Track) = listOf(Lyrics(track.album?.title ?: "none", "a")).toFeed()
+            override suspend fun loadLyrics(lyrics: Lyrics) =
+                if (lyrics.id == "none") lyrics.copy(lyrics = timed(9_000, 180_000)) else error("no synced lyrics")
+        }
+        val track = Track("t", "Song", album = Album("al", "Album"))
+        assertTrue(LyricsFetcher.fetch(listOf(source(client)), "music", track, true, 200_000)!!.timed)
+    }
+
+    @Test
     fun `plain lyrics are not asked for again to the same extension`() {
         val client = object : LyricsClient {
             var loads = 0

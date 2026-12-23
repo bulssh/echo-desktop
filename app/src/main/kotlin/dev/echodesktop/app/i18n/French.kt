@@ -186,6 +186,8 @@ internal val French: Map<String, String> = mapOf(
     "Genres: {}" to "Genres : {}",
     "Playing from {}" to "Lecture depuis {}",
     "Lyrics from {}" to "Paroles : {}",
+    "Lyrics from {} (not synced)" to "Paroles : {} (non synchronisées)",
+    "Lyrics not synced: scroll to read" to "Paroles non synchronisées, à faire défiler",
     "Full-screen lyrics" to "Paroles en plein écran",
     "this computer" to "cet ordinateur (hors ligne)",
     "Exit full screen (Esc)" to "Quitter le plein écran (Échap)",

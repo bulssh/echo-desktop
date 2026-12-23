@@ -140,10 +140,10 @@ object LyricsFetcher {
         var fallback: Answer? = null
         for (ext in sources) {
             // The album narrows the search to one release, sometimes the long version: without it the
-            // extension can choose among all of them, on the duration. Asked only while nothing fits.
+            // extension can choose among all of them, on the duration. Asked only while nothing fits or nothing is found.
             val queries = if (query.album == null) listOf(query) else listOf(query, query.copy(album = null))
             for (q in queries) {
-                val answer = search(ext, extensionId, q, durationMs) ?: break
+                val answer = search(ext, extensionId, q, durationMs) ?: continue
                 if (answer.fits && (!wantTimed || answer.found.timed)) return answer.found
                 // Text meant for this track is better than the text of a longer version.
                 if (fallback == null || (answer.fits && !fallback.fits)) fallback = answer

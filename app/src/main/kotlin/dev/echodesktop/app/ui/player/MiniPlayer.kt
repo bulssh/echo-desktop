@@ -277,6 +277,8 @@ private fun rememberLyricInk(window: java.awt.Window): LyricInk {
  * Live lyrics in a few lines over the desktop. The lines scroll smoothly as in the full player
  * (700 ms ease), the sung line bright and bold, the others fading with distance and towards
  * the strip's edges. Recomposes only when the sung line changes.
+ *
+ * Lyrics without times cannot follow the voice: they say so, and are scrolled by hand.
  */
 @Composable
 private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window, modifier: Modifier) {
@@ -314,23 +316,26 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
                         )
                     },
                 state = listState,
-                userScrollEnabled = false,
+                userScrollEnabled = !timed,
                 // Room above the first and below the last line so that either can sit in the middle.
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MiniLyricsHeight / 2),
             ) {
+                if (!timed) item { Text(tr("Lyrics not synced: scroll to read"), Modifier.padding(vertical = 2.dp), style = small) }
+                val header = if (timed) 0 else 1
                 itemsIndexed(lines) { i, line ->
                     val sung = timed && i == current
                     val distance = if (timed && current >= 0) kotlin.math.abs(i - current) else 1
+                    val rest = if (timed) (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f) else 0.9f
                     Text(
                         line.text.ifBlank { "♪" },
                         // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
                         Modifier.padding(vertical = 2.dp).graphicsLayer {
                             val info = listState.layoutInfo
-                            val item = info.visibleItemsInfo.firstOrNull { it.index == i }
+                            val item = info.visibleItemsInfo.firstOrNull { it.index == i + header }
                             val whole = if (item == null) 1f else {
                                 wholeLineAlpha(item.offset, item.size, info.viewportStartOffset, info.viewportEndOffset)
                             }
-                            alpha = whole * if (sung) 1f else (0.7f - 0.15f * (distance - 1)).coerceAtLeast(0.3f)
+                            alpha = whole * if (sung) 1f else rest
                             val k = if (sung) 1f else 0.86f
                             scaleX = k
                             scaleY = k
