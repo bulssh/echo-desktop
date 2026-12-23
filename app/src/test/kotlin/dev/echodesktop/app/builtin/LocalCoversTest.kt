@@ -1,10 +1,17 @@
 package dev.echodesktop.app.builtin
 
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import dev.brahmkshatriya.echo.common.models.ImageHolder
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.net.URI
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -51,5 +58,19 @@ class LocalCoversTest {
         val a = LocalCovers.cacheName("Artist\u0000Album / ..\\x")
         assertEquals(a, LocalCovers.cacheName("Artist\u0000Album / ..\\x"))
         assertTrue(a.matches(Regex("[0-9a-f]{24}\\.img")))
+    }
+
+    @Test
+    fun `the image loader shows covers whatever the folder is called`() {
+        LocalCovers.install(File(tmp, "covers4"))
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE).components { add(LocalCovers.CoilInterceptor) }.build()
+        for (name in listOf("Plain", "With space", "Été", "Café de la Gare", "100% #1", "夜の 歌")) {
+            val album = File(tmp, name).apply { mkdirs() }
+            ImageIO.write(BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", File(album, "cover.png"))
+            val uri = uriOf(LocalCovers.imageFor("k", File(album, "01.mp3").path))
+            val result = runBlocking { loader.execute(ImageRequest.Builder(PlatformContext.INSTANCE).data(uri).build()) }
+            assertTrue(result is SuccessResult, "No cover for \"$name\": $result")
+        }
+        loader.shutdown()
     }
 }

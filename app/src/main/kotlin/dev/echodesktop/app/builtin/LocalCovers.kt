@@ -107,14 +107,19 @@ object LocalCovers {
         return digest.joinToString("") { "%02x".format(it) }.take(24) + ".img"
     }
 
-    /** Extracts embedded artwork just before Coil reads a cached cover file. */
+    /**
+     * Hands local covers to Coil as files, after extracting embedded artwork if needed.
+     *
+     * Coil 3.3 misreads the text form of a file URI: "file:/C:/…" (what Java writes on Windows)
+     * gets the scheme "file:/C", and a path with both an escaped space and an accent is garbled.
+     */
     object CoilInterceptor : Interceptor {
         override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
             val data = chain.request.data as? String
-            if (data != null && data.startsWith("file:") && data.endsWith(".img")) {
-                withContext(Dispatchers.IO) { runCatching { ensure(File(java.net.URI(data))) } }
-            }
-            return chain.proceed()
+            if (data == null || !data.startsWith("file:")) return chain.proceed()
+            val file = runCatching { File(java.net.URI(data)) }.getOrNull() ?: return chain.proceed()
+            if (file.name.endsWith(".img")) withContext(Dispatchers.IO) { runCatching { ensure(file) } }
+            return chain.withRequest(chain.request.newBuilder().data(file).build()).proceed()
         }
     }
 }
