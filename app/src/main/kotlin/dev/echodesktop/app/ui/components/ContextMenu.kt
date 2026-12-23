@@ -43,7 +43,17 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.rememberPopupPositionProviderAtPosition
 
 /** Context menu entry with an icon; a `null` label draws a separator. */
-class IconMenuItem(label: String, val icon: ImageVector?, val destructive: Boolean = false, onClick: () -> Unit) : ContextMenuItem(label, onClick)
+class IconMenuItem(
+    label: String, val icon: ImageVector?, val destructive: Boolean = false,
+    val liveLabel: (suspend () -> String?)? = null, onClick: () -> Unit,
+) : ContextMenuItem(label, onClick)
+
+/** [label] at once, then the exact one ("Like" or "Unlike") when the extension has answered. */
+@Composable
+internal fun menuLabel(label: String, live: (suspend () -> String?)?): String {
+    if (live == null) return label
+    return androidx.compose.runtime.produceState(label, label) { live()?.let { value = it } }.value
+}
 
 /**
  * Right-click menu drawn in the app's own colours (the default one is a white Swing-like box):
@@ -95,6 +105,6 @@ private fun MenuRow(item: ContextMenuItem, onClick: () -> Unit) {
         Box(Modifier.size(17.dp), contentAlignment = Alignment.Center) {
             if (icon != null) Icon(icon, null, Modifier.size(17.dp), tint = if (hovered) tint else tint.copy(alpha = 0.75f))
         }
-        Text(item.label, fontSize = 13.sp, fontWeight = FontWeight(500), color = tint, maxLines = 1)
+        Text(menuLabel(item.label, (item as? IconMenuItem)?.liveLabel), fontSize = 13.sp, fontWeight = FontWeight(500), color = tint, maxLines = 1)
     }
 }

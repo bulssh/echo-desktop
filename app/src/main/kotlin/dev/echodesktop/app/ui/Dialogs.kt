@@ -43,11 +43,22 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import kotlinx.coroutines.launch
 
+/** Runs a change of [playlist] between the "editor opened" and "editor closed" calls some extensions rely on. */
+internal suspend fun PlaylistEditClient.editing(playlist: Playlist, tracks: List<Track>, change: suspend () -> Unit) {
+    val listener = this as? dev.brahmkshatriya.echo.common.clients.PlaylistEditorListenerClient
+    listener?.onEnterPlaylistEditor(playlist, tracks)
+    try { change() } finally { listener?.onExitPlaylistEditor(playlist, tracks) }
+}
+
 sealed interface DialogRequest {
     data class AddToPlaylist(val extensionId: String, val item: EchoMediaItem) : DialogRequest
     data class CreatePlaylist(val extensionId: String, val thenAdd: EchoMediaItem? = null) : DialogRequest
     data class EditPlaylist(val extensionId: String, val playlist: Playlist, val onDone: () -> Unit) : DialogRequest
     data class Confirm(val title: String, val text: String, val action: () -> Unit) : DialogRequest
+    data class InstallExtension(
+        val name: String, val author: String, val type: String, val version: String, val installed: String?, val sha256: String,
+        val answer: kotlinx.coroutines.CompletableDeferred<Boolean>,
+    ) : DialogRequest
     data class DownloadQuality(val extensionId: String, val item: EchoMediaItem) : DialogRequest
     data class AddTracks(val extensionId: String, val playlist: Playlist, val tracks: List<Track>, val onDone: () -> Unit) : DialogRequest
 }
@@ -69,6 +80,7 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
             confirmButton = { TextButton(onClick = { close(); r.action() }) { Text(tr("OK")) } },
             dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
         )
+        is DialogRequest.InstallExtension -> InstallExtensionDialog(r, close)
         is DialogRequest.AddToPlaylist -> AddToPlaylistDialog(container, actions, r, close)
         is DialogRequest.CreatePlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, null, close) { created ->
             r.thenAdd?.let { actions.dialog.value = DialogRequest.AddToPlaylist(r.extensionId, it) }
@@ -78,6 +90,27 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         is DialogRequest.AddTracks -> AddTracksDialog(container, r, close)
         is DialogRequest.DownloadQuality -> DownloadQualityDialog(container, actions, r, close)
     }
+}
+
+@Composable
+private fun InstallExtensionDialog(r: DialogRequest.InstallExtension, close: () -> Unit) {
+    // Closed in any other way (Escape, another dialog): not installed.
+    androidx.compose.runtime.DisposableEffect(r) { onDispose { r.answer.complete(false) } }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(tr(if (r.installed == null) "Install {}?" else "Replace {}?", r.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("Author: {}", r.author))
+                Text(tr("Type: {}", tr(r.type.lowercase().replaceFirstChar { it.uppercase() })))
+                Text(if (r.installed == null) tr("Version: {}", r.version) else tr("Version: {} (installed: {})", r.version, r.installed))
+                Text("SHA-256 ${r.sha256}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                Text(tr("Extensions run code on your computer: only install files you trust."))
+            }
+        },
+        confirmButton = { TextButton(onClick = { r.answer.complete(true); close() }) { Text(tr(if (r.installed == null) "Install" else "Replace")) } },
+        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
+    )
 }
 
 /** Download quality picker: lists only the qualities the extension offers for this track. */
@@ -182,7 +215,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
                             }
                             TextButton(enabled = !inPlaylist, onClick = {
                                 scope.launch {
-                                    ext?.getAs<PlaylistEditClient, Unit> { addTracksToPlaylist(r.playlist, playlistTracks, playlistTracks.size, listOf(t)) }
+                                    ext?.getAs<PlaylistEditClient, Unit> { editing(r.playlist, playlistTracks) { addTracksToPlaylist(r.playlist, playlistTracks, playlistTracks.size, listOf(t)) } }
                                         ?.onSuccess { playlistTracks = playlistTracks + t; added++; Telemetry.preference("playlist", true, r.extensionId, t) }
                                         ?.onFailure { container.events.errors.emit(it) }
                                 }
@@ -235,7 +268,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                         ext?.getAs<PlaylistEditClient, Unit> {
                             val loaded = loadPlaylist(p)
                             val existing = loadTracks(loaded).loadAll()
-                            addTracksToPlaylist(loaded, existing, existing.size, tracks)
+                            editing(loaded, existing) { addTracksToPlaylist(loaded, existing, existing.size, tracks) }
                         }?.onSuccess { tracks.forEach { t -> Telemetry.preference("playlist", true, r.extensionId, t) } }
                             ?.onFailure { container.events.errors.emit(it) }
                     }
@@ -257,6 +290,8 @@ private fun PlaylistMetadataDialog(
     var description by remember { mutableStateOf(existing?.description.orEmpty()) }
     var cover by remember { mutableStateOf<java.io.File?>(null) }
     val ext = container.extensions.music.value.find { it.id == extensionId }
+    val canEditPrivacy = actions.client(extensionId) is dev.brahmkshatriya.echo.common.clients.PlaylistEditPrivacyClient
+    var isPrivate by remember { mutableStateOf(existing?.isPrivate ?: true) }
     val canEditCover = actions.client(extensionId) is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
     AlertDialog(
         onDismissRequest = close,
@@ -265,6 +300,12 @@ private fun PlaylistMetadataDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
                 OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
+                if (canEditPrivacy) {
+                    Row(Modifier.fillMaxWidth().clickable { isPrivate = !isPrivate }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(isPrivate, onCheckedChange = null)
+                        Text(tr("Private playlist"), Modifier.padding(start = 8.dp))
+                    }
+                }
                 if (canEditCover) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         TextButton(onClick = {
@@ -283,6 +324,11 @@ private fun PlaylistMetadataDialog(
                     val desc = description.ifBlank { null }
                     val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
                     else ext?.getAs<PlaylistEditClient, Playlist> { editPlaylistMetadata(existing, title.trim(), desc); existing }
+                    val changed = result?.getOrNull()?.takeIf { canEditPrivacy && it.isPrivate != isPrivate }
+                    if (changed != null) {
+                        ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditPrivacyClient, Unit> { setPrivacy(changed, isPrivate) }
+                            ?.onFailure { container.events.errors.emit(it) }
+                    }
                     val image = cover
                     val withCover = if (image != null && result?.isSuccess == true) {
                         val playlist = result.getOrThrow()

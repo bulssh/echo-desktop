@@ -359,22 +359,21 @@ private fun Content(
     current: MusicExtension?,
     currentTrackId: String?,
 ) {
-    val history by searchHistory.items.collectAsState()
     when (screen) {
-        Screen.Extensions -> ExtensionsScreen(container, navigator)
+        Screen.Extensions -> ExtensionsScreen(container, navigator, actions)
         Screen.Settings -> SettingsScreen(container, themeStore) { navigator.root(Screen.Diagnostics) }
         Screen.Diagnostics -> Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) }
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
         Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
-        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
+        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, actions, screen.type, screen.id)
         is Screen.Login -> LoginScreen(container, screen.type, screen.id)
         else -> {
             if (current == null) return NoExtension { navigator.root(Screen.Extensions) }
             when (screen) {
                 Screen.Home -> HomeScreen(current, actions, currentTrackId)
                 Screen.Library -> LibraryScreen(current, actions, currentTrackId)
-                Screen.Search -> SearchScreen(current, actions, currentTrackId, history, searchHistory::add)
+                Screen.Search -> SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add)
                 is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId)
                 is Screen.Media -> {
                     val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
