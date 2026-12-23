@@ -42,6 +42,10 @@ dependencies {
 // Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
 val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 
+// Java shipped in the installer: 25 when it is installed next to the Java of the build (CI does it),
+// for its ahead-of-time cache; otherwise the Java of the build. The code itself targets Java 21.
+val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
+
 tasks.jar {
     manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
 }
@@ -49,6 +53,7 @@ tasks.jar {
 compose.desktop {
     application {
         mainClass = "dev.echodesktop.app.MainKt"
+        packagedJava?.let { javaHome = it }
         // dex2jar output is valid but not always accepted by the strict verifier (ADR-001 §4).
         jvmArgs += listOf(
             "-XX:+UnlockDiagnosticVMOptions",
@@ -60,6 +65,8 @@ compose.desktop {
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
+            // Maps the start-up cache at the address it was made for: moving its 85 MB takes time and memory.
+            "-XX:ArchiveRelocationMode=0",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",
@@ -69,12 +76,18 @@ compose.desktop {
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
         // Faster start from the very first launch: packaging runs the app once (training run, see
-        // TRAINING_RUN in Main.kt) and ships the class-data archive ($APPDIR/app.jsa) in the MSI.
-        // AppCdsAuto only wrote it at a clean exit, which a forced close or a shutdown never does.
+        // TRAINING_RUN in Main.kt) and ships in the MSI what Java learnt from it. With Java 25 it is a
+        // cache of loaded and linked classes with their profiles (app.aot); before, only classes (app.jsa).
         // No ProGuard: extensions load app classes by reflection.
         buildTypes.release {
             proguard { isEnabled.set(false) }
-            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild }
+            aot {
+                mode = if (packagedJava != null) {
+                    org.jetbrains.compose.desktop.application.dsl.AotMode.AotPrebuild
+                } else {
+                    org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild
+                }
+            }
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
@@ -104,6 +117,18 @@ compose.desktop {
         }
         buildTypes.release.proguard {
             isEnabled.set(false)
+        }
+    }
+}
+
+// Java refuses its start-up cache when the time of a jar has changed, and the installer keeps file
+// times to 2 seconds: whole ones from the start, so that the installed files are the same.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractCreateAotArchiveTask>().configureEach {
+    val images = layout.buildDirectory.dir("compose/binaries")
+    doFirst {
+        images.get().asFile.walk().filter { it.extension == "jar" }.forEach { jar ->
+            jar.setWritable(true)
+            check(jar.setLastModified(jar.lastModified() / 2_000 * 2_000)) { "cannot set the time of $jar" }
         }
     }
 }

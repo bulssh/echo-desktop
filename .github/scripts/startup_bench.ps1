@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][string]$Root, [int]$Rounds = 8, [string[]]$Only)
 $ErrorActionPreference = 'Stop'
 $logs = "$env:LOCALAPPDATA\EchoDesktop\logs"
-$steps = 'main entered', 'logging ready', 'services ready', 'compose application', 'window content', 'first frame'
+$steps = 'main entered', 'logging ready', 'services ready', 'compose application', 'window created', 'window content', 'first frame'
 $variants = Get-ChildItem $Root -Directory | Where-Object { -not $Only -or $_.Name -in $Only }
 $rows = foreach ($round in 0..$Rounds) {
   foreach ($v in $variants) {
@@ -31,7 +31,7 @@ $rows = foreach ($round in 0..$Rounds) {
 function Median($values) { $s = @($values | Where-Object { $null -ne $_ } | Sort-Object); if ($s.Count) { $s[[int][math]::Floor(($s.Count - 1) / 2)] } }
 $rows | Group-Object Variant | ForEach-Object {
   $g = $_.Group; $o = [ordered]@{ Variant = $_.Name; N = @($g | Where-Object 'first frame').Count }
-  foreach ($s in $steps + 'cpu' + 'ram') { $o[($s -split ' ')[0]] = Median $g.$s }
+  foreach ($s in $steps + 'cpu' + 'ram') { $o[$s -replace ' (entered|ready|application)', ''] = Median $g.$s }
   $f = $g.'first frame' | Measure-Object -Minimum -Maximum
   $o['min'] = $f.Minimum; $o['max'] = $f.Maximum
   [pscustomobject]$o
