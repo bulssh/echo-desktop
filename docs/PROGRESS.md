@@ -1,5 +1,22 @@
 # Suivi d'avancement
 
+## Point d'étape : ralenti propre sans changement de hauteur
+
+- **Constat** : au ralenti, hauteur conservée, le son était rugueux et saccadé. Le filtre par défaut de mpv (`scaletempo2`) répète des morceaux de 12 ms.
+- **Correction** (`AudioFilters.stretches`) : Rubber Band, moteur « finer », déjà présent dans la libmpv fournie. Seulement sous 1× avec la hauteur conservée ; hauteur liée, vitesse normale et accéléré inchangés. Placé avant le limiteur. Sans Rubber Band dans la libmpv, retour au filtre de mpv.
+- **Mesure** (mpv 0.37, signaux de synthèse, écart au même son généré directement au ralenti, plus bas = mieux) :
+
+| Signal | 0,5× avant | 0,5× après | 0,8× avant | 0,8× après |
+|---|---|---|---|---|
+| Voix | -15,7 dB | -21,5 dB | -13,9 dB | -20,5 dB |
+| Nappe d'accords | -3,4 dB | -4,3 dB | -4,1 dB | -4,5 dB |
+| Mélange complet | -5,1 dB | -5,5 dB | -4,9 dB | -5,5 dB |
+| Batterie | -0,9 dB | 0,2 dB | -3,9 dB | -6,4 dB |
+| Accord pur | -13,5 dB | -11,9 dB | -15,1 dB | -13,2 dB |
+
+- **Coût** : environ 13 % d'un cœur au lieu de 1 % à 0,7×, seulement pendant ce ralenti. Des fenêtres plus longues dans `scaletempo2` ne corrigeaient pas le défaut.
+- **À juger à l'oreille** : batterie à 0,5× et moins (attaques un peu adoucies).
+
 ## Point d'étape : basses adaptées à chaque titre (option)
 
 Nouvelle option « Adapter les basses à chaque titre » sous le curseur des basses, désactivée par défaut (le renforcement fixe reste identique). Activée : même filtre de basses, mais seulement sur la bande sous 200 Hz (`acrossover` 4e ordre), suivi d'un compresseur lent (`acompressor` seuil 0 dBFS RMS, ratio 3, attaque 0,3 s, relâche 3 s), puis recombinaison ; limiteur inchangé. Mesure FFmpeg 6.1, basses +15 dB, signaux test :
