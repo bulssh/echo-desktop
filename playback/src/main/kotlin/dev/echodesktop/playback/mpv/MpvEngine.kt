@@ -495,22 +495,25 @@ class MpvEngine(
         }
     }
 
-    private companion object {
-        const val CLOSE_TIMEOUT_MS = 2_000L
+    companion object {
+        /** Loads the native library ahead of the first engine (from any thread). */
+        fun preload() { MpvLibrary.load() }
+
+        private const val CLOSE_TIMEOUT_MS = 2_000L
 
         /** Read a few times a minute by the debug telemetry. */
-        val TELEMETRY_PROPERTIES = listOf(
+        private val TELEMETRY_PROPERTIES = listOf(
             "audio-codec-name", "audio-bitrate", "audio-params/samplerate", "audio-params/channel-count", "audio-params/format",
             "current-ao", "audio-device", "audio-out-params/samplerate", "audio-out-params/channel-count", "audio-out-params/format",
             "volume", "speed", "file-format", "file-size", "demuxer-cache-duration", "cache-speed", "cache-buffering-state", "paused-for-cache",
             "demuxer-via-network", "avsync", "decoder-frame-drop-count", "af",
         )
-        const val RELEASE_DELAY_MS = 2_000L
-        const val SILENCE_CHECK_NS = 100_000_000L
-        const val POSITION_STEP_MS = 200L
-        const val LOW_POWER_POSITION_STEP_MS = 500L
-        const val BUFFER_STEP_MS = 1_000L
-        const val LOW_POWER_BUFFER_STEP_MS = 5_000L
+        private const val RELEASE_DELAY_MS = 2_000L
+        private const val SILENCE_CHECK_NS = 100_000_000L
+        private const val POSITION_STEP_MS = 200L
+        private const val LOW_POWER_POSITION_STEP_MS = 500L
+        private const val BUFFER_STEP_MS = 1_000L
+        private const val LOW_POWER_BUFFER_STEP_MS = 5_000L
     }
 
     override fun close() {

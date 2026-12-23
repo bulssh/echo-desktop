@@ -136,6 +136,35 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `the adaptive bass plays slowed down through a speed change, a pause and a seek`() = runBlocking {
+        engineOrSkip(releaseDelayMs = 200).use { engine ->
+            val bass = Wav.sine(File(dir, "bass.wav"), seconds = 6, hz = 60.0, amplitude = 20_000).absolutePath
+            suspend fun plays(afterMs: Long) {
+                withTimeout(10_000) { engine.state.first { it.positionMs > afterMs } }
+                withTimeout(5_000) { while ((engine.level() ?: 0f) <= 0f) delay(20) }
+            }
+            val slow = AudioEffects(speed = 0.7, bassBoostDb = 15, adaptiveBass = true, visualizer = true)
+            engine.setVolume(20)
+            engine.setEffects(slow)
+            val chain = engine.properties()["af"].orEmpty()
+            assertTrue("rubberband" in chain && "acrossover" in chain, chain)
+            engine.load(EngineSource(bass))
+            plays(300)
+            engine.setEffects(slow.copy(speed = 0.5))
+            plays(engine.state.value.positionMs + 300)
+            engine.pause()
+            delay(600)
+            val paused = engine.state.value.positionMs
+            engine.play()
+            plays(paused + 200)
+            engine.seekTo(5_000)
+            plays(5_100)
+            val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
+            assertTrue(event is EngineEvent.Ended, "got $event")
+        }
+    }
+
+    @Test
     fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
         val backend = MemoryBackend()
         dev.echodesktop.core.telemetry.Telemetry.backend = backend
@@ -256,7 +285,13 @@ class MpvEngineTest {
     }
 
     @Test
-    fun `skipping a silence keeps the position in the song`() = runBlocking {
+    fun `skipping a silence keeps the position in the song`() = skipsSilence(AudioEffects(skipSilence = true))
+
+    @Test
+    fun `skipping a silence keeps the position in a slowed song`() =
+        skipsSilence(AudioEffects(speed = 0.5, skipSilence = true, bassBoostDb = 15, adaptiveBass = true))
+
+    private fun skipsSilence(effects: AudioEffects) = runBlocking {
         engineOrSkip().use { engine ->
             // 2 s of sound, 4 s of silence, 3 s of sound.
             val wav = Wav.sine(File(dir, "gap.wav"), seconds = 9)
@@ -266,10 +301,10 @@ class MpvEngineTest {
                 f.write(ByteArray((4 * second).toInt()))
             }
             engine.setVolume(0)
-            engine.setEffects(AudioEffects(skipSilence = true))
+            engine.setEffects(effects)
             engine.load(EngineSource(wav.absolutePath))
             var last = 0L
-            withTimeout(15_000) {
+            withTimeout(25_000) {
                 val ended = async(start = CoroutineStart.UNDISPATCHED) { engine.events.first { it is EngineEvent.Ended } }
                 while (!ended.isCompleted) { last = maxOf(last, engine.state.value.positionMs); delay(20) }
             }

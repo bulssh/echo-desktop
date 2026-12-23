@@ -131,7 +131,7 @@ flowchart LR
 
 ## Développer
 
-Prérequis : JDK 21 (Temurin) et Windows 10/11 x64 pour l'installateur. Les modules hors interface se compilent et se testent aussi sous Linux.
+Prérequis : JDK 21 (Temurin), JDK 25 en plus pour le Java livré dans l'installateur (variable `JAVA_HOME_25_X64`), et Windows 10/11 x64 pour l'installateur. Les modules hors interface se compilent et se testent aussi sous Linux.
 
 ### Lancer l'application
 
