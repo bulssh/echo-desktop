@@ -54,7 +54,7 @@ class WindowsThumbButtons(window: Window, private val onClick: (Int) -> Unit) : 
     @Volatile private var buttons: List<ThumbButton> = emptyList()
     private var added = false
 
-    @Volatile private lateinit var previous: Pointer
+    private val previous: Pointer = checkNotNull(user32.GetWindowLongPtr(handle, WINDOW_PROC)) { "No window procedure" }
 
     // Kept in a field: Windows calls it as long as the window lives.
     private val proc = WindowProc { target, message, w, l ->
@@ -67,8 +67,6 @@ class WindowsThumbButtons(window: Window, private val onClick: (Int) -> Unit) : 
     }
 
     init {
-        // The very first message may arrive before SetWindowLongPtr returns.
-        previous = checkNotNull(user32.GetWindowLongPtr(handle, WINDOW_PROC)) { "No window procedure" }
         checkNotNull(user32.SetWindowLongPtr(handle, WINDOW_PROC, proc)) { "Cannot follow the window" }
     }
 
