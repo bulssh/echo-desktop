@@ -40,6 +40,31 @@ class MpvEngineTest {
     }
 
     @Test
+    fun `the limiter follows the volume set before playback and across files`() = runBlocking {
+        engineOrSkip().use { engine ->
+            val wav = Wav.sine(File(dir, "tone.wav"), seconds = 2).absolutePath
+            // Effects first, at the default volume 100, then the user's volume with nothing loaded.
+            engine.setEffects(AudioEffects(bassBoostDb = 15))
+            engine.setVolume(20)
+            val idle = engine.properties()["af"].orEmpty()
+            assertTrue("level_in=0.015625" in idle && "level_out=64.000000" in idle, idle)
+            engine.load(EngineSource(wav))
+            withTimeout(10_000) { engine.state.first { it.positionMs > 200 } }
+            // Changed live during playback, then written for the next file.
+            engine.setVolume(50)
+            engine.load(EngineSource(wav))
+            val next = engine.properties()["af"].orEmpty()
+            assertTrue("level_in=0.125000" in next && "level_out=8.000000" in next, next)
+            withTimeout(10_000) { engine.state.first { it.positionMs > 200 } }
+            // A seek rebuilds the filters too: the option must hold the new levels first.
+            engine.setVolume(100)
+            engine.seekTo(100)
+            val seek = engine.properties()["af"].orEmpty()
+            assertTrue("level_out=1.000000" in seek, seek)
+        }
+    }
+
+    @Test
     fun `the debug telemetry gets mpv's messages and properties`() = runBlocking {
         val backend = MemoryBackend()
         dev.echodesktop.core.telemetry.Telemetry.backend = backend

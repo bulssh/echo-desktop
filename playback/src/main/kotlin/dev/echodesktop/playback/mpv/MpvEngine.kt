@@ -134,6 +134,12 @@ class MpvEngine(
         lib.mpv_observe_property(ctx, id, name, format)
     }
 
+    /** For commands whose failure is expected and handled (no warning in the log). */
+    private fun quietCommand(vararg args: String): Boolean {
+        if (closed.get()) return false
+        return lib.mpv_command(ctx, arrayOf(*args, null)) >= 0
+    }
+
     private fun command(vararg args: String): Int {
         if (closed.get()) return 0
         val rc = lib.mpv_command(ctx, arrayOf(*args, null))
@@ -162,6 +168,7 @@ class MpvEngine(
         }
         _state.update { it.copy(positionMs = startMs, durationMs = null, isBuffering = true, isIdle = false) }
         filesRequested.incrementAndGet()
+        syncChain()
         val rc = command("loadfile", source.url, "replace")
         if (rc < 0) {
             // mpv refused the file outright: no START_FILE/END_FILE will follow, so report it here.
@@ -193,6 +200,7 @@ class MpvEngine(
     /** Changes the output of the open file. mpv drops the audio it had buffered, so the position is set again. */
     private fun switchOutput(released: Boolean) {
         val position = stringProperty("time-pos")?.toDoubleOrNull()?.plus(silence.skippedMs / 1000.0)
+        syncChain()
         selectOutput(released)
         if (position != null) {
             silence.reset()
@@ -235,6 +243,7 @@ class MpvEngine(
     }
 
     override fun seekTo(positionMs: Long) {
+        syncChain()
         silence.reset()
         command("seek", String.format(Locale.ROOT, "%.3f", positionMs.coerceAtLeast(0) / 1000.0), "absolute")
         _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0)) }
@@ -242,24 +251,52 @@ class MpvEngine(
 
     private val levelsLock = Any()
     private var volumePercent = 100
-    private var limiter: AudioFilters.LimiterLevels? = null
+    /** Limiter levels written in the `af` option, the ones mpv uses whenever it rebuilds the chain. */
+    private var afLevels: AudioFilters.LimiterLevels? = null
+    /** Levels of the running limiter, changed live by `af-command`. */
+    private var liveLevels: AudioFilters.LimiterLevels? = null
 
     override fun setVolume(percent: Int) {
         val volume = percent.coerceIn(0, 100)
         property("volume", volume.toString())
         synchronized(levelsLock) {
             volumePercent = volume
-            val old = limiter ?: return
+            if (afLevels == null) return
             val new = AudioFilters.limiterLevels(effects, outputGain())
-            if (new == old) return
-            // Two commands: change first the level that goes down, so the instant between them
-            // is a short dip, never a jump in loudness.
-            val label = AudioFilters.LIMITER_LABEL
-            val levelIn = { command("af-command", label, "level_in", num(new.levelIn)) }
-            val levelOut = { command("af-command", label, "level_out", num(new.levelOut)) }
-            if (new.levelOut < old.levelOut) { levelOut(); levelIn() } else { levelIn(); levelOut() }
-            limiter = new
+            if (new == liveLevels) return
+            // During playback, change the running limiter without rebuilding it (no gap). With
+            // nothing playing there is no chain to command: rewrite the option instead.
+            if (commandLimiter(liveLevels, new)) liveLevels = new else writeChain()
         }
+    }
+
+    /**
+     * Two commands: change first the level that goes down, so the instant between them is a
+     * short dip, never a jump in loudness. False when there is no running chain.
+     */
+    private fun commandLimiter(old: AudioFilters.LimiterLevels?, new: AudioFilters.LimiterLevels): Boolean {
+        val label = AudioFilters.LIMITER_LABEL
+        // Target "alimiter": without it mpv reports the answer of the graph's last filter, an error.
+        val levelIn = { quietCommand("af-command", label, "level_in", num(new.levelIn), "alimiter") }
+        val levelOut = { quietCommand("af-command", label, "level_out", num(new.levelOut), "alimiter") }
+        return if (old != null && new.levelOut < old.levelOut) levelOut() && levelIn() else levelIn() && levelOut()
+    }
+
+    /**
+     * mpv rebuilds the filters from the `af` option on a new file, a seek and an output switch,
+     * which drops what `af-command` changed. Write the current levels just before those, where
+     * the rebuild happens anyway (no extra gap).
+     */
+    private fun syncChain() = synchronized(levelsLock) {
+        if (afLevels != null && afLevels != AudioFilters.limiterLevels(effects, outputGain())) writeChain()
+    }
+
+    private fun writeChain(): String {
+        val chain = AudioFilters.chain(effects, outputGain())
+        property("af", chain)
+        afLevels = if ("@${AudioFilters.LIMITER_LABEL}:" in chain) AudioFilters.limiterLevels(effects, outputGain()) else null
+        liveLevels = afLevels
+        return chain
     }
 
     override fun setEffects(effects: AudioEffects) {
@@ -270,10 +307,8 @@ class MpvEngine(
             val skipped = silence.skippedMs
             val position = if (skipped > 0) stringProperty("time-pos")?.toDoubleOrNull()?.plus(skipped / 1000.0) else null
             this.effects = effects
-            val chain = AudioFilters.chain(effects, outputGain())
-            property("af", chain)
+            writeChain()
             if (position != null) seekTo((position * 1000).roundToLong())
-            limiter = if ("@${AudioFilters.LIMITER_LABEL}:" in chain) AudioFilters.limiterLevels(effects, outputGain()) else null
         }
     }
 
