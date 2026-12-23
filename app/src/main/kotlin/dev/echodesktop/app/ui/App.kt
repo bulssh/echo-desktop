@@ -267,7 +267,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             ) {
                 val signedIn by container.users.currentUsers.collectAsState(emptyMap())
                 TopBar(
-                    navigator, current,
+                    navigator, current, onRefresh = actions::refresh,
                     onMenu = if (sidebarDrawer) ({ drawerOpen = true }) else null,
                     status = {
                         if (prefs.resourceMonitor) {

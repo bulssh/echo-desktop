@@ -239,6 +239,7 @@ fun main(args: Array<String>) {
                     e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
                     e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    e.key == Key.F5 -> { actions.refresh(); true }
                     e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
                     e.isCtrlPressed && (e.key == Key.F || e.key == Key.K) -> {
                         if (navigator.top != Screen.Search) navigator.root(Screen.Search)

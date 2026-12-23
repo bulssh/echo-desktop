@@ -51,6 +51,17 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
     }
 
+    /** Loads the open page again (F5); local music folders are looked through first. */
+    fun refresh() {
+        scope.launch {
+            val id = container.extensions.current.value?.id
+            if (id == dev.echodesktop.app.builtin.OfflineExtension.ID || id == dev.echodesktop.app.builtin.UnifiedExtension.ID) {
+                runCatching { container.rescanLocalMusic() }.onFailure { container.events.errors.emit(it) }
+            }
+            navigator.refresh()
+        }
+    }
+
     fun client(extensionId: String): ExtensionClient? = clients[extensionId]
 
     private fun requirePlayer() = player ?: run {

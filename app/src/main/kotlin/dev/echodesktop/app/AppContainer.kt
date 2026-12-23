@@ -117,7 +117,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         scope = scope,
         cipher = cipher,
     ).apply {
-        onCompleted = { (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true) }
+        onCompleted = { rescanLocalMusic() }
     }
 
     init {
@@ -148,6 +148,11 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
                     it.context.extensionId == extensionId && it.context.track.id == trackId
             }?.file?.let(::File)
         }
+    }
+
+    /** Looks through the music folders again (new download, F5). */
+    suspend fun rescanLocalMusic() {
+        (builtins.offline.value as? OfflineExtension)?.ensureScanned(force = true)
     }
 
     /** Loads every track of an album or playlist (used by downloads and "play all"). */

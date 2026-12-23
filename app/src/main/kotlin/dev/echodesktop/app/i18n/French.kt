@@ -246,6 +246,7 @@ internal val French: Map<String, String> = mapOf(
     "Music source · change" to "Source musicale · changer",
     "Music source" to "Source musicale",
     "Tracks, artists, albums…" to "Titres, artistes, albums…",
+    "Refresh (F5)" to "Actualiser (F5)",
     "Forward (Alt+Right)" to "Suivant (Alt+→)",
     "Recent searches" to "Recherches récentes",
     "Results for “{}”" to "Résultats pour « {} »",

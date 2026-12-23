@@ -7,6 +7,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.nio.file.Path
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -38,6 +39,9 @@ class LocalLibrary(private val indexFile: File) {
     var tracks: List<LocalTrack> = loadIndex()
         private set
 
+    /** Files hidden by the minimum duration, kept so that a new scan does not read them again. */
+    private var tooShort: Map<String, LocalTrack> = emptyMap()
+
     init {
         Logger.getLogger("org.jaudiotagger").level = Level.OFF
     }
@@ -51,23 +55,32 @@ class LocalLibrary(private val indexFile: File) {
         val start = System.nanoTime()
         val previous = tracks.associateBy { it.path }
         val result = mutableListOf<LocalTrack>()
+        val short = HashMap<String, LocalTrack>()
+        // Real paths of the folders read: a link back to a parent, or a chosen folder inside another, is read once.
+        val seen = HashSet<Path>()
         var visited = 0
         folders.filter { it.isDirectory }.forEach { root ->
             root.walkTopDown()
-                .onEnter { dir -> excludedKeywords.none { k -> k.isNotBlank() && dir.name.contains(k, ignoreCase = true) } }
+                .onEnter { dir ->
+                    excludedKeywords.none { k -> k.isNotBlank() && dir.name.contains(k, ignoreCase = true) } &&
+                        seen.add(runCatching { dir.toPath().toRealPath() }.getOrElse { dir.absoluteFile.toPath() })
+                }
                 .maxDepth(MAX_DEPTH)
                 .filter { it.isFile && it.extension.lowercase() in EXTENSIONS }
                 .forEach { file ->
                     if (++visited > MAX_FILES) return@forEach
-                    val cached = previous[file.absolutePath]
+                    val cached = previous[file.absolutePath] ?: tooShort[file.absolutePath]
                     val track = if (cached != null && cached.modified == file.lastModified() && cached.size == file.length()) {
                         cached
                     } else {
                         read(file)
                     }
-                    if (track != null && (track.durationMs ?: Long.MAX_VALUE) >= minDurationMs) result += track
+                    if (track != null) {
+                        if ((track.durationMs ?: Long.MAX_VALUE) >= minDurationMs) result += track else short[track.path] = track
+                    }
                 }
         }
+        tooShort = short
         tracks = result.sortedWith(compareBy({ it.albumArtist.lowercase() }, { it.album.lowercase() }, { it.discNumber }, { it.trackNumber }, { it.title.lowercase() }))
         runCatching {
             indexFile.parentFile?.mkdirs()
@@ -106,6 +119,10 @@ class LocalLibrary(private val indexFile: File) {
         log.debug("Cannot read tags of {}: {}", file.name, e.message)
         LocalTrack(file.absolutePath, file.nameWithoutExtension, UNKNOWN_ARTIST, file.parentFile?.name ?: UNKNOWN_ALBUM,
             UNKNOWN_ARTIST, null, null, null, null, null, file.lastModified(), file.length())
+    } catch (e: OutOfMemoryError) {
+        // A damaged tag can announce a size of several gigabytes.
+        log.warn("Unreadable tags in {}: {}", file.name, e.message)
+        null
     } catch (e: StackOverflowError) {
         log.warn("Malformed tags in {}: {}", file.name, e.javaClass.simpleName)
         null

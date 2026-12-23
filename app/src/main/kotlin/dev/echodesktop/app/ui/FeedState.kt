@@ -56,7 +56,8 @@ class FeedState<T : Any>(
                 val f = withContext(Dispatchers.IO) { loadFeed() }
                 feed = f
                 tabs = f.notSortTabs
-                selectTabInternal(f.notSortTabs.firstOrNull())
+                // A refresh keeps the open tab when the feed still has it.
+                selectTabInternal(f.notSortTabs.find { it.id == selectedTab?.id } ?: f.notSortTabs.firstOrNull())
             }
         }
     }

@@ -101,7 +101,7 @@ fun ExtensionFeedScreen(
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
     }, emptyText = emptyText, quickFirstShelf = quickFirstShelf)
@@ -193,7 +193,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
         } else {
             val scope = rememberCoroutineScope()
             val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
-            LaunchedEffect(state) { state.load() }
+            LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
             FeedView(state, extension.id, actions, currentTrackId, header = { PageTitle(tr("Results for “{}”", q)) })
         }
     }
@@ -226,7 +226,7 @@ fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () 
 fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?) {
     val scope = rememberCoroutineScope()
     val state = remember(feed) { FeedState(scope) { feed } }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) })
 }
 
@@ -237,7 +237,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     var loaded by remember(item) { mutableStateOf(item) }
     var tracks by remember(item) { mutableStateOf<List<Track>?>(null) }
     var reload by remember(item) { mutableStateOf(0) }
-    LaunchedEffect(item, reload) {
+    LaunchedEffect(item, reload, actions.navigator.refreshes) {
         val full = when (item) {
             is Album -> extension.getIf<AlbumClient, EchoMediaItem> { loadAlbum(item) }
             is Playlist -> extension.getIf<PlaylistClient, EchoMediaItem> { loadPlaylist(item) }
@@ -260,13 +260,14 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             feed ?: emptyList<Shelf>().toFeed()
         }
     }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
+    val listed = remember(tracks) { tracks?.mapTo(HashSet()) { it.id }.orEmpty() }
     var sort by remember(item) { mutableStateOf(TrackSort.Original) }
     var reversed by remember(item) { mutableStateOf(false) }
     val list = remember(tracks, sort, reversed) { tracks?.let { sort.apply(it, reversed) }.orEmpty() }
     // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
     val editable = sort == TrackSort.Original && !reversed
-    FeedView(state, extension.id, actions, currentTrackId, header = {
+    FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
         Column {
             Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
                 Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else 196.dp, circle = loaded is Artist,

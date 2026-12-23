@@ -78,6 +78,8 @@ fun FeedView(
     extraItems: (LazyListScope.() -> Unit)? = null,
     emptyText: String = "Nothing here yet",
     quickFirstShelf: Boolean = false,
+    /** Tracks the page already lists above the feed: a shelf holding only these is not repeated. */
+    alreadyListed: Set<String> = emptySet(),
 ) {
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -91,7 +93,9 @@ fun FeedView(
     val trackItemsState = remember(state) {
         derivedStateOf { state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
     }
-    val entries = remember(state) { derivedStateOf { feedEntries(state.items) } }
+    // Track shelves opened with "Show all", by position in the feed.
+    var expanded by remember(state) { mutableStateOf(emptySet<Int>()) }
+    val entries = remember(state, alreadyListed) { derivedStateOf { feedEntries(state.items, expanded, alreadyListed) } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item("header") { header() }
@@ -129,6 +133,10 @@ fun FeedView(
                         SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
                         TrackTableHeader(Modifier.padding(horizontal = 24.dp))
                     }
+                    is FeedEntry.TracksToggle -> OutlinedButton(
+                        onClick = { expanded = if (entry.open) expanded - entry.index else expanded + entry.index },
+                        shape = MaterialTheme.shapes.small, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                    ) { Text(if (entry.open) tr("Show less") else tr("Show all ({})", entry.size)) }
                     is FeedEntry.TrackLine -> {
                         val track = entry.shelf.list[entry.row]
                         val itemActions = remember(track) { actions.actionsFor(extensionId, track) }
@@ -282,13 +290,18 @@ private sealed interface FeedEntry {
     data class Whole(val index: Int, val shelf: Shelf) : FeedEntry { override val contentType: Any get() = shelf::class }
     data class TracksHeader(val shelf: Shelf.Lists.Tracks) : FeedEntry { override val contentType: Any get() = "tracks-header" }
     data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int) : FeedEntry { override val contentType: Any get() = "track-row" }
+    data class TracksToggle(val index: Int, val size: Int, val open: Boolean) : FeedEntry { override val contentType: Any get() = "tracks-toggle" }
 }
 
-private fun feedEntries(shelves: List<Shelf>): List<FeedEntry> = buildList {
+private fun feedEntries(shelves: List<Shelf>, expanded: Set<Int>, alreadyListed: Set<String>): List<FeedEntry> = buildList {
     shelves.forEachIndexed { i, shelf ->
         if (shelf is Shelf.Lists.Tracks) {
+            if (shelf.more == null && alreadyListed.isNotEmpty() && shelf.list.all { it.id in alreadyListed }) return@forEachIndexed
             add(FeedEntry.TracksHeader(shelf))
-            repeat(minOf(shelf.list.size, if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10)) { add(FeedEntry.TrackLine(shelf, it)) }
+            val preview = if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10
+            val open = i in expanded
+            repeat(if (open) shelf.list.size else minOf(shelf.list.size, preview)) { add(FeedEntry.TrackLine(shelf, it)) }
+            if (shelf.list.size > preview) add(FeedEntry.TracksToggle(i, shelf.list.size, open))
         } else {
             add(FeedEntry.Whole(i, shelf))
         }
