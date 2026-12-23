@@ -51,7 +51,14 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: libmpv (player bar and full-screen player in the pictures)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libmpv-dev > /dev/null
+        # The package mirror sometimes stops answering: cut it off and try again (normally 30 s).
+        run: |
+          for attempt in 1 2 3; do
+            sudo timeout -k 10 90 apt-get update -qq && sudo timeout -k 10 120 apt-get install -y -qq libmpv-dev > /dev/null && exit 0
+            echo "Attempt $attempt failed"
+            sudo dpkg --configure -a || true
+          done
+          exit 1
       - name: Render the interface at many window sizes
         run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
