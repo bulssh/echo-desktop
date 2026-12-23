@@ -17,10 +17,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
@@ -73,6 +75,7 @@ private fun closeSplash() {
     runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
@@ -362,40 +365,44 @@ fun main(args: Array<String>) {
                 raiseMain++
                 actions.miniPlayerOpen.value = false
             }
-            var miniLyrics by remember { mutableStateOf(container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
+            var miniWindow by remember {
+                val lyrics = container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false
+                val size = dev.echodesktop.app.ui.player.miniPlayerSize(lyrics)
+                mutableStateOf(
+                    dev.echodesktop.app.ui.player.MiniPlayerWindow(
+                        lyrics, androidx.compose.ui.window.WindowState(position = miniPlayerPosition(size), size = size),
+                    ),
+                )
+            }
+            val miniLyrics = miniWindow.lyrics
             androidx.compose.runtime.DisposableEffect(miniLyrics) {
                 Telemetry.feature("mini_player_lyrics", miniLyrics)
                 onDispose { Telemetry.feature("mini_player_lyrics", false) }
             }
-            val miniState = rememberWindowState(
-                size = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics),
-                position = remember { miniPlayerPosition(dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)) },
-            )
-            // The lyrics strip grows the window upwards: its bottom edge stays where it was.
-            LaunchedEffect(miniLyrics) {
-                val target = dev.echodesktop.app.ui.player.miniPlayerSize(miniLyrics)
-                val grow = target.height - miniState.size.height
-                if (grow == 0.dp) return@LaunchedEffect
-                (miniState.position as? androidx.compose.ui.window.WindowPosition.Absolute)?.let {
-                    miniState.position = androidx.compose.ui.window.WindowPosition(it.x, it.y - grow)
-                }
-                miniState.size = target
-            }
+            val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
+            val pane = dev.echodesktop.app.ui.player.miniPaneColor(glass, dev.echodesktop.app.ui.colorScheme(theme, isSystemInDarkTheme()))
             // A window cannot switch transparency once shown: it is created again when the lyrics strip opens or closes.
-            androidx.compose.runtime.key(miniLyrics) {
-                Window(
+            androidx.compose.runtime.key(miniWindow) {
+                SwingWindow(
                     onCloseRequest = closeMini,
-                    state = miniState,
+                    state = miniWindow.state,
                     title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
-                    undecorated = true,
+                    decoration = androidx.compose.ui.window.WindowDecoration.Undecorated(),
                     // Lyrics float over the desktop: transparent window (the player strip draws its own pane).
                     transparent = miniLyrics,
                     alwaysOnTop = true,
                     resizable = false,
                     icon = remember { appIcon() },
+                    init = { window ->
+                        // Until its first frame an opaque window shows its own background, white by default.
+                        if (!miniLyrics) {
+                            val color = java.awt.Color(pane.copy(alpha = 1f).toArgb())
+                            window.background = color
+                            window.contentPane.background = color
+                        }
+                    },
                 ) {
                     EchoTheme(theme, isSystemInDarkTheme()) {
-                        val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
                         val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
                             else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
                         if (!miniLyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
@@ -413,8 +420,8 @@ fun main(args: Array<String>) {
                             container.player, glass, theme.accent, container.events.errors,
                             lyrics = lyrics,
                             onToggleLyrics = {
-                                miniLyrics = !miniLyrics
-                                container.settings.app.putBoolean(KEY_MINI_LYRICS, miniLyrics)
+                                miniWindow = miniWindow.toggled()
+                                container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindow.lyrics)
                             },
                             onShowMainWindow = showMain,
                             onOpenNowPlaying = {

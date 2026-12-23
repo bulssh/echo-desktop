@@ -1,5 +1,12 @@
 # Suivi d'avancement
 
+## Point d'étape : rectangle blanc du mini-lecteur
+
+- **Constat** : en masquant les paroles du mini-lecteur, un rectangle blanc pouvait rester à leur place.
+- **Cause (lue dans le code, pas reproduite)** : la nouvelle fenêtre, opaque, s'ouvrait à la taille de l'ancienne puis était réduite. Si l'événement « redimensionnée » de son ouverture arrivait entre-temps, il rétablissait l'ancienne taille pour de bon. La zone vide montrait le fond par défaut de la fenêtre, blanc.
+- **Correction** : chaque fenêtre a son propre état et s'ouvre directement à sa taille finale (`MiniPlayerWindow`) ; son fond natif a la couleur du lecteur, et le contenu peint toute la fenêtre. Test : `MiniPlayerWindowTest`.
+- **À vérifier sur la machine de test** : masquer et afficher les paroles une vingtaine de fois de suite ; ni rectangle ni éclair blanc, bord bas immobile.
+
 ## Point d'étape : télémétrie et paroles vérifiées (v0.4.0-dev.42)
 
 - **Vérifié sur la machine de test** : démarrage à chaud 2,8 s jusqu'au premier affichage (5,2 s en dev.32 ; 5,7 s au premier lancement à froid après installation). Diagnostics rempli (sessions, chronologie). Interrupteur : une fois coupé, plus aucune écriture dans telemetry.db ni son WAL. Export « Dossier de bug (ZIP) » OK. Paroles d'un titre dont la version longue était proposée : première réponse écartée, seconde recherche acceptée, synchronisée, source affichée exacte, note BetterLyrics disparue.

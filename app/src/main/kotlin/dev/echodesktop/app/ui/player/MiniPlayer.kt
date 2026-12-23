@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,7 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowScope
+import androidx.compose.ui.window.WindowState
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.GlassBackdrop
 import dev.echodesktop.app.ui.Tones
@@ -70,6 +73,29 @@ val MiniLyricsHeight = 88.dp
 /** Mini player window size, with or without its lyrics strip. */
 fun miniPlayerSize(lyrics: Boolean) =
     if (lyrics) MiniPlayerSize.copy(height = MiniPlayerSize.height + MiniLyricsHeight) else MiniPlayerSize
+
+/**
+ * One mini player window. Opening or closing the lyrics strip needs a new native window (its
+ * transparency is fixed once shown), so each one gets its own [state], already at its final size.
+ * With a shared state resized afterwards, the new window opened at the old size, and its first
+ * "resized" event could restore that size for good: an empty white area instead of the lyrics.
+ */
+class MiniPlayerWindow(val lyrics: Boolean, val state: WindowState) {
+    /** The window that replaces this one: same place, its bottom edge does not move. */
+    fun toggled(): MiniPlayerWindow {
+        val size = miniPlayerSize(!lyrics)
+        val from = state.position
+        val position = if (from is WindowPosition.Absolute) {
+            WindowPosition(from.x, from.y + miniPlayerSize(lyrics).height - size.height)
+        } else {
+            from
+        }
+        return MiniPlayerWindow(!lyrics, WindowState(position = position, size = size))
+    }
+}
+
+/** Opaque colour under the player strip, also given to the native window (white by default). */
+fun miniPaneColor(glass: Boolean, colors: ColorScheme): Color = if (glass) Tones.Background else colors.surfaceContainerHigh
 
 /**
  * Compact always-on-top player (desktop counterpart of Echo's home-screen widgets): a frameless
@@ -113,7 +139,9 @@ fun WindowScope.MiniPlayer(
     // the player strip below draws a pane, with its own rounded corners and hairline edge.
     val paneShape = RoundedCornerShape(8.dp)
     val edge = if (glass) Color(0xFF3A3D44) else colors.outlineVariant
-    Column(Modifier.fillMaxSize()) {
+    val pane = miniPaneColor(glass, colors)
+    // Without lyrics the window is opaque: every pixel is painted, even if it is a little larger than the strip.
+    Column(Modifier.fillMaxSize().then(if (lyrics == null) Modifier.background(pane) else Modifier)) {
         if (lyrics != null) {
             WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
                 MiniLyrics(player, lyrics, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
@@ -122,7 +150,7 @@ fun WindowScope.MiniPlayer(
     Box(
         Modifier.fillMaxWidth().height(MiniPlayerSize.height)
             .then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
-            .background(if (glass) Tones.Background else colors.surfaceContainerHigh),
+            .background(pane),
     ) {
         if (glass) {
             GlassBackdrop(track?.cover, accent)
