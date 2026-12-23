@@ -75,6 +75,7 @@ private fun closeSplash() {
 
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
+    StartupSampler.start()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
     // launcher's splash closes when the window shows; a start hidden in the tray has none.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
@@ -266,6 +267,7 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 startupStep(log, "first frame", "first_frame")
+                StartupSampler.stop()
                 WindowTelemetry.watchMain(window)
                 startServices()
                 if (TRAINING_RUN) {
