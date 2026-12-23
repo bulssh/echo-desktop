@@ -6,6 +6,7 @@ import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.clients.LyricsClient
 import dev.brahmkshatriya.echo.common.helpers.Injectable
 import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Feed
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.Lyrics
@@ -20,13 +21,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LyricsFetcherTest {
-    private class FakeLyrics(val answers: List<Lyrics.Lyric>) : LyricsClient {
+    private class FakeLyrics(val answers: List<Lyrics.Lyric>, val names: List<String> = emptyList()) : LyricsClient {
         var asked: Track? = null
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> {
             asked = track
-            return answers.mapIndexed { i, _ -> Lyrics("$i", "answer $i") }.toFeed()
+            return answers.mapIndexed { i, _ -> Lyrics("$i", names.getOrElse(i) { "Song" }, "Singer") }.toFeed()
         }
         override suspend fun loadLyrics(lyrics: Lyrics) = lyrics.copy(lyrics = answers[lyrics.id.toInt()])
     }
@@ -64,6 +65,38 @@ class LyricsFetcherTest {
     }
 
     @Test
+    fun `a text far too long to be sung is refused, and the next answers are looked at`() {
+        val play = Lyrics.Simple(List(1_456) { "A line of dialogue from a long play" }.joinToString("\n"))
+        val song = Lyrics.Simple("right text")
+        assertEquals(null, fetch(FakeLyrics(listOf(play))))
+        assertEquals(null, fetch(FakeLyrics(listOf(play)), durationMs = null))
+        assertEquals("right text", fetch(FakeLyrics(listOf(play, song)))!!.lines.single().text)
+        assertEquals("s1", fetch(FakeLyrics(listOf(play)), FakeLyrics(listOf(song)))!!.source)
+    }
+
+    @Test
+    fun `answers about another song are never loaded nor shown`() {
+        val other = Lyrics.Simple("words of another song")
+        assertEquals(null, fetch(FakeLyrics(listOf(other), listOf("Something Else"))))
+        val late = FakeLyrics(listOf(other, other, other, Lyrics.Simple("right text")), listOf("One", "Two", "Three", "Song"))
+        assertEquals("right text", fetch(late)!!.lines.single().text)
+    }
+
+    @Test
+    fun `the same title by another artist is kept only when synced and nothing better is found`() {
+        val track = Track("t", "Song", artists = listOf(Artist("a", "The Lanterns")))
+        fun find(vararg clients: FakeLyrics) = runBlocking { LyricsFetcher.fetch(clients.mapIndexed { i, c -> source(c, "s$i") }, "music", track, true, 200_000) }
+        assertEquals(null, find(FakeLyrics(listOf(Lyrics.Simple("text")))))
+        assertTrue(find(FakeLyrics(listOf(timed(1_000))))!!.timed)
+    }
+
+    @Test
+    fun `dense lyrics of a fast song are kept`() {
+        val rap = Lyrics.Simple(List(150) { "a".repeat(53) }.joinToString("\n")) // About 8000 characters in six minutes.
+        assertEquals(150, fetch(FakeLyrics(listOf(rap)), durationMs = 364_000)!!.lines.size)
+    }
+
+    @Test
     fun `lyrics are kept when they end with the track or its duration is unknown`() {
         assertTrue(fetch(FakeLyrics(listOf(timed(10_000, 201_000))))!!.timed)
         assertTrue(fetch(FakeLyrics(listOf(timed(10_000, 340_000))), durationMs = null)!!.timed)
@@ -83,7 +116,7 @@ class LyricsFetcherTest {
             override fun setSettings(settings: Settings) {}
             override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> {
                 albums += track.album?.title
-                return listOf(Lyrics("a", "a", lyrics = if (track.album != null) withAlbum else timed(9_000, 180_000))).toFeed()
+                return listOf(Lyrics("a", "Song", lyrics = if (track.album != null) withAlbum else timed(9_000, 180_000))).toFeed()
             }
             override suspend fun loadLyrics(lyrics: Lyrics) = lyrics
         }
@@ -102,7 +135,7 @@ class LyricsFetcherTest {
         val client = object : LyricsClient {
             override suspend fun getSettingItems(): List<Setting> = emptyList()
             override fun setSettings(settings: Settings) {}
-            override suspend fun searchTrackLyrics(clientId: String, track: Track) = listOf(Lyrics(track.album?.title ?: "none", "a")).toFeed()
+            override suspend fun searchTrackLyrics(clientId: String, track: Track) = listOf(Lyrics(track.album?.title ?: "none", "Song")).toFeed()
             override suspend fun loadLyrics(lyrics: Lyrics) =
                 if (lyrics.id == "none") lyrics.copy(lyrics = timed(9_000, 180_000)) else error("no synced lyrics")
         }
@@ -116,7 +149,7 @@ class LyricsFetcherTest {
             var loads = 0
             override suspend fun getSettingItems(): List<Setting> = emptyList()
             override fun setSettings(settings: Settings) {}
-            override suspend fun searchTrackLyrics(clientId: String, track: Track) = List(3) { Lyrics("$it", "a") }.toFeed()
+            override suspend fun searchTrackLyrics(clientId: String, track: Track) = List(3) { Lyrics("$it", "Song") }.toFeed()
             override suspend fun loadLyrics(lyrics: Lyrics) = lyrics.copy(lyrics = Lyrics.Simple("text")).also { loads++ }
         }
         val track = Track("t", "Song", album = Album("al", "Album"))

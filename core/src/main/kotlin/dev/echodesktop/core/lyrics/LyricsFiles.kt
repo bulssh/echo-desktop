@@ -41,6 +41,22 @@ object LyricsTiming {
         if (fits(lines, durationMs)) lines else plain(lines)
 }
 
+/** Tells lyrics from other texts: lyrics sites also hold plays, books and articles, found by a loose search. */
+object LyricsText {
+    /** Nearly twice the densest rap songs (about 22 characters per second over a whole song). */
+    private const val MAX_CHARS_PER_SECOND = 40L
+    /** Short tracks, and texts with their credits and section names, keep some room. */
+    private const val MIN_SECONDS = 180L
+    /** Used when the duration is unknown: a long song. */
+    private const val DEFAULT_SECONDS = 900L
+
+    /** False when [lines] are far too long to be sung in [durationMs]. */
+    fun singable(lines: List<Lyrics.Item>, durationMs: Long?): Boolean {
+        val seconds = durationMs?.takeIf { it > 0 }?.let { it / 1000 } ?: DEFAULT_SECONDS
+        return lines.sumOf { it.text.trim().length.toLong() } <= seconds.coerceAtLeast(MIN_SECONDS) * MAX_CHARS_PER_SECOND
+    }
+}
+
 /**
  * Lyrics saved next to audio files as standard `.lrc` files, so downloaded tracks keep their
  * (synced) lyrics offline and other players can read them too.
@@ -158,22 +174,41 @@ object LyricsFetcher {
     /** First answer of [ext] that fits the track, or else its first one, without its timings. */
     private suspend fun search(ext: Extension<*>, extensionId: String, track: Track, durationMs: Long?): Answer? {
         val candidates = ext.getIf<LyricsClient, List<Lyrics>> {
-            searchTrackLyrics(extensionId, track).pagedDataOfFirst().loadPage(null).data.take(MAX_CANDIDATES)
-        }.getOrNull().orEmpty()
+            searchTrackLyrics(extensionId, track).pagedDataOfFirst().loadPage(null).data
+        }.getOrNull().orEmpty().map { it to LyricsMatch.check(track, it, ext.name) }
+            .also { all ->
+                val unrelated = all.count { it.second == LyricsMatch.Result.Unrelated }
+                if (unrelated > 0) log.info("Lyrics from {}: {} of {} answers are for another song, refused", ext.name, unrelated, all.size)
+            }
+            .filter { it.second != LyricsMatch.Result.Unrelated }.sortedBy { it.second }.take(MAX_CANDIDATES)
         var other: Answer? = null
-        for (candidate in candidates) {
+        for ((candidate, match) in candidates) {
             val lyrics = ext.getIf<LyricsClient, Lyrics> {
                 if (candidate.lyrics == null) loadLyrics(candidate) else candidate
             }.getOrNull()
             val lines = lyrics?.lyrics?.toLines()
             if (lines.isNullOrEmpty()) continue
+            if (!LyricsText.singable(lines, durationMs)) {
+                log.info("Lyrics from {} ({}): {} lines, too long for a track of {} ms, refused", ext.name, lyrics.subtitle, lines.size, durationMs)
+                continue
+            }
+            // Without timings to compare with the track, the text of another artist is most likely another song.
+            val sameArtist = match == LyricsMatch.Result.Same
+            if (!sameArtist && lines.none { it.startTime >= 0 }) {
+                log.info("Lyrics from {} ({}): same title but another artist, refused", ext.name, lyrics.subtitle)
+                continue
+            }
             val fits = LyricsTiming.fits(lines, durationMs)
             log.info(
                 "Lyrics from {} ({}): {} lines, last at {} ms, track of {} ms, {}", ext.name, lyrics.subtitle, lines.size,
-                lines.maxOf { it.startTime }, durationMs, if (fits) "accepted" else "made for a longer version",
+                lines.maxOf { it.startTime }, durationMs, when {
+                    !fits -> "made for a longer version"
+                    sameArtist -> "accepted"
+                    else -> "another artist, kept if nothing better is found"
+                },
             )
-            val answer = Answer(FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs)), fits)
-            if (fits) return answer
+            val answer = Answer(FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs)), fits && sameArtist)
+            if (answer.fits) return answer
             if (other == null) other = answer
         }
         return other
