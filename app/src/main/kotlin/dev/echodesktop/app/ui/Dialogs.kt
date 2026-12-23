@@ -41,6 +41,8 @@ import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 sealed interface DialogRequest {
@@ -145,8 +147,10 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
         searching = true
         scope.launch {
             ext?.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<Track>> {
-                val data = loadSearchFeed(q).getPagedData(null)
-                val shelves = data.pagedData.loadPage(null).data
+                val feed = loadSearchFeed(q)
+                // Unified has one tab per service: the playlist can take tracks from all of them.
+                val shelves = if (r.extensionId != dev.echodesktop.app.builtin.UnifiedExtension.ID) feed.getPagedData(null).pagedData.loadPage(null).data
+                else searchAll(feed)
                 shelves.flatMap { shelf ->
                     when (shelf) {
                         is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Tracks -> shelf.list
@@ -194,6 +198,17 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
         },
         confirmButton = { TextButton(onClick = { close(); if (added > 0) r.onDone() }) { Text(tr("Done")) } },
     )
+}
+
+/** First results of every tab at once; a tab that fails is left out unless they all do. */
+private suspend fun searchAll(
+    feed: dev.brahmkshatriya.echo.common.models.Feed<dev.brahmkshatriya.echo.common.models.Shelf>,
+): List<dev.brahmkshatriya.echo.common.models.Shelf> = kotlinx.coroutines.supervisorScope {
+    val results = feed.tabs.map { tab -> async { runCatching { feed.getPagedData(tab).pagedData.loadPage(null).data } } }.awaitAll()
+    if (results.isNotEmpty() && results.all { it.isFailure }) results.first().getOrThrow()
+    // One result of each service in turn, so that the first service does not fill the list.
+    val lists = results.map { it.getOrNull().orEmpty() }
+    (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
 }
 
 @Composable

@@ -5,6 +5,8 @@ import dev.brahmkshatriya.echo.common.clients.ArtistClient
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
 import dev.brahmkshatriya.echo.common.clients.LibraryFeedClient
+import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
@@ -17,6 +19,7 @@ import dev.brahmkshatriya.echo.common.models.Feed
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Metadata
+import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Radio
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.models.Streamable
@@ -28,12 +31,15 @@ import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.SettingSlider
 import dev.brahmkshatriya.echo.common.settings.SettingTextInput
 import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.echodesktop.app.builtin.UnifiedExtension.Companion.tag
+import dev.echodesktop.core.library.PlaylistStore
 import dev.echodesktop.core.playback.mix.MixCandidate
 import dev.echodesktop.core.playback.mix.MixQuery
 import dev.echodesktop.core.playback.mix.MixSource
 import dev.echodesktop.core.playback.mix.TrackFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.slf4j.LoggerFactory
 import java.io.File
 import dev.echodesktop.app.i18n.tr
 
@@ -41,8 +47,14 @@ import dev.echodesktop.app.i18n.tr
  * Built-in extension for music files on this computer (desktop equivalent of Echo's
  * MediaStore-based "Offline" extension).
  */
-class OfflineExtension(private val library: LocalLibrary, private val defaultFolder: File) :
-    ExtensionClient, HomeFeedClient, SearchFeedClient, LibraryFeedClient, TrackClient, AlbumClient, ArtistClient, RadioClient {
+class OfflineExtension(
+    private val library: LocalLibrary,
+    private val defaultFolder: File,
+    private val playlistStore: PlaylistStore,
+    /** Playlists of Unified, which can hold local tracks too. */
+    private val mixedPlaylistStore: PlaylistStore? = null,
+) : ExtensionClient, HomeFeedClient, SearchFeedClient, LibraryFeedClient, TrackClient, AlbumClient, ArtistClient, RadioClient,
+    PlaylistEditCoverClient, LikeClient {
 
     private lateinit var settings: Settings
     @Volatile private var scanned = false
@@ -66,6 +78,7 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         val excluded = settings.getString(KEY_EXCLUDED).orEmpty().split(';').map { it.trim() }
         val min = (settings.getInt(KEY_MIN_DURATION) ?: 10) * 1000L
         library.scan(folders, excluded, min)
+        followMovedFiles()
         scanned = true
     }
 
@@ -100,8 +113,8 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         albumOrderNumber = trackNumber,
         albumDiscNumber = discNumber,
         streamables = listOf(Streamable.server(path, 0, path.substringAfterLast('.').uppercase())),
-        isLikeable = false, isHideable = false, isShareable = false, isSaveable = false,
-        extras = LOCAL_EXTRAS,
+        isLikeable = true, isHideable = false, isShareable = false, isSaveable = false,
+        extras = LOCAL_EXTRAS + (KEY_ARTIST_TAG to artist),
     )
 
     private fun LocalTrack.cover() = LocalCovers.imageFor(albumKey(), path)
@@ -168,12 +181,13 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
 
     override suspend fun loadLibraryFeed(): Feed<Shelf> {
         ensureScanned(false)
-        val tabs = listOf(Tab("tracks", "Tracks"), Tab("albums", "Albums"), Tab("artists", "Artists"))
+        val tabs = listOf(Tab("tracks", "Tracks"), Tab("albums", "Albums"), Tab("artists", "Artists"), Tab("playlists", tr("Playlists")))
         return Feed(tabs) { tab ->
             val tracks = library.tracks
             val shelves: List<Shelf> = when (tab?.id) {
                 "albums" -> albums(tracks).map { it.toShelf() }
                 "artists" -> artists(tracks).map { it.toShelf() }
+                "playlists" -> playlists.all().map { it.toShelf() }
                 else -> tracks.map { it.toTrack().toShelf() }
             }
             dev.brahmkshatriya.echo.common.helpers.PagedData.Single { shelves }.let { Feed.Data(it) }
@@ -224,12 +238,17 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
     }
 
     override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?): Radio =
-        Radio("radio:" + item.id, "${item.title} radio", extras = mapOf("seed" to item.id, "artist" to ((item as? Track)?.artists?.firstOrNull()?.name ?: "")))
+        Radio("radio:" + item.id, "${item.title} radio", extras = mapOf("seed" to item.id, "artist" to ((item as? Track)?.artists?.firstOrNull()?.name ?: "")) +
+            (if (item is Playlist) mapOf("playlist" to item.id) else emptyMap()))
 
     override suspend fun loadRadio(radio: Radio): Radio = radio
 
     override suspend fun loadTracks(radio: Radio): Feed<Track> {
         val artist = radio.extras["artist"].orEmpty()
+        radio.extras["playlist"]?.let { id ->
+            val own = playlistStore.find(id)?.tracks.orEmpty().map(::current)
+            return (own + library.tracks.shuffled().take(25).map { it.toTrack() }).distinctBy { it.id }.shuffled().toFeed()
+        }
         val seed = radio.extras["seed"]
         val pool = library.tracks.filter { it.path != seed }
         val sameArtist = pool.filter { artist.isNotEmpty() && it.artist.contains(artist) }.shuffled().take(10)
@@ -237,7 +256,67 @@ class OfflineExtension(private val library: LocalLibrary, private val defaultFol
         return (sameArtist + others).shuffled().map { it.toTrack() }.toFeed()
     }
 
+    // ---- Playlists and likes, kept by Echo: Windows has no equivalent of Android's MediaStore playlists ----
+
+    private val playlists = LocalPlaylists(playlistStore, hasRadio = true, refresh = ::current)
+
+    @Volatile private var byPath: Pair<List<LocalTrack>, Map<String, LocalTrack>> = emptyList<LocalTrack>() to emptyMap()
+    private fun find(path: String): LocalTrack? {
+        val tracks = library.tracks
+        val index = byPath.takeIf { it.first === tracks } ?: (tracks to tracks.associateBy { it.path }).also { byPath = it }
+        return index.second[path]
+    }
+
+    /**
+     * Current tags and cover of a track of a playlist. A file missing from the library (deleted,
+     * excluded folder, unplugged drive…) stays listed as it was when it was added.
+     */
+    fun current(track: Track): Track = find(track.id)?.toTrack() ?: track.copy(cover = coverOf(track) ?: track.cover)
+
+    /**
+     * Playlists and likes follow a file that was moved or renamed: the old path is gone and exactly
+     * one file of the library has the same title, artist, album and duration.
+     */
+    private fun followMovedFiles() {
+        val byTags by lazy { library.tracks.groupBy { listOf(it.title, it.artist, it.album, it.durationMs) } }
+        fun moved(track: Track): Track? {
+            if (find(track.id) != null || File(track.id).exists()) return null
+            val key = listOf(track.title, track.extras[KEY_ARTIST_TAG], track.album?.title, track.duration)
+            return byTags[key]?.singleOrNull()?.takeIf { it.durationMs != null }?.toTrack()
+        }
+        runCatching {
+            playlistStore.replaceTracks(::moved)
+            mixedPlaylistStore?.replaceTracks { if (it.extras[UnifiedExtension.KEY] == ID) moved(it)?.tag(ID) else null }
+        }.onFailure { log.warn("Cannot update the playlists after the scan", it) } // Tried again at the next scan.
+    }
+
+    override suspend fun loadPlaylist(playlist: Playlist): Playlist = playlists.load(playlist)
+    override suspend fun loadTracks(playlist: Playlist): Feed<Track> {
+        ensureScanned(false)
+        return playlists.tracks(playlist).toFeed()
+    }
+    override suspend fun loadFeed(playlist: Playlist): Feed<Shelf>? = null
+
+    override suspend fun listEditablePlaylists(track: Track?): List<Pair<Playlist, Boolean>> = playlists.editable(track)
+    override suspend fun createPlaylist(title: String, description: String?): Playlist = playlists.create(title, description)
+    override suspend fun deletePlaylist(playlist: Playlist) = playlists.delete(playlist)
+    override suspend fun editPlaylistMetadata(playlist: Playlist, title: String, description: String?) = playlists.edit(playlist, title, description)
+    override suspend fun editPlaylistCover(playlist: Playlist, cover: File?) = playlists.setCover(playlist, cover)
+    override suspend fun addTracksToPlaylist(playlist: Playlist, tracks: List<Track>, index: Int, new: List<Track>) = playlists.add(playlist, index, new)
+    override suspend fun removeTracksFromPlaylist(playlist: Playlist, tracks: List<Track>, indexes: List<Int>) = playlists.remove(playlist, tracks, indexes)
+    override suspend fun moveTrackInPlaylist(playlist: Playlist, tracks: List<Track>, fromIndex: Int, toIndex: Int) =
+        playlists.move(playlist, tracks, fromIndex, toIndex)
+
+    override suspend fun likeItem(item: EchoMediaItem, shouldLike: Boolean) {
+        if (item !is Track) throw ClientException.NotSupported(tr("Only tracks can be liked"))
+        playlists.setLiked(item, shouldLike)
+    }
+    override suspend fun isItemLiked(item: EchoMediaItem): Boolean = item is Track && playlists.isLiked(item)
+
     companion object {
+        private val log = LoggerFactory.getLogger(OfflineExtension::class.java)
+        /** Artist tag as written in the file, to recognise a moved file. */
+        private const val KEY_ARTIST_TAG = "artist_tag"
         const val ID = "offline"
         private const val KEY_FOLDERS = "folders"
         private const val KEY_EXCLUDED = "excluded_keywords"

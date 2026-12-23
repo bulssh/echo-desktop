@@ -67,7 +67,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val settings = StoredSettings(paths, cipher)
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
     val fileExtensions = FileExtensionSource(paths)
-    val builtins = BuiltinExtensions(this)
+    val builtins = BuiltinExtensions(this, cipher)
     /** Embedded browser, created lazily (Chromium is downloaded on first use). */
     val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
 

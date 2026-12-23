@@ -8,6 +8,7 @@ import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
 import dev.brahmkshatriya.echo.common.clients.LibraryFeedClient
 import dev.brahmkshatriya.echo.common.clients.LikeClient
 import dev.brahmkshatriya.echo.common.clients.LyricsClient
+import dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
@@ -19,6 +20,7 @@ import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Feed
+import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.brahmkshatriya.echo.common.models.Metadata
@@ -30,16 +32,35 @@ import dev.brahmkshatriya.echo.common.models.Tab
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.library.PlaylistStore
+import kotlinx.coroutines.CancellationException
+import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * Port of Echo's built-in "Unified" extension: one place for every music extension.
  * Home, search and library show one tab per extension; every item is tagged with the
  * extension it comes from so that opening or playing it is routed back to that extension.
+ *
+ * It also has playlists and liked tracks of its own ([store]), which can mix every service.
+ * The playlists of the services are shown read-only here, as on Android.
  */
-class UnifiedExtension(private val others: () -> List<MusicExtension>) :
+class UnifiedExtension(
+    store: PlaylistStore,
+    /** Current details of a stored track of the Offline extension. */
+    localTrack: (Track) -> Track = { it },
+    private val others: () -> List<MusicExtension>,
+) :
     ExtensionClient, HomeFeedClient, SearchFeedClient, LibraryFeedClient, TrackClient, AlbumClient, ArtistClient,
-    PlaylistClient, RadioClient, LyricsClient, ShareClient, LikeClient {
+    PlaylistEditCoverClient, RadioClient, LyricsClient, ShareClient, LikeClient {
+
+    private val log = LoggerFactory.getLogger(UnifiedExtension::class.java)
+    private val playlists = LocalPlaylists(store, mapOf(KEY to ID)) { track ->
+        if (track.extras[KEY] == OfflineExtension.ID) localTrack(track).tag(OfflineExtension.ID) else track
+    }
 
     override suspend fun getSettingItems(): List<Setting> = emptyList()
     override fun setSettings(settings: Settings) = Unit // No settings of its own.
@@ -47,6 +68,7 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
     private fun sources() = others().filter { it.isEnabled && it.id != ID }
 
     private fun source(item: EchoMediaItem): MusicExtension = source(item.extras[KEY] ?: throw ClientException.NotSupported("Unknown source of ${item.title}"))
+    private fun sourceOrNull(item: EchoMediaItem) = sources().find { it.id == item.extras[KEY] }
     private fun source(id: String): MusicExtension =
         sources().find { it.id == id } ?: throw ClientException.NotSupported("The extension '$id' is disabled or not installed")
 
@@ -63,7 +85,15 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
 
     override suspend fun loadHomeFeed() = tabbedFeed<HomeFeedClient> { loadHomeFeed() }
     override suspend fun loadSearchFeed(query: String) = tabbedFeed<SearchFeedClient> { loadSearchFeed(query) }
-    override suspend fun loadLibraryFeed() = tabbedFeed<LibraryFeedClient> { loadLibraryFeed() }
+
+    /** The mixed playlists first, then one tab per extension. */
+    override suspend fun loadLibraryFeed(): Feed<Shelf> {
+        val services = tabbedFeed<LibraryFeedClient> { loadLibraryFeed() }
+        return Feed(listOf(Tab(ID, tr("My playlists"))) + services.tabs) { tab ->
+            if (tab == null || tab.id == ID) playlists.all().map { it.toShelf() }.toFeed<Shelf>().getPagedData(null)
+            else services.getPagedData(tab)
+        }
+    }
 
     override suspend fun loadTrack(track: Track, isDownload: Boolean): Track {
         val ext = source(track)
@@ -81,16 +111,56 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
     override suspend fun loadFeed(album: Album): Feed<Shelf>? = route(album) { ext -> ext.getAs<AlbumClient, Feed<Shelf>?> { loadFeed(album) }.getOrThrow()?.tagged(ext.id) }
     override suspend fun loadArtist(artist: Artist): Artist = route(artist) { ext -> ext.getAs<ArtistClient, Artist> { loadArtist(artist) }.getOrThrow().tag(ext.id) as Artist }
     override suspend fun loadFeed(artist: Artist): Feed<Shelf> = route(artist) { ext -> ext.getAs<ArtistClient, Feed<Shelf>> { loadFeed(artist) }.getOrThrow().tagged(ext.id) }
-    override suspend fun loadPlaylist(playlist: Playlist): Playlist = route(playlist) { ext -> ext.getAs<PlaylistClient, Playlist> { loadPlaylist(playlist) }.getOrThrow().tag(ext.id) as Playlist }
-    override suspend fun loadTracks(playlist: Playlist): Feed<Track> = route(playlist) { ext -> ext.getAs<PlaylistClient, Feed<Track>> { loadTracks(playlist) }.getOrThrow().taggedTracks(ext.id) }
-    override suspend fun loadFeed(playlist: Playlist): Feed<Shelf>? = route(playlist) { ext -> ext.getAs<PlaylistClient, Feed<Shelf>?> { loadFeed(playlist) }.getOrThrow()?.tagged(ext.id) }
+    override suspend fun loadPlaylist(playlist: Playlist): Playlist =
+        if (playlists.owns(playlist)) playlists.load(playlist) else route(playlist) { ext -> ext.getAs<PlaylistClient, Playlist> { loadPlaylist(playlist) }.getOrThrow().tag(ext.id) as Playlist }
+    override suspend fun loadTracks(playlist: Playlist): Feed<Track> =
+        if (playlists.owns(playlist)) playlists.tracks(playlist).toFeed() else route(playlist) { ext -> ext.getAs<PlaylistClient, Feed<Track>> { loadTracks(playlist) }.getOrThrow().taggedTracks(ext.id) }
+    override suspend fun loadFeed(playlist: Playlist): Feed<Shelf>? =
+        if (playlists.owns(playlist)) null else route(playlist) { ext -> ext.getAs<PlaylistClient, Feed<Shelf>?> { loadFeed(playlist) }.getOrThrow()?.tagged(ext.id) }
     override suspend fun loadRadio(radio: Radio): Radio = route(radio) { ext -> ext.getAs<RadioClient, Radio> { loadRadio(radio) }.getOrThrow().tag(ext.id) as Radio }
     override suspend fun loadTracks(radio: Radio): Feed<Track> = route(radio) { ext -> ext.getAs<RadioClient, Feed<Track>> { loadTracks(radio) }.getOrThrow().taggedTracks(ext.id) }
     override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?): Radio =
         route(item) { ext -> ext.getAs<RadioClient, Radio> { radio(item, context) }.getOrThrow().tag(ext.id) as Radio }
     override suspend fun onShare(item: EchoMediaItem): String = route(item) { ext -> ext.getAs<ShareClient, String> { onShare(item) }.getOrThrow() }
-    override suspend fun likeItem(item: EchoMediaItem, shouldLike: Boolean) = route(item) { ext -> ext.getAs<LikeClient, Unit> { likeItem(item, shouldLike) }.getOrThrow() }
-    override suspend fun isItemLiked(item: EchoMediaItem): Boolean = route(item) { ext -> ext.getAs<LikeClient, Boolean> { isItemLiked(item) }.getOrThrow() }
+
+    override suspend fun listEditablePlaylists(track: Track?): List<Pair<Playlist, Boolean>> = playlists.editable(track)
+    override suspend fun createPlaylist(title: String, description: String?): Playlist = playlists.create(title, description)
+    override suspend fun deletePlaylist(playlist: Playlist) = playlists.delete(own(playlist))
+    override suspend fun editPlaylistMetadata(playlist: Playlist, title: String, description: String?) = playlists.edit(own(playlist), title, description)
+    override suspend fun editPlaylistCover(playlist: Playlist, cover: File?) = playlists.setCover(own(playlist), cover)
+    override suspend fun addTracksToPlaylist(playlist: Playlist, tracks: List<Track>, index: Int, new: List<Track>) {
+        // A track without its source could never be played again.
+        new.find { KEY !in it.extras }?.let { throw ClientException.NotSupported("Unknown source of ${it.title}") }
+        playlists.add(own(playlist), index, new)
+    }
+    override suspend fun removeTracksFromPlaylist(playlist: Playlist, tracks: List<Track>, indexes: List<Int>) = playlists.remove(own(playlist), tracks, indexes)
+    override suspend fun moveTrackInPlaylist(playlist: Playlist, tracks: List<Track>, fromIndex: Int, toIndex: Int) =
+        playlists.move(own(playlist), tracks, fromIndex, toIndex)
+
+    private fun own(playlist: Playlist) = playlist.also {
+        if (!playlists.owns(it)) throw ClientException.NotSupported(tr("Open this playlist in its own service to edit it"))
+    }
+
+    /**
+     * Likes are kept here, for tracks of any service, as on Android. They are also passed on to
+     * the service when it has likes: a refusal there (not signed in…) does not lose the like, but
+     * a like that the service would not remove is reported, since the track stays liked.
+     */
+    override suspend fun likeItem(item: EchoMediaItem, shouldLike: Boolean) {
+        if (item !is Track) throw ClientException.NotSupported(tr("Only tracks can be liked"))
+        if (shouldLike) source(item) // Refuses a track whose source is unknown.
+        playlists.setLiked(item, shouldLike)
+        val ext = sourceOrNull(item) ?: return
+        ext.getIf<LikeClient, Unit> { likeItem(item, shouldLike) }.onFailure {
+            if (it is CancellationException || !shouldLike) throw it
+            log.warn("{} did not record a like: {}", ext.id, it.javaClass.simpleName)
+        }
+    }
+
+    override suspend fun isItemLiked(item: EchoMediaItem): Boolean {
+        if (item !is Track) return false
+        return playlists.isLiked(item) || sourceOrNull(item)?.getIf<LikeClient, Boolean> { isItemLiked(item) }?.getOrNull() == true
+    }
 
     override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> =
         route(track) { ext ->
@@ -111,6 +181,9 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
         const val ID = "unified"
         /** Extra added to every item: id of the extension that produced it. */
         const val KEY = "unified_extension_id"
+
+        /** Two services can use the same id for different tracks. */
+        fun trackKey(track: Track) = "${track.extras[KEY]}\u0000${track.id}"
 
         val metadata = Metadata(
             className = UnifiedExtension::class.java.name, path = "", importType = ImportType.BuiltIn, type = ExtensionType.MUSIC,
@@ -133,7 +206,8 @@ class UnifiedExtension(private val others: () -> List<MusicExtension>) :
             is Track -> tag(id)
             is Album -> copy(extras = extras.withSource(id), artists = artists.map { it.tagArtist(id) })
             is Artist -> tagArtist(id)
-            is Playlist -> copy(extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
+            // Read-only here: only the playlists of Unified itself are edited in Unified.
+            is Playlist -> copy(isEditable = false, extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
             is Radio -> copy(extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
         }
 
