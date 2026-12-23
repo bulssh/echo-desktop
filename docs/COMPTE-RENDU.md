@@ -112,7 +112,7 @@ flowchart LR
 
 | Domaine | État |
 |---|---|
-| Fonctionnalités Android portées | 138 sur 143 portables (119 🟨 faites, 19 🔁 adaptées) ; 5 ⬜ à faire, 7 ⛔ sans objet sur PC (voir `FEATURES.md`) |
+| Fonctionnalités Android portées | 140 sur 143 portables (119 🟨 faites, 21 🔁 adaptées) ; 3 ⬜ à faire, 7 ⛔ sans objet sur PC (voir `FEATURES.md`) |
 | Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent et passent le parcours recherche → album → playlist → titre sans erreur JVM**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
 | Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
 | Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
@@ -187,7 +187,6 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 | À faire | Nature |
 |---|---|
 | Autres langues que le français et l'anglais | Développement |
-| Boutons de la barre des tâches, Jump List | Développement |
 | Mise à jour depuis l'application | Décision, puis développement |
 | Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, pavé tactile, téléchargement, reprise, liens `echo://`) | Test manuel |
 | Vérifier la vidéo à l'écran | Test manuel |

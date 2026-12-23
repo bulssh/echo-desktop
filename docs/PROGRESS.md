@@ -17,7 +17,7 @@ Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
 | Glisser-déposer annoncé mais absent | Fichiers audio et `.eapk` déposés sur la fenêtre |
 | Couleur personnalisée ou de Windows | Réglages, Apparence |
 
-- **Reste** : langues autres que le français et l'anglais, boutons de la barre des tâches, Jump List, mise à jour depuis l'application.
+- **Reste** : langues autres que le français et l'anglais, mise à jour depuis l'application.
 - **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
 
 ## Point d'étape : ralenti propre sans changement de hauteur

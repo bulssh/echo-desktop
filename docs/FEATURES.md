@@ -91,7 +91,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | D5 | Focus audio | Pause / reprise sur perte transitoire | AudioFocus | Windows ne gère pas de focus audio entre applis ; la sortie audio est libérée 2 s après une pause (bascule des écouteurs Bluetooth Multipoint) | 🔁 |
 | D6 | Pause au débranchement du casque | Becoming noisy | — | Pause quand la sortie utilisée disparaît (écouteurs débranchés, Bluetooth coupé), réglable. Un PC qui garde la même sortie pour la prise casque et les haut-parleurs ne le signale pas | 🟨 |
 | D7 | Notification média + écran verrouillé | MediaSession | Media3 | **Contrôles média Windows (SMTC)** : overlay volume, écran verrouillé, touches multimédia | 🟨 |
-| D8 | Boutons J'aime / Répétition dans la notification | — | — | Le mini-lecteur porte ces boutons ; les boutons de la miniature de barre des tâches ne sont pas faits | ⬜ |
+| D8 | Boutons J'aime / Répétition dans la notification | — | — | Précédent, lecture, suivant, J'aime et Répéter sous la miniature de la barre des tâches (et dans le mini-lecteur) | 🔁 |
 | D9 | Repli si service non démarrable | — | Android 12+ | Sans objet | ⛔ Sans objet |
 | D10 | Ouverture du lecteur depuis la notification | PendingIntent | — | Clic sur SMTC / icône de la zone de notification | 🔁 |
 | D11 | Commandes de session personnalisées | J'aime, répétition, radio, minuterie… | Media3 | API interne + touches multimédia | 🔁 |
@@ -155,7 +155,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | F22 | Injection de fournisseurs | Métadonnées, messages, réglages, WebView, réseau, listes d'extensions | — | Identique | 🟨 |
 | F23 | Cycle de vie (`onInitialize`, `onExtensionSelected`) | — | — | Identique | 🟨 |
 | F24 | Cache et préférences par extension | — | SharedPreferences | Fichiers JSON par extension | 🟨 |
-| F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Pas encore de Jump List dans la barre des tâches | ⬜ |
+| F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Clic droit sur l'icône de la barre des tâches : une entrée par source active | 🔁 |
 | F26 | **Isolation des extensions** | (aucune sur Android hors processus) | — | Chargeur de classes isolé, liste blanche de paquets partagés, dossier de données dédié, journalisation des erreurs ; voir ADR | 🟨 |
 
 ## G. Extensions intégrées

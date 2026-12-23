@@ -309,6 +309,10 @@ fun main(args: Array<String>) {
                     kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
                 }
             }
+            if (!TRAINING_RUN) {
+                LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
+                LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followSources(container) }
+            }
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->
                     windowVisible = true
