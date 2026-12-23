@@ -56,6 +56,9 @@ class LayoutShotsTest {
         AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
         val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
         AppTelemetry.connect(container)
+        // Same image loader as the application (Main.kt).
+        dev.echodesktop.app.ImageCache.install(File(paths.cache, "images"), container.settings.app)
+        dev.echodesktop.app.builtin.LocalCovers.install(File(paths.cache, "local-covers"))
         container.start()
         Thread.sleep(4_000)
         // The home page shows the sample library: its first shelf is laid out as tiles, with covers.
