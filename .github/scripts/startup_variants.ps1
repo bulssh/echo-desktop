@@ -23,6 +23,7 @@ $null = Variant 'serial' @('G1') @('-XX:+UseSerialGC')
 $null = Variant 'c1only' @() @('-XX:TieredStopAtLevel=1')
 $null = Variant 'software' @() @('-Dskiko.renderApi=SOFTWARE')
 $null = Variant 'nosplash' @('-splash')
+$null = Variant 'reloc0' @() @('-XX:ArchiveRelocationMode=0')
 # Where the classes come from.
 $d = Variant 'classes' @() @("-Xlog:class+load:file=$env:RUNNER_TEMP\classes.txt", "-Xlog:cds:file=$env:RUNNER_TEMP\cds.txt") "$env:RUNNER_TEMP"
 Launch $d 12
@@ -42,7 +43,7 @@ foreach ($j in @(@('aot25', $Lts), @('aot27', $New))) {
   foreach ($e in $true, $false) {
     $name = $j[0] + $(if (-not $e) { '-noexports' })
     $d = Variant $name (@('SharedArchiveFile') + $(if (-not $e) { 'add-exports' })) @('-XX:AOTCacheOutput=$APPDIR\app.aot', '-Dcompose.aot.training-run=true', "-Xlog:aot:file=$env:RUNNER_TEMP\$name.txt")
-    Remove-Item "$d\runtime" -Recurse -Force; Remove-Item "$d\app\app.jsa"
+    Remove-Item "$d\runtime" -Recurse -Force; Remove-Item "$d\app\app.jsa" -Force
     & "$($j[1])\bin\jlink.exe" --add-modules $modules --output "$d\runtime" --no-man-pages --no-header-files --strip-debug --generate-cds-archive | Select-Object -Last 3
     Launch $d 120
     for ($i = 0; $i -lt 90 -and -not (Test-Path "$d\app\app.aot"); $i++) { Start-Sleep 1 }
