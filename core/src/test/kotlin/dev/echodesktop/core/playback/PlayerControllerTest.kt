@@ -325,7 +325,7 @@ class PlayerControllerTest {
         val engine = FakeEngine()
         val (player, _) = controller(engine)
         val file = File(dir, "a.mp3").apply { writeBytes(ByteArray(16)) }
-        player.downloadedFile = { ext, id -> if (ext == "music" && id == "a") file else null }
+        player.downloadedFile = { ext, track -> if (ext == "music" && track.id == "a") file else null }
         player.play("music", listOf(Track("a", "A")))
         waitUntil { engine.loaded.isNotEmpty() }
         assertEquals(file.absolutePath, engine.loaded.single().url)
