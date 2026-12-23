@@ -47,6 +47,7 @@ import org.slf4j.LoggerFactory
 import org.slf4j.bridge.SLF4JBridgeHandler
 import java.io.File
 import javax.swing.JOptionPane
+import kotlin.system.exitProcess
 
 /** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
 const val KEY_CLOSE_PLAYER = "close_player"
@@ -63,51 +64,59 @@ private const val MAX_REQUEST = 300
 /** Set by the packaging plugin when it runs the app once to build the class-data archive. */
 private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
 
-/** A step of the start-up, in the log and in the debug telemetry. */
-private fun startupStep(log: org.slf4j.Logger, label: String, step: String) {
-    val ms = StartupTimer.sinceLaunch()
-    log.info("Startup: {} {} ms after launch", label, ms)
-    AppTelemetry.startupStep(step, ms)
-}
-
 /** Closes the launcher splash (-splash) when no window will replace it. */
 private fun closeSplash() {
     runCatching { java.awt.SplashScreen.getSplashScreen()?.close() }
 }
 
-fun main(args: Array<String>) {
-    val mainEntered = StartupTimer.sinceLaunch()
-    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
-    // launcher's splash closes when the window shows; a start hidden in the tray has none.
-    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
-    if (background) closeSplash()
-    val paths = AppPaths.default()
-    paths.logs.mkdirs()
-    // Must be set before the first logger is created (used by logback.xml).
-    System.setProperty("echo.logDir", paths.logs.absolutePath)
-    // Native libraries shipped with the installer (libmpv) live in the resources folder.
-    System.getProperty("compose.application.resources.dir")?.let { dir ->
-        val current = System.getProperty("jna.library.path")
-        System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
+/** What the interface keeps for as long as the application runs. */
+private data class Session(
+    val navigator: Navigator,
+    val actions: AppActions,
+    val themeStore: ThemeStore,
+    val history: SearchHistory,
+) {
+    constructor(container: AppContainer, navigator: Navigator = Navigator()) : this(
+        navigator, AppActions(container, navigator), ThemeStore(container.settings.app), SearchHistory(container.settings.app),
+    )
+}
+
+private fun tellCannotStart(paths: AppPaths, e: Throwable) {
+    closeSplash()
+    JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+}
+
+/** Builds every service, or tells the user why it cannot be done and returns null. */
+private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer? {
+    val container = try {
+        val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
+        AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), protector))
+    } catch (e: Throwable) {
+        log.error("Fatal start-up error", e)
+        tellCannotStart(paths, e)
+        return null
     }
-    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
-    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
-    val instance = SingleInstance(paths.root)
-    if (!instance.tryAcquire()) {
-        // Another window is running: hand it the arguments and quit.
-        if (instance.forward(args.toList())) {
-            closeSplash()
-            return
-        }
+    // No silent crash: every uncaught error is logged and shown to the user.
+    Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        log.error("Uncaught exception in {}", thread.name, e)
+        Telemetry.event("error.uncaught") { critical = true; error = e; message = "${thread.name}: ${e.message}" }
+        if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
+        container.events.errors.tryEmit(e)
     }
-    // A short id per run, on every log line, to tell sessions apart in the files.
-    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
-    // The graphics library (a large native DLL) loads while the services below are built
-    // (not in a launch that only hands its arguments over to the running window).
-    Thread({ StartupTimer.warmUpGraphics() }, "warm-up").apply { isDaemon = true }.start()
-    Thread({ StartupTimer.warmUpWindowing() }, "warm-up-awt").apply { isDaemon = true }.start()
+    runCatching { ImageCache.install(java.io.File(paths.cache, "images"), container.settings.app) }
+    runCatching { dev.echodesktop.app.builtin.LocalCovers.install(java.io.File(paths.cache, "local-covers")) }
+        .onFailure { log.warn("Image cache unavailable", it) }
+    dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
+    AppTelemetry.connect(container)
+    return container
+}
+
+/** Logging, then what must be recorded from the very start. The first logger takes about 0.1 s to set up. */
+private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long): org.slf4j.Logger {
     SLF4JBridgeHandler.removeHandlersForRootLogger()
     SLF4JBridgeHandler.install()
+    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
+    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val log = LoggerFactory.getLogger("EchoDesktop")
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
@@ -123,50 +132,70 @@ fun main(args: Array<String>) {
     with(dev.echodesktop.app.ui.components.PerfFlags) {
         log.info("Perf flags: blurCache={} lyricsFade={} ecoQos={}", blurCache, lyricsFade, ecoQos)
     }
+    StartupTimer.reportTo(log)
+    return log
+}
 
-    val container = try {
-        val protector: KeyProtector = if (Dpapi.isAvailable) Dpapi else KeyProtector.None
-        AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), protector))
-    } catch (e: Throwable) {
-        log.error("Fatal start-up error", e)
-        JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
-        return
+fun main(args: Array<String>) {
+    val mainEntered = StartupTimer.sinceLaunch()
+    // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
+    // launcher's splash closes when the window shows; a start hidden in the tray has none.
+    val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
+    if (background) closeSplash()
+    val paths = AppPaths.default()
+    paths.logs.mkdirs()
+    // Named here, the logging library is not searched for in every jar.
+    System.setProperty("slf4j.provider", "ch.qos.logback.classic.spi.LogbackServiceProvider")
+    System.setProperty("slf4j.internal.verbosity", "WARN")
+    // Must be set before the first logger is created (used by logback.xml).
+    System.setProperty("echo.logDir", paths.logs.absolutePath)
+    // Native libraries shipped with the installer (libmpv) live in the resources folder.
+    System.getProperty("compose.application.resources.dir")?.let { dir ->
+        val current = System.getProperty("jna.library.path")
+        System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
     }
-    // No silent crash: every uncaught error is logged and shown to the user.
-    Thread.setDefaultUncaughtExceptionHandler { thread, e ->
-        log.error("Uncaught exception in {}", thread.name, e)
-        Telemetry.event("error.uncaught") { critical = true; error = e; message = "${thread.name}: ${e.message}" }
-        if (e is VirtualMachineError) return@setDefaultUncaughtExceptionHandler
-        container.events.errors.tryEmit(e)
+    val instance = SingleInstance(paths.root)
+    if (!instance.tryAcquire()) {
+        // Another window is running: hand it the arguments and quit.
+        if (instance.forward(args.toList())) {
+            closeSplash()
+            return
+        }
     }
-    runCatching { ImageCache.install(java.io.File(paths.cache, "images"), container.settings.app) }
-    runCatching { dev.echodesktop.app.builtin.LocalCovers.install(java.io.File(paths.cache, "local-covers")) }
-        .onFailure { log.warn("Image cache unavailable", it) }
-    dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
-    AppTelemetry.connect(container)
-    startupStep(log, "services ready", "services")
+    // A short id per run, on every log line, to tell sessions apart in the files.
+    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
+    // Slow, independent pieces load side by side while the services below are built (not in a
+    // launch that only hands its arguments over to the running window).
+    StartupWarmUp.start()
+    val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
+    // Logging and the services are set up while the interface thread creates the window: each takes
+    // a few tenths of a second and neither needs the other.
+    val services = kotlinx.coroutines.flow.MutableStateFlow<AppContainer?>(null)
     // Extensions, player restore and downloads start once the first frame is on screen, so they
     // don't compete with the window for the CPU (a tray start has no frame: start right away).
     val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
-    val startServices: () -> Unit = { if (servicesStarted.compareAndSet(false, true)) container.start() }
-    if (background) startServices()
-    instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
-    val launchArgs = args.filter { it != dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG }
-    if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
-    // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
-    if (!TRAINING_RUN) Thread({
-        val launcher = ProtocolRegistration.launcher()
-        launcher?.let(ProtocolRegistration::register)
-        dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
-    }, "registration").apply { isDaemon = true }.start()
+    val startServices: (AppContainer) -> Unit = { if (servicesStarted.compareAndSet(false, true)) it.start() }
+    Thread({
+        // The window stays hidden until the services are there: a failure must be seen, not wait forever.
+        val log = runCatching { startLogging(paths, args, mainEntered) }
+            .getOrElse { tellCannotStart(paths, it); exitProcess(1) }
+        val container = buildServices(paths, log) ?: exitProcess(1)
+        StartupTimer.step("services ready", "services")
+        services.value = container
+        if (background) startServices(container)
+        instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
+        if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
+        // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
+        if (!TRAINING_RUN) {
+            InstalledJars.restoreTimes()
+            val launcher = ProtocolRegistration.launcher()
+            launcher?.let(ProtocolRegistration::register)
+            dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
+        }
+    }, "services").start()
 
     application(exitProcessOnExit = true) {
-        remember { startupStep(log, "compose application", "compose") }
-        val navigator = remember { Navigator() }
-        val actions = remember { AppActions(container, navigator) }
-        val themeStore = remember { ThemeStore(container.settings.app) }
-        val history = remember { SearchHistory(container.settings.app) }
-        val theme by themeStore.settings.collectAsState()
+        remember { StartupTimer.step("compose application", "compose") }
         // Never larger than the screen minus the taskbar (a 1280x800 window overflowed a 1366x768
         // laptop at 125 %): centred, and maximized when the screen is too small for a comfortable size.
         val windowState = remember {
@@ -183,19 +212,28 @@ fun main(args: Array<String>) {
                 size = DpSize(width.dp, height.dp),
             )
         }
+        val container = services.collectAsState().value
+        var windowVisible by remember { mutableStateOf(!background) }
+        // Bumped to bring the main window to the front (the mini player's "open the main window").
+        var raiseMain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        // Everything that needs the services; null while they are being built.
+        val session = remember(container) { container?.let { Session(it) } }
         // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
-        val settingsVersionTray by container.settings.app.changes.collectAsState()
-        val stopOnClose = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_CLOSE_PLAYER) ?: true }
-        val instantOpen = remember(settingsVersionTray) { container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true }
+        val settingsVersionTray = container?.settings?.app?.changes?.collectAsState()?.value
+        val stopOnClose = remember(container, settingsVersionTray) { container?.settings?.app?.getBoolean(KEY_CLOSE_PLAYER) ?: true }
+        val instantOpen = remember(container, settingsVersionTray) { container?.settings?.app?.getBoolean(KEY_INSTANT_OPEN) ?: true }
         val keepInTray = (instantOpen || !stopOnClose) && androidx.compose.ui.window.isTraySupported
-        var windowVisible by remember { mutableStateOf(!(background && keepInTray)) }
+        // Started hidden, but nothing would be left to open the window from.
+        LaunchedEffect(container) { if (container != null && !keepInTray) windowVisible = true }
         val quit = {
-            container.close()
+            container?.close()
             instance.close()
             exitApplication()
         }
-        if (keepInTray) {
-            val trayIcon = remember { appIcon() }
+        // The notification icon waits for the first frame: creating it holds the interface back.
+        var shown by remember { mutableStateOf(background) }
+        if (shown && keepInTray && container != null) {
+            val trayIcon = AppIcon.painter
             if (trayIcon != null) {
                 Tray(
                     icon = trayIcon,
@@ -215,26 +253,26 @@ fun main(args: Array<String>) {
             }
         }
         val typing = rememberTypingGuard()
-        // Bumped to bring the main window to the front (the mini player's "open the main window").
-        var raiseMain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         Window(
             onCloseRequest = {
-                if (actions.miniPlayerOpen.value) {
+                if (session?.actions?.miniPlayerOpen?.value == true) {
                     // The mini player stays on screen: the music goes on and only this window hides.
                     windowVisible = false
                 } else if (keepInTray) {
                     windowVisible = false
-                    if (stopOnClose) container.player?.pause()
+                    if (stopOnClose) container?.player?.pause()
                 } else {
                     quit()
                 }
             },
-            visible = windowVisible,
+            // Created right away, shown once there is something to draw (the splash stays until then).
+            visible = windowVisible && session != null,
             state = windowState,
             title = AppInfo.NAME,
-            icon = remember { appIcon() },
+            icon = AppIcon.painter,
             onKeyEvent = { e ->
-                if (e.type != KeyEventType.KeyDown) return@Window false
+                if (e.type != KeyEventType.KeyDown || container == null || session == null) return@Window false
+                val (navigator, actions) = session
                 val player = container.player
                 Telemetry.from("keyboard") { when {
                     e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
@@ -257,7 +295,7 @@ fun main(args: Array<String>) {
                 } }
             },
         ) {
-            remember { startupStep(log, "window content", "window_content") }
+            remember { StartupTimer.step("window created", "window") }
             LaunchedEffect(raiseMain) {
                 if (raiseMain == 0) return@LaunchedEffect
                 androidx.compose.runtime.withFrameNanos { }
@@ -266,11 +304,16 @@ fun main(args: Array<String>) {
             }
             // Any size down to a phone-like window stays usable (drawer sidebar, two-line bars).
             window.minimumSize = java.awt.Dimension(360, 360)
+            if (container == null || session == null) return@Window
+            remember { StartupTimer.step("window content", "window_content") }
+            val (navigator, actions, themeStore, history) = session
+            val theme by themeStore.settings.collectAsState()
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
-                startupStep(log, "first frame", "first_frame")
+                StartupTimer.step("first frame", "first_frame")
                 WindowTelemetry.watchMain(window)
-                startServices()
+                shown = true
+                startServices(container)
                 if (TRAINING_RUN) {
                     // Packaging training run (AppCdsPrebuild): visit the main screens so their
                     // classes land in the shipped class-data archive, then quit cleanly.
@@ -352,6 +395,9 @@ fun main(args: Array<String>) {
             }
             }
         }
+        if (container == null || session == null) return@application
+        val actions = session.actions
+        val theme by session.themeStore.settings.collectAsState()
         val mini by actions.miniPlayerOpen.collectAsState()
         LaunchedEffect(mini) { Telemetry.feature("mini_player", mini) }
         if (mini && container.player != null) {
@@ -388,7 +434,7 @@ fun main(args: Array<String>) {
             dev.echodesktop.app.ui.player.MiniPlayerWindowHost(
                 miniWindows,
                 title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
-                icon = remember { appIcon() },
+                icon = AppIcon.painter,
                 pane = pane,
                 onClose = closeMini,
             ) { miniWindow ->
@@ -444,28 +490,31 @@ internal object StartupTimer {
     val launched: Long = ProcessHandle.current().info().startInstant().map { it.toEpochMilli() }
         .orElse(System.currentTimeMillis())
 
+    private val waiting = mutableListOf<Triple<String, String, Long>>()
+    private var log: org.slf4j.Logger? = null
+
     fun sinceLaunch(): Long = System.currentTimeMillis() - launched
 
-    fun warmUpGraphics() {
-        runCatching {
-            val library = Class.forName("org.jetbrains.skiko.Library")
-            library.getMethod("load").invoke(library.getField("INSTANCE").get(null))
-        }
-        // The system font manager (DirectWrite) and the default typeface are what the first text
-        // layout waits for: set them up here, in parallel with the services.
-        runCatching {
-            val fonts = org.jetbrains.skia.FontMgr.default
-            fonts.matchFamilyStyle("Segoe UI", org.jetbrains.skia.FontStyle.NORMAL)
-            fonts.legacyMakeTypeface("", org.jetbrains.skia.FontStyle.NORMAL)
-        }
+    /** A step of the start-up, in the log and in the debug telemetry (kept until both are ready). */
+    @Synchronized
+    fun step(label: String, name: String) {
+        waiting += Triple(label, name, sinceLaunch())
+        flush()
     }
 
-    /** AWT's toolkit and screen list, needed by the window, initialised off the main thread. */
-    fun warmUpWindowing() {
-        runCatching {
-            java.awt.Toolkit.getDefaultToolkit()
-            java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+    @Synchronized
+    fun reportTo(logger: org.slf4j.Logger) {
+        log = logger
+        flush()
+    }
+
+    private fun flush() {
+        val logger = log ?: return
+        waiting.forEach { (label, name, ms) ->
+            logger.info("Startup: {} {} ms after launch", label, ms)
+            AppTelemetry.startupStep(name, ms)
         }
+        waiting.clear()
     }
 }
 
@@ -480,9 +529,14 @@ private object TaskbarVinyl {
     }.also { cache = it }
 }
 
-private fun appIcon(): BitmapPainter? = runCatching {
-    AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
-}.getOrNull()
+/** The application icon, decoded once ([StartupWarmUp] does it ahead of the window). */
+internal object AppIcon {
+    val painter: BitmapPainter? by lazy {
+        runCatching {
+            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
+        }.getOrNull()
+    }
+}
 
 /** Machine facts useful to troubleshoot (no user data): memory, CPUs, screens and scaling, locale. */
 private fun logEnvironment(log: org.slf4j.Logger) = runCatching {

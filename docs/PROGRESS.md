@@ -11,6 +11,16 @@
 - Tests : `PlaylistStoreTest`, `OfflinePlaylistsTest`, `UnifiedExtensionTest`.
 - **À vérifier à l'écran** : cœur du lecteur sur un titre local, menu « Ajouter à une playlist », barre latérale, onglet « Mes playlists » d'Unified.
 
+## Point d'étape : démarrage
+
+- **Constat** : le cache de démarrage livré dans le `.msi` (`app.jsa`) était refusé sur toute machine autre que celle de la construction, car Java 21 y retient le chemin de construction des fichiers. La CI ne le voyait pas : elle installait là où elle construisait. Mesuré sur la machine de test : 2,5 s à chaud, sans cache.
+- **Java 25 et son cache** (`app.aot`) : ne dépend plus du chemin, et contient aussi les classes déjà liées et leurs profils. L'essai précédent avait échoué (5,2 s) parce que Java refuse ce cache si l'heure d'un `.jar` change, or Windows Installer enregistre des heures locales. Les `.jar` ont maintenant une heure fixe, remise en place par Echo au premier lancement (`InstalledJars`) : **le premier lancement après une installation reste lent, les suivants profitent du cache**.
+- **En parallèle** (`Main.kt`, `StartupWarmUp`) : le journal et les services se préparent pendant que la fenêtre se crée. L'icône n'est décodée qu'une fois (deux avant), l'icône de notification attend la première image.
+- **Mesuré en CI** (`.msi` installés, 10 à 12 lancements chacun, médianes jusqu'à la première image) : 1,63 s → 0,83 s sur une machine, 2,67 s → 1,93 s sur une autre plus lente, où Java met 1 s à charger son cache (cause à l'étude).
+- **Garde-fou** : la CI installe dans un autre fuseau horaire et sans le dossier de construction, puis échoue si Java refuse le cache.
+- **0,5 s** : pas atteint à froid. L'ouverture instantanée (Echo prêt dans la zone de notification, réglage activé par défaut) reste le moyen d'y arriver.
+- Au passage : l'identifiant de session, vide dans le journal (`[-]`), est de nouveau écrit.
+
 ## Point d'étape : écarts entre la mission et le code
 
 Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
