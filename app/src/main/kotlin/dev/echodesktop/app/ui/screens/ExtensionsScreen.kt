@@ -51,6 +51,7 @@ import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.User
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import dev.echodesktop.app.ui.components.Cover
@@ -64,7 +65,7 @@ import java.awt.Frame
 import java.io.File
 
 @Composable
-fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
+fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: AppActions) {
     val scope = rememberCoroutineScope()
     var type by remember { mutableStateOf(ExtensionType.MUSIC) }
     val list by container.extensions.flowOf(type).collectAsState()
@@ -78,9 +79,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
 
     fun install(file: File) = scope.launch {
         installing = true
-        runCatching { container.fileExtensions.install(file) }
-            .onSuccess { container.events.messages.emit(Message("Installed ${it.manifest.name} ${it.manifest.version} (SHA-256 ${it.sha256.take(16)}…)")) }
-            .onFailure { container.events.errors.emit(it) }
+        actions.installExtension(file)
         installing = false
     }
 
@@ -116,8 +115,8 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
                             .onSuccess { repo = it; selected = if (it.size <= 3) it.map { e -> e.id }.toSet() else emptySet() }
                             .onFailure { container.events.errors.emit(it) }
                     } else {
-                        runCatching { container.extensionUpdates.installFromLink(input) }
-                            .onSuccess { link = "" }
+                        runCatching { container.extensionUpdates.installFromLink(input, actions::confirmInstall) }
+                            .onSuccess { if (it) link = "" }
                             .onFailure { container.events.errors.emit(it) }
                     }
                     installing = false
@@ -206,7 +205,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
 }
 
 @Composable
-fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: ExtensionType, id: String) {
+fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, actions: AppActions, type: ExtensionType, id: String) {
     val scope = rememberCoroutineScope()
     val list by container.extensions.flowOf(type).collectAsState()
     val ext = list.find { it.id == id } ?: run { Text(tr("Extension not found"), Modifier.padding(16.dp)); return }
@@ -232,9 +231,14 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: 
             if (isLogin) Button(onClick = { navigator.open(Screen.Login(type, id)) }) { Text(tr("Accounts")) }
             if (ext.metadata.importType == dev.brahmkshatriya.echo.common.models.ImportType.File) {
                 OutlinedButton(onClick = {
-                    scope.launch {
-                        runCatching { container.fileExtensions.uninstall(id, deleteData = true) }.onFailure { container.events.errors.emit(it) }
-                        navigator.back()
+                    actions.dialog.value = dev.echodesktop.app.ui.DialogRequest.Confirm(
+                        tr("Uninstall {}?", ext.name), tr("Its files and its cache are deleted from this computer. Your music files stay."),
+                    ) {
+                        container.scope.launch {
+                            runCatching { container.fileExtensions.uninstall(id, deleteData = true) }
+                                .onSuccess { if (navigator.current == Screen.ExtensionDetails(type, id)) navigator.back() }
+                                .onFailure { container.events.errors.emit(it) }
+                        }
                     }
                 }) { Text(tr("Uninstall")) }
             }

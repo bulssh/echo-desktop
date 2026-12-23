@@ -39,6 +39,8 @@ import dev.echodesktop.core.playback.mix.MixSource
 import dev.echodesktop.core.playback.mix.TrackFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
 import java.io.File
 import dev.echodesktop.app.i18n.tr
@@ -57,7 +59,12 @@ class OfflineExtension(
     PlaylistEditCoverClient, LikeClient {
 
     private lateinit var settings: Settings
-    @Volatile private var scanned = false
+    /** Folders and filters of the last scan: a change in the settings is applied at the next page opened. */
+    @Volatile private var scannedWith: ScanOptions? = null
+    private val scanLock = Mutex()
+    private val watcher = LibraryWatcher()
+
+    private data class ScanOptions(val folders: List<File>, val excluded: List<String>, val minDurationMs: Long)
 
     override suspend fun getSettingItems(): List<Setting> = listOf(
         SettingTextInput("Music folders", KEY_FOLDERS, "Folders to scan, separated by ';'", defaultFolder.absolutePath),
@@ -72,14 +79,20 @@ class OfflineExtension(
     override suspend fun onExtensionSelected() = ensureScanned(force = false)
 
     suspend fun ensureScanned(force: Boolean) = withContext(Dispatchers.IO) {
-        if (scanned && !force) return@withContext
         val folders = (settings.getString(KEY_FOLDERS) ?: defaultFolder.absolutePath)
             .split(';').map { it.trim() }.filter { it.isNotEmpty() }.map(::File)
-        val excluded = settings.getString(KEY_EXCLUDED).orEmpty().split(';').map { it.trim() }
+        val excluded = settings.getString(KEY_EXCLUDED).orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
         val min = (settings.getInt(KEY_MIN_DURATION) ?: 10) * 1000L
-        library.scan(folders, excluded, min)
-        followMovedFiles()
-        scanned = true
+        val options = ScanOptions(folders, excluded, min)
+        scanLock.withLock {
+            // Read before the scan: a file added while it runs is found by the next one.
+            val filesChanged = watcher.takeChange()
+            if (options == scannedWith && !force && !filesChanged) return@withLock
+            if (options.folders != scannedWith?.folders) watcher.watch(folders)
+            library.scan(folders, excluded, min)
+            followMovedFiles()
+            scannedWith = options
+        }
     }
 
     /** Track for a file opened from the explorer (may be outside the music folders). */

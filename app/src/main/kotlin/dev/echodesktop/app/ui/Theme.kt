@@ -178,9 +178,18 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
 
     private fun load() = ThemeSettings(
         mode = ThemeMode.entries.find { it.key == store.getString(KEY_MODE) } ?: ThemeMode.Glass,
-        accent = store.getString(KEY_ACCENT)?.toLongOrNull(16)?.let { Color(it.toInt()) } ?: ThemeSettings.DEFAULT_ACCENT,
+        accent = (if (followsWindows) dev.echodesktop.platformwindows.WindowsAccent.read()?.let { Color(it) }
+        else store.getString(KEY_ACCENT)?.toLongOrNull(16)?.let { Color(it.toInt()) }) ?: ThemeSettings.DEFAULT_ACCENT,
         amoled = store.getBoolean(KEY_AMOLED) ?: false,
     )
+
+    /** The accent colour is the one of Windows, read at each start. */
+    val followsWindows: Boolean get() = store.getString(KEY_ACCENT) == WINDOWS
+
+    fun followWindows() {
+        store.putString(KEY_ACCENT, WINDOWS)
+        _settings.value = load()
+    }
 
     fun setMode(mode: ThemeMode) { store.putString(KEY_MODE, mode.key); _settings.value = load() }
     fun setAccent(color: Color) {
@@ -192,6 +201,11 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
     companion object {
         const val KEY_MODE = "theme"
         const val KEY_ACCENT = "accent_color"
+        private const val WINDOWS = "system"
+
+        /** Colour typed as `#RRGGBB` (the `#` may be missing), or null. */
+        fun parseColor(text: String): Color? =
+            text.trim().removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)?.let { Color(it or 0xFF000000.toInt()) }
         const val KEY_AMOLED = "amoled"
     }
 }

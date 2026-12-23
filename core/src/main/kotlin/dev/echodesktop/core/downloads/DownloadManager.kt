@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.withPermit
 import dev.echodesktop.core.telemetry.Telemetry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import dev.echodesktop.core.util.DiskSpace
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Files
@@ -85,6 +86,7 @@ class DownloadManager(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Encrypts the saved download list (tracks may carry extension tokens in request headers). */
     private val cipher: SecretCipher? = null,
+    private val freeSpace: (File) -> Long? = DiskSpace::free,
 ) {
     private val log = LoggerFactory.getLogger(DownloadManager::class.java)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -303,6 +305,7 @@ class DownloadManager(
     }
 
     private suspend fun process(id: String, task: DownloadTask, downloader: Extension<*>): File {
+        DiskSpace.require(downloadsDir, free = freeSpace(downloadsDir))
         val music = env.musicExtension(task.context.extensionId)
             ?: throw IllegalStateException("The extension '${task.context.extensionId}' is not installed or disabled")
         val track = music.getAs<TrackClient, Track> { loadTrack(task.context.track, true) }.getOrThrow()

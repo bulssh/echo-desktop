@@ -76,14 +76,14 @@ class DownloadManagerTest {
         override suspend fun tag(progressFlow: MutableStateFlow<Progress>, context: DownloadContext, file: File) = file
     }
 
-    private fun manager(downloader: ExtensionClient?, stateFile: File = File(dir, "downloads.json")): DownloadManager {
+    private fun manager(downloader: ExtensionClient?, stateFile: File = File(dir, "downloads.json"), free: Long? = null): DownloadManager {
         val music = MusicExtension(meta(ExtensionType.MUSIC, "music"), Injectable({ FakeMusic() }, emptyList()))
         val misc = downloader?.let { d -> MiscExtension(meta(ExtensionType.MISC, "dl"), Injectable({ d }, emptyList())) }
         val env = object : DownloadEnvironment {
             override suspend fun downloaders(): List<Extension<*>> = listOfNotNull(misc)
             override suspend fun musicExtension(id: String): Extension<*>? = music.takeIf { it.id == id }
         }
-        return DownloadManager(env, AppEvents(), stateFile, File(dir, "Music"), scope)
+        return DownloadManager(env, AppEvents(), stateFile, File(dir, "Music"), scope, freeSpace = { free })
     }
 
     private fun DownloadManager.awaitAll(n: Int) = runBlocking {
@@ -116,6 +116,15 @@ class DownloadManagerTest {
         assertTrue(tasks.all { it.status == DownloadTask.Status.Failed && it.error != null }, tasks.toString())
         // Temporary files of the downloader are not left behind in the work folder.
         assertTrue(dir.listFiles()!!.none { it.name.startsWith("dl-tmp") }, dir.list()!!.toList().toString())
+    }
+
+    @Test
+    fun `an almost full disk stops a download before anything is written`() {
+        val m = manager(FakeDownloader(), free = 1024)
+        m.enqueue("music", Album("al", "A"))
+        val tasks = m.awaitAll(3)
+        assertTrue(tasks.all { it.status == DownloadTask.Status.Failed && it.error!!.contains("free space") }, tasks.toString())
+        assertTrue(!File(dir, "Music").exists())
     }
 
     @Test

@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.CleanupMode
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -23,7 +24,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class OfflinePlaylistsTest {
-    @TempDir lateinit var root: File
+    @TempDir(cleanup = CleanupMode.NEVER) // Windows keeps the watched folder open.
+    lateinit var root: File
     private val music get() = File(root, "Musique d'été").apply { mkdirs() }
 
     /** The extension as after a start of the application: only the files on disk are shared. */

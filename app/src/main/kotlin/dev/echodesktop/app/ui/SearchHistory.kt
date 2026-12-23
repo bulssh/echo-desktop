@@ -19,6 +19,12 @@ class SearchHistory(private val store: KeyValueStore, private val max: Int = 30)
         store.putString(KEY, list.joinToString("\n"))
     }
 
+    fun remove(query: String) {
+        val list = _items.value - query
+        _items.value = list
+        store.putString(KEY, list.joinToString("\n"))
+    }
+
     fun clear() {
         _items.value = emptyList()
         store.remove(KEY)

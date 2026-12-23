@@ -1,6 +1,6 @@
 # Compte rendu — Echo Desktop (portage Windows d'Echo)
 
-> Version intermédiaire du 16/12/2026. Elle sera complétée à la fin du projet (validation sur PC, release v0.1.0).
+> État de la version 0.4.0. Le suivi détaillé est dans `PROGRESS.md`, les tests dans `TESTS.md`.
 
 ## 1. Objectif en une phrase
 
@@ -76,11 +76,43 @@ flowchart TB
 
 Règle suivie : **l'interface n'a pas de logique métier** ; elle appelle `core`, qui ne connaît ni Compose ni Windows.
 
+### Avant et après : Android et Windows
+
+```mermaid
+flowchart LR
+    subgraph A["Echo sur Android"]
+        A1["Activité unique + fragments"] --> A2["ExoPlayer (Media3)"]
+        A1 --> A3["DexClassLoader"]
+        A2 --> A4["Service + notification média"]
+        A3 --> A5["Extensions .eapk"]
+        A6["Room, SharedPreferences"]
+    end
+    subgraph W["Echo Desktop"]
+        W1["Fenêtre Compose"] --> W2["libmpv + proxy local"]
+        W1 --> W3["dex2jar + chargeur isolé"]
+        W2 --> W4["Contrôles média Windows"]
+        W3 --> W5["Les mêmes .eapk"]
+        W6["JSON atomique, secrets par DPAPI"]
+    end
+    A -. "mêmes rôles, autres outils" .-> W
+```
+
+### Déroulé des phases
+
+| Phase | Résultat | Difficulté principale | Solution |
+|---|---|---|---|
+| 0. Étude | ADR-001, inventaire de 150 fonctionnalités | Extensions livrées en code Android | Rester sur la JVM et convertir le code |
+| 1. Portage | Interface, lecteur, extensions, téléchargements | Classes Android absentes d'un PC | Petite couche de remplacement |
+| 2. Robustesse | Secrets chiffrés, CI à chaque push | Erreurs de code tiers | Chaque appel d'extension est isolé et journalisé |
+| 3. Usage réel | Défauts d'écran invisibles en CI | Zooms différents d'un écran à l'autre, sortie Bluetooth | Tests avec de vraies fenêtres sous Windows |
+| 4. Casser l'application | Bugs corrigés, chacun avec son test | Flux coupé qui figeait la lecture | Reprise au bon octet |
+| 5. Livraison | `.msi` par utilisateur, testé par la CI | Démarrage lent | Archive de classes préparée à la construction |
+
 ## 5. Ce qui est fait
 
 | Domaine | État |
 |---|---|
-| Fonctionnalités Android portées | ≈ 125 sur ≈ 140 (voir `FEATURES.md` : 🟨 fait, 🔁 adapté) |
+| Fonctionnalités Android portées | 138 sur 143 portables (119 🟨 faites, 19 🔁 adaptées) ; 5 ⬜ à faire, 7 ⛔ sans objet sur PC (voir `FEATURES.md`) |
 | Extensions réelles | **Les 33 extensions du dépôt `extension` se chargent et passent le parcours recherche → album → playlist → titre sans erreur JVM**, dont YouTube Music, Deezer, Spotify, EchoDown (testé en CI à chaque push) ; Unified intégrée |
 | Spécifique PC | Navigation trackpad (balayage = retour / titre suivant, pincement = zoom pochette), raccourcis clavier, boutons latéraux souris, glisser-déposer de la file, mini-lecteur toujours visible, zone de notification, liens `echo://` |
 | Sécurité | Comptes et réglages d'extensions chiffrés, proxy limité à 127.0.0.1 avec jetons aléatoires, liens et fichiers validés, journaux sans jetons ni cookies |
@@ -154,7 +186,31 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 
 | À faire | Nature |
 |---|---|
-| Rejouer U7 (connexion à un compte requise) | Test manuel |
-| Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, touches multimédia, trackpad, paroles, téléchargement) | Test manuel |
+| Autres langues que le français et l'anglais | Développement |
+| Boutons de la barre des tâches, Jump List | Développement |
+| Mise à jour depuis l'application | Décision, puis développement |
+| Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, pavé tactile, téléchargement, reprise, liens `echo://`) | Test manuel |
 | Vérifier la vidéo à l'écran | Test manuel |
-| Mettre `main` comme branche par défaut du dépôt | Réglages GitHub |
+
+## 9. Installer et désinstaller
+
+| Étape | Comment |
+|---|---|
+| Installer | Ouvrir le `.msi` ; aucun droit administrateur. SmartScreen : « Informations complémentaires », puis « Exécuter quand même » |
+| Vérifier le fichier | `Get-FileHash fichier.msi` doit donner la somme de `SHA256SUMS.txt` |
+| Mettre à jour | Ouvrir le nouveau `.msi` : réglages, comptes et extensions restent |
+| Revenir en arrière | Voir `ROLLBACK.md` |
+| Désinstaller | Paramètres > Applications > Echo Desktop > Désinstaller |
+| Tout effacer | Supprimer ensuite `%LOCALAPPDATA%\EchoDesktop` (réglages, comptes, extensions, journaux). La musique téléchargée reste dans `Musique\Echo` |
+
+## 10. Notions à retenir
+
+| Notion | Ce qu'elle a montré ici |
+|---|---|
+| Bytecode | Un même code Kotlin devient du dex (Android) ou du `.class` (PC) : il se convertit, avec des cas particuliers à réparer |
+| Chargeur de classes | Il isole les extensions entre elles, mais ce n'est pas une barrière de sécurité : elles gardent les droits de l'utilisateur |
+| Écriture atomique | Écrire à côté puis renommer : une coupure ne laisse jamais un fichier à moitié écrit |
+| Concurrence | Deux tâches qui modifient le même état se marchent dessus : mise à jour atomique ou verrou |
+| Fuzzing | Des données au hasard derrière un en-tête valide vont plus loin que du hasard pur |
+| Mesurer avant d'optimiser | Deux démarrages sur le même PC varient du simple au double : comparer des séries, pas des essais isolés |
+| Relire le code, pas la documentation | Plusieurs fonctions notées « faites » ne l'étaient pas ; seule la lecture du code l'a montré |

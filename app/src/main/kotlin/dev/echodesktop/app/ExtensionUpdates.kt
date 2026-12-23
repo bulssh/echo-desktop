@@ -7,7 +7,11 @@ import dev.echodesktop.extensions.update.RemoteExtension
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.extensions.eapk.EapkFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
@@ -57,20 +61,22 @@ class ExtensionUpdates(private val container: AppContainer) {
         _available.value = _available.value - id
     }
 
-    /** Installs from a GitHub repository, a releases API URL or a direct `.eapk` link. */
-    suspend fun installFromLink(link: String) {
+    /** Installs from a GitHub repository, a releases API URL or a direct `.eapk` link. False when [confirm] refuses the file. */
+    suspend fun installFromLink(link: String, confirm: suspend (EapkFile) -> Boolean = { true }): Boolean {
         val remote = updater.latest(link.trim()) ?: throw IllegalArgumentException("No .eapk file found at this link")
-        installRemote(remote)
+        return installRemote(remote, confirm)
     }
 
     suspend fun repository(url: String) = updater.repository(url)
 
-    private suspend fun installRemote(remote: RemoteExtension) {
+    private suspend fun installRemote(remote: RemoteExtension, confirm: suspend (EapkFile) -> Boolean = { true }): Boolean {
         val temp = File(container.paths.cache, "ext-download-${UUID.randomUUID()}.eapk")
         try {
             updater.download(remote, temp)
+            if (!confirm(withContext(Dispatchers.IO) { EapkFile.open(temp) })) return false
             val eapk = container.fileExtensions.install(temp)
-            container.events.messages.emit(Message("Installed ${eapk.manifest.name} ${eapk.manifest.version}"))
+            container.events.messages.emit(Message(tr("Installed {} {}", eapk.manifest.name, eapk.manifest.version)))
+            return true
         } finally {
             temp.delete()
         }

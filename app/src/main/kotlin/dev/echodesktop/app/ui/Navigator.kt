@@ -34,6 +34,12 @@ class Navigator {
     var current by mutableStateOf<Screen>(Screen.Home)
         private set
 
+    /** Counts the refresh requests (F5): feed pages load again when it changes. */
+    var refreshes by mutableStateOf(0)
+        private set
+
+    fun refresh() { refreshes++ }
+
     val canGoBack: Boolean get() = stack.size > 1
 
     /** Depth of the current page in the back stack; used to animate forward / back transitions. */

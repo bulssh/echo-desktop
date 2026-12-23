@@ -108,8 +108,25 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                         Box(
                             Modifier.size(28.dp).clip(CircleShape).background(c)
                                 .clickable { themeStore.setAccent(c) }
-                                .then(if (theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
+                                .then(if (!themeStore.followsWindows && theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
                         )
+                    }
+                }
+            }
+            Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
+                    androidx.compose.material3.OutlinedTextField(
+                        typed,
+                        { text ->
+                            typed = text.take(7)
+                            ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
+                        },
+                        modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
+                    )
+                    if (dev.echodesktop.platformwindows.WindowsPlatform.isWindows) {
+                        FilterChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr("Windows color")) },
+                            modifier = Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }
@@ -175,8 +192,24 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }
                 }
             }
+            Labeled(tr("Quality on an unlimited connection"), tr("Used instead when Windows does not mark the connection as metered (a phone hotspot often is)")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val stored = store.getString(PlayerController.KEY_UNMETERED_QUALITY)?.takeIf { it != "off" }
+                    val selected = stored?.let { dev.echodesktop.core.playback.QualityPreference.from(it) }
+                    FilterChip(selected == null, onClick = { store.putString(PlayerController.KEY_UNMETERED_QUALITY, "off") },
+                        shape = MaterialTheme.shapes.small, label = { Text(tr("Same quality")) })
+                    dev.echodesktop.core.playback.QualityPreference.choices.forEach { q ->
+                        FilterChip(selected == q, onClick = { store.putString(PlayerController.KEY_UNMETERED_QUALITY, q.key) }, shape = MaterialTheme.shapes.small,
+                            label = { Text(qualityLabel(q)) })
+                    }
+                }
+            }
             Toggle(tr("Restore the queue on startup"), tr("Resume where you left off"), store.getBoolean(PlayerController.KEY_KEEP_QUEUE) ?: true) {
                 store.putBoolean(PlayerController.KEY_KEEP_QUEUE, it)
+            }
+            Toggle(tr("Pause when the headphones are disconnected"), tr("Unplugged or Bluetooth turned off: the music does not go on through the speakers"),
+                store.getBoolean(dev.echodesktop.app.KEY_PAUSE_ON_DISCONNECT) ?: true) {
+                store.putBoolean(dev.echodesktop.app.KEY_PAUSE_ON_DISCONNECT, it)
             }
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
