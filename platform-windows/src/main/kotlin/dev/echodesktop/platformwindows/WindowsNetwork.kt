@@ -1,31 +1,42 @@
 package dev.echodesktop.platformwindows
 
-import com.sun.jna.platform.win32.Guid.GUID
-import com.sun.jna.platform.win32.Ole32
-import com.sun.jna.platform.win32.WTypes
+import com.sun.jna.ptr.ByteByReference
 import com.sun.jna.ptr.IntByReference
+import com.sun.jna.ptr.PointerByReference
 
 /** Whether Windows treats the current connection as metered (phone hotspot, "Metered connection" switch). */
 object WindowsNetwork {
-    private const val LIST_MANAGER = "{DCB00C01-570F-4A9B-8D69-199FDBA5723B}"
-    private const val COST_MANAGER = "{DCB00008-570F-4A9B-8D69-199FDBA5723B}"
-    private const val GET_COST = 3
+    /** `INetworkInformationStatics`, `IConnectionProfile` and `IConnectionCost`: positions in their method tables. */
+    private const val STATICS = "{5074F851-950D-4165-9C15-365619481EEA}"
+    private const val INTERNET_PROFILE = 7
+    private const val CONNECTION_COST = 9
+    private const val COST_TYPE = 6
+    private const val ROAMING = 7
+    private const val OVER_LIMIT = 8
 
-    /** NLM_CONNECTION_COST: fixed plan, pay per use, over the limit, roaming. */
-    private const val METERED = 0x2 or 0x4 or 0x10000 or 0x40000
+    /** `NetworkCostType`: a data plan (fixed) or paid by use (variable). */
+    private val PAID = 2..3
 
-    /** False when unknown, and on other systems. */
-    fun isMetered(): Boolean = WindowsPlatform.isWindows && isMetered(runCatching { cost() }.getOrDefault(0))
+    internal data class Cost(val type: Int, val roaming: Boolean, val overLimit: Boolean) {
+        val metered: Boolean get() = type in PAID || roaming || overLimit
+    }
 
-    internal fun isMetered(cost: Int): Boolean = cost and METERED != 0
+    /** False when unknown, without a connection, and on other systems. */
+    fun isMetered(): Boolean = WindowsPlatform.isWindows && runCatching { cost()?.metered }.getOrNull() == true
 
-    internal fun cost(): Int {
+    /** Cost of the connection to the internet; null when there is none. */
+    internal fun cost(): Cost? {
         WinRt.initialize()
         try {
-            val manager = WinRt.out {
-                Ole32.INSTANCE.CoCreateInstance(GUID(LIST_MANAGER), null, WTypes.CLSCTX_ALL, GUID(COST_MANAGER), it).toInt()
+            WinRt.factory("Windows.Networking.Connectivity.NetworkInformation", STATICS).use { network ->
+                val profile = PointerByReference().also { network.call(INTERNET_PROFILE, it) }.value ?: return null
+                return ComObject(profile).use { p ->
+                    p.get(CONNECTION_COST).use { c ->
+                        fun flag(slot: Int) = ByteByReference().also { c.call(slot, it) }.value.toInt() != 0
+                        Cost(IntByReference().also { c.call(COST_TYPE, it) }.value, flag(ROAMING), flag(OVER_LIMIT))
+                    }
+                }
             }
-            return manager.use { m -> IntByReference().also { m.call(GET_COST, it, null) }.value }
         } finally {
             WinRt.uninitialize()
         }
