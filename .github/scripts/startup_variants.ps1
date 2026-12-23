@@ -23,11 +23,17 @@ foreach ($name in 'main', 'new') {
   Get-Content "$env:LOCALAPPDATA\EchoDesktop\logs\echo.log" | Where-Object { $_ -match 'cache|Startup' } | Write-Host
   $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
 }
-# Where the time goes.
-$d = "$temp\profile"; robocopy "$root\new" $d /E /COPY:DAT /NFL /NDL /NJH /NJS | Out-Null
-Add-Content "$d\app\Echo Desktop.cfg" "java-options=-Decho.startupProfile=$temp\profile.txt"
-1..3 | ForEach-Object { Start-Process "$d\Echo Desktop.exe"; Start-Sleep 8; Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 1 }
-$in = [IO.File]::ReadAllBytes("$temp\profile.txt"); $ms = New-Object IO.MemoryStream
-$gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionLevel]::SmallestSize); $gz.Write($in, 0, $in.Length); $gz.Close()
-$b = [Convert]::ToBase64String($ms.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "PROF:$($b.Substring($i, [math]::Min(4000, $b.Length - $i)))" }
+# What the start of Java itself costs.
+Write-Host "Defender: $((Get-MpComputerStatus -ErrorAction SilentlyContinue).RealTimeProtectionEnabled)  $((Get-CimInstance Win32_Processor)[0].Name)"
+1..3 | ForEach-Object { Write-Host "read app.aot: $((Measure-Command { [IO.File]::ReadAllBytes("$root\new\app\app.aot") }).TotalMilliseconds) ms" }
+robocopy "$root\new" "$root\reloc1" /E /COPY:DAT /NFL /NDL /NJH /NJS | Out-Null
+$cfg = "$root\reloc1\app\Echo Desktop.cfg"; Set-Content $cfg (Get-Content $cfg | Where-Object { $_ -notmatch 'ArchiveRelocationMode' })
+foreach ($v in 'new', 'reloc1', 'new', 'reloc1') {
+  Remove-Item "$temp\t.txt" -ErrorAction SilentlyContinue
+  $env:JAVA_TOOL_OPTIONS = "-Xlog:aot*=info,cds*=info,startuptime=info,init=info,gc+init=info,module*=info,class+load=info:file=$temp\t.txt:uptime,tags"
+  Start-Process "$root\$v\Echo Desktop.exe"; Start-Sleep 6; Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 1; $env:JAVA_TOOL_OPTIONS = ''
+  Write-Host "== timeline $v"
+  $last = 0.0; $prev = ''
+  Get-Content "$temp\t.txt" | ForEach-Object { if ($_ -match '^\[(\d+\.\d+)s\]') { $t = [double]$Matches[1]; if ($t - $last -ge 0.012 -and $t -lt 2) { Write-Host ("+{0:N3} at {1:N3}: {2}  ->  {3}" -f ($t - $last), $t, $prev, $_.Substring(0, [math]::Min(130, $_.Length))) }; $last = $t; $prev = $_.Substring(0, [math]::Min(110, $_.Length)) } }
+}
 exit 0

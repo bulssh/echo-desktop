@@ -13,6 +13,10 @@ concurrency:
 
 jobs:
   bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

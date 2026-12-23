@@ -79,6 +79,11 @@ private data class Session(
     )
 }
 
+private fun tellCannotStart(paths: AppPaths, e: Throwable) {
+    closeSplash()
+    JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+}
+
 /** Builds every service, or tells the user why it cannot be done and returns null. */
 private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer? {
     val container = try {
@@ -86,8 +91,7 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
         AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), protector))
     } catch (e: Throwable) {
         log.error("Fatal start-up error", e)
-        closeSplash()
-        JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+        tellCannotStart(paths, e)
         return null
     }
     // No silent crash: every uncaught error is logged and shown to the user.
@@ -171,7 +175,9 @@ fun main(args: Array<String>) {
     val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
     val startServices: (AppContainer) -> Unit = { if (servicesStarted.compareAndSet(false, true)) it.start() }
     Thread({
-        val log = startLogging(paths, args, mainEntered)
+        // The window stays hidden until the services are there: a failure must be seen, not wait forever.
+        val log = runCatching { startLogging(paths, args, mainEntered) }
+            .getOrElse { tellCannotStart(paths, it); exitProcess(1) }
         val container = buildServices(paths, log) ?: exitProcess(1)
         StartupTimer.step("services ready", "services")
         services.value = container
