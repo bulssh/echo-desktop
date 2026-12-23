@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3]
+        machine: [1, 2, 3, 4]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,4 +47,4 @@ jobs:
         run: .github\scripts\startup_variants.ps1
       - name: Bench
         shell: pwsh
-        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 12
+        run: .github\scripts\startup_bench.ps1 -Root "$env:LOCALAPPDATA\bench" -Rounds 8

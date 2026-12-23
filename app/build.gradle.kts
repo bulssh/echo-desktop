@@ -69,8 +69,6 @@ compose.desktop {
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
-            // Maps the start-up cache at the address it was made for: moving its 85 MB takes time and memory.
-            "-XX:ArchiveRelocationMode=0",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",
