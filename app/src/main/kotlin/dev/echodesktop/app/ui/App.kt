@@ -86,7 +86,11 @@ fun localLyricsAudio(container: AppContainer): (extensionId: String, trackId: St
     { extensionId: String, trackId: String ->
         if (extensionId == dev.echodesktop.app.builtin.OfflineExtension.ID) java.io.File(trackId)
         // Same lookup as playback, so the lyrics always belong to the file being played.
-        else container.player?.downloadedFile?.invoke(extensionId, trackId)
+        else container.player?.let { player ->
+            // The whole track when it is the one playing: in Unified, only the track tells its service.
+            val track = player.state.value.current?.track?.takeIf { it.id == trackId } ?: dev.brahmkshatriya.echo.common.models.Track(trackId, "")
+            player.downloadedFile(extensionId, track)
+        }
     }
 
 /** Lyrics are saved only next to files the app downloaded, never in the user's own music folders. */
