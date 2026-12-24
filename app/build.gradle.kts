@@ -62,12 +62,6 @@ compose.desktop {
             // Splash drawn by the launcher before Java even loads the app (instant feedback); it
             // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
             "-splash:\$APPDIR/resources/splash.png",
-            // Start-up archive of the loaded classes: Java writes it next to the application when Echo
-            // quits, if it is missing or no longer matches (update). It must be written on the user's
-            // machine: one made by the build remembers the build folder, which Java then refuses
-            // (app.jsa) or looks up for every class, for 13 s when that drive is an empty card reader (app.aot).
-            "-XX:+AutoCreateSharedArchive",
-            "-XX:SharedArchiveFile=\$APPDIR/local.jsa",
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
