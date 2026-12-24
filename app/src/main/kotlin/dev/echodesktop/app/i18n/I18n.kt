@@ -14,12 +14,12 @@ object I18n {
 
     val languages: List<Pair<String, String>> = listOf(
         "system" to "System", "en" to "English", "fr" to "Français",
-        "id" to "Bahasa Indonesia", "cs" to "Čeština", "da" to "Dansk", "de" to "Deutsch", "es" to "Español", "fil" to "Filipino",
-        "it" to "Italiano", "hu" to "Magyar", "nl" to "Nederlands", "nb" to "Norsk bokmål", "pl" to "Polski",
-        "pt" to "Português", "pt-BR" to "Português (Brasil)", "ro" to "Română", "fi" to "Suomi", "sv" to "Svenska",
-        "vi" to "Tiếng Việt", "tr" to "Türkçe", "el" to "Ελληνικά", "be" to "Беларуская", "ru" to "Русский", "sr" to "Српски",
-        "uk" to "Українська", "he" to "עברית", "ar" to "العربية", "hi" to "हिन्दी", "as" to "অসমীয়া", "bn" to "বাংলা",
-        "ta" to "தமிழ்", "th" to "ไทย", "ko" to "한국어", "ja" to "日本語", "zh-CN" to "简体中文", "zh-TW" to "繁體中文",
+        "id" to "Bahasa Indonesia", "ms" to "Bahasa Melayu", "ca" to "Català", "cs" to "Čeština", "da" to "Dansk", "de" to "Deutsch", "es" to "Español", "fil" to "Filipino",
+        "hi-Latn" to "Hinglish", "it" to "Italiano", "lv" to "Latviešu", "hu" to "Magyar", "nl" to "Nederlands", "nb" to "Norsk bokmål", "pl" to "Polski",
+        "pt" to "Português", "pt-BR" to "Português (Brasil)", "ro" to "Română", "sk" to "Slovenčina", "fi" to "Suomi", "sv" to "Svenska",
+        "vi" to "Tiếng Việt", "tr" to "Türkçe", "el" to "Ελληνικά", "be" to "Беларуская", "be-Latn" to "Biełaruskaja", "ru" to "Русский", "sr" to "Српски",
+        "uk" to "Українська", "he" to "עברית", "ar" to "العربية", "fa" to "فارسی", "sa" to "संस्कृतम्", "hi" to "हिन्दी", "as" to "অসমীয়া", "bn" to "বাংলা",
+        "ta" to "தமிழ்", "si" to "සිංහල", "th" to "ไทย", "ko" to "한국어", "ja" to "日本語", "zh-CN" to "简体中文", "zh-TW" to "繁體中文",
     )
     private val codes = languages.map { it.first }.toSet() - "system"
 
@@ -43,13 +43,14 @@ object I18n {
     private fun localeOf(code: String): Locale =
         Locale.Builder().setLanguageTag(code).setUnicodeLocaleKeyword("nu", "latn").build()
 
-    val isRightToLeft: Boolean get() = language == "ar" || language == "he"
+    val isRightToLeft: Boolean get() = language == "ar" || language == "fa" || language == "he"
 
     private fun resolve(choice: String) = if (choice == "system") closest(systemLocale) else choice.takeIf { it in codes } ?: "en"
 
     /** The language Echo speaks that is nearest to [locale]; English when there is none. */
     internal fun closest(locale: Locale): String = when (val language = locale.language) {
         "zh" -> if (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in TRADITIONAL)) "zh-TW" else "zh-CN"
+        "hi", "be" -> if (locale.script == "Latn") "$language-Latn" else language
         "no", "nn" -> "nb"
         "tl" -> "fil"
         "iw" -> "he"
