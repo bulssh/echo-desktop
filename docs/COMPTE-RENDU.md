@@ -186,7 +186,7 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 
 | À faire | Nature |
 |---|---|
-| Relecture des 34 traductions ajoutées par des locuteurs natifs | Relecture |
+| Relecture des 43 traductions ajoutées par des locuteurs natifs | Relecture |
 | Mise à jour depuis l'application | Décision, puis développement |
 | Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, pavé tactile, téléchargement, reprise, liens `echo://`) | Test manuel |
 | Vérifier la vidéo à l'écran | Test manuel |

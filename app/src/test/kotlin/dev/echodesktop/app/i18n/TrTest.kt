@@ -25,10 +25,19 @@ class TrTest {
     }
 
     @Test
+    fun singularAndPluralAreNotSwapped() {
+        // Languages whose plural is longer or differs clearly: the counts were swapped once in seven of them.
+        val one = mapOf("el" to "κομμάτι", "fi" to "kappale", "hi" to "गाना", "sr" to "нумера", "sk" to "skladba", "ca" to "pista", "ta" to "பாடல்")
+        one.forEach { (code, word) -> assertEquals("{} $word", I18n.texts(code)["{} track"], code) }
+        for ((code, name) in I18n.languages.drop(2)) assertTrue(I18n.texts(code)["{} tracks"].orEmpty().contains("{}"), name)
+    }
+
+    @Test
     fun theSystemLanguageFindsTheNearestOne() {
         val expected = mapOf(
             "fr-CA" to "fr", "zh-HK" to "zh-TW", "zh-Hans-SG" to "zh-CN", "nn-NO" to "nb", "pt-BR" to "pt-BR", "pt-PT" to "pt",
             "he-IL" to "he", "id-ID" to "id", "eo" to "en",
+            "hi-Latn-IN" to "hi-Latn", "hi-IN" to "hi", "be-BY" to "be", "fa-IR" to "fa",
         )
         expected.forEach { (tag, code) -> assertEquals(code, I18n.closest(Locale.forLanguageTag(tag)), tag) }
     }

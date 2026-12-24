@@ -551,5 +551,6 @@
 "No source available for this track": "Nenhuma transmissão disponível para esta faixa",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Esta transmissão é protegida por DRM (Widevine) e o Echo Desktop não pode reproduzi-la",
 "Stream is not available": "Transmissão indisponível",
-"This stream cannot be downloaded": "Esta transmissão não pode ser baixada"
+"This stream cannot be downloaded": "Esta transmissão não pode ser baixada",
+"Albums": "Álbuns"
 }

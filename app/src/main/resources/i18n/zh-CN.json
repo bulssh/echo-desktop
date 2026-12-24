@@ -551,5 +551,6 @@
 "No source available for this track": "此歌曲没有可用的音频流",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "此音频流受 DRM (Widevine) 保护，Echo Desktop 无法播放",
 "Stream is not available": "音频流不可用",
-"This stream cannot be downloaded": "无法下载此音频流"
+"This stream cannot be downloaded": "无法下载此音频流",
+"Albums": "专辑"
 }

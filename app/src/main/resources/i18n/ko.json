@@ -551,5 +551,6 @@
 "No source available for this track": "이 곡에 사용할 수 있는 스트림이 없습니다",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "이 스트림은 DRM(Widevine)으로 보호되어 Echo Desktop에서 재생할 수 없습니다",
 "Stream is not available": "스트림을 사용할 수 없습니다",
-"This stream cannot be downloaded": "이 스트림은 다운로드할 수 없습니다"
+"This stream cannot be downloaded": "이 스트림은 다운로드할 수 없습니다",
+"Albums": "앨범"
 }

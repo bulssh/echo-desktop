@@ -99,10 +99,11 @@ class LayoutShotsTest {
                 }
             }
         }
-        // Right to left (Arabic), and long words (German).
-        for ((language, w, h) in listOf(Triple("ar", 1280, 800), Triple("ar", 480, 800), Triple("de", 1280, 800), Triple("de", 480, 800))) {
+        // Right to left (Arabic, Persian), long words (German), tall letters and joined ones (Sinhala, Sanskrit).
+        for ((language, w) in listOf("ar", "fa", "de", "si", "sa").flatMap { listOf(it to 1280, it to 480) }) {
+            val h = 800
             Snapshot.withMutableSnapshot { I18n.select(language) }
-            for (screen in listOf(Screen.Home, Screen.Settings)) {
+            for (screen in listOf(Screen.Home, Screen.Library, Screen.Settings)) {
                 Snapshot.withMutableSnapshot { navigator.root(screen) }
                 shot(out, "$language-${w}x$h-$screen", w, h, failures) {
                     EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }

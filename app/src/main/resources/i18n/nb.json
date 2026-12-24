@@ -551,5 +551,6 @@
 "No source available for this track": "Ingen strøm tilgjengelig for denne låten",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Strømmen er beskyttet med DRM (Widevine), som Echo Desktop ikke kan spille av",
 "Stream is not available": "Strømmen er ikke tilgjengelig",
-"This stream cannot be downloaded": "Strømmen kan ikke lastes ned"
+"This stream cannot be downloaded": "Strømmen kan ikke lastes ned",
+"Albums": "Album"
 }

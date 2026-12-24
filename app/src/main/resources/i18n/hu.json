@@ -551,5 +551,6 @@
 "No source available for this track": "Ehhez a számhoz nincs elérhető adatfolyam",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Ezt az adatfolyamot DRM (Widevine) védi, az Echo Desktop nem tudja lejátszani",
 "Stream is not available": "Az adatfolyam nem érhető el",
-"This stream cannot be downloaded": "Ez az adatfolyam nem tölthető le"
+"This stream cannot be downloaded": "Ez az adatfolyam nem tölthető le",
+"Albums": "Albumok"
 }

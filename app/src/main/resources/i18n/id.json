@@ -551,5 +551,6 @@
 "No source available for this track": "Tidak ada stream untuk lagu ini",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Stream ini dilindungi DRM (Widevine) sehingga tidak dapat diputar Echo Desktop",
 "Stream is not available": "Stream tidak tersedia",
-"This stream cannot be downloaded": "Stream ini tidak dapat diunduh"
+"This stream cannot be downloaded": "Stream ini tidak dapat diunduh",
+"Albums": "Album"
 }

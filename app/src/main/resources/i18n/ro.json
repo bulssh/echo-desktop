@@ -551,5 +551,6 @@
 "No source available for this track": "Niciun flux disponibil pentru această piesă",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Acest flux este protejat prin DRM (Widevine), iar Echo Desktop nu îl poate reda",
 "Stream is not available": "Flux indisponibil",
-"This stream cannot be downloaded": "Acest flux nu poate fi descărcat"
+"This stream cannot be downloaded": "Acest flux nu poate fi descărcat",
+"Albums": "Albume"
 }

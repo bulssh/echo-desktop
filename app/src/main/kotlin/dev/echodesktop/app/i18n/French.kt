@@ -292,6 +292,7 @@ internal val French: Map<String, String> = mapOf(
     "Recently added" to "Ajouté récemment",
     "New tracks" to "Nouveaux titres",
     "Rediscover" to "À redécouvrir",
+    "Albums" to "Albums",
     "Artists" to "Artistes",
     "Notifications" to "Notifications",
     "Parametric equalizer (professional)" to "Égaliseur paramétrique (professionnel)",
