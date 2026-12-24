@@ -20,7 +20,7 @@ jobs:
           function Msi($mode, $v) { $p = Start-Process msiexec -ArgumentList "$mode `"$((Get-ChildItem "msi\$v\*.msi")[0].FullName)`" /qn" -Wait -PassThru; Write-Host "RESULT msiexec $mode dev.$v -> $($p.ExitCode)" }
           $root = "$env:LOCALAPPDATA\Echo Desktop"; $app = "$root\app"; $cfg = "$app\Echo Desktop.cfg"; $log = "$env:LOCALAPPDATA\EchoDesktop\logs\echo.log"
           function State($label) {
-            Write-Host "RESULT ${label}: cfg $(Test-Path $cfg), version $((Select-String -Path $cfg -Pattern 'echo.version=(.*)' -ErrorAction SilentlyContinue).Matches.Groups[1].Value), option $([bool](Select-String -Path $cfg -Pattern 'SharedArchiveFile' -Quiet -ErrorAction SilentlyContinue)), jars $(@(Get-ChildItem "$app\*.jar" -ErrorAction SilentlyContinue).Count), app.jsa $((Get-Item "$app\app.jsa" -ErrorAction SilentlyContinue).Length)"
+            Write-Host "RESULT ${label}: cfg $(Test-Path $cfg), version $(if (Test-Path $cfg) { (Select-String -Path $cfg -Pattern 'echo.version=(.*)').Matches.Groups[1].Value }), option $((Test-Path $cfg) -and [bool](Select-String -Path $cfg -Pattern 'SharedArchiveFile' -Quiet)), jars $(@(Get-ChildItem "$app\*.jar" -ErrorAction SilentlyContinue).Count), app.jsa $((Get-Item "$app\app.jsa" -ErrorAction SilentlyContinue).Length)"
           }
           Msi '/i' 117; State 'dev.117 installed'
           # What StartupArchive leaves: the configuration rewritten, and files Windows Installer does not know.
@@ -34,10 +34,17 @@ jobs:
           Msi '/i' 129; State 'updated to dev.129'
           $exe = "$root\Echo Desktop.exe"
           $p = Start-Process $exe -PassThru
-          for ($i = 0; $i -lt 120 -and -not (Select-String -Path $log -Pattern 'archive' -Quiet -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          for ($i = 0; $i -lt 120 -and -not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'archive' -Quiet)); $i++) { Start-Sleep 1 }
           Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 2; State 'archive made'
           Start-Process $exe; Start-Sleep 8; Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 2
           Select-String -Path $log -Pattern 'archive|first frame' | ForEach-Object { Write-Host "RESULT $($_.Line)" }
           Msi '/x' 129; State 'uninstalled'
           Get-ChildItem $root -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "RESULT left: $($_.FullName.Replace($root, '')) $($_.Length)" }
+          # The same version again, over what is left.
+          Move-Item $log old.log; Msi '/i' 129; State 'installed again'
+          Start-Process $exe
+          for ($i = 0; $i -lt 120 -and -not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'archive' -Quiet)); $i++) { Start-Sleep 1 }
+          Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 2; State 'archive made again'
+          Start-Process $exe; Start-Sleep 8; Get-Process 'Echo Desktop' | Stop-Process -Force; Start-Sleep 2
+          Select-String -Path $log -Pattern 'archive|first frame' | ForEach-Object { Write-Host "RESULT $($_.Line)" }
           exit 0
