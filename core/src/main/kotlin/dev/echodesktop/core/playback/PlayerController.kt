@@ -102,6 +102,10 @@ class PlayerController(
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
     private val mutex = Mutex()
+
+    /** One save at a time, state read included: an older state must not be written over a newer one. */
+    private val saving = Mutex()
+
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
     val engineState get() = engine.state
@@ -339,8 +343,9 @@ class PlayerController(
                 if (!trackMixer.isActive) return@command
                 queue.repeat = RepeatMode.Off
                 queue.replaceUpcoming(batch)
-                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
                 publish()
+                // After the queue: whoever sees the mix running also sees its tracks.
+                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
                 // Nothing was playing (or the seed was the last track and ended): start the mix.
                 if (engine.state.value.isIdle) startCurrent(0, true, "trackmix")
             }
@@ -830,10 +835,12 @@ class PlayerController(
 
     private suspend fun persist() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
-        val snapshot = mutex.withLock { queue.snapshot(currentPosition()) }
-        runCatching {
-            SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
-        }.onFailure { log.warn("Cannot save the queue", it) }
+        saving.withLock {
+            val snapshot = mutex.withLock { queue.snapshot(currentPosition()) }
+            runCatching {
+                SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
+            }.onFailure { log.warn("Cannot save the queue", it) }
+        }
     }
 
     /**
