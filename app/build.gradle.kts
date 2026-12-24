@@ -42,14 +42,9 @@ dependencies {
 // Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
 val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 
-// Off by default: Java 25 and its ahead-of-time cache (-Pecho.aotCache=true, with JAVA_HOME_25_X64).
-// On an installed machine this cache held Java back for 13 s before the application even began.
-val packagedJava = providers.gradleProperty("echo.aotCache").filter { it.toBoolean() }
-    .flatMap { providers.environmentVariable("JAVA_HOME_25_X64") }.orNull?.takeIf { it.isNotBlank() }
-
-// Java refuses its start-up cache when the time of a jar has changed, and the installer does not keep
-// times as they are: all jars get this one, which the application puts back (InstalledJars.kt).
-val jarTime = 1_577_836_800_000L // 2020-01-01T00:00:00Z
+// Java shipped in the installer: 25 when it is installed next to the Java of the build (CI does it),
+// as it starts faster; otherwise the Java of the build. The code itself targets Java 21.
+val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
 
 tasks.jar {
     manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
@@ -67,32 +62,25 @@ compose.desktop {
             // Splash drawn by the launcher before Java even loads the app (instant feedback); it
             // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
             "-splash:\$APPDIR/resources/splash.png",
+            // Start-up archive of the loaded classes: Java writes it next to the application when Echo
+            // quits, if it is missing or no longer matches (update). It must be written on the user's
+            // machine: one made by the build remembers the build folder, which Java then refuses
+            // (app.jsa) or looks up for every class, for 13 s when that drive is an empty card reader (app.aot).
+            "-XX:+AutoCreateSharedArchive",
+            "-XX:SharedArchiveFile=\$APPDIR/local.jsa",
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",
-            "-Decho.jarTime=$jarTime",
             // Embedded Chromium (JCEF) for web logins.
             "--add-exports=java.base/java.lang=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
-        // Faster start from the very first launch: packaging runs the app once (training run, see
-        // TRAINING_RUN in Main.kt) and ships in the MSI what Java learnt from it. With Java 25 it is a
-        // cache of loaded and linked classes with their profiles (app.aot); before, only classes (app.jsa).
         // No ProGuard: extensions load app classes by reflection.
-        buildTypes.release {
-            proguard { isEnabled.set(false) }
-            aot {
-                mode = if (packagedJava != null) {
-                    org.jetbrains.compose.desktop.application.dsl.AotMode.AotPrebuild
-                } else {
-                    org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild
-                }
-            }
-        }
+        buildTypes.release { proguard { isEnabled.set(false) } }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Echo Desktop"
@@ -121,17 +109,6 @@ compose.desktop {
         }
         buildTypes.release.proguard {
             isEnabled.set(false)
-        }
-    }
-}
-
-tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractCreateAotArchiveTask>().configureEach {
-    val images = layout.buildDirectory.dir("compose/binaries")
-    val time = jarTime
-    doFirst {
-        images.get().asFile.walk().filter { it.extension == "jar" }.forEach { jar ->
-            jar.setWritable(true)
-            check(jar.setLastModified(time)) { "cannot set the time of $jar" }
         }
     }
 }
