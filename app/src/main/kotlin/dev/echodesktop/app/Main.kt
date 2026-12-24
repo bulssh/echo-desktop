@@ -119,6 +119,7 @@ private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long
     // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
     dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val log = LoggerFactory.getLogger("EchoDesktop")
+    JavaLogs.ready = true
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
     val loggingReady = StartupTimer.sinceLaunch()
@@ -149,7 +150,7 @@ fun main(args: Array<String>) {
     // Named here, the logging library is not searched for in every jar.
     System.setProperty("slf4j.provider", "ch.qos.logback.classic.spi.LogbackServiceProvider")
     System.setProperty("slf4j.internal.verbosity", "WARN")
-    // Must be set before the first logger is created (used by logback.xml).
+    // Must be set before the first logger is created (used by LogFiles).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
     // Native libraries shipped with the installer (libmpv) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
@@ -371,7 +372,7 @@ fun main(args: Array<String>) {
                     kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
                 }
             }
-            if (!TRAINING_RUN) {
+            if (!TRAINING_RUN && shown) {
                 LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
                 LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followSources(container) }
             }

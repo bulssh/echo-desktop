@@ -1,0 +1,3 @@
+# Two names on purpose: Java asks whether there is a second one, and without it looks in every jar.
+dev.echodesktop.app.JavaLogs
+dev.echodesktop.app.JavaLogsEnd

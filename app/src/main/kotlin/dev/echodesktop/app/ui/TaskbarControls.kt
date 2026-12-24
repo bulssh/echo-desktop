@@ -34,6 +34,7 @@ object TaskbarControls {
     suspend fun followPlayer(window: Window, container: AppContainer) {
         val player = container.player ?: return
         if (!WindowsPlatform.isWindows) return
+        withContext(Dispatchers.Default) { Shapes } // Drawn there, not on the interface's thread.
         val controls = runCatching {
             WindowsThumbButtons(window) { index ->
                 container.scope.launch {

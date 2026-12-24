@@ -24,6 +24,7 @@ Push-Location $app
 & C:\bench\echo\runtime\bin\java.exe @opts -Xshare:dump "-XX:SharedClassListFile=$app\startup.classes" "-XX:SharedArchiveFile=$app\old.jsa" -cp $cp 2>&1 | Select-Object -Last 2
 Pop-Location
 Get-ChildItem $app\*.jsa | ForEach-Object { Write-Host "$($_.Name) $([int]($_.Length / 1MB)) MB" }
+Write-Host "CLASSPATH $(@($lines -like 'app.classpath=*').Count) jars, first $(@($lines -like 'app.classpath=*')[0])"
 $new = $lines -join "`r`n"; $old = $new.Replace('app.jsa', 'old.jsa')
 function Archive($text) { [IO.File]::WriteAllText($cfg, $text + "`r`n", [Text.Encoding]::Latin1) }
 $steps = 'main entered', 'logging ready', 'compose application', 'services ready', 'window created', 'window content', 'first frame'
