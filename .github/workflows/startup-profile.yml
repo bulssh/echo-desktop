@@ -32,15 +32,17 @@ jobs:
       - shell: pwsh
         run: |
           $root = "app\build\compose\binaries\main-release\app\Echo Desktop"
-          $env:JAVA_TOOL_OPTIONS = '-Decho.training=true'
-          foreach ($i in 1..3) {
+          $env:JAVA_TOOL_OPTIONS = '"-XX:DumpLoadedClassList=C:\list.txt" -Decho.training=true'
+          foreach ($i in 1..2) {
+            Get-Content "$root\app\Echo Desktop.cfg" | Select-String 'SharedArchive|AutoCreate' | ForEach-Object { "CFG $_" }
+            (Get-Content "$root\app\Echo Desktop.cfg") -notmatch 'SharedArchive' | Set-Content "$root\app\Echo Desktop.cfg" -Encoding latin1
             Start-Process "$root\Echo Desktop.exe"
             Start-Sleep 60
             $p = Get-Process 'Echo Desktop' -ErrorAction SilentlyContinue
             Write-Host "RUN $i still there: $(@($p).Count)"
             $env:JAVA_TOOL_OPTIONS = ''
             if ($p) { foreach ($q in $p) { & "$env:JAVA_HOME_25_X64\bin\jstack.exe" $q.Id 2>&1 | ForEach-Object { "STACK $_" } }; $p | Stop-Process -Force; Start-Sleep 2; Get-Content "$env:LOCALAPPDATA\EchoDesktop\logs\echo.log" -Tail 30 | ForEach-Object { "LOG $_" } }
-            $env:JAVA_TOOL_OPTIONS = '-Decho.training=true'
+            $env:JAVA_TOOL_OPTIONS = '"-XX:DumpLoadedClassList=C:\list.txt" -Decho.training=true'
           }
           $env:JAVA_TOOL_OPTIONS = ''
           if ($p) { exit 1 }
