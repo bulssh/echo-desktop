@@ -105,20 +105,33 @@ class LayoutShotsTest {
     private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {
         runCatching {
             val thread = RenderThread()
-            val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = thread, content = content)
+            val scene = onWindowThread { ImageComposeScene(w, h, Density(1f), coroutineContext = thread, content = content) }
             try {
                 val start = System.nanoTime()
-                var image: Image = scene.render(0)
+                var image: Image = onWindowThread { scene.render(0) }
                 repeat(FRAMES) {
                     Thread.sleep(FRAME_GAP_MS)
-                    thread.runPending()
-                    image = scene.render(System.nanoTime() - start)
+                    image = onWindowThread {
+                        thread.runPending()
+                        scene.render(System.nanoTime() - start)
+                    }
                 }
                 File(out, "$name.jpg").writeBytes(encode(image))
             } finally {
-                scene.close()
+                onWindowThread { scene.close() }
             }
         }.onFailure { failures += "$name: $it" }
+    }
+
+    /**
+     * Compose always runs its delayed position updates (RectManager) on the window thread, whatever the
+     * scene was given: drawn from another thread, both change the same list and corrupt it
+     * ("LayoutNode not found in RectList"). So everything happens there, as in the real window.
+     */
+    private fun <T> onWindowThread(block: () -> T): T {
+        var result: Result<T>? = null
+        javax.swing.SwingUtilities.invokeAndWait { result = runCatching(block) }
+        return checkNotNull(result).getOrThrow()
     }
 
     /**

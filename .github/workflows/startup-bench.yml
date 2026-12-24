@@ -23,6 +23,32 @@ jobs:
       - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.4.0-dev.99 --repo "$GITHUB_REPOSITORY" --pattern '*.msi' --dir "$RUNNER_TEMP/msi"
+        run: for v in v0.4.0-dev.103 v0.4.0-dev.111; do gh release download $v --repo "$GITHUB_REPOSITORY" --pattern '*.msi' --dir "$RUNNER_TEMP/msi/$v"; done
       - shell: pwsh
         run: .github\scripts\startup_variants.ps1
+
+  # The Diagnostics pictures drawn again and again, before and after the change of thread.
+  layout-stress:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+        machine: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          f=app/src/test/kotlin/dev/echodesktop/app/ui/LayoutShotsTest.kt
+          if [ '${{ matrix.version }}' = before ]; then git checkout bd37b83 -- $f; fi
+          sed -i -e 's/for ((w, h) in sizes) {/for ((w, h) in emptyList<Pair<Int, Int>>()) {/' \
+            -e 's/^        for (tab in \(.*\)) {$/        for (round in 1..25) for (tab in \1) {/' \
+            -e 's/"diagnostics-$tab"/"$round-$tab"/' $f
+          git diff HEAD -- $f | cat
+          ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
