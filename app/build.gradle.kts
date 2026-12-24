@@ -79,8 +79,16 @@ compose.desktop {
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
+        // Start-up archive of the loaded classes (app.jsa): Java writes it next to the application when
+        // Echo quits, if it is missing or no longer matches (update). It must be written on the user's
+        // machine: one made by the build remembers the build folder, which Java then refuses
+        // (AppCdsPrebuild) or looks up for every class, 13 s in all when that drive is an empty card
+        // reader (AotPrebuild).
         // No ProGuard: extensions load app classes by reflection.
-        buildTypes.release { proguard { isEnabled.set(false) } }
+        buildTypes.release {
+            proguard { isEnabled.set(false) }
+            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsAuto }
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Echo Desktop"

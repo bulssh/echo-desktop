@@ -113,6 +113,6 @@ Tests manuels à l'écran, en essayant de mettre l'application en défaut.
 | Fenêtre restaurée (bouton « Niveau inférieur ») | Plus grande que l'écran, barre de lecture cachée sous la barre des tâches ; corrigé (taille bornée à l'écran, centrée) | ✅ corrigé |
 | Libellé sous les résultats | « À importer » peu clair pour un titre en streaming ; remplacé par « En ligne » | ✅ corrigé |
 | En-tête du lecteur plein écran pendant un TrackMix | Affichait « Lecture depuis <album> » ; affiche « Lecture depuis TrackMix » | ✅ corrigé |
-| Temps de démarrage | 2,5 s sur la machine de test, cache de Java refusé. Cache Java 25 essayé puis retiré (14 à 16 s une fois installé) | 🔁 |
+| Temps de démarrage | 1,5 s sur la machine de test avec Java 25 et l'archive écrite à la fermeture d'Echo ; 2 s tant qu'elle n'existe pas | 🔁 |
 | Spotify | Erreur « PlayPlay HTTP 403 » : refus des serveurs Spotify, à corriger par l'auteur de l'extension | ⛔ hors app |
 | « 13 Songs » non traduit (page album d'une extension) | Texte fourni par l'extension, pas par l'application | ⛔ hors app |

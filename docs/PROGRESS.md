@@ -24,9 +24,11 @@
 ## Point d'étape : démarrage
 
 - **Gardé, en parallèle** (`Main.kt`, `StartupWarmUp`) : le journal et les services se préparent pendant que la fenêtre se crée. L'icône n'est décodée qu'une fois, l'icône de notification attend la première image. Sur la machine de test, l'application met 0,8 s de son début à la première image, contre 2,3 s avant (cette mesure inclut l'effet du cache ci-dessous).
-- **Retiré : Java 25 et son cache** (`app.aot`). Accepté par Java sur la machine de test, il y ajoutait 13 s avant le début de l'application, à chaque lancement (14 à 16 s en tout). La CI ne montrait que 0,5 à 1 s de retard à cet endroit. Désactivé par défaut (`-Pecho.aotCache=true` pour l'essayer) ; ne pas le remettre sans mesure sur une machine installée.
-- **Situation actuelle** : Java 21 et `app.jsa`, comme avant. Cette archive reste refusée une fois installée, car elle retient le chemin de construction : le démarrage se fait donc sans cache.
-- **Garde-fou** : la CI installe dans un autre fuseau horaire et sans le dossier de construction, et échoue si la première image dépasse 8 s.
+- **Java 25, avec une archive de démarrage écrite sur place** (`app.jsa`, mode `AppCdsAuto`) : Java l'écrit à côté de l'application quand Echo se ferme, si elle manque ou ne correspond plus (mise à jour). Mesure sur la machine de test, 5 lancements à chaud en alternance : 2,57 s avec Java 21, 2,03 s avec Java 25 seul, **1,50 s avec l'archive**.
+- **À savoir** : après une installation, l'archive n'existe qu'une fois Echo vraiment quitté (menu de l'icône de notification ; fermer la fenêtre ne suffit pas quand l'ouverture instantanée est active). Lancer Echo avec `JAVA_TOOL_OPTIONS=-Decho.training=true` parcourt les écrans puis quitte, ce qui l'écrit tout de suite.
+- **Ne plus livrer de cache fait par la CI** : il retient le dossier de construction. Java 21 le refusait (`AppCdsPrebuild`) ; Java 25 l'acceptait (`AotPrebuild`) mais cherchait ce dossier environ 5 400 fois par lancement, ce qui donnait 14 à 16 s sur la machine de test, où la lettre `D:` est un lecteur amovible vide.
+- **Garde-fou** : la CI installe sans le dossier de construction, fait écrire l'archive, vérifie que le lancement suivant l'utilise et échoue si la première image dépasse 8 s.
+- **Corrigé** : au tout premier lancement, l'interface pouvait lire l'état de l'économie d'énergie pendant sa création (« Reading a state that was created after the snapshot was taken »).
 - Au passage : l'identifiant de session, vide dans le journal (`[-]`), est de nouveau écrit.
 
 ## Point d'étape : écarts entre la mission et le code

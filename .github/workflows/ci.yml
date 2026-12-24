@@ -273,7 +273,7 @@ jobs:
           # Quitting writes the start-up archive on this machine, and the next launch uses it.
           $env:JAVA_TOOL_OPTIONS = '-Decho.training=true'
           $time = Measure-Command { $app = Start-Process $exe.FullName -PassThru; if (-not $app.WaitForExit(120000)) { throw "the training run did not quit" } }
-          $archive = Get-Item "$(Split-Path $exe.FullName)\app\local.jsa"
+          $archive = Get-Item "$(Split-Path $exe.FullName)\app\app.jsa"
           Write-Host "Archive of $([int]($archive.Length / 1MB)) MB after $([int]$time.TotalSeconds) s"
           $env:JAVA_TOOL_OPTIONS = '-Xlog:class+load:file=classes.log'
           $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1

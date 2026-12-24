@@ -108,6 +108,8 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     AppTelemetry.connect(container)
+    // Its states must exist before the interface and the power check, on another thread, share them.
+    dev.echodesktop.app.energy.EnergySaver.prepare()
     return container
 }
 
@@ -211,7 +213,9 @@ fun main(args: Array<String>) {
                 size = DpSize(width.dp, height.dp),
             )
         }
-        val container = services.collectAsState().value
+        // Never read directly while drawing: what the services created meanwhile would not exist yet for
+        // the drawing under way ("Reading a state that was created after the snapshot was taken").
+        val container = services.collectAsState(initial = null).value
         var windowVisible by remember { mutableStateOf(!background) }
         // Bumped to bring the main window to the front (the mini player's "open the main window").
         var raiseMain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
