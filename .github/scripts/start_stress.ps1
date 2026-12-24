@@ -6,7 +6,7 @@ robocopy 'app\build\compose\binaries\main-release\app\Echo Desktop' C:\bench\ech
 $exe = 'C:\bench\echo\Echo Desktop.exe'; $script:bad = 0
 function Launch($mask, $until = 'first frame \d+ ms', $limit = 60) {
   Remove-Item $log -ErrorAction SilentlyContinue
-  if ($mask) { cmd /c "start `"`" /affinity $mask `"$exe`"" } else { Start-Process $exe }
+  if ($mask) { Start-Process cmd.exe -WindowStyle Hidden -ArgumentList "/c start `"`" /affinity $mask `"$exe`"" } else { Start-Process $exe }
   $text = ''; $end = (Get-Date).AddSeconds($limit)
   while ((Get-Date) -lt $end -and $text -notmatch $until) { Start-Sleep -Milliseconds 250; if (Test-Path $log) { $text = [string](Get-Content $log -Raw) } }
   $ok = $text -match $until
