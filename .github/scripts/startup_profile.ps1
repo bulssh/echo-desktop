@@ -16,9 +16,20 @@ function Launch($until = 'first frame \d+ ms', $limit = 40) {
 }
 Launch 'rchive (ready|not made)' 120 | Out-Null
 Launch | Out-Null
+# The archive as it was made until now: neither linked nor with the options of the modules.
+$app = 'C:\bench\echo\app'; $cfg = "$app\Echo Desktop.cfg"; $lines = Get-Content $cfg
+$opts = @($lines | Where-Object { $_ -like 'java-options=-XX:*' -and $_ -notlike '*SharedArchiveFile*' } | ForEach-Object { $_.Substring(13) })
+$cp = (@($lines | Where-Object { $_ -like 'app.classpath=*' } | ForEach-Object { $_.Substring(14).Replace('$APPDIR', $app) }) -join ';')
+Push-Location $app
+& C:\bench\echo\runtime\bin\java.exe @opts -Xshare:dump "-XX:SharedClassListFile=$app\startup.classes" "-XX:SharedArchiveFile=$app\old.jsa" -cp $cp 2>&1 | Select-Object -Last 2
+Pop-Location
+Get-ChildItem $app\*.jsa | ForEach-Object { Write-Host "$($_.Name) $([int]($_.Length / 1MB)) MB" }
+$new = $lines -join "`r`n"; $old = $new.Replace('app.jsa', 'old.jsa')
+function Archive($text) { [IO.File]::WriteAllText($cfg, $text + "`r`n", [Text.Encoding]::Latin1) }
 $steps = 'main entered', 'logging ready', 'compose application', 'services ready', 'window created', 'window content', 'first frame'
-$variants = [ordered]@{ before = '-Dskiko.rendering.laf.global=true'; after = '-Dbench=1' }
+$variants = [ordered]@{ before = '-Dbench.old=true -Dskiko.rendering.laf.global=true'; linked = '-Dbench.old=true -Dskiko.rendering.laf.global=true'; after = '-Dbench=1' }
 $rows = foreach ($i in 0..10) { foreach ($v in $variants.Keys) {
+  Archive $(if ($v -eq 'before') { $old } else { $new })
   $env:JAVA_TOOL_OPTIONS = $variants[$v]; $t = Launch
   if ($i) { [pscustomobject]@{ v = $v; ms = @($steps | ForEach-Object { if ($t -match "$_ (\d+) ms") { [int]$Matches[1] } else { -1 } }) } }
 } }

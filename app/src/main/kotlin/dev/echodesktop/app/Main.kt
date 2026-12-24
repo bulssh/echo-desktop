@@ -573,7 +573,11 @@ internal object SystemLook {
 internal object AppIcon {
     val painter: BitmapPainter? by lazy {
         runCatching {
-            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
+            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use {
+                // Not with ImageIO, which looks for its plug-ins first.
+                if (StartupWarmUp.OLD) BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap())
+                else BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap())
+            }
         }.getOrNull()
     }
 }
