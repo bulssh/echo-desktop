@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.foundation.layout.size
 import dev.echodesktop.app.i18n.tr
 
@@ -249,54 +250,56 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
     val track = state.loadedTrack ?: state.current?.track
     val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
     var seeking by remember { mutableStateOf<Float?>(null) }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Slider(
-            value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-            onValueChange = { seeking = it },
-            onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
-            enabled = duration > 0,
-            modifier = Modifier.sliderKeys(
-                value = if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                range = 0f..1f,
-                step = if (duration > 0) 5_000f / duration else 0.05f,
-                onChange = { player.seekTo((it * duration).toLong()) },
-                bigStep = if (duration > 0) 30_000f / duration else 0.25f,
-                enabled = duration > 0, snap = false, ownFocus = false,
-            ),
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(formatDuration(engine.positionMs), style = MaterialTheme.typography.labelSmall)
-            Box(Modifier.weight(1f))
-            Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
-        }
-        // Wraps onto two lines rather than cutting buttons off in narrow windows.
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp, Alignment.CenterHorizontally),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
-                Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    LeftToRight {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Slider(
+                value = seeking ?: if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                onValueChange = { seeking = it },
+                onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
+                enabled = duration > 0,
+                modifier = Modifier.sliderKeys(
+                    value = if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    range = 0f..1f,
+                    step = if (duration > 0) 5_000f / duration else 0.05f,
+                    onChange = { player.seekTo((it * duration).toLong()) },
+                    bigStep = if (duration > 0) 30_000f / duration else 0.25f,
+                    enabled = duration > 0, snap = false, ownFocus = false,
+                ),
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text(formatDuration(state.positionMs(engine)), style = MaterialTheme.typography.labelSmall)
+                Box(Modifier.weight(1f))
+                Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
             }
-            Tooltip(tr("Previous")) { IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous")) } }
-            FilledIconButton(onClick = { player.togglePlay() }) {
-                when {
-                    state.isLoading || engine.isBuffering -> dev.echodesktop.app.ui.components.Spinner(tag = "now playing", size = 20.dp, strokeWidth = 2.dp)
-                    engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
-                    else -> Text("❚❚", fontWeight = FontWeight.Bold)
+            // Wraps onto two lines rather than cutting buttons off in narrow windows.
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp, Alignment.CenterHorizontally),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
+                    Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
-            Tooltip(tr("Next")) { IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) } }
-            if (wide) Tooltip(repeatLabel(state.repeat)) {
-                TextButton(onClick = {
-                    player.setRepeat(state.repeat.toggled())
-                }) {
-                    Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
-                    if (state.repeat == RepeatMode.One) Text("1")
+                Tooltip(tr("Previous")) { IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous")) } }
+                FilledIconButton(onClick = { player.togglePlay() }) {
+                    when {
+                        state.isLoading || engine.isBuffering -> dev.echodesktop.app.ui.components.Spinner(tag = "now playing", size = 20.dp, strokeWidth = 2.dp)
+                        engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
+                        else -> Text("❚❚", fontWeight = FontWeight.Bold)
+                    }
                 }
-            }
-            if (state.liked != null) Tooltip(tr("Like")) {
-                IconButton(onClick = { player.toggleLike() }) {
-                    Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, tr("Like"))
+                Tooltip(tr("Next")) { IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) } }
+                if (wide) Tooltip(repeatLabel(state.repeat)) {
+                    TextButton(onClick = {
+                        player.setRepeat(state.repeat.toggled())
+                    }) {
+                        Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                        if (state.repeat == RepeatMode.One) Text("1")
+                    }
+                }
+                if (state.liked != null) Tooltip(tr("Like")) {
+                    IconButton(onClick = { player.toggleLike() }) {
+                        Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, tr("Like"))
+                    }
                 }
             }
         }

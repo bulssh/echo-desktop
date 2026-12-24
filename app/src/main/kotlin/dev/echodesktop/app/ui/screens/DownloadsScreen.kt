@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +69,7 @@ internal fun SectionHeader(key: String, label: String, count: Int, defaultOpen: 
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(LineIcons.Right, null, Modifier.size(16.dp).rotate(angle), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(LineIcons.Right, null, Modifier.size(16.dp).rotate(if (I18n.isRightToLeft) -angle else angle), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f))
@@ -273,7 +274,7 @@ private fun statusText(task: DownloadTask): String = when (task.status) {
         else -> tr(task.step.name)
     }
     DownloadTask.Status.Completed -> tr("Done") + " · ${task.file}"
-    DownloadTask.Status.Failed -> tr("Failed: {}", task.error)
+    DownloadTask.Status.Failed -> tr("Failed: {}", task.error?.let { tr(it) })
     DownloadTask.Status.Cancelled -> tr("Cancelled")
     DownloadTask.Status.Paused -> tr("Paused")
 }
@@ -297,9 +298,7 @@ internal fun localFiles(tasks: List<DownloadTask>): Pair<List<DownloadTask>, Lon
 }
 
 /** Size in the app's language (Mo / MB). */
-private fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(
-    bytes, if (dev.echodesktop.app.i18n.I18n.language == "fr") java.util.Locale.FRANCE else java.util.Locale.US,
-)
+private fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(bytes, dev.echodesktop.app.i18n.I18n.locale)
 
 private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
 

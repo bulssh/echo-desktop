@@ -2,6 +2,7 @@
 
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.i18n.I18n
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
@@ -98,6 +99,17 @@ class LayoutShotsTest {
                 }
             }
         }
+        // Right to left (Arabic), and long words (German).
+        for ((language, w, h) in listOf(Triple("ar", 1280, 800), Triple("ar", 480, 800), Triple("de", 1280, 800), Triple("de", 480, 800))) {
+            Snapshot.withMutableSnapshot { I18n.select(language) }
+            for (screen in listOf(Screen.Home, Screen.Settings)) {
+                Snapshot.withMutableSnapshot { navigator.root(screen) }
+                shot(out, "$language-${w}x$h-$screen", w, h, failures) {
+                    EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+                }
+            }
+        }
+        Snapshot.withMutableSnapshot { I18n.select("system") }
         container.close()
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
     }

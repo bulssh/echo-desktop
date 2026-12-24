@@ -192,6 +192,32 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `the position of a restored queue survives being saved again before playing`() {
+        val first = controller(FakeEngine()).first
+        first.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { first.state.value.loadedTrack != null }
+        first.seekTo(61_000)
+        runBlocking { first.saveNow() }
+
+        // Two restarts without playing: the engine is at 0, the saved position is not.
+        repeat(2) {
+            val player = controller(FakeEngine()).first
+            runBlocking { player.restore(); player.saveNow() }
+            assertEquals(61_000, player.state.value.resumeMs)
+        }
+        val engine = FakeEngine()
+        val player = controller(engine).first
+        runBlocking { player.restore() }
+        assertEquals(61_000, player.state.value.positionMs(engine.state.value))
+        player.togglePlay()
+        waitUntil { engine.loaded.size == 1 }
+        assertEquals(61_000, engine.state.value.positionMs)
+        player.next()
+        waitUntil { engine.loaded.size == 2 }
+        assertEquals(0, player.state.value.resumeMs)
+    }
+
+    @Test
     fun `media keys control the queue`() {
         val engine = FakeEngine()
         val (player, _) = controller(engine)

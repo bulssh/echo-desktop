@@ -67,11 +67,16 @@ data class PlayerUiState(
     val canNext: Boolean = false,
     /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
     val streamLabel: String? = null,
+    /** Where the current track starts, or starts again after a restart: its position until the engine plays it. */
+    val resumeMs: Long = 0,
     /** TrackMix (endless radio from a track) is running / starting. */
     val trackMix: Boolean = false,
     val trackMixLoading: Boolean = false,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
+
+    /** Position to show: the one of [engine], or where playback will start while nothing is loaded. */
+    fun positionMs(engine: EngineState): Long = if (engine.isIdle) resumeMs else engine.positionMs
 
     /** Chapter playing at [positionMs], if any. */
     fun chapterAt(positionMs: Long): Chapter? = chapters.lastOrNull { it.startTime <= positionMs }
@@ -219,7 +224,7 @@ class PlayerController(
         commandEvent(if (s.isPaused || s.isIdle) "play" else "pause")
         if (s.isIdle) {
             // Nothing is loaded: unpausing the engine alone would show "playing" without any sound.
-            if (_state.value.current != null) command { startCurrent(lastPosition, true, "resume") }
+            if (_state.value.current != null) command { startCurrent(_state.value.resumeMs, true, "resume") }
         } else if (s.isPaused) engine.play() else engine.pause()
     }
 
@@ -244,7 +249,8 @@ class PlayerController(
         log.debug("User: seek to {} ms", ms)
         commandEvent("seek", ms)
         probe.seek(engine.state.value.positionMs, ms)
-        engine.seekTo(ms)
+        // Nothing loaded yet (restored queue): playback will start there.
+        if (engine.state.value.isIdle) _state.update { it.copy(resumeMs = ms) } else engine.seekTo(ms)
     }
 
     /** Native window that receives the video of the current stream, or null to stop drawing video. */
@@ -475,8 +481,6 @@ class PlayerController(
         }
     }
 
-    private var lastPosition = 0L
-
     /** Applies a state change from a track load only while that track is still the current one. */
     private inline fun setFor(item: QueueItem, crossinline transform: (PlayerUiState) -> PlayerUiState) =
         _state.update { if (it.current?.uid == item.uid) transform(it) else it }
@@ -490,6 +494,7 @@ class PlayerController(
                 items = items, index = index, shuffle = queue.isShuffled, repeat = queue.repeat,
                 canNext = queue.nextIndex() != null || queue.current?.let(::radioCanContinue) == true,
                 loadedTrack = it.loadedTrack.takeIf { t -> t?.id == currentId },
+                resumeMs = if (it.current?.uid == queue.current?.uid) it.resumeMs else 0,
             )
         }
         scope.launch { persist() }
@@ -516,7 +521,7 @@ class PlayerController(
         val probe = probe
         probe.requested(item, why, startMs, play, commandOrigin)
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
-        _state.update { it.copy(isLoading = true, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
+        _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
@@ -825,13 +830,12 @@ class PlayerController(
 
     private suspend fun persist() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
-        val snapshot = mutex.withLock { queue.snapshot(engine.state.value.positionMs) }
+        val snapshot = mutex.withLock { queue.snapshot(currentPosition()) }
         runCatching {
             SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
         }.onFailure { log.warn("Cannot save the queue", it) }
     }
 
-    /** Restores the last queue (paused) if "keep queue" is enabled. */
     /**
      * Fresh cover for a saved queue track, or null to keep its own. Local covers point at a
      * cache file that only resolves once the file is registered again in this run.
@@ -843,6 +847,18 @@ class PlayerController(
         return item.copy(track = item.track.copy(cover = cover))
     }
 
+    /**
+     * Position to save for the current track. The engine only knows it once it plays that track: until
+     * then (queue just restored, track still loading) it reports 0 or the position of the previous one.
+     */
+    private fun currentPosition(): Long {
+        val current = queue.current ?: return 0
+        val engineMs = engine.state.value.let { if (it.isIdle) 0 else it.positionMs }
+        if (engineItem?.uid == current.uid && engineMs > 0) return engineMs
+        return _state.value.let { if (it.current?.uid == current.uid) it.resumeMs else 0 }
+    }
+
+    /** Restores the last queue (paused) if "keep queue" is enabled. */
     suspend fun restore() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
         val bytes = runCatching { SealedFiles.readOrNull(queueFile, cipher) }
@@ -857,8 +873,8 @@ class PlayerController(
         mutex.withLock {
             queue.restore(snapshot)
             Telemetry.event("queue.restored") { this["items"] = snapshot.items.size; this["position_ms"] = snapshot.positionMs }
-            lastPosition = snapshot.positionMs
             publish()
+            _state.update { it.copy(resumeMs = snapshot.positionMs) }
         }
     }
 

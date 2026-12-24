@@ -23,8 +23,8 @@ object LineIcons {
     val User = icon("user", circle(12f, 8f, 3f), "M5 20v-2a7 7 0 0 1 14 0v2")
     val Clock = icon("clock", circle(12f, 12f, 9f), "M12 7v5l3 2")
     val Plus = icon("plus", "M12 5v14M5 12h14")
-    val Left = icon("left", "m15 6-6 6 6 6")
-    val Right = icon("right", "m9 6 6 6-6 6")
+    val Left = icon("left", "m15 6-6 6 6 6", autoMirror = true)
+    val Right = icon("right", "m9 6 6 6-6 6", autoMirror = true)
     // Triangle placed so that its visual centre (between centroid and box centre) is the icon centre.
     val Play = icon("play", "M7.5 5.5 18.5 12l-11 6.5z", filled = true)
     val Pause = icon("pause", "M8 5h2v14H8zM15 5h2v14h-2z", filled = true)
@@ -66,8 +66,8 @@ object LineIcons {
     private fun circle(cx: Float, cy: Float, r: Float) =
         "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
-    private fun icon(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+    private fun icon(name: String, vararg paths: String, filled: Boolean = false, autoMirror: Boolean = false): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).apply {
             paths.forEach { d ->
                 addPath(
                     PathParser().parsePathString(d).toNodes(),

@@ -176,7 +176,7 @@ private fun Chapters(player: PlayerController) {
     val state by player.state.collectAsState()
     if (state.chapters.isEmpty()) return
     val engine by player.engineState.collectAsState()
-    val current = state.chapterAt(engine.positionMs)
+    val current = state.chapterAt(state.positionMs(engine))
     Text(tr("Chapters"), fontWeight = FontWeight.SemiBold)
     if (current != null && current.skipType == dev.brahmkshatriya.echo.common.models.Chapter.SkipType.ASK) {
         val next = current.endTime ?: state.chapters.firstOrNull { it.startTime > current.startTime }?.startTime

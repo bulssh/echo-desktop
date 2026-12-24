@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -177,9 +178,13 @@ fun WindowScope.MiniPlayer(
                     )
                     Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BarButton(LineIcons.Previous, tr("Previous"), size = 28.dp, iconSize = 16.dp) { player.previous() }
-                        MiniPlayButton(player)
-                        BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext, size = 28.dp, iconSize = 16.dp) { player.next() }
+                        LeftToRight {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                BarButton(LineIcons.Previous, tr("Previous"), size = 28.dp, iconSize = 16.dp) { player.previous() }
+                                MiniPlayButton(player)
+                                BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext, size = 28.dp, iconSize = 16.dp) { player.next() }
+                            }
+                        }
                         if (state.liked != null) {
                             BarButton(
                                 if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"),
@@ -380,7 +385,7 @@ private fun MiniTime(player: PlayerController) {
     val engine by player.engineState.collectAsState()
     val duration = engine.durationMs ?: player.state.value.let { (it.loadedTrack ?: it.current?.track)?.duration } ?: 0L
     Text(
-        formatDuration(engine.positionMs) + " / " + formatDuration(duration),
+        formatDuration(player.state.value.positionMs(engine)) + " / " + formatDuration(duration),
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
     )
 }
@@ -397,7 +402,7 @@ private fun MiniProgress(player: PlayerController, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val fill = colors.secondary
     val rail = colors.outline
-    val value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val value = seeking ?: if (duration > 0) (player.state.value.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f
     Canvas(
         modifier.hoverable(interaction)
             .pointerInput(Unit) {

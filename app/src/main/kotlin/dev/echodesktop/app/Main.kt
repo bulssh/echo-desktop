@@ -274,14 +274,24 @@ fun main(args: Array<String>) {
             state = windowState,
             title = AppInfo.NAME,
             icon = AppIcon.painter,
+            // Before the focused element: a text field would take Alt+arrow as a move of its cursor.
+            onPreviewKeyEvent = { e ->
+                val navigator = session?.navigator
+                if (e.type != KeyEventType.KeyDown || !e.isAltPressed || navigator == null) return@Window false
+                Telemetry.from("keyboard") {
+                    when (e.key) {
+                        Key.DirectionLeft, Key.NumPadDirectionLeft -> { navigator.back(); true }
+                        Key.DirectionRight, Key.NumPadDirectionRight -> { navigator.forward(); true }
+                        else -> false
+                    }
+                }
+            },
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown || container == null || session == null) return@Window false
                 val (navigator, actions) = session
                 val player = container.player
                 Telemetry.from("keyboard") { when {
                     e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
-                    e.isAltPressed && e.key == Key.DirectionLeft -> navigator.back()
-                    e.isAltPressed && e.key == Key.DirectionRight -> navigator.forward()
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
                     e.key == Key.F5 -> { actions.refresh(); true }
                     e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }

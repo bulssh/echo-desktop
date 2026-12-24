@@ -24,7 +24,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import dev.echodesktop.app.i18n.I18n
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +54,7 @@ import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.ui.ThemeMode
 import dev.echodesktop.app.ui.ThemeStore
 import dev.echodesktop.app.ui.components.Labeled
+import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
@@ -67,6 +71,26 @@ private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): St
     dev.echodesktop.core.playback.QualityPreference.Highest -> tr("Max (lossless if available)")
     dev.echodesktop.core.playback.QualityPreference.Lowest, dev.echodesktop.core.playback.QualityPreference.Medium -> tr("Minimum (data saver)")
     else -> "${q.capKbps} kbps"
+}
+
+/** The language in use; a click lists the others, each in its own name. */
+@Composable
+private fun LanguagePicker(current: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    fun label(code: String, name: String) = if (code == "system") tr(name) else name
+    Box {
+        OutlinedButton(onClick = { open = true }) {
+            Text(I18n.languages.firstOrNull { it.first == current }?.let { (code, name) -> label(code, name) } ?: current, maxLines = 1)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
+            I18n.languages.forEach { (code, name) ->
+                DropdownMenuItem(
+                    text = { Text(label(code, name), fontWeight = if (code == current) FontWeight.Bold else null) },
+                    onClick = { open = false; onSelect(code) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -91,14 +115,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }
             }
             Labeled(tr("Language"), null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val current = store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system"
-                    dev.echodesktop.app.i18n.I18n.languages.forEach { (code, name) ->
-                        FilterChip(current == code, onClick = {
-                            store.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, code)
-                            dev.echodesktop.app.i18n.I18n.select(code)
-                        }, label = { Text(if (code == "system") tr(name) else name) })
-                    }
+                LanguagePicker(store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system") { code ->
+                    store.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, code)
+                    dev.echodesktop.app.i18n.I18n.select(code)
                 }
             }
             Labeled(tr("Accent color"), null) {
@@ -116,14 +135,16 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
-                    androidx.compose.material3.OutlinedTextField(
-                        typed,
-                        { text ->
-                            typed = text.take(7)
-                            ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
-                        },
-                        modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
-                    )
+                    LeftToRight {
+                        androidx.compose.material3.OutlinedTextField(
+                            typed,
+                            { text ->
+                                typed = text.take(7)
+                                ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
+                            },
+                            modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
+                        )
+                    }
                     if (dev.echodesktop.platformwindows.WindowsPlatform.isWindows) {
                         FilterChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr("Windows color")) },
                             modifier = Modifier.align(Alignment.CenterVertically))

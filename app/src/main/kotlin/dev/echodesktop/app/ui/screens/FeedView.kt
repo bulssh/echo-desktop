@@ -129,6 +129,7 @@ fun FeedView(
                     } else {
                         ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value)
                     }
+                    is FeedEntry.Categories -> CategoryChips(entry.list, extensionId, actions)
                     is FeedEntry.TracksHeader -> Column {
                         SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
                         TrackTableHeader(Modifier.padding(horizontal = 24.dp))
@@ -184,8 +185,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
                 }
             }
         }
-        is Shelf.Category -> CategoryChip(shelf) { shelf.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } }
-        is Shelf.Lists.Tracks -> Unit // Laid out row by row by FeedView (FeedEntry).
+        is Shelf.Category, is Shelf.Lists.Tracks -> Unit // Laid out by FeedView (FeedEntry).
         is Shelf.Lists.Items -> Column {
             SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
             val rowState = rememberLazyListState()
@@ -206,20 +206,23 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             val shown = if (expanded) list else list.take(CATEGORY_PREVIEW)
             SectionTitle(shelf.title + if (list.size > CATEGORY_PREVIEW) "  ·  ${list.size}" else "",
                 onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                shown.forEach { category ->
-                    CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
-                }
-            }
+            CategoryChips(shown, extensionId, actions)
             if (list.size > CATEGORY_PREVIEW) {
                 OutlinedButton(
                     onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.small,
                     modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 ) { Text(if (expanded) tr("Show less") else tr("Show all ({})", list.size)) }
             }
+        }
+    }
+}
+
+/** Categories side by side, on as many lines as needed, in line with the rest of the page. */
+@Composable
+private fun CategoryChips(list: List<Shelf.Category>, extensionId: String, actions: AppActions) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
+        list.forEach { category ->
+            CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
         }
     }
 }
@@ -287,6 +290,7 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
 /** One lazy item of a feed: a whole shelf, or the header and the rows of a track shelf. */
 private sealed interface FeedEntry {
     val contentType: Any
+    data class Categories(val list: List<Shelf.Category>) : FeedEntry { override val contentType: Any get() = "categories" }
     data class Whole(val index: Int, val shelf: Shelf) : FeedEntry { override val contentType: Any get() = shelf::class }
     data class TracksHeader(val shelf: Shelf.Lists.Tracks) : FeedEntry { override val contentType: Any get() = "tracks-header" }
     data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int) : FeedEntry { override val contentType: Any get() = "track-row" }
@@ -302,6 +306,10 @@ private fun feedEntries(shelves: List<Shelf>, expanded: Set<Int>, alreadyListed:
             val open = i in expanded
             repeat(if (open) shelf.list.size else minOf(shelf.list.size, preview)) { add(FeedEntry.TrackLine(shelf, it)) }
             if (shelf.list.size > preview) add(FeedEntry.TracksToggle(i, shelf.list.size, open))
+        } else if (shelf is Shelf.Category) {
+            // Neighbours share a line that wraps, instead of one line each.
+            val before = lastOrNull() as? FeedEntry.Categories
+            if (before != null) set(lastIndex, FeedEntry.Categories(before.list + shelf)) else add(FeedEntry.Categories(listOf(shelf)))
         } else {
             add(FeedEntry.Whole(i, shelf))
         }
