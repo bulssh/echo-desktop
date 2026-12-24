@@ -551,5 +551,6 @@
 "No source available for this track": "Šai dziesmai nav pieejams neviens avots",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Šo straumi aizsargā DRM (Widevine), ko Echo Desktop nevar atskaņot",
 "Stream is not available": "Straume nav pieejama",
-"This stream cannot be downloaded": "Šo straumi nevar lejupielādēt"
+"This stream cannot be downloaded": "Šo straumi nevar lejupielādēt",
+"Albums": "Albūmi"
 }

@@ -551,5 +551,6 @@
 "No source available for this track": "Pre túto skladbu nie je dostupný žiadny zdroj",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tento stream chráni DRM (Widevine), ktoré Echo Desktop nedokáže prehrať",
 "Stream is not available": "Stream nie je dostupný",
-"This stream cannot be downloaded": "Tento stream sa nedá stiahnuť"
+"This stream cannot be downloaded": "Tento stream sa nedá stiahnuť",
+"Albums": "Albumy"
 }

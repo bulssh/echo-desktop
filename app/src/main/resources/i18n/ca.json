@@ -551,5 +551,6 @@
 "No source available for this track": "No hi ha cap font disponible per a aquesta pista",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Aquesta transmissió està protegida amb DRM (Widevine) i Echo Desktop no la pot reproduir",
 "Stream is not available": "La transmissió no està disponible",
-"This stream cannot be downloaded": "Aquesta transmissió no es pot baixar"
+"This stream cannot be downloaded": "Aquesta transmissió no es pot baixar",
+"Albums": "Àlbums"
 }

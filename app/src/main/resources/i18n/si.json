@@ -225,12 +225,12 @@
 "These lyrics are not synced": "මෙම ගී පද සමමුහුර්ත නැත",
 "loading failed": "පූරණය අසාර්ථක විය",
 "Your music": "ඔබේ සංගීතය",
-"Downloads in progress": "සිදු වෙමින් පවතින බාගැනීම්",
+"Downloads in progress": "බාගැනෙමින්",
 "Downloads in progress ({})": "සිදු වෙමින් පවතින බාගැනීම් ({})",
 "In progress": "සිදු වෙමින්",
 "Failed": "අසාර්ථකයි",
 "Single tracks": "තනි ගීත",
-"Available offline": "නොබැඳිව ලබාගත හැක",
+"Available offline": "නොබැඳි ගීත",
 "{} tracks · {} on disk": "ගීත {} · තැටියේ {}",
 "Application": "යෙදුම",
 "Music source · change": "සංගීත මූලාශ්‍රය · වෙනස් කරන්න",
@@ -551,5 +551,6 @@
 "No source available for this track": "මෙම ගීතය සඳහා මූලාශ්‍රයක් නොමැත",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "මෙම ප්‍රවාහය DRM (Widevine) මගින් ආරක්ෂිත බැවින් Echo Desktop හට එය වාදනය කළ නොහැක",
 "Stream is not available": "ප්‍රවාහය ලබාගත නොහැක",
-"This stream cannot be downloaded": "මෙම ප්‍රවාහය බාගත නොහැක"
+"This stream cannot be downloaded": "මෙම ප්‍රවාහය බාගත නොහැක",
+"Albums": "ඇල්බම"
 }

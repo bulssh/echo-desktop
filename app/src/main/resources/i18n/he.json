@@ -551,5 +551,6 @@
 "No source available for this track": "אין זרם זמין לשיר הזה",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "הזרם הזה מוגן ב-DRM (Widevine) ו-Echo Desktop אינו יכול לנגן אותו",
 "Stream is not available": "הזרם אינו זמין",
-"This stream cannot be downloaded": "אי אפשר להוריד את הזרם הזה"
+"This stream cannot be downloaded": "אי אפשר להוריד את הזרם הזה",
+"Albums": "אלבומים"
 }

@@ -551,5 +551,6 @@
 "No source available for this track": "Tälle kappaleelle ei ole suoratoistoa saatavilla",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tämä suoratoisto on DRM-suojattu (Widevine), eikä Echo Desktop voi toistaa sitä",
 "Stream is not available": "Suoratoisto ei ole saatavilla",
-"This stream cannot be downloaded": "Tätä suoratoistoa ei voi ladata"
+"This stream cannot be downloaded": "Tätä suoratoistoa ei voi ladata",
+"Albums": "Albumit"
 }

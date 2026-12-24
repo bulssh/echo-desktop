@@ -551,5 +551,6 @@
 "No source available for this track": "Pro tuto skladbu není dostupný žádný stream",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tento stream je chráněný DRM (Widevine) a Echo Desktop ho nemůže přehrát",
 "Stream is not available": "Stream není dostupný",
-"This stream cannot be downloaded": "Tento stream nelze stáhnout"
+"This stream cannot be downloaded": "Tento stream nelze stáhnout",
+"Albums": "Alba"
 }

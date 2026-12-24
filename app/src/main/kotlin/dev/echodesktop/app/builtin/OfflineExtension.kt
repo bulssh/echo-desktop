@@ -196,7 +196,7 @@ class OfflineExtension(
 
     override suspend fun loadLibraryFeed(): Feed<Shelf> {
         ensureScanned(false)
-        val tabs = listOf(Tab("tracks", "Tracks"), Tab("albums", "Albums"), Tab("artists", "Artists"), Tab("playlists", tr("Playlists")))
+        val tabs = listOf(Tab("tracks", tr("Tracks")), Tab("albums", tr("Albums")), Tab("artists", tr("Artists")), Tab("playlists", tr("Playlists")))
         return Feed(tabs) { tab ->
             val tracks = library.tracks
             val shelves: List<Shelf> = when (tab?.id) {
@@ -217,9 +217,9 @@ class OfflineExtension(
             it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
         }
         return listOf<Shelf>(
-            Shelf.Lists.Tracks("tracks", "Tracks", matches.take(100).map { it.toTrack() }),
-            Shelf.Lists.Items("albums", "Albums", albums(matches).take(50)),
-            Shelf.Lists.Items("artists", "Artists", artists(matches).filter { it.name.lowercase().contains(q) }.take(50)),
+            Shelf.Lists.Tracks("tracks", tr("Tracks"), matches.take(100).map { it.toTrack() }),
+            Shelf.Lists.Items("albums", tr("Albums"), albums(matches).take(50)),
+            Shelf.Lists.Items("artists", tr("Artists"), artists(matches).filter { it.name.lowercase().contains(q) }.take(50)),
         ).filter { (it as Shelf.Lists<*>).list.isNotEmpty() }.toFeed()
     }
 
@@ -247,8 +247,8 @@ class OfflineExtension(
         val name = artist.id.removePrefix(ARTIST_PREFIX)
         val tracks = library.tracks.filter { artistsOf(it.artist).contains(name) || it.albumArtist == name }
         return listOf<Shelf>(
-            Shelf.Lists.Tracks("tracks", "Tracks", tracks.map { it.toTrack() }),
-            Shelf.Lists.Items("albums", "Albums", albums(tracks)),
+            Shelf.Lists.Tracks("tracks", tr("Tracks"), tracks.map { it.toTrack() }),
+            Shelf.Lists.Items("albums", tr("Albums"), albums(tracks)),
         ).toFeed()
     }
 

@@ -225,12 +225,12 @@
 "These lyrics are not synced": "این متن همگام نیست",
 "loading failed": "بارگذاری ناموفق بود",
 "Your music": "موسیقی شما",
-"Downloads in progress": "بارگیری‌های در جریان",
+"Downloads in progress": "در حال بارگیری",
 "Downloads in progress ({})": "بارگیری‌های در جریان ({})",
 "In progress": "در جریان",
 "Failed": "ناموفق",
 "Single tracks": "تک‌آهنگ‌ها",
-"Available offline": "در دسترس به‌صورت آفلاین",
+"Available offline": "پخش آفلاین",
 "{} tracks · {} on disk": "{} آهنگ · {} روی دیسک",
 "Application": "برنامه",
 "Music source · change": "منبع موسیقی · تغییر",
@@ -551,5 +551,6 @@
 "No source available for this track": "منبعی برای این آهنگ در دسترس نیست",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "این جریان با DRM (Widevine) محافظت شده است و Echo Desktop نمی‌تواند آن را پخش کند",
 "Stream is not available": "جریان در دسترس نیست",
-"This stream cannot be downloaded": "این جریان را نمی‌توان بارگیری کرد"
+"This stream cannot be downloaded": "این جریان را نمی‌توان بارگیری کرد",
+"Albums": "آلبوم‌ها"
 }

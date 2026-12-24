@@ -551,5 +551,6 @@
 "No source available for this track": "Для этого трека нет доступного потока",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Поток защищён DRM (Widevine), Echo Desktop не может его воспроизвести",
 "Stream is not available": "Поток недоступен",
-"This stream cannot be downloaded": "Этот поток нельзя скачать"
+"This stream cannot be downloaded": "Этот поток нельзя скачать",
+"Albums": "Альбомы"
 }

@@ -551,5 +551,6 @@
 "No source available for this track": "Нема доступног стрима за ову нумеру",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Овај стрим је заштићен DRM-ом (Widevine) и Echo Desktop не може да га пусти",
 "Stream is not available": "Стрим није доступан",
-"This stream cannot be downloaded": "Овај стрим не може да се преузме"
+"This stream cannot be downloaded": "Овај стрим не може да се преузме",
+"Albums": "Албуми"
 }

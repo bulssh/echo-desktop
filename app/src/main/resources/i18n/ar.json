@@ -551,5 +551,6 @@
 "No source available for this track": "لا يوجد بث متاح لهذا المقطع",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "هذا البث محمي بنظام DRM (Widevine) ولا يمكن لـ Echo Desktop تشغيله",
 "Stream is not available": "البث غير متاح",
-"This stream cannot be downloaded": "لا يمكن تنزيل هذا البث"
+"This stream cannot be downloaded": "لا يمكن تنزيل هذا البث",
+"Albums": "الألبومات"
 }

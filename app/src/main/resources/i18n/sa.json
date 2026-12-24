@@ -551,5 +551,6 @@
 "No source available for this track": "अस्य गीतस्य कृते स्रोतः न लभ्यते",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "अयं प्रवाहः DRM (Widevine) इत्यनेन रक्षितः, यं Echo Desktop वादयितुं न शक्नोति",
 "Stream is not available": "प्रवाहः न लभ्यते",
-"This stream cannot be downloaded": "अयं प्रवाहः अवतारयितुं न शक्यते"
+"This stream cannot be downloaded": "अयं प्रवाहः अवतारयितुं न शक्यते",
+"Albums": "सङ्ग्रहाः"
 }

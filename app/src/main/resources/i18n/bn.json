@@ -551,5 +551,6 @@
 "No source available for this track": "এই গানের জন্য কোনো স্ট্রিম নেই",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "এই স্ট্রিম DRM (Widevine) দিয়ে সুরক্ষিত, Echo Desktop এটি বাজাতে পারে না",
 "Stream is not available": "স্ট্রিম পাওয়া যাচ্ছে না",
-"This stream cannot be downloaded": "এই স্ট্রিম ডাউনলোড করা যায় না"
+"This stream cannot be downloaded": "এই স্ট্রিম ডাউনলোড করা যায় না",
+"Albums": "অ্যালবাম"
 }

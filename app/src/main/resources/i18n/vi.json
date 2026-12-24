@@ -551,5 +551,6 @@
 "No source available for this track": "Không có luồng phát nào cho bài này",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Luồng này được bảo vệ bằng DRM (Widevine) nên Echo Desktop không phát được",
 "Stream is not available": "Luồng phát không khả dụng",
-"This stream cannot be downloaded": "Không thể tải luồng này xuống"
+"This stream cannot be downloaded": "Không thể tải luồng này xuống",
+"Albums": "Album"
 }

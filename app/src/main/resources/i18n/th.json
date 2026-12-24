@@ -551,5 +551,6 @@
 "No source available for this track": "ไม่มีสตรีมสำหรับเพลงนี้",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "สตรีมนี้มีการป้องกันด้วย DRM (Widevine) Echo Desktop จึงเล่นไม่ได้",
 "Stream is not available": "สตรีมใช้งานไม่ได้",
-"This stream cannot be downloaded": "ดาวน์โหลดสตรีมนี้ไม่ได้"
+"This stream cannot be downloaded": "ดาวน์โหลดสตรีมนี้ไม่ได้",
+"Albums": "อัลบั้ม"
 }

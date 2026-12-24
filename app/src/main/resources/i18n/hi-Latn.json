@@ -551,5 +551,6 @@
 "No source available for this track": "Is track ke liye koi source uplabdh nahi hai",
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Yeh stream DRM (Widevine) se protected hai, jise Echo Desktop nahi chala sakta",
 "Stream is not available": "Stream uplabdh nahi hai",
-"This stream cannot be downloaded": "Yeh stream download nahi ho sakta"
+"This stream cannot be downloaded": "Yeh stream download nahi ho sakta",
+"Albums": "Albums"
 }
