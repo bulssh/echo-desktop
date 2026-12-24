@@ -34,5 +34,6 @@ internal object StartupWarmUp {
     private fun windowing() {
         java.awt.Toolkit.getDefaultToolkit()
         java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        javax.swing.UIManager.getDefaults() // Colours and fonts of the window's frame.
     }
 }

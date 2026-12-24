@@ -17,8 +17,13 @@ function Launch($until = 'first frame \d+ ms', $limit = 40) {
 Launch 'rchive (ready|not made)' 120 | Out-Null
 Launch | Out-Null
 $steps = 'main entered', 'logging ready', 'compose application', 'services ready', 'window created', 'window content', 'first frame'
-$rows = foreach ($i in 1..10) { $t = Launch; , @($steps | ForEach-Object { if ($t -match "$_ (\d+) ms") { [int]$Matches[1] } else { -1 } }) }
-for ($s = 0; $s -lt $steps.Count; $s++) { $v = @($rows | ForEach-Object { $_[$s] } | Sort-Object); Write-Host "RESULT $($steps[$s].PadRight(20)) median $($v[5]) | $($v -join ' ')" }
+$variants = [ordered]@{ before = '-Dskiko.rendering.laf.global=true'; after = '-Dbench=1' }
+$rows = foreach ($i in 0..10) { foreach ($v in $variants.Keys) {
+  $env:JAVA_TOOL_OPTIONS = $variants[$v]; $t = Launch
+  if ($i) { [pscustomobject]@{ v = $v; ms = @($steps | ForEach-Object { if ($t -match "$_ (\d+) ms") { [int]$Matches[1] } else { -1 } }) } }
+} }
+foreach ($v in $variants.Keys) { for ($s = 0; $s -lt $steps.Count; $s++) {
+  $x = @($rows | Where-Object v -eq $v | ForEach-Object { $_.ms[$s] } | Sort-Object); Write-Host "RESULT $($v.PadRight(7)) $($steps[$s].PadRight(20)) median $($x[4]) | $($x -join ' ')" } }
 foreach ($i in 1..4) { $env:JAVA_TOOL_OPTIONS = "-Decho.startupProfile=C:\bench\logs\profile$i.txt"; Launch | Out-Null }
 $env:JAVA_TOOL_OPTIONS = ''
 python .github\scripts\startup_profile.py C:\bench\logs
