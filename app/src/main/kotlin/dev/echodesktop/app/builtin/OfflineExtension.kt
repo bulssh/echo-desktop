@@ -33,6 +33,7 @@ import dev.brahmkshatriya.echo.common.settings.SettingTextInput
 import dev.brahmkshatriya.echo.common.settings.Settings
 import dev.echodesktop.app.builtin.UnifiedExtension.Companion.tag
 import dev.echodesktop.core.library.PlaylistStore
+import dev.echodesktop.core.library.SavedItems
 import dev.echodesktop.core.playback.mix.MixCandidate
 import dev.echodesktop.core.playback.mix.MixQuery
 import dev.echodesktop.core.playback.mix.MixSource
@@ -55,6 +56,7 @@ class OfflineExtension(
     private val playlistStore: PlaylistStore,
     /** Playlists of Unified, which can hold local tracks too. */
     private val mixedPlaylistStore: PlaylistStore? = null,
+    private val savedItems: SavedItems? = null,
 ) : ExtensionClient, HomeFeedClient, SearchFeedClient, LibraryFeedClient, TrackClient, AlbumClient, ArtistClient, RadioClient,
     PlaylistEditCoverClient, LikeClient {
 
@@ -299,7 +301,9 @@ class OfflineExtension(
         }
         runCatching {
             playlistStore.replaceTracks(::moved)
-            mixedPlaylistStore?.replaceTracks { if (it.extras[UnifiedExtension.KEY] == ID) moved(it)?.tag(ID) else null }
+            fun movedInUnified(track: Track) = if (track.extras[UnifiedExtension.KEY] == ID) moved(track)?.tag(ID) else null
+            mixedPlaylistStore?.replaceTracks(::movedInUnified)
+            savedItems?.replaceTracks(::movedInUnified)
         }.onFailure { log.warn("Cannot update the playlists after the scan", it) } // Tried again at the next scan.
     }
 

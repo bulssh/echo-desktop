@@ -59,7 +59,7 @@ object AppTelemetry {
                 engineProperties = { player?.engineProperties().orEmpty() },
                 engineRate = { player?.engineNetworkRate() },
                 volume = { container.audio.volume.value },
-                speed = { container.audio.effects.value.speed },
+                speed = { container.audio.heard.speed },
                 ecoMode = { EnergySaver.active },
             ),
         )

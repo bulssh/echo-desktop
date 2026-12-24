@@ -24,6 +24,7 @@ class LocalPlaylists(
     private val store: PlaylistStore,
     private val extras: Map<String, String> = emptyMap(),
     private val hasRadio: Boolean = false,
+    private val isLocal: (Track) -> Boolean = { it.extras[OfflineExtension.KEY_LOCAL] == "true" },
     private val refresh: (Track) -> Track = { it },
 ) {
     fun owns(playlist: Playlist) = playlist.extras[KEY_OWN] == "true"
@@ -66,12 +67,12 @@ class LocalPlaylists(
 
     private fun StoredPlaylist.toPlaylist(): Playlist {
         val liked = id == PlaylistStore.LIKED
-        val local = tracks.all { it.extras[OfflineExtension.KEY_LOCAL] == "true" }
+        val local = tracks.all(isLocal)
         return Playlist(
             id = id,
             title = if (liked) tr("Liked tracks") else title,
             isEditable = true,
-            cover = store.coverFile(this)?.toURI()?.toString()?.toResourceUriImageHolder() ?: firstCover(tracks),
+            cover = store.coverFile(this)?.toURI()?.toString()?.toResourceUriImageHolder() ?: image ?: firstCover(tracks),
             trackCount = tracks.size.toLong(),
             duration = tracks.sumOf { it.duration ?: 0 }.takeIf { it > 0 },
             creationDate = created.takeIf { it > 0 }?.let { Date(it) },

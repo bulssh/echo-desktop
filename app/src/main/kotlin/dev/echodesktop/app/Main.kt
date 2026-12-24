@@ -61,8 +61,8 @@ const val KEY_MINI_LYRICS = "mini_player_lyrics"
 
 private const val MAX_REQUEST = 300
 
-/** Set by the packaging plugin when it runs the app once to build the class-data archive. */
-private val TRAINING_RUN = System.getProperty("compose.aot.training-run") == "true"
+/** Visits the main screens, then quits, so that Java writes a full start-up archive (JAVA_TOOL_OPTIONS=-Decho.training=true). */
+private val TRAINING_RUN = System.getProperty("echo.training") == "true"
 
 /** Closes the launcher splash (-splash) when no window will replace it. */
 private fun closeSplash() {
@@ -187,7 +187,6 @@ fun main(args: Array<String>) {
         if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
         // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
         if (!TRAINING_RUN) {
-            InstalledJars.restoreTimes()
             val launcher = ProtocolRegistration.launcher()
             launcher?.let(ProtocolRegistration::register)
             dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
@@ -315,8 +314,8 @@ fun main(args: Array<String>) {
                 shown = true
                 startServices(container)
                 if (TRAINING_RUN) {
-                    // Packaging training run (AppCdsPrebuild): visit the main screens so their
-                    // classes land in the shipped class-data archive, then quit cleanly.
+                    // Visit the main screens so their classes land in the start-up archive
+                    // (-XX:SharedArchiveFile in app/build.gradle.kts), then quit cleanly.
                     for (screen in listOf(Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads, Screen.History,
                         Screen.Extensions, Screen.Settings, Screen.Home)) {
                         navigator.root(screen)
@@ -351,6 +350,10 @@ fun main(args: Array<String>) {
                     if (step != shown) { window.iconImages = frames[step]; shown = step }
                     kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
                 }
+            }
+            if (!TRAINING_RUN) {
+                LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
+                LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followSources(container) }
             }
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->

@@ -78,7 +78,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
 | C15 | Sous-titres | — | Identique | 🟨 |
 | C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90 min, fin de piste ou heure précise | 🟨 |
-| C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; pas de réglage par piste | 🟨 |
+| C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; vitesse, hauteur et basses réglables pour un seul titre (menu du titre) | 🟨 |
 
 ## D. Moteur de lecture
 
@@ -91,7 +91,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | D5 | Focus audio | Pause / reprise sur perte transitoire | AudioFocus | Windows ne gère pas de focus audio entre applis ; la sortie audio est libérée 2 s après une pause (bascule des écouteurs Bluetooth Multipoint) | 🔁 |
 | D6 | Pause au débranchement du casque | Becoming noisy | — | Pause quand la sortie utilisée disparaît (écouteurs débranchés, Bluetooth coupé), réglable. Un PC qui garde la même sortie pour la prise casque et les haut-parleurs ne le signale pas | 🟨 |
 | D7 | Notification média + écran verrouillé | MediaSession | Media3 | **Contrôles média Windows (SMTC)** : overlay volume, écran verrouillé, touches multimédia | 🟨 |
-| D8 | Boutons J'aime / Répétition dans la notification | — | — | Le mini-lecteur porte ces boutons ; les boutons de la miniature de barre des tâches ne sont pas faits | ⬜ |
+| D8 | Boutons J'aime / Répétition dans la notification | — | — | Précédent, lecture, suivant, J'aime et Répéter sous la miniature de la barre des tâches (et dans le mini-lecteur) | 🔁 |
 | D9 | Repli si service non démarrable | — | Android 12+ | Sans objet | ⛔ Sans objet |
 | D10 | Ouverture du lecteur depuis la notification | PendingIntent | — | Clic sur SMTC / icône de la zone de notification | 🔁 |
 | D11 | Commandes de session personnalisées | J'aime, répétition, radio, minuterie… | Media3 | API interne + touches multimédia | 🔁 |
@@ -155,7 +155,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | F22 | Injection de fournisseurs | Métadonnées, messages, réglages, WebView, réseau, listes d'extensions | — | Identique | 🟨 |
 | F23 | Cycle de vie (`onInitialize`, `onExtensionSelected`) | — | — | Identique | 🟨 |
 | F24 | Cache et préférences par extension | — | SharedPreferences | Fichiers JSON par extension | 🟨 |
-| F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Pas encore de Jump List dans la barre des tâches | ⬜ |
+| F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Clic droit sur l'icône de la barre des tâches : une entrée par source active | 🔁 |
 | F26 | **Isolation des extensions** | (aucune sur Android hors processus) | — | Chargeur de classes isolé, liste blanche de paquets partagés, dossier de données dédié, journalisation des erreurs ; voir ADR | 🟨 |
 
 ## G. Extensions intégrées
@@ -163,7 +163,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | # | Fonctionnalité | Description | Dépendance Android | Équivalent Desktop | Statut |
 |---|---|---|---|---|---|
 | G1 | Extension Hors ligne (bibliothèque locale) | Accueil, recherche, bibliothèque, pages, radio, J'aime, playlists, filtres (durée min, dossiers exclus, mots-clés, séparateurs d'artistes), arborescence de dossiers | MediaStore | Dossiers choisis (par défaut `Musique`), tags lus par jaudiotagger ; fichiers et réglages modifiés pris en compte sans redémarrer ; playlists et J'aime tenus par Echo (`PlaylistStore`) | 🟨 |
-| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Playlists mélangeant les services et J'aime tenus par Echo (`PlaylistStore`) ; reste à porter : « Enregistrer » dans Unified et l'ajout automatique des téléchargements | 🟨 |
+| G2 | Extension Unified | Agrège toutes les extensions musicales, onglets par extension, bibliothèque locale, playlists, téléchargements | Room | Playlists mélangeant les services et J'aime tenus par Echo (`PlaylistStore`) ; « Enregistrer » pour tous les services ; une playlist par album ou playlist téléchargé | 🟨 |
 | G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
 | G5 | Bases de données | extension-db, download-db, Unified | Room | Fichiers JSON écrits de façon atomique (un par playlist) | 🔁 |

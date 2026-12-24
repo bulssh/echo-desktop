@@ -194,6 +194,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                 label<HideClient>(extensionId, "Hide", "Show again") { isItemHidden(item) }
             }) { toggleHide(extensionId, item) })
         }
+        if (item is Track) add(ItemAction(tr("Audio of this track…"), LineIcons.Volume) { dialog.value = DialogRequest.TrackAudio(extensionId, item) })
         if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
             add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, item) })
         }

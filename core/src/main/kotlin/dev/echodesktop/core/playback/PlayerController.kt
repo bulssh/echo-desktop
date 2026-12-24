@@ -102,10 +102,10 @@ class PlayerController(
     val engineState get() = engine.state
 
     /**
-     * Finds an already downloaded copy of a track (extension id, track id). When one exists it is
+     * Finds an already downloaded copy of a track (id of the extension playing it, track). When one exists it is
      * played instead of streaming, which also works offline.
      */
-    var downloadedFile: (String, String) -> File? = { _, _ -> null }
+    var downloadedFile: (String, Track) -> File? = { _, _ -> null }
 
     private var loadJob: Job? = null
     private var sleepJob: Job? = null
@@ -520,7 +520,7 @@ class PlayerController(
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
-                    runCatching { downloadedFile(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile && it.canRead() }
+                    runCatching { downloadedFile(item.extensionId, item.track) }.getOrNull()?.takeIf { it.isFile && it.canRead() }
                 } else null
                 if (local != null) {
                     log.info("Playing the downloaded copy of {}", item.track.id)

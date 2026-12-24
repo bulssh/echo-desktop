@@ -300,6 +300,9 @@ internal val French: Map<String, String> = mapOf(
     "Pick a track to start listening" to "Choisissez un titre pour commencer",
     "Playback is not available" to "La lecture n'est pas disponible",
     "Playlists" to "Playlists",
+    "Saved" to "Enregistrés",
+    "All" to "Tout",
+    "Tracks" to "Titres",
     "My playlists" to "Mes playlists",
     "Liked tracks" to "J'aime",
     "This playlist no longer exists" to "Cette playlist n'existe plus",
@@ -551,4 +554,8 @@ internal val French: Map<String, String> = mapOf(
     "At this time" to "À cette heure",
     "{} track downloaded" to "{} titre téléchargé",
     "{} tracks downloaded" to "{} titres téléchargés",
+    "Audio of this track…" to "Son de ce titre…",
+    "This track follows the general audio settings" to "Ce titre suit les réglages audio généraux",
+    "This track has its own audio settings" to "Ce titre a ses propres réglages audio",
+    "Use the general settings" to "Reprendre les réglages généraux",
 )

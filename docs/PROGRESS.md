@@ -1,5 +1,15 @@
 # Suivi d'avancement
 
+## Point d'étape : Unified complété
+
+- **Enregistrer** : titres, albums, artistes, playlists de n'importe quel service, gardés dans Unified (`SavedItems`), comme sur Android.
+- **Téléchargements** : un album ou une playlist téléchargé devient une playlist d'Unified, dans l'ordre d'origine, sans défaire ce que l'utilisateur y change. Un titre téléchargé seul n'en crée pas, comme sur Android. Les téléchargements plus anciens sont dans la rubrique Téléchargements, sans playlist.
+- **Bibliothèque d'Unified** : rubriques Enregistrés et Téléchargements avant les playlists.
+- **Lecture** : un titre téléchargé depuis son service est aussi lu depuis le disque quand il est lancé dans Unified, et inversement, paroles comprises.
+- Écriture sûre commune aux playlists et aux éléments enregistrés : `BackedUpFile`.
+- Tests : `SavedItemsTest`, `PlaylistStoreTest`, `UnifiedExtensionTest`.
+- **À vérifier à l'écran** : menu « Enregistrer » dans Unified, les deux rubriques, un album téléchargé puis lu hors connexion dans Unified.
+
 ## Point d'étape : playlists et J'aime tenus par Echo
 
 - **Constat** : la musique locale n'avait ni playlists ni J'aime, et Unified ne pouvait pas mélanger plusieurs services, contrairement à Android.
@@ -36,7 +46,7 @@ Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
 | Glisser-déposer annoncé mais absent | Fichiers audio et `.eapk` déposés sur la fenêtre |
 | Couleur personnalisée ou de Windows | Réglages, Apparence |
 
-- **Reste** : langues autres que le français et l'anglais, boutons de la barre des tâches, Jump List, mise à jour depuis l'application.
+- **Reste** : langues autres que le français et l'anglais, mise à jour depuis l'application.
 - **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
 
 ## Point d'étape : ralenti propre sans changement de hauteur
