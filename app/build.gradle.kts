@@ -1,3 +1,4 @@
+import java.util.concurrent.TimeUnit
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -42,14 +43,9 @@ dependencies {
 // Windows Installer only upgrades over a strictly higher version: CI passes MAJOR.MINOR.<run number>.
 val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.substringBefore('-')).get()
 
-// Off by default: Java 25 and its ahead-of-time cache (-Pecho.aotCache=true, with JAVA_HOME_25_X64).
-// On an installed machine this cache held Java back for 13 s before the application even began.
-val packagedJava = providers.gradleProperty("echo.aotCache").filter { it.toBoolean() }
-    .flatMap { providers.environmentVariable("JAVA_HOME_25_X64") }.orNull?.takeIf { it.isNotBlank() }
-
-// Java refuses its start-up cache when the time of a jar has changed, and the installer does not keep
-// times as they are: all jars get this one, which the application puts back (InstalledJars.kt).
-val jarTime = 1_577_836_800_000L // 2020-01-01T00:00:00Z
+// Java shipped in the installer: 25 when it is installed next to the Java of the build (CI does it),
+// as it starts faster; otherwise the Java of the build. The code itself targets Java 21.
+val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
 
 tasks.jar {
     manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
@@ -73,25 +69,17 @@ compose.desktop {
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",
-            "-Decho.jarTime=$jarTime",
             // Embedded Chromium (JCEF) for web logins.
             "--add-exports=java.base/java.lang=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
-        // Faster start from the very first launch: packaging runs the app once (training run, see
-        // TRAINING_RUN in Main.kt) and ships in the MSI what Java learnt from it. With Java 25 it is a
-        // cache of loaded and linked classes with their profiles (app.aot); before, only classes (app.jsa).
+        // Start-up archive of the loaded classes: see startupClasses below and StartupArchive.kt. This mode
+        // keeps java.exe and Java's own archive in the shipped Java, which making ours needs.
         // No ProGuard: extensions load app classes by reflection.
         buildTypes.release {
             proguard { isEnabled.set(false) }
-            aot {
-                mode = if (packagedJava != null) {
-                    org.jetbrains.compose.desktop.application.dsl.AotMode.AotPrebuild
-                } else {
-                    org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsPrebuild
-                }
-            }
+            aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsAuto }
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
@@ -125,16 +113,33 @@ compose.desktop {
     }
 }
 
-tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractCreateAotArchiveTask>().configureEach {
-    val images = layout.buildDirectory.dir("compose/binaries")
-    val time = jarTime
-    doFirst {
-        images.get().asFile.walk().filter { it.extension == "jar" }.forEach { jar ->
-            jar.setWritable(true)
-            check(jar.setLastModified(time)) { "cannot set the time of $jar" }
-        }
+// The classes the application loads, listed by running it once (TRAINING_RUN in Main.kt), for the start-up
+// archive that each installed Echo makes for itself (StartupArchive.kt). An archive made here would hold
+// this build folder: Java 21 refuses it, Java 25 looks the folder up for every class (13 s in all when its
+// drive is an empty card reader).
+val startupClasses = tasks.register("startupClasses") {
+    dependsOn("createReleaseDistributable")
+    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Desktop")
+    val listed = layout.buildDirectory.file("startup.classes")
+    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    doLast {
+        val root = image.get().asFile
+        // Without the options of AppCdsAuto: Java would record while it runs, and start in 10 s until Echo quits.
+        val config = root.resolve("app/Echo Desktop.cfg")
+        config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
+        val list = listed.get().asFile
+        val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+            environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true"
+        }.inheritIO().start()
+        check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit" }
+        // Those with a source come from extensions, loaded from files of this machine.
+        val lines = list.readLines().filterNot { " source: " in it }
+        check(lines.size > 5_000) { "only ${lines.size} classes listed" }
+        root.resolve("app/startup.classes").writeText(lines.joinToString("\n", postfix = "\n"))
+        logger.lifecycle("{} lines in the list of start-up classes", lines.size)
     }
 }
+tasks.matching { it.name == "packageReleaseMsi" }.configureEach { dependsOn(startupClasses) }
 
 // Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
 tasks.test {

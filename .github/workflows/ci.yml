@@ -243,9 +243,7 @@ jobs:
         shell: pwsh
         run: |
           $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
-          # Installed in another time zone than the build's, like on a user's machine: the times of the files move.
-          Set-TimeZone -Id 'Tokyo Standard Time'
-          # And without the folder it was built in: a start-up cache tied to that path only works here.
+          # Without the folder it was built in, like on a user's machine: nothing may depend on it.
           Rename-Item app\build\compose\binaries\main-release\app app-built
           $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "install failed: $($p.ExitCode)" }
@@ -272,8 +270,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
           # On and off once each here; more rounds, to measure the cost, after the publication.
           .github\scripts\telemetry_cost.ps1 -Exe $exe.FullName -Rounds 1
-          # A slow start is a defect too, on the launches after the first one (telemetry_cost.ps1 made some).
+          # Left running, Echo makes its start-up archive on this machine; the next launch uses it.
+          $folder = "$(Split-Path $exe.FullName)\app"
+          $app = Start-Process $exe.FullName -PassThru
+          for ($i = 0; $i -lt 120 -and -not (Select-String -Path "$folder\Echo Desktop.cfg" -Pattern 'SharedArchiveFile' -Quiet); $i++) { Start-Sleep -Seconds 1 }
+          Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
+          Select-String -Path $log.FullName -Pattern 'archive|first frame' | ForEach-Object { Write-Host $_.Line }
+          if (-not (Test-Path "$folder\app.jsa")) { throw "no start-up archive" }
+          $env:JAVA_TOOL_OPTIONS = '-Xlog:class+load:file=classes.log'
+          $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
+          $env:JAVA_TOOL_OPTIONS = ''
+          if (-not (Select-String -Path classes.log -Pattern 'dev\.echodesktop\.app\.MainKt source: shared objects file' -Quiet)) { throw "start-up archive refused" }
+          # A slow start is a defect too: this last launch, with the archive.
           $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
+          Write-Host "First frame with the archive: $first ms"
           if ($first -gt 8000) { throw "first frame after $first ms" }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
