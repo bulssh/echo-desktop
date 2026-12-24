@@ -1,5 +1,17 @@
 # Suivi d'avancement
 
+## À reprendre : défauts de la dev.141, rien n'est corrigé
+
+Constats à l'écran dans `docs/TESTS.md`. Ici, seulement ce que dit la lecture du code.
+
+1. **Boutons de la barre des tâches, « Invalid memory access » à chaque clic** (`WindowsThumbButtons`, à faire en premier). Cause probable : le clic (`WM_COMMAND`, code `THBN_CLICKED`) est transmis ensuite à la procédure de fenêtre de Java, qui cherche un menu portant ce numéro et n'en trouve pas. Correction : après `onClick`, rendre 0 sans appeler `CallWindowProc`. Ajouter un test qui envoie ce message à une fenêtre.
+2. **« Précédent » rejoue le même titre** (`PlayerController.previous`). C'est le comportement écrit quand le titre est le premier de la file (`previousIndex()` vaut null), et l'aléatoire met le titre en cours en tête de file. À vérifier : position dans la file et aléatoire au moment du défaut, puis position donnée par le moteur.
+3. **Alt+← et Alt+→ sans effet** (`Main.kt`, `onPreviewKeyEvent`). Cause inconnue : noter d'abord si l'événement arrive, avec quelle touche et si `isAltPressed` est vrai.
+4. **Pause à la fermeture vers la zone de notification** : c'est le réglage « Arrêter à la fermeture de la fenêtre », actif par défaut comme sur Android. La sortie audio est ensuite libérée après un court délai. Vérifier l'état du réglage avant d'y voir un défaut.
+5. **Bibliothèque Deezer, `NullPointerException` dans `getArlByEmail`** : dans l'extension. Voir si Echo peut afficher un message clair.
+
+Prêt mais pas encore sur `main` : les derniers textes en anglais, sur la branche `claude/project-thread-01p3ae`.
+
 ## Point d'étape : Unified complété
 
 - **Enregistrer** : titres, albums, artistes, playlists de n'importe quel service, gardés dans Unified (`SavedItems`), comme sur Android.
