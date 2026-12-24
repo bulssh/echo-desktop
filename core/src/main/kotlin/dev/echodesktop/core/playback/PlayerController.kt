@@ -339,8 +339,9 @@ class PlayerController(
                 if (!trackMixer.isActive) return@command
                 queue.repeat = RepeatMode.Off
                 queue.replaceUpcoming(batch)
-                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
                 publish()
+                // After the queue: whoever sees the mix running also sees its tracks.
+                _state.update { it.copy(trackMixLoading = false, trackMix = true) }
                 // Nothing was playing (or the seed was the last track and ended): start the mix.
                 if (engine.state.value.isIdle) startCurrent(0, true, "trackmix")
             }
