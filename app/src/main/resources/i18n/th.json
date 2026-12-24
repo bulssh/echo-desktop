@@ -546,5 +546,10 @@
 "Audio of this track…": "เสียงของเพลงนี้…",
 "This track follows the general audio settings": "เพลงนี้ใช้การตั้งค่าเสียงทั่วไป",
 "This track has its own audio settings": "เพลงนี้มีการตั้งค่าเสียงของตัวเอง",
-"Use the general settings": "ใช้การตั้งค่าทั่วไป"
+"Use the general settings": "ใช้การตั้งค่าทั่วไป",
+"No stream available for this track": "ไม่มีสตรีมสำหรับเพลงนี้",
+"No source available for this track": "ไม่มีสตรีมสำหรับเพลงนี้",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "สตรีมนี้มีการป้องกันด้วย DRM (Widevine) Echo Desktop จึงเล่นไม่ได้",
+"Stream is not available": "สตรีมใช้งานไม่ได้",
+"This stream cannot be downloaded": "ดาวน์โหลดสตรีมนี้ไม่ได้"
 }

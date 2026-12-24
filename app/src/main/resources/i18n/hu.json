@@ -546,5 +546,10 @@
 "Audio of this track…": "A szám hangbeállításai…",
 "This track follows the general audio settings": "Ez a szám az általános hangbeállításokat követi",
 "This track has its own audio settings": "Ennek a számnak saját hangbeállításai vannak",
-"Use the general settings": "Általános beállítások használata"
+"Use the general settings": "Általános beállítások használata",
+"No stream available for this track": "Ehhez a számhoz nincs elérhető adatfolyam",
+"No source available for this track": "Ehhez a számhoz nincs elérhető adatfolyam",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Ezt az adatfolyamot DRM (Widevine) védi, az Echo Desktop nem tudja lejátszani",
+"Stream is not available": "Az adatfolyam nem érhető el",
+"This stream cannot be downloaded": "Ez az adatfolyam nem tölthető le"
 }

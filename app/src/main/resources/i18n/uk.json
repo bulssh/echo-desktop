@@ -546,5 +546,10 @@
 "Audio of this track…": "Звук цього треку…",
 "This track follows the general audio settings": "Для цього треку діють загальні налаштування звуку",
 "This track has its own audio settings": "Цей трек має власні налаштування звуку",
-"Use the general settings": "Використати загальні налаштування"
+"Use the general settings": "Використати загальні налаштування",
+"No stream available for this track": "Для цього треку немає доступного потоку",
+"No source available for this track": "Для цього треку немає доступного потоку",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Потік захищено DRM (Widevine), Echo Desktop не може його відтворити",
+"Stream is not available": "Потік недоступний",
+"This stream cannot be downloaded": "Цей потік не можна завантажити"
 }

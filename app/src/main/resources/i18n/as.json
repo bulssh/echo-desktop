@@ -546,5 +546,10 @@
 "Audio of this track…": "এই গীতৰ অডিঅ'…",
 "This track follows the general audio settings": "এই গীতটোৱে সাধাৰণ অডিঅ' ছেটিং মানি চলে",
 "This track has its own audio settings": "এই গীতটোৰ নিজা অডিঅ' ছেটিং আছে",
-"Use the general settings": "সাধাৰণ ছেটিং ব্যৱহাৰ কৰক"
+"Use the general settings": "সাধাৰণ ছেটিং ব্যৱহাৰ কৰক",
+"No stream available for this track": "এই গীতৰ বাবে কোনো ষ্ট্ৰীম নাই",
+"No source available for this track": "এই গীতৰ বাবে কোনো ষ্ট্ৰীম নাই",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "এই ষ্ট্ৰীম DRM (Widevine)ৰে সুৰক্ষিত, Echo Desktopএ বজাব নোৱাৰে",
+"Stream is not available": "ষ্ট্ৰীম উপলব্ধ নহয়",
+"This stream cannot be downloaded": "এই ষ্ট্ৰীম ডাউনল'ড কৰিব নোৱাৰি"
 }

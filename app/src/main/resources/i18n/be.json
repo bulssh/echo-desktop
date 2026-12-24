@@ -546,5 +546,10 @@
 "Audio of this track…": "Гук гэтага трэка…",
 "This track follows the general audio settings": "Гэты трэк выкарыстоўвае агульныя налады гуку",
 "This track has its own audio settings": "У гэтага трэка свае налады гуку",
-"Use the general settings": "Выкарыстоўваць агульныя налады"
+"Use the general settings": "Выкарыстоўваць агульныя налады",
+"No stream available for this track": "Для гэтага трэка няма даступнага патоку",
+"No source available for this track": "Для гэтага трэка няма даступнага патоку",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Гэты паток абаронены DRM (Widevine), Echo Desktop не можа яго прайграць",
+"Stream is not available": "Паток недаступны",
+"This stream cannot be downloaded": "Гэты паток нельга спампаваць"
 }

@@ -546,5 +546,10 @@
 "Audio of this track…": "השמע של השיר הזה…",
 "This track follows the general audio settings": "השיר הזה פועל לפי הגדרות השמע הכלליות",
 "This track has its own audio settings": "לשיר הזה יש הגדרות שמע משלו",
-"Use the general settings": "שימוש בהגדרות הכלליות"
+"Use the general settings": "שימוש בהגדרות הכלליות",
+"No stream available for this track": "אין זרם זמין לשיר הזה",
+"No source available for this track": "אין זרם זמין לשיר הזה",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "הזרם הזה מוגן ב-DRM (Widevine) ו-Echo Desktop אינו יכול לנגן אותו",
+"Stream is not available": "הזרם אינו זמין",
+"This stream cannot be downloaded": "אי אפשר להוריד את הזרם הזה"
 }

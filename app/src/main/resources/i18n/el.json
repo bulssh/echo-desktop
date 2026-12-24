@@ -546,5 +546,10 @@
 "Audio of this track…": "Ήχος αυτού του κομματιού…",
 "This track follows the general audio settings": "Αυτό το κομμάτι ακολουθεί τις γενικές ρυθμίσεις ήχου",
 "This track has its own audio settings": "Αυτό το κομμάτι έχει δικές του ρυθμίσεις ήχου",
-"Use the general settings": "Χρήση των γενικών ρυθμίσεων"
+"Use the general settings": "Χρήση των γενικών ρυθμίσεων",
+"No stream available for this track": "Δεν υπάρχει διαθέσιμη ροή για αυτό το κομμάτι",
+"No source available for this track": "Δεν υπάρχει διαθέσιμη ροή για αυτό το κομμάτι",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Αυτή η ροή προστατεύεται με DRM (Widevine) και το Echo Desktop δεν μπορεί να την παίξει",
+"Stream is not available": "Η ροή δεν είναι διαθέσιμη",
+"This stream cannot be downloaded": "Δεν είναι δυνατή η λήψη αυτής της ροής"
 }

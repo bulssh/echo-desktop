@@ -546,5 +546,10 @@
 "Audio of this track…": "Audio ng track na ito…",
 "This track follows the general audio settings": "Sumusunod ang track na ito sa pangkalahatang audio settings",
 "This track has its own audio settings": "May sariling audio settings ang track na ito",
-"Use the general settings": "Gamitin ang pangkalahatang settings"
+"Use the general settings": "Gamitin ang pangkalahatang settings",
+"No stream available for this track": "Walang available na stream para sa track na ito",
+"No source available for this track": "Walang available na stream para sa track na ito",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Protektado ng DRM (Widevine) ang stream na ito at hindi mapapatugtog ng Echo Desktop",
+"Stream is not available": "Hindi available ang stream",
+"This stream cannot be downloaded": "Hindi mada-download ang stream na ito"
 }

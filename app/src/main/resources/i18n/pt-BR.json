@@ -546,5 +546,10 @@
 "Audio of this track…": "Áudio desta faixa…",
 "This track follows the general audio settings": "Esta faixa segue as configurações gerais de áudio",
 "This track has its own audio settings": "Esta faixa tem suas próprias configurações de áudio",
-"Use the general settings": "Usar as configurações gerais"
+"Use the general settings": "Usar as configurações gerais",
+"No stream available for this track": "Nenhuma transmissão disponível para esta faixa",
+"No source available for this track": "Nenhuma transmissão disponível para esta faixa",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Esta transmissão é protegida por DRM (Widevine) e o Echo Desktop não pode reproduzi-la",
+"Stream is not available": "Transmissão indisponível",
+"This stream cannot be downloaded": "Esta transmissão não pode ser baixada"
 }

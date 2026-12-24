@@ -546,5 +546,10 @@
 "Audio of this track…": "Zvuk této skladby…",
 "This track follows the general audio settings": "Tato skladba se řídí obecným nastavením zvuku",
 "This track has its own audio settings": "Tato skladba má vlastní nastavení zvuku",
-"Use the general settings": "Použít obecné nastavení"
+"Use the general settings": "Použít obecné nastavení",
+"No stream available for this track": "Pro tuto skladbu není dostupný žádný stream",
+"No source available for this track": "Pro tuto skladbu není dostupný žádný stream",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tento stream je chráněný DRM (Widevine) a Echo Desktop ho nemůže přehrát",
+"Stream is not available": "Stream není dostupný",
+"This stream cannot be downloaded": "Tento stream nelze stáhnout"
 }

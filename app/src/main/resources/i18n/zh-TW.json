@@ -546,5 +546,10 @@
 "Audio of this track…": "此曲目的音訊…",
 "This track follows the general audio settings": "此曲目使用一般音訊設定",
 "This track has its own audio settings": "此曲目有自己的音訊設定",
-"Use the general settings": "使用一般設定"
+"Use the general settings": "使用一般設定",
+"No stream available for this track": "這首歌曲沒有可用的音訊串流",
+"No source available for this track": "這首歌曲沒有可用的音訊串流",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "此音訊串流受 DRM (Widevine) 保護，Echo Desktop 無法播放",
+"Stream is not available": "音訊串流無法使用",
+"This stream cannot be downloaded": "無法下載此音訊串流"
 }

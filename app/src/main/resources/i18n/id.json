@@ -546,5 +546,10 @@
 "Audio of this track…": "Audio lagu ini…",
 "This track follows the general audio settings": "Lagu ini mengikuti pengaturan audio umum",
 "This track has its own audio settings": "Lagu ini memiliki pengaturan audio sendiri",
-"Use the general settings": "Gunakan pengaturan umum"
+"Use the general settings": "Gunakan pengaturan umum",
+"No stream available for this track": "Tidak ada stream untuk lagu ini",
+"No source available for this track": "Tidak ada stream untuk lagu ini",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Stream ini dilindungi DRM (Widevine) sehingga tidak dapat diputar Echo Desktop",
+"Stream is not available": "Stream tidak tersedia",
+"This stream cannot be downloaded": "Stream ini tidak dapat diunduh"
 }

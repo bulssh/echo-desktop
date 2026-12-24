@@ -546,5 +546,10 @@
 "Audio of this track…": "Bu parçanın sesi…",
 "This track follows the general audio settings": "Bu parça genel ses ayarlarını izliyor",
 "This track has its own audio settings": "Bu parçanın kendi ses ayarları var",
-"Use the general settings": "Genel ayarları kullan"
+"Use the general settings": "Genel ayarları kullan",
+"No stream available for this track": "Bu parça için kullanılabilir akış yok",
+"No source available for this track": "Bu parça için kullanılabilir akış yok",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Bu akış DRM (Widevine) ile korunuyor; Echo Desktop çalamaz",
+"Stream is not available": "Akış kullanılamıyor",
+"This stream cannot be downloaded": "Bu akış indirilemez"
 }

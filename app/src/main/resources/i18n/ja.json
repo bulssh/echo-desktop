@@ -546,5 +546,10 @@
 "Audio of this track…": "この曲のオーディオ…",
 "This track follows the general audio settings": "この曲は全体のオーディオ設定に従います",
 "This track has its own audio settings": "この曲には独自のオーディオ設定があります",
-"Use the general settings": "全体の設定を使う"
+"Use the general settings": "全体の設定を使う",
+"No stream available for this track": "この曲で利用できるストリームがありません",
+"No source available for this track": "この曲で利用できるストリームがありません",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "このストリームは DRM (Widevine) で保護されているため、Echo Desktop では再生できません",
+"Stream is not available": "ストリームを利用できません",
+"This stream cannot be downloaded": "このストリームはダウンロードできません"
 }

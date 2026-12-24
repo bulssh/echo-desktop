@@ -546,5 +546,10 @@
 "Audio of this track…": "Audio dieses Titels…",
 "This track follows the general audio settings": "Dieser Titel folgt den allgemeinen Audioeinstellungen",
 "This track has its own audio settings": "Dieser Titel hat eigene Audioeinstellungen",
-"Use the general settings": "Allgemeine Einstellungen verwenden"
+"Use the general settings": "Allgemeine Einstellungen verwenden",
+"No stream available for this track": "Kein Stream für diesen Titel verfügbar",
+"No source available for this track": "Kein Stream für diesen Titel verfügbar",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Dieser Stream ist durch DRM (Widevine) geschützt; Echo Desktop kann ihn nicht abspielen",
+"Stream is not available": "Stream nicht verfügbar",
+"This stream cannot be downloaded": "Dieser Stream kann nicht heruntergeladen werden"
 }

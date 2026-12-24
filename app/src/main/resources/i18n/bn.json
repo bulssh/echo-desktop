@@ -546,5 +546,10 @@
 "Audio of this track…": "এই গানের অডিও…",
 "This track follows the general audio settings": "এই গানটি সাধারণ অডিও সেটিংস মেনে চলে",
 "This track has its own audio settings": "এই গানের নিজস্ব অডিও সেটিংস আছে",
-"Use the general settings": "সাধারণ সেটিংস ব্যবহার করুন"
+"Use the general settings": "সাধারণ সেটিংস ব্যবহার করুন",
+"No stream available for this track": "এই গানের জন্য কোনো স্ট্রিম নেই",
+"No source available for this track": "এই গানের জন্য কোনো স্ট্রিম নেই",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "এই স্ট্রিম DRM (Widevine) দিয়ে সুরক্ষিত, Echo Desktop এটি বাজাতে পারে না",
+"Stream is not available": "স্ট্রিম পাওয়া যাচ্ছে না",
+"This stream cannot be downloaded": "এই স্ট্রিম ডাউনলোড করা যায় না"
 }

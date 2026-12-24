@@ -546,5 +546,10 @@
 "Audio of this track…": "Sunetul acestei piese…",
 "This track follows the general audio settings": "Această piesă urmează setările audio generale",
 "This track has its own audio settings": "Această piesă are propriile setări audio",
-"Use the general settings": "Folosește setările generale"
+"Use the general settings": "Folosește setările generale",
+"No stream available for this track": "Niciun flux disponibil pentru această piesă",
+"No source available for this track": "Niciun flux disponibil pentru această piesă",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Acest flux este protejat prin DRM (Widevine), iar Echo Desktop nu îl poate reda",
+"Stream is not available": "Flux indisponibil",
+"This stream cannot be downloaded": "Acest flux nu poate fi descărcat"
 }

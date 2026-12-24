@@ -546,5 +546,10 @@
 "Audio of this track…": "Nummerets lyd…",
 "This track follows the general audio settings": "Nummeret følger de generelle lydindstillinger",
 "This track has its own audio settings": "Nummeret har sine egne lydindstillinger",
-"Use the general settings": "Brug de generelle indstillinger"
+"Use the general settings": "Brug de generelle indstillinger",
+"No stream available for this track": "Ingen stream tilgængelig for dette nummer",
+"No source available for this track": "Ingen stream tilgængelig for dette nummer",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Denne stream er beskyttet med DRM (Widevine), som Echo Desktop ikke kan afspille",
+"Stream is not available": "Streamen er ikke tilgængelig",
+"This stream cannot be downloaded": "Denne stream kan ikke downloades"
 }

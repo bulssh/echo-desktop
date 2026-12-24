@@ -546,5 +546,10 @@
 "Audio of this track…": "इस गाने का ऑडियो…",
 "This track follows the general audio settings": "यह गाना सामान्य ऑडियो सेटिंग मानता है",
 "This track has its own audio settings": "इस गाने की अपनी ऑडियो सेटिंग हैं",
-"Use the general settings": "सामान्य सेटिंग इस्तेमाल करें"
+"Use the general settings": "सामान्य सेटिंग इस्तेमाल करें",
+"No stream available for this track": "इस गाने के लिए कोई स्ट्रीम उपलब्ध नहीं है",
+"No source available for this track": "इस गाने के लिए कोई स्ट्रीम उपलब्ध नहीं है",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "यह स्ट्रीम DRM (Widevine) से सुरक्षित है, Echo Desktop इसे नहीं चला सकता",
+"Stream is not available": "स्ट्रीम उपलब्ध नहीं है",
+"This stream cannot be downloaded": "यह स्ट्रीम डाउनलोड नहीं की जा सकती"
 }

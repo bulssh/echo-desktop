@@ -274,7 +274,7 @@ private fun statusText(task: DownloadTask): String = when (task.status) {
         else -> tr(task.step.name)
     }
     DownloadTask.Status.Completed -> tr("Done") + " · ${task.file}"
-    DownloadTask.Status.Failed -> tr("Failed: {}", task.error)
+    DownloadTask.Status.Failed -> tr("Failed: {}", task.error?.let { tr(it) })
     DownloadTask.Status.Cancelled -> tr("Cancelled")
     DownloadTask.Status.Paused -> tr("Paused")
 }

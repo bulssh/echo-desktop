@@ -546,5 +546,10 @@
 "Audio of this track…": "Låtens ljud…",
 "This track follows the general audio settings": "Låten följer de allmänna ljudinställningarna",
 "This track has its own audio settings": "Låten har egna ljudinställningar",
-"Use the general settings": "Använd de allmänna inställningarna"
+"Use the general settings": "Använd de allmänna inställningarna",
+"No stream available for this track": "Ingen ström tillgänglig för låten",
+"No source available for this track": "Ingen ström tillgänglig för låten",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Strömmen skyddas av DRM (Widevine) och kan inte spelas i Echo Desktop",
+"Stream is not available": "Strömmen är inte tillgänglig",
+"This stream cannot be downloaded": "Strömmen kan inte laddas ned"
 }

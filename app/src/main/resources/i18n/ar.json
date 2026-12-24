@@ -546,5 +546,10 @@
 "Audio of this track…": "صوت هذا المقطع…",
 "This track follows the general audio settings": "يتبع هذا المقطع إعدادات الصوت العامة",
 "This track has its own audio settings": "لهذا المقطع إعدادات صوت خاصة به",
-"Use the general settings": "استخدام الإعدادات العامة"
+"Use the general settings": "استخدام الإعدادات العامة",
+"No stream available for this track": "لا يوجد بث متاح لهذا المقطع",
+"No source available for this track": "لا يوجد بث متاح لهذا المقطع",
+"This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "هذا البث محمي بنظام DRM (Widevine) ولا يمكن لـ Echo Desktop تشغيله",
+"Stream is not available": "البث غير متاح",
+"This stream cannot be downloaded": "لا يمكن تنزيل هذا البث"
 }
