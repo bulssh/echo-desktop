@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "הזרם הזה מוגן ב-DRM (Widevine) ו-Echo Desktop אינו יכול לנגן אותו",
 "Stream is not available": "הזרם אינו זמין",
 "This stream cannot be downloaded": "אי אפשר להוריד את הזרם הזה",
-"Albums": "אלבומים"
+"Albums": "אלבומים",
+"Unknown artist": "אמן לא ידוע",
+"Extension updates available: {}": "עדכוני הרחבות זמינים: {}",
+"Extensions are up to date": "ההרחבות מעודכנות",
+"Extension '{}' is not installed": "ההרחבה '{}' אינה מותקנת",
+"Download of \"{}\" failed: {}": "ההורדה של \"{}\" נכשלה: {}",
+"Sign in to {}": "כניסה אל {}",
+"Highest": "הגבוהה ביותר",
+"Medium": "בינונית",
+"Lowest": "הנמוכה ביותר",
+"Music folders": "תיקיות מוזיקה",
+"Minimum duration (seconds)": "משך מינימלי (שניות)",
+"Shorter files are hidden": "קבצים קצרים יותר מוסתרים"
 }

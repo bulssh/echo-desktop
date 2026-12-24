@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Protektado ng DRM (Widevine) ang stream na ito at hindi mapapatugtog ng Echo Desktop",
 "Stream is not available": "Hindi available ang stream",
 "This stream cannot be downloaded": "Hindi mada-download ang stream na ito",
-"Albums": "Mga album"
+"Albums": "Mga album",
+"Unknown artist": "Hindi kilalang artist",
+"Extension updates available: {}": "Mga available na update ng extension: {}",
+"Extensions are up to date": "Napapanahon ang mga extension",
+"Extension '{}' is not installed": "Hindi naka-install ang extension na '{}'",
+"Download of \"{}\" failed: {}": "Hindi na-download ang \"{}\": {}",
+"Sign in to {}": "Mag-sign in sa {}",
+"Highest": "Pinakamataas",
+"Medium": "Katamtaman",
+"Lowest": "Pinakamababa",
+"Music folders": "Mga folder ng musika",
+"Minimum duration (seconds)": "Pinakamaikling tagal (segundo)",
+"Shorter files are hidden": "Nakatago ang mas maiikling file"
 }

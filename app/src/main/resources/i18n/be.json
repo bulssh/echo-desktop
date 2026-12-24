@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Гэты паток абаронены DRM (Widevine), Echo Desktop не можа яго прайграць",
 "Stream is not available": "Паток недаступны",
 "This stream cannot be downloaded": "Гэты паток нельга спампаваць",
-"Albums": "Альбомы"
+"Albums": "Альбомы",
+"Unknown artist": "Невядомы выканаўца",
+"Extension updates available: {}": "Даступныя абнаўленні пашырэнняў: {}",
+"Extensions are up to date": "Пашырэнні абноўленыя",
+"Extension '{}' is not installed": "Пашырэнне «{}» не ўсталявана",
+"Download of \"{}\" failed: {}": "Не ўдалося спампаваць «{}»: {}",
+"Sign in to {}": "Уваход у {}",
+"Highest": "Найвышэйшая",
+"Medium": "Сярэдняя",
+"Lowest": "Найніжэйшая",
+"Music folders": "Папкі з музыкай",
+"Minimum duration (seconds)": "Мінімальная працягласць (секунды)",
+"Shorter files are hidden": "Карацейшыя файлы схаваныя"
 }

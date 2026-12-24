@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "สตรีมนี้มีการป้องกันด้วย DRM (Widevine) Echo Desktop จึงเล่นไม่ได้",
 "Stream is not available": "สตรีมใช้งานไม่ได้",
 "This stream cannot be downloaded": "ดาวน์โหลดสตรีมนี้ไม่ได้",
-"Albums": "อัลบั้ม"
+"Albums": "อัลบั้ม",
+"Unknown artist": "ไม่ทราบชื่อศิลปิน",
+"Extension updates available: {}": "มีอัปเดตส่วนขยาย: {}",
+"Extensions are up to date": "ส่วนขยายเป็นเวอร์ชันล่าสุดแล้ว",
+"Extension '{}' is not installed": "ยังไม่ได้ติดตั้งส่วนขยาย '{}'",
+"Download of \"{}\" failed: {}": "ดาวน์โหลด \"{}\" ไม่สำเร็จ: {}",
+"Sign in to {}": "ลงชื่อเข้าใช้ {}",
+"Highest": "สูงสุด",
+"Medium": "ปานกลาง",
+"Lowest": "ต่ำสุด",
+"Music folders": "โฟลเดอร์เพลง",
+"Minimum duration (seconds)": "ความยาวขั้นต่ำ (วินาที)",
+"Shorter files are hidden": "ไฟล์ที่สั้นกว่านี้จะถูกซ่อน"
 }

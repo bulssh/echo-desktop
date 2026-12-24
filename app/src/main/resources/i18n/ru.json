@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Поток защищён DRM (Widevine), Echo Desktop не может его воспроизвести",
 "Stream is not available": "Поток недоступен",
 "This stream cannot be downloaded": "Этот поток нельзя скачать",
-"Albums": "Альбомы"
+"Albums": "Альбомы",
+"Unknown artist": "Неизвестный исполнитель",
+"Extension updates available: {}": "Доступно обновлений расширений: {}",
+"Extensions are up to date": "Расширения обновлены",
+"Extension '{}' is not installed": "Расширение «{}» не установлено",
+"Download of \"{}\" failed: {}": "Не удалось скачать «{}»: {}",
+"Sign in to {}": "Вход в {}",
+"Highest": "Наивысшее",
+"Medium": "Среднее",
+"Lowest": "Наименьшее",
+"Music folders": "Папки с музыкой",
+"Minimum duration (seconds)": "Минимальная длительность (секунды)",
+"Shorter files are hidden": "Более короткие файлы скрыты"
 }

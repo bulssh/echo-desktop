@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "此音訊串流受 DRM (Widevine) 保護，Echo Desktop 無法播放",
 "Stream is not available": "音訊串流無法使用",
 "This stream cannot be downloaded": "無法下載此音訊串流",
-"Albums": "專輯"
+"Albums": "專輯",
+"Unknown artist": "未知藝人",
+"Extension updates available: {}": "可用的擴充功能更新：{}",
+"Extensions are up to date": "擴充功能已是最新",
+"Extension '{}' is not installed": "擴充功能「{}」尚未安裝",
+"Download of \"{}\" failed: {}": "「{}」下載失敗：{}",
+"Sign in to {}": "登入 {}",
+"Highest": "最高",
+"Medium": "中等",
+"Lowest": "最低",
+"Music folders": "音樂資料夾",
+"Minimum duration (seconds)": "最短長度（秒）",
+"Shorter files are hidden": "較短的檔案會隱藏"
 }

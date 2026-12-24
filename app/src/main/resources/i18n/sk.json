@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tento stream chráni DRM (Widevine), ktoré Echo Desktop nedokáže prehrať",
 "Stream is not available": "Stream nie je dostupný",
 "This stream cannot be downloaded": "Tento stream sa nedá stiahnuť",
-"Albums": "Albumy"
+"Albums": "Albumy",
+"Unknown artist": "Neznámy interpret",
+"Extension updates available: {}": "Dostupné aktualizácie rozšírení: {}",
+"Extensions are up to date": "Rozšírenia sú aktuálne",
+"Extension '{}' is not installed": "Rozšírenie „{}“ nie je nainštalované",
+"Download of \"{}\" failed: {}": "Stiahnutie „{}“ zlyhalo: {}",
+"Sign in to {}": "Prihlásenie do {}",
+"Highest": "Najvyššia",
+"Medium": "Stredná",
+"Lowest": "Najnižšia",
+"Music folders": "Priečinky s hudbou",
+"Minimum duration (seconds)": "Minimálne trvanie (sekundy)",
+"Shorter files are hidden": "Kratšie súbory sú skryté"
 }

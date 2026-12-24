@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Ezt az adatfolyamot DRM (Widevine) védi, az Echo Desktop nem tudja lejátszani",
 "Stream is not available": "Az adatfolyam nem érhető el",
 "This stream cannot be downloaded": "Ez az adatfolyam nem tölthető le",
-"Albums": "Albumok"
+"Albums": "Albumok",
+"Unknown artist": "Ismeretlen előadó",
+"Extension updates available: {}": "Elérhető bővítményfrissítések: {}",
+"Extensions are up to date": "A bővítmények naprakészek",
+"Extension '{}' is not installed": "A(z) „{}” bővítmény nincs telepítve",
+"Download of \"{}\" failed: {}": "A(z) „{}” letöltése nem sikerült: {}",
+"Sign in to {}": "Bejelentkezés ide: {}",
+"Highest": "Legjobb",
+"Medium": "Közepes",
+"Lowest": "Legalacsonyabb",
+"Music folders": "Zenemappák",
+"Minimum duration (seconds)": "Legrövidebb időtartam (másodperc)",
+"Shorter files are hidden": "A rövidebb fájlok rejtve maradnak"
 }

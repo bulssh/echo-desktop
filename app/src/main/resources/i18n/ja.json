@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "このストリームは DRM (Widevine) で保護されているため、Echo Desktop では再生できません",
 "Stream is not available": "ストリームを利用できません",
 "This stream cannot be downloaded": "このストリームはダウンロードできません",
-"Albums": "アルバム"
+"Albums": "アルバム",
+"Unknown artist": "不明なアーティスト",
+"Extension updates available: {}": "利用可能な拡張機能の更新: {}",
+"Extensions are up to date": "拡張機能は最新です",
+"Extension '{}' is not installed": "拡張機能「{}」はインストールされていません",
+"Download of \"{}\" failed: {}": "「{}」のダウンロードに失敗しました: {}",
+"Sign in to {}": "{} にログイン",
+"Highest": "最高",
+"Medium": "中",
+"Lowest": "最低",
+"Music folders": "音楽フォルダー",
+"Minimum duration (seconds)": "最短の長さ (秒)",
+"Shorter files are hidden": "これより短いファイルは表示されません"
 }

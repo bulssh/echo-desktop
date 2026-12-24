@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Strim ini dilindungi oleh DRM (Widevine), yang tidak dapat dimainkan oleh Echo Desktop",
 "Stream is not available": "Strim tidak tersedia",
 "This stream cannot be downloaded": "Strim ini tidak boleh dimuat turun",
-"Albums": "Album"
+"Albums": "Album",
+"Unknown artist": "Artis tidak diketahui",
+"Extension updates available: {}": "Kemas kini sambungan tersedia: {}",
+"Extensions are up to date": "Sambungan adalah terkini",
+"Extension '{}' is not installed": "Sambungan '{}' tidak dipasang",
+"Download of \"{}\" failed: {}": "Muat turun \"{}\" gagal: {}",
+"Sign in to {}": "Log masuk ke {}",
+"Highest": "Tertinggi",
+"Medium": "Sederhana",
+"Lowest": "Terendah",
+"Music folders": "Folder muzik",
+"Minimum duration (seconds)": "Tempoh minimum (saat)",
+"Shorter files are hidden": "Fail yang lebih pendek disembunyikan"
 }

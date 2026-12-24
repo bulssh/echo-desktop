@@ -515,7 +515,7 @@ class PlayerController(
 
     private suspend fun musicExtension(id: String): MusicExtension? =
         extensions.music.value.find { it.id == id } ?: run {
-            events.errors.emit(IllegalStateException("Extension '$id' is not installed or disabled"))
+            events.errors.emit(IllegalStateException("The extension '$id' is disabled or not installed"))
             null
         }
 

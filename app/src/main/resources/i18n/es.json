@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Esta transmisión está protegida con DRM (Widevine) y Echo Desktop no puede reproducirla",
 "Stream is not available": "Transmisión no disponible",
 "This stream cannot be downloaded": "Esta transmisión no se puede descargar",
-"Albums": "Álbumes"
+"Albums": "Álbumes",
+"Unknown artist": "Artista desconocido",
+"Extension updates available: {}": "Actualizaciones de extensiones disponibles: {}",
+"Extensions are up to date": "Las extensiones están al día",
+"Extension '{}' is not installed": "La extensión «{}» no está instalada",
+"Download of \"{}\" failed: {}": "La descarga de «{}» ha fallado: {}",
+"Sign in to {}": "Iniciar sesión en {}",
+"Highest": "La más alta",
+"Medium": "Media",
+"Lowest": "La más baja",
+"Music folders": "Carpetas de música",
+"Minimum duration (seconds)": "Duración mínima (segundos)",
+"Shorter files are hidden": "Los archivos más cortos se ocultan"
 }

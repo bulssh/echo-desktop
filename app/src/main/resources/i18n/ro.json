@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Acest flux este protejat prin DRM (Widevine), iar Echo Desktop nu îl poate reda",
 "Stream is not available": "Flux indisponibil",
 "This stream cannot be downloaded": "Acest flux nu poate fi descărcat",
-"Albums": "Albume"
+"Albums": "Albume",
+"Unknown artist": "Artist necunoscut",
+"Extension updates available: {}": "Actualizări de extensii disponibile: {}",
+"Extensions are up to date": "Extensiile sunt la zi",
+"Extension '{}' is not installed": "Extensia „{}” nu este instalată",
+"Download of \"{}\" failed: {}": "Descărcarea „{}” a eșuat: {}",
+"Sign in to {}": "Conectare la {}",
+"Highest": "Cea mai înaltă",
+"Medium": "Medie",
+"Lowest": "Cea mai scăzută",
+"Music folders": "Dosare cu muzică",
+"Minimum duration (seconds)": "Durata minimă (secunde)",
+"Shorter files are hidden": "Fișierele mai scurte sunt ascunse"
 }

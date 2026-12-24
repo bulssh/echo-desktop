@@ -44,7 +44,7 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
             scope.launch {
                 // No call timeout here: the user may take several minutes to sign in.
                 val result = ext.getAs<LoginClient.WebView, WebViewRequest<List<User>>> { webViewRequest }.mapCatching { request ->
-                    container.web.run("Sign in to ${ext.name}", show = true, request = request)
+                    container.web.run(tr("Sign in to {}", ext.name), show = true, request = request)
                 }
                 result.onSuccess { users ->
                     if (users.isNullOrEmpty()) container.events.messages.emit(Message("Sign-in cancelled"))
@@ -52,7 +52,7 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
                         container.users.saveUsers(type, ext.id, users)
                         container.users.setCurrent(type, ext.id, users.first().id)
                         onUsers(container.users.users(type, ext.id))
-                        container.events.messages.emit(Message("Logged in to ${ext.name}"))
+                        container.events.messages.emit(Message(tr("Logged in to {}", ext.name)))
                     }
                 }.onFailure { container.events.errors.emit(it) }
                 running = false

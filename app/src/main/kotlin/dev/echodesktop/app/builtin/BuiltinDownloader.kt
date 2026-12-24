@@ -13,6 +13,7 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.SettingList
 import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.playback.SourceFetcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,8 +39,8 @@ class BuiltinDownloader(
 
     override suspend fun getSettingItems(): List<Setting> = listOf(
         SettingList(
-            "Download quality", KEY_QUALITY, "Quality of the downloaded file",
-            listOf("Highest", "Medium", "Lowest"), listOf("highest", "medium", "lowest"), 0,
+            tr("Download quality"), KEY_QUALITY, tr("Quality of the downloaded file"),
+            listOf(tr("Highest"), tr("Medium"), tr("Lowest")), listOf("highest", "medium", "lowest"), 0,
         ),
     )
 

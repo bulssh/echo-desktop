@@ -69,9 +69,9 @@ class OfflineExtension(
     private data class ScanOptions(val folders: List<File>, val excluded: List<String>, val minDurationMs: Long)
 
     override suspend fun getSettingItems(): List<Setting> = listOf(
-        SettingTextInput("Music folders", KEY_FOLDERS, "Folders to scan, separated by ';'", defaultFolder.absolutePath),
-        SettingTextInput("Excluded folder keywords", KEY_EXCLUDED, "Folders whose name contains one of these words (separated by ';') are ignored", ""),
-        SettingSlider("Minimum duration (seconds)", KEY_MIN_DURATION, "Shorter files are hidden", 10, 0, 120, 12),
+        SettingTextInput(tr("Music folders"), KEY_FOLDERS, tr("Folders to scan, separated by ';'"), defaultFolder.absolutePath),
+        SettingTextInput(tr("Excluded folder keywords"), KEY_EXCLUDED, tr("Folders whose name contains one of these words (separated by ';') are ignored"), ""),
+        SettingSlider(tr("Minimum duration (seconds)"), KEY_MIN_DURATION, tr("Shorter files are hidden"), 10, 0, 120, 12),
     )
 
     override fun setSettings(settings: Settings) {
@@ -119,8 +119,8 @@ class OfflineExtension(
     private fun LocalTrack.toTrack() = Track(
         id = path,
         title = title,
-        artists = artistsOf(artist).map { Artist(ARTIST_PREFIX + it, it) },
-        album = Album(ALBUM_PREFIX + albumKey(), album, cover = cover(), artists = listOf(Artist(ARTIST_PREFIX + albumArtist, albumArtist)),
+        artists = artistsOf(artist).map { Artist(ARTIST_PREFIX + it, artistName(it)) },
+        album = Album(ALBUM_PREFIX + albumKey(), album, cover = cover(), artists = listOf(Artist(ARTIST_PREFIX + albumArtist, artistName(albumArtist))),
             extras = LOCAL_EXTRAS),
         cover = cover(),
         duration = durationMs,
@@ -141,6 +141,8 @@ class OfflineExtension(
     }
 
     private fun LocalTrack.albumKey() = "$albumArtist\u0000$album"
+    /** The library keeps the English stand-in, so that its ids do not depend on the language. */
+    private fun artistName(name: String) = if (name == LocalLibrary.UNKNOWN_ARTIST) tr(name) else name
     private fun artistsOf(value: String) = value.split(';', '/').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(value) }
 
     /** Albums of [tracks] in library order, or newest first; covers are resolved only for the [limit] returned. */
@@ -150,7 +152,7 @@ class OfflineExtension(
         }
         return groups.take(limit).map { (key, list) ->
             val first = list.first()
-            Album(ALBUM_PREFIX + key, first.album, cover = first.cover(), artists = listOf(Artist(ARTIST_PREFIX + first.albumArtist, first.albumArtist)),
+            Album(ALBUM_PREFIX + key, first.album, cover = first.cover(), artists = listOf(Artist(ARTIST_PREFIX + first.albumArtist, artistName(first.albumArtist))),
                 trackCount = list.size.toLong(), duration = list.sumOf { it.durationMs ?: 0 }, isRadioSupported = true,
                 extras = LOCAL_EXTRAS)
         }
@@ -160,7 +162,7 @@ class OfflineExtension(
         val firstTrack = LinkedHashMap<String, LocalTrack>()
         tracks.forEach { t -> artistsOf(t.artist).forEach { firstTrack.putIfAbsent(it, t) } }
         return firstTrack.entries.sortedBy { it.key.lowercase() }.take(limit)
-            .map { (name, t) -> Artist(ARTIST_PREFIX + name, name, cover = t.cover(), isFollowable = false, isSaveable = false) }
+            .map { (name, t) -> Artist(ARTIST_PREFIX + name, artistName(name), cover = t.cover(), isFollowable = false, isSaveable = false) }
     }
 
     /**

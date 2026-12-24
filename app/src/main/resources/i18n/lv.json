@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Šo straumi aizsargā DRM (Widevine), ko Echo Desktop nevar atskaņot",
 "Stream is not available": "Straume nav pieejama",
 "This stream cannot be downloaded": "Šo straumi nevar lejupielādēt",
-"Albums": "Albūmi"
+"Albums": "Albūmi",
+"Unknown artist": "Nezināms izpildītājs",
+"Extension updates available: {}": "Pieejamie paplašinājumu atjauninājumi: {}",
+"Extensions are up to date": "Paplašinājumi ir atjaunināti",
+"Extension '{}' is not installed": "Paplašinājums “{}” nav instalēts",
+"Download of \"{}\" failed: {}": "Neizdevās lejupielādēt “{}”: {}",
+"Sign in to {}": "Pieteikšanās: {}",
+"Highest": "Augstākā",
+"Medium": "Vidējā",
+"Lowest": "Zemākā",
+"Music folders": "Mūzikas mapes",
+"Minimum duration (seconds)": "Mazākais ilgums (sekundēs)",
+"Shorter files are hidden": "Īsāki faili tiek paslēpti"
 }
