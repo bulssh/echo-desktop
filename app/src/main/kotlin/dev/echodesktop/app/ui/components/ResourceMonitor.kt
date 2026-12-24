@@ -75,7 +75,7 @@ private val ReadColor = Color(0xFFF2B56B)
 private val WriteColor = Color(0xFFF07C7C)
 val EcoGreen = Color(0xFF4ADE80)
 
-private fun locale(): Locale = if (I18n.language == "fr") Locale.FRANCE else Locale.US
+private fun locale(): Locale = I18n.locale
 private fun bytes(v: Long) = formatBytes(v, locale())
 private fun percent(v: Float) = formatPercent(v, locale())
 

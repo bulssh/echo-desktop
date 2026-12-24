@@ -297,9 +297,7 @@ internal fun localFiles(tasks: List<DownloadTask>): Pair<List<DownloadTask>, Lon
 }
 
 /** Size in the app's language (Mo / MB). */
-private fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(
-    bytes, if (dev.echodesktop.app.i18n.I18n.language == "fr") java.util.Locale.FRANCE else java.util.Locale.US,
-)
+private fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(bytes, dev.echodesktop.app.i18n.I18n.locale)
 
 private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
 
