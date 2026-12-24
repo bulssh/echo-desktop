@@ -82,7 +82,8 @@ object I18n {
         texts(language)[text]?.let { return it }
         for ((template, pattern) in filledIn) {
             val values = pattern.matchEntire(text)?.groupValues?.drop(1) ?: continue
-            return tr(template, *values.map(::message).toTypedArray())
+            val pieces = tr(template).split("{}")
+            return pieces.first() + values.zip(pieces.drop(1)) { value, piece -> message(value) + piece }.joinToString("")
         }
         return text
     }
