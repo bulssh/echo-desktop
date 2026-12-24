@@ -10,7 +10,7 @@ Constats à l'écran dans `docs/TESTS.md`. Ici, seulement ce que dit la lecture 
 4. **Pause à la fermeture vers la zone de notification** : c'est le réglage « Arrêter à la fermeture de la fenêtre », actif par défaut comme sur Android. La sortie audio est ensuite libérée après un court délai. Vérifier l'état du réglage avant d'y voir un défaut.
 5. **Bibliothèque Deezer, `NullPointerException` dans `getArlByEmail`** : dans l'extension. Voir si Echo peut afficher un message clair.
 
-Prêt mais pas encore sur `main` : les derniers textes en anglais, sur la branche `claude/project-thread-01p3ae`.
+À vérifier à l'écran dans la dev.150 : les derniers textes passés en français, dont « Unknown artist ».
 
 ## Point d'étape : Unified complété
 
