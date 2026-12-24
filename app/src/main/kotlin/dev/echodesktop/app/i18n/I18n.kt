@@ -74,6 +74,26 @@ object I18n {
         }
     }
 
+    /**
+     * Texts worded by the parts of Echo that know no language: they come with their values already
+     * filled in ("The extension 'x' is …"), so the matching template is found again here.
+     */
+    fun message(text: String): String {
+        texts(language)[text]?.let { return it }
+        for ((template, pattern) in filledIn) {
+            val values = pattern.matchEntire(text)?.groupValues?.drop(1) ?: continue
+            val pieces = tr(template).split("{}")
+            return pieces.first() + values.zip(pieces.drop(1)) { value, piece -> message(value) + piece }.joinToString("")
+        }
+        return text
+    }
+
+    private val filledIn = listOf(
+        "Extension updates available: {}", "Extension '{}' is not installed", "The extension '{}' is disabled or not installed",
+        "Download of \"{}\" failed: {}", "File not found: {}", "Server answered HTTP {}",
+        "Not enough free space on the disk ({} MB left). Free some space, then retry the download.",
+    ).map { template -> template to Regex(template.split("{}").joinToString("(.*)") { Regex.escape(it) }, RegexOption.DOT_MATCHES_ALL) }
+
     fun tr(text: String): String = texts(language)[text] ?: text
 }
 

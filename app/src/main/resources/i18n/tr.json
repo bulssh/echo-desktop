@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Bu akış DRM (Widevine) ile korunuyor; Echo Desktop çalamaz",
 "Stream is not available": "Akış kullanılamıyor",
 "This stream cannot be downloaded": "Bu akış indirilemez",
-"Albums": "Albümler"
+"Albums": "Albümler",
+"Unknown artist": "Bilinmeyen sanatçı",
+"Extension updates available: {}": "Mevcut uzantı güncellemeleri: {}",
+"Extensions are up to date": "Uzantılar güncel",
+"Extension '{}' is not installed": "'{}' uzantısı yüklü değil",
+"Download of \"{}\" failed: {}": "\"{}\" indirilemedi: {}",
+"Sign in to {}": "{} için oturum aç",
+"Highest": "En yüksek",
+"Medium": "Orta",
+"Lowest": "En düşük",
+"Music folders": "Müzik klasörleri",
+"Minimum duration (seconds)": "En kısa süre (saniye)",
+"Shorter files are hidden": "Daha kısa dosyalar gizlenir"
 }

@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "این جریان با DRM (Widevine) محافظت شده است و Echo Desktop نمی‌تواند آن را پخش کند",
 "Stream is not available": "جریان در دسترس نیست",
 "This stream cannot be downloaded": "این جریان را نمی‌توان بارگیری کرد",
-"Albums": "آلبوم‌ها"
+"Albums": "آلبوم‌ها",
+"Unknown artist": "هنرمند ناشناس",
+"Extension updates available: {}": "به‌روزرسانی‌های موجود افزونه‌ها: {}",
+"Extensions are up to date": "افزونه‌ها به‌روز هستند",
+"Extension '{}' is not installed": "افزونهٔ «{}» نصب نشده است",
+"Download of \"{}\" failed: {}": "بارگیری «{}» ناموفق بود: {}",
+"Sign in to {}": "ورود به {}",
+"Highest": "بالاترین",
+"Medium": "متوسط",
+"Lowest": "پایین‌ترین",
+"Music folders": "پوشه‌های موسیقی",
+"Minimum duration (seconds)": "کمترین مدت (ثانیه)",
+"Shorter files are hidden": "فایل‌های کوتاه‌تر پنهان می‌شوند"
 }

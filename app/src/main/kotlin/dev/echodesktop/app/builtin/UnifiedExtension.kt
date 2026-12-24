@@ -88,7 +88,7 @@ class UnifiedExtension(
         val list = sources()
         val tabs = list.map { Tab(it.id, it.name) }
         return Feed(tabs) { tab ->
-            val ext = list.find { it.id == tab?.id } ?: list.firstOrNull() ?: throw ClientException.NotSupported("No music extension is enabled")
+            val ext = list.find { it.id == tab?.id } ?: list.firstOrNull() ?: throw ClientException.NotSupported("No music extension enabled")
             val feed = ext.getAs<C, Feed<Shelf>> { load() }.getOrThrow().tagged(ext.id)
             feed.getPagedData(feed.notSortTabs.firstOrNull())
         }

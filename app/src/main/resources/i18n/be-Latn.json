@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Hety patok abaronieny DRM (Widevine), Echo Desktop nie moža jaho prajhrać",
 "Stream is not available": "Patok niedastupny",
 "This stream cannot be downloaded": "Hety patok nielha spampavać",
-"Albums": "Albomy"
+"Albums": "Albomy",
+"Unknown artist": "Nieviadomy vykanaŭca",
+"Extension updates available: {}": "Dastupnyja abnaŭlenni pašyrenniaŭ: {}",
+"Extensions are up to date": "Pašyrenni abnoŭlenyja",
+"Extension '{}' is not installed": "Pašyrennie «{}» nie ŭstalavana",
+"Download of \"{}\" failed: {}": "Nie ŭdałosia spampavać «{}»: {}",
+"Sign in to {}": "Uvachod u {}",
+"Highest": "Najvyšejšaja",
+"Medium": "Siaredniaja",
+"Lowest": "Najnižejšaja",
+"Music folders": "Papki z muzykaj",
+"Minimum duration (seconds)": "Minimalnaja praciahłasć (siekundy)",
+"Shorter files are hidden": "Karaciejšyja fajły schavanyja"
 }

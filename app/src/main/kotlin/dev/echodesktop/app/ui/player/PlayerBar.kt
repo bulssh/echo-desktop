@@ -132,7 +132,7 @@ fun PlayerBar(
                     // Two lines only: an error takes the place of the artists.
                     val error = state.error
                     if (error != null) {
-                        Text(tr(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error, modifier = Modifier.padding(top = 2.dp))
+                        Text(dev.echodesktop.app.i18n.I18n.message(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error, modifier = Modifier.padding(top = 2.dp))
                     } else {
                         Text(track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"), maxLines = 1,
                             overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.onSurfaceVariant,
@@ -182,7 +182,7 @@ fun PlayerBar(
                         fontSize = 11.sp, color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 3.dp).clickable(onClick = onOpenArtist))
                     state.error?.let {
-                        Text(tr(it), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error)
+                        Text(dev.echodesktop.app.i18n.I18n.message(it), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = colors.error)
                     }
                 }
                 // Compact bar: like and download move to the "more" menu, so the title keeps its room.

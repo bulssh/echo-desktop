@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Yeh stream DRM (Widevine) se protected hai, jise Echo Desktop nahi chala sakta",
 "Stream is not available": "Stream uplabdh nahi hai",
 "This stream cannot be downloaded": "Yeh stream download nahi ho sakta",
-"Albums": "Albums"
+"Albums": "Albums",
+"Unknown artist": "Anjaan kalakaar",
+"Extension updates available: {}": "Uplabdh extension updates: {}",
+"Extensions are up to date": "Extensions up to date hain",
+"Extension '{}' is not installed": "Extension '{}' install nahi hai",
+"Download of \"{}\" failed: {}": "\"{}\" ka download fail hua: {}",
+"Sign in to {}": "{} mein sign in karo",
+"Highest": "Sabse zyada",
+"Medium": "Medium",
+"Lowest": "Sabse kam",
+"Music folders": "Music folders",
+"Minimum duration (seconds)": "Kam se kam avdhi (second)",
+"Shorter files are hidden": "Isse chhoti files chhupi rehti hain"
 }

@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Αυτή η ροή προστατεύεται με DRM (Widevine) και το Echo Desktop δεν μπορεί να την παίξει",
 "Stream is not available": "Η ροή δεν είναι διαθέσιμη",
 "This stream cannot be downloaded": "Δεν είναι δυνατή η λήψη αυτής της ροής",
-"Albums": "Άλμπουμ"
+"Albums": "Άλμπουμ",
+"Unknown artist": "Άγνωστος καλλιτέχνης",
+"Extension updates available: {}": "Διαθέσιμες ενημερώσεις επεκτάσεων: {}",
+"Extensions are up to date": "Οι επεκτάσεις είναι ενημερωμένες",
+"Extension '{}' is not installed": "Η επέκταση «{}» δεν είναι εγκατεστημένη",
+"Download of \"{}\" failed: {}": "Η λήψη του «{}» απέτυχε: {}",
+"Sign in to {}": "Σύνδεση στο {}",
+"Highest": "Υψηλότερη",
+"Medium": "Μεσαία",
+"Lowest": "Χαμηλότερη",
+"Music folders": "Φάκελοι μουσικής",
+"Minimum duration (seconds)": "Ελάχιστη διάρκεια (δευτερόλεπτα)",
+"Shorter files are hidden": "Τα συντομότερα αρχεία αποκρύπτονται"
 }

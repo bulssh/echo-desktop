@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "এই স্ট্রিম DRM (Widevine) দিয়ে সুরক্ষিত, Echo Desktop এটি বাজাতে পারে না",
 "Stream is not available": "স্ট্রিম পাওয়া যাচ্ছে না",
 "This stream cannot be downloaded": "এই স্ট্রিম ডাউনলোড করা যায় না",
-"Albums": "অ্যালবাম"
+"Albums": "অ্যালবাম",
+"Unknown artist": "অজানা শিল্পী",
+"Extension updates available: {}": "এক্সটেনশনের আপডেট আছে: {}",
+"Extensions are up to date": "এক্সটেনশনগুলো হালনাগাদ আছে",
+"Extension '{}' is not installed": "'{}' এক্সটেনশন ইনস্টল করা নেই",
+"Download of \"{}\" failed: {}": "\"{}\" ডাউনলোড ব্যর্থ হয়েছে: {}",
+"Sign in to {}": "{}-এ সাইন ইন করুন",
+"Highest": "সর্বোচ্চ",
+"Medium": "মাঝারি",
+"Lowest": "সর্বনিম্ন",
+"Music folders": "গানের ফোল্ডার",
+"Minimum duration (seconds)": "সর্বনিম্ন দৈর্ঘ্য (সেকেন্ড)",
+"Shorter files are hidden": "এর চেয়ে ছোট ফাইল লুকানো থাকে"
 }

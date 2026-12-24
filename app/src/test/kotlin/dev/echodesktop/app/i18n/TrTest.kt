@@ -25,6 +25,19 @@ class TrTest {
     }
 
     @Test
+    fun messagesWithTheirValuesFilledInAreTranslated() {
+        val before = I18n.language
+        try {
+            I18n.select("fr")
+            assertEquals("L'extension « deezer » n'est pas installée", I18n.message("Extension 'deezer' is not installed"))
+            assertEquals("Le téléchargement de « A (b) » a échoué : Flux indisponible", I18n.message("Download of \"A (b)\" failed: Stream is not available"))
+            assertEquals("HTTP 500 from the server", I18n.message("HTTP 500 from the server"))
+        } finally {
+            I18n.select(before)
+        }
+    }
+
+    @Test
     fun singularAndPluralAreNotSwapped() {
         // Languages whose plural is longer or differs clearly: the counts were swapped once in seven of them.
         val one = mapOf("el" to "κομμάτι", "fi" to "kappale", "hi" to "गाना", "sr" to "нумера", "sk" to "skladba", "ca" to "pista", "ta" to "பாடல்")

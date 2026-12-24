@@ -223,7 +223,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
             Column {
                 Text(ext.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(tr("{} by {}", ext.version, ext.metadata.author))
-                Text(ext.metadata.description, style = MaterialTheme.typography.bodySmall)
+                Text(tr(ext.metadata.description), style = MaterialTheme.typography.bodySmall)
                 ext.metadata.repoUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             }
         }

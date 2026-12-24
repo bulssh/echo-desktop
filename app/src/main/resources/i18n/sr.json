@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Овај стрим је заштићен DRM-ом (Widevine) и Echo Desktop не може да га пусти",
 "Stream is not available": "Стрим није доступан",
 "This stream cannot be downloaded": "Овај стрим не може да се преузме",
-"Albums": "Албуми"
+"Albums": "Албуми",
+"Unknown artist": "Непознат извођач",
+"Extension updates available: {}": "Доступна ажурирања проширења: {}",
+"Extensions are up to date": "Проширења су ажурна",
+"Extension '{}' is not installed": "Проширење „{}“ није инсталирано",
+"Download of \"{}\" failed: {}": "Преузимање „{}“ није успело: {}",
+"Sign in to {}": "Пријава на {}",
+"Highest": "Највиши",
+"Medium": "Средњи",
+"Lowest": "Најнижи",
+"Music folders": "Фасцикле са музиком",
+"Minimum duration (seconds)": "Најмање трајање (секунде)",
+"Shorter files are hidden": "Краће датотеке су сакривене"
 }

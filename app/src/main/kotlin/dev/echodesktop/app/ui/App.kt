@@ -115,7 +115,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {
-        container.events.messages.collect { NotificationCenter.post(false, tr(it.message), "") }
+        container.events.messages.collect { NotificationCenter.post(false, dev.echodesktop.app.i18n.I18n.message(it.message), "") }
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->

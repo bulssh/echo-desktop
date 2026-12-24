@@ -307,7 +307,7 @@ class DownloadManager(
     private suspend fun process(id: String, task: DownloadTask, downloader: Extension<*>): File {
         DiskSpace.require(downloadsDir, free = freeSpace(downloadsDir))
         val music = env.musicExtension(task.context.extensionId)
-            ?: throw IllegalStateException("The extension '${task.context.extensionId}' is not installed or disabled")
+            ?: throw IllegalStateException("The extension '${task.context.extensionId}' is disabled or not installed")
         val track = music.getAs<TrackClient, Track> { loadTrack(task.context.track, true) }.getOrThrow()
         val context = task.context.copy(track = track)
         val progress = MutableStateFlow(Progress())

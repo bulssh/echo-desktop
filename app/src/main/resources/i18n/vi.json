@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Luồng này được bảo vệ bằng DRM (Widevine) nên Echo Desktop không phát được",
 "Stream is not available": "Luồng phát không khả dụng",
 "This stream cannot be downloaded": "Không thể tải luồng này xuống",
-"Albums": "Album"
+"Albums": "Album",
+"Unknown artist": "Nghệ sĩ không xác định",
+"Extension updates available: {}": "Có bản cập nhật tiện ích: {}",
+"Extensions are up to date": "Các tiện ích đã được cập nhật",
+"Extension '{}' is not installed": "Chưa cài đặt tiện ích '{}'",
+"Download of \"{}\" failed: {}": "Tải \"{}\" thất bại: {}",
+"Sign in to {}": "Đăng nhập vào {}",
+"Highest": "Cao nhất",
+"Medium": "Trung bình",
+"Lowest": "Thấp nhất",
+"Music folders": "Thư mục nhạc",
+"Minimum duration (seconds)": "Thời lượng tối thiểu (giây)",
+"Shorter files are hidden": "Các tệp ngắn hơn sẽ bị ẩn"
 }

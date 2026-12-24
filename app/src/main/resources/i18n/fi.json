@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "Tämä suoratoisto on DRM-suojattu (Widevine), eikä Echo Desktop voi toistaa sitä",
 "Stream is not available": "Suoratoisto ei ole saatavilla",
 "This stream cannot be downloaded": "Tätä suoratoistoa ei voi ladata",
-"Albums": "Albumit"
+"Albums": "Albumit",
+"Unknown artist": "Tuntematon esittäjä",
+"Extension updates available: {}": "Laajennuspäivityksiä saatavilla: {}",
+"Extensions are up to date": "Laajennukset ovat ajan tasalla",
+"Extension '{}' is not installed": "Laajennusta ”{}” ei ole asennettu",
+"Download of \"{}\" failed: {}": "Kohteen ”{}” lataus epäonnistui: {}",
+"Sign in to {}": "Kirjaudu palveluun {}",
+"Highest": "Korkein",
+"Medium": "Keskitaso",
+"Lowest": "Matalin",
+"Music folders": "Musiikkikansiot",
+"Minimum duration (seconds)": "Vähimmäiskesto (sekuntia)",
+"Shorter files are hidden": "Lyhyemmät tiedostot piilotetaan"
 }

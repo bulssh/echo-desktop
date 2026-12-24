@@ -248,7 +248,7 @@ fun loginTarget(error: Throwable): dev.brahmkshatriya.echo.common.models.Metadat
 fun errorText(error: Throwable): String = when (error) {
     is dev.echodesktop.core.extensions.AppException.Unauthorized -> tr("Session expired in {}", error.extension.name)
     is dev.echodesktop.core.extensions.AppException.LoginRequired -> tr("Login required in {}", error.extension.name)
-    else -> error.message ?: error.javaClass.simpleName
+    else -> error.message?.let(dev.echodesktop.app.i18n.I18n::message) ?: error.javaClass.simpleName
 }
 
 fun friendlyTitle(error: Throwable): String = when {

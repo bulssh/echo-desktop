@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "هذا البث محمي بنظام DRM (Widevine) ولا يمكن لـ Echo Desktop تشغيله",
 "Stream is not available": "البث غير متاح",
 "This stream cannot be downloaded": "لا يمكن تنزيل هذا البث",
-"Albums": "الألبومات"
+"Albums": "الألبومات",
+"Unknown artist": "فنان غير معروف",
+"Extension updates available: {}": "تحديثات الإضافات المتاحة: {}",
+"Extensions are up to date": "الإضافات محدّثة",
+"Extension '{}' is not installed": "الإضافة '{}' غير مثبتة",
+"Download of \"{}\" failed: {}": "فشل تنزيل \"{}\": {}",
+"Sign in to {}": "تسجيل الدخول إلى {}",
+"Highest": "الأعلى",
+"Medium": "متوسطة",
+"Lowest": "الأدنى",
+"Music folders": "مجلدات الموسيقى",
+"Minimum duration (seconds)": "أدنى مدة (بالثواني)",
+"Shorter files are hidden": "الملفات الأقصر مخفية"
 }

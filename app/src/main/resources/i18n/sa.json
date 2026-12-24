@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "अयं प्रवाहः DRM (Widevine) इत्यनेन रक्षितः, यं Echo Desktop वादयितुं न शक्नोति",
 "Stream is not available": "प्रवाहः न लभ्यते",
 "This stream cannot be downloaded": "अयं प्रवाहः अवतारयितुं न शक्यते",
-"Albums": "सङ्ग्रहाः"
+"Albums": "सङ्ग्रहाः",
+"Unknown artist": "अज्ञातः कलाकारः",
+"Extension updates available: {}": "लभ्यानि विस्ताराद्यतनानि: {}",
+"Extensions are up to date": "विस्ताराः अद्यतनाः सन्ति",
+"Extension '{}' is not installed": "विस्तारः '{}' स्थापितः नास्ति",
+"Download of \"{}\" failed: {}": "\"{}\" इत्यस्य अवतरणं विफलम्: {}",
+"Sign in to {}": "{} मध्ये प्रविशतु",
+"Highest": "उच्चतमा",
+"Medium": "मध्यमा",
+"Lowest": "न्यूनतमा",
+"Music folders": "सङ्गीतपुटानि",
+"Minimum duration (seconds)": "न्यूनतमा अवधिः (क्षणाः)",
+"Shorter files are hidden": "ततः लघुतराः सञ्चिकाः छाद्यन्ते"
 }

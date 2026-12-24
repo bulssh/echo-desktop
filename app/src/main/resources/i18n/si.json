@@ -552,5 +552,17 @@
 "This stream is protected by DRM (Widevine), which Echo Desktop cannot play": "මෙම ප්‍රවාහය DRM (Widevine) මගින් ආරක්ෂිත බැවින් Echo Desktop හට එය වාදනය කළ නොහැක",
 "Stream is not available": "ප්‍රවාහය ලබාගත නොහැක",
 "This stream cannot be downloaded": "මෙම ප්‍රවාහය බාගත නොහැක",
-"Albums": "ඇල්බම"
+"Albums": "ඇල්බම",
+"Unknown artist": "නොදන්නා කලාකරු",
+"Extension updates available: {}": "ලබාගත හැකි දිගු යාවත්කාල: {}",
+"Extensions are up to date": "දිගු යාවත්කාලීනයි",
+"Extension '{}' is not installed": "'{}' දිගුව ස්ථාපනය කර නැත",
+"Download of \"{}\" failed: {}": "\"{}\" බාගැනීම අසාර්ථකයි: {}",
+"Sign in to {}": "{} වෙත පිවිසෙන්න",
+"Highest": "ඉහළම",
+"Medium": "මධ්‍යම",
+"Lowest": "පහළම",
+"Music folders": "සංගීත ෆෝල්ඩර",
+"Minimum duration (seconds)": "අවම කාලය (තත්පර)",
+"Shorter files are hidden": "මීට වඩා කෙටි ගොනු සැඟවේ"
 }
