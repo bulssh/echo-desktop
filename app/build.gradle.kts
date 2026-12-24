@@ -1,3 +1,4 @@
+import java.util.concurrent.TimeUnit
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -73,11 +74,8 @@ compose.desktop {
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
-        // Start-up archive of the loaded classes (app.jsa): Java writes it next to the application when
-        // Echo quits, if it is missing or no longer matches (update). It must be written on the user's
-        // machine: one made by the build remembers the build folder, which Java then refuses
-        // (AppCdsPrebuild) or looks up for every class, 13 s in all when that drive is an empty card
-        // reader (AotPrebuild).
+        // Start-up archive of the loaded classes: see startupClasses below and StartupArchive.kt. This mode
+        // keeps java.exe and Java's own archive in the shipped Java, which making ours needs.
         // No ProGuard: extensions load app classes by reflection.
         buildTypes.release {
             proguard { isEnabled.set(false) }
@@ -114,6 +112,34 @@ compose.desktop {
         }
     }
 }
+
+// The classes the application loads, listed by running it once (TRAINING_RUN in Main.kt), for the start-up
+// archive that each installed Echo makes for itself (StartupArchive.kt). An archive made here would hold
+// this build folder: Java 21 refuses it, Java 25 looks the folder up for every class (13 s in all when its
+// drive is an empty card reader).
+val startupClasses = tasks.register("startupClasses") {
+    dependsOn("createReleaseDistributable")
+    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Desktop")
+    val listed = layout.buildDirectory.file("startup.classes")
+    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    doLast {
+        val root = image.get().asFile
+        // Without the options of AppCdsAuto: Java would record while it runs, and start in 10 s until Echo quits.
+        val config = root.resolve("app/Echo Desktop.cfg")
+        config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
+        val list = listed.get().asFile
+        val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+            environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true"
+        }.inheritIO().start()
+        check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit" }
+        // Those with a source come from extensions, loaded from files of this machine.
+        val lines = list.readLines().filterNot { " source: " in it }
+        check(lines.size > 5_000) { "only ${lines.size} classes listed" }
+        root.resolve("app/startup.classes").writeText(lines.joinToString("\n", postfix = "\n"))
+        logger.lifecycle("{} lines in the list of start-up classes", lines.size)
+    }
+}
+tasks.matching { it.name == "packageReleaseMsi" }.configureEach { dependsOn(startupClasses) }
 
 // Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
 tasks.test {

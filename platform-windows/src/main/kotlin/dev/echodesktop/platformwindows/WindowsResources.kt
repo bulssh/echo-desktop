@@ -36,6 +36,9 @@ object WindowsResources {
         fun GetProcessIoCounters(process: Pointer, counters: Pointer): Boolean
         fun GetProcessHandleCount(process: Pointer, count: IntByReference): Boolean
         fun GetLastError(): Int
+        fun OpenProcess(access: Int, inherit: Boolean, pid: Int): Pointer?
+        fun SetPriorityClass(process: Pointer, priority: Int): Boolean
+        fun CloseHandle(handle: Pointer): Boolean
         fun GetSystemTimes(idle: Pointer, kernel: Pointer, user: Pointer): Boolean
     }
 
@@ -64,6 +67,8 @@ object WindowsResources {
     // PROCESS_INFORMATION_CLASS.ProcessPowerThrottling and its flags (processthreadsapi.h).
     private const val PROCESS_POWER_THROTTLING = 4
     private const val THROTTLE_EXECUTION_SPEED = 0x1
+    private const val PROCESS_SET_INFORMATION = 0x200
+    private const val BELOW_NORMAL_PRIORITY_CLASS = 0x4000
     private const val THROTTLE_IGNORE_TIMER_RESOLUTION = 0x4
 
     fun powerStatus(): PowerStatus? {
@@ -100,6 +105,13 @@ object WindowsResources {
         val ok = apply(THROTTLE_EXECUTION_SPEED or THROTTLE_IGNORE_TIMER_RESOLUTION) || apply(THROTTLE_EXECUTION_SPEED)
         if (!ok) log.info("Efficiency mode {} refused by Windows (error {})", if (enabled) "on" else "off", k.GetLastError())
         return ok
+    }
+
+    /** Lets the other programs go first (background work in a process of ours). */
+    fun lowerPriority(pid: Long): Boolean {
+        val k = k32 ?: return false
+        val process = k.OpenProcess(PROCESS_SET_INFORMATION, false, pid.toInt()) ?: return false
+        return k.SetPriorityClass(process, BELOW_NORMAL_PRIORITY_CLASS).also { k.CloseHandle(process) }
     }
 
     fun memory(): ProcessMemory? {

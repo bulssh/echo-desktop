@@ -61,7 +61,7 @@ const val KEY_MINI_LYRICS = "mini_player_lyrics"
 
 private const val MAX_REQUEST = 300
 
-/** Visits the main screens, then quits, so that Java writes a full start-up archive (JAVA_TOOL_OPTIONS=-Decho.training=true). */
+/** Set by the build, which runs the packaged application once to list the classes it loads (startupClasses in app/build.gradle.kts). */
 private val TRAINING_RUN = System.getProperty("echo.training") == "true"
 
 /** Closes the launcher splash (-splash) when no window will replace it. */
@@ -192,6 +192,7 @@ fun main(args: Array<String>) {
             val launcher = ProtocolRegistration.launcher()
             launcher?.let(ProtocolRegistration::register)
             dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
+            StartupArchive.prepareLater()
         }
     }, "services").start()
 
@@ -318,8 +319,7 @@ fun main(args: Array<String>) {
                 shown = true
                 startServices(container)
                 if (TRAINING_RUN) {
-                    // Visit the main screens so their classes land in the start-up archive
-                    // (-XX:SharedArchiveFile in app/build.gradle.kts), then quit cleanly.
+                    // Visit the main screens so their classes are listed, then quit cleanly.
                     for (screen in listOf(Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads, Screen.History,
                         Screen.Extensions, Screen.Settings, Screen.Home)) {
                         navigator.root(screen)
