@@ -558,4 +558,9 @@ internal val French: Map<String, String> = mapOf(
     "This track follows the general audio settings" to "Ce titre suit les réglages audio généraux",
     "This track has its own audio settings" to "Ce titre a ses propres réglages audio",
     "Use the general settings" to "Reprendre les réglages généraux",
+    "No stream available for this track" to "Aucun flux disponible pour ce titre",
+    "No source available for this track" to "Aucun flux disponible pour ce titre",
+    "This stream is protected by DRM (Widevine), which Echo Desktop cannot play" to "Flux protégé par DRM (Widevine) : Echo Desktop ne peut pas le lire",
+    "Stream is not available" to "Flux indisponible",
+    "This stream cannot be downloaded" to "Ce flux ne peut pas être téléchargé",
 )

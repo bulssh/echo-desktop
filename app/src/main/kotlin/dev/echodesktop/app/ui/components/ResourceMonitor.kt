@@ -75,7 +75,7 @@ private val ReadColor = Color(0xFFF2B56B)
 private val WriteColor = Color(0xFFF07C7C)
 val EcoGreen = Color(0xFF4ADE80)
 
-private fun locale(): Locale = if (I18n.language == "fr") Locale.FRANCE else Locale.US
+private fun locale(): Locale = I18n.locale
 private fun bytes(v: Long) = formatBytes(v, locale())
 private fun percent(v: Float) = formatPercent(v, locale())
 
@@ -120,9 +120,9 @@ fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, engineRate:
         ) {
             val cpuPoints = remember(s) { ResourceSampler.cpu.snapshot() }
             AreaChart(cpuPoints, CpuColor, Modifier.width(34.dp).height(18.dp), floor = 0.05f, capacity = 30)
-            StackedMetric("CPU", s?.let { percent(it.cpu.ofMachine) } ?: "–")
-            StackedMetric("RAM", s?.let { bytes(it.ram) } ?: "–")
-            NetMetric(s?.sentRate, s?.netRate)
+            LeftToRight { StackedMetric("CPU", s?.let { percent(it.cpu.ofMachine) } ?: "–") }
+            LeftToRight { StackedMetric("RAM", s?.let { bytes(it.ram) } ?: "–") }
+            LeftToRight { NetMetric(s?.sentRate, s?.netRate) }
         }
         if (open) {
             val y = with(LocalDensity.current) { 34.dp.roundToPx() }

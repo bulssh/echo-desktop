@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
@@ -110,7 +111,7 @@ fun PlayerBar(
     if (narrow) {
         Column(Modifier.fillMaxWidth().background(if (dark) Tones.PlayerBar else colors.surfaceContainerLow)) {
             HorizontalDivider(color = if (dark) Tones.PlayerLine else colors.outlineVariant)
-            PositionRow(state.isLive, seeking, engine.positionMs, duration, { seeking = it }, Modifier.padding(horizontal = 8.dp)) {
+            PositionRow(state.isLive, seeking, state.positionMs(engine), duration, { seeking = it }, Modifier.padding(horizontal = 8.dp)) {
                 seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
             }
             Row(
@@ -138,9 +139,13 @@ fun PlayerBar(
                             modifier = Modifier.padding(top = 2.dp).clickable(enabled = track != null, onClick = onOpenArtist))
                     }
                 }
-                BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
-                PlayButton(loading = state.isLoading || engine.isBuffering, paused = engine.isPaused, size = 36.dp) { player.togglePlay() }
-                BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
+                LeftToRight {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
+                        PlayButton(loading = state.isLoading || engine.isBuffering, paused = engine.isPaused, size = 36.dp) { player.togglePlay() }
+                        BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
+                    }
+                }
                 BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
                 more()
             }
@@ -195,22 +200,24 @@ fun PlayerBar(
             }
             // Centre: transport and position.
             Column(Modifier.weight(1.35f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle) { player.setShuffle(!state.shuffle) }
-                    BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
-                    PlayButton(loading = state.isLoading || engine.isBuffering, paused = engine.isPaused) { player.togglePlay() }
-                    BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
-                    Box {
-                        BarButton(LineIcons.Repeat, repeatLabel(state.repeat), active = state.repeat != RepeatMode.Off) {
-                            player.setRepeat(state.repeat.toggled())
+                LeftToRight {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle) { player.setShuffle(!state.shuffle) }
+                        BarButton(LineIcons.Previous, tr("Previous")) { player.previous() }
+                        PlayButton(loading = state.isLoading || engine.isBuffering, paused = engine.isPaused) { player.togglePlay() }
+                        BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext) { player.next() }
+                        Box {
+                            BarButton(LineIcons.Repeat, repeatLabel(state.repeat), active = state.repeat != RepeatMode.Off) {
+                                player.setRepeat(state.repeat.toggled())
+                            }
+                            if (state.repeat == RepeatMode.One) {
+                                Text("1", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.align(Alignment.TopEnd))
+                            }
                         }
-                        if (state.repeat == RepeatMode.One) {
-                            Text("1", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.align(Alignment.TopEnd))
-                        }
+                        TrackMixButton(state, player)
                     }
-                    TrackMixButton(state, player)
                 }
-                PositionRow(state.isLive, seeking, engine.positionMs, duration, { seeking = it }) {
+                PositionRow(state.isLive, seeking, state.positionMs(engine), duration, { seeking = it }) {
                     seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
                 }
             }
@@ -264,29 +271,31 @@ private fun PositionRow(
     onSeekDone: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (isLive) {
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(colors.error))
-                Text(tr("Live"), fontSize = 11.sp, color = colors.onSurfaceVariant)
+    LeftToRight {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (isLive) {
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(colors.error))
+                    Text(tr("Live"), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                }
+                Spacer(Modifier.weight(1f))
+            } else {
+                val position = seeking?.let { (it * duration).toLong() } ?: positionMs
+                Text(formatDuration(position), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
+                ThinSlider(
+                    value = seeking ?: if (duration > 0) (positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onValueChange = onSeeking,
+                    onValueChangeFinished = onSeekDone,
+                    enabled = duration > 0,
+                    // Arrows: 5 s, Shift/Page: 30 s.
+                    keyStep = if (duration > 0) 5_000f / duration else 0.05f,
+                    keyBigStep = if (duration > 0) 30_000f / duration else 0.25f,
+                    keySnap = false,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(formatDuration(duration), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp))
             }
-            Spacer(Modifier.weight(1f))
-        } else {
-            val position = seeking?.let { (it * duration).toLong() } ?: positionMs
-            Text(formatDuration(position), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
-            ThinSlider(
-                value = seeking ?: if (duration > 0) (positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                onValueChange = onSeeking,
-                onValueChangeFinished = onSeekDone,
-                enabled = duration > 0,
-                // Arrows: 5 s, Shift/Page: 30 s.
-                keyStep = if (duration > 0) 5_000f / duration else 0.05f,
-                keyBigStep = if (duration > 0) 30_000f / duration else 0.25f,
-                keySnap = false,
-                modifier = Modifier.weight(1f),
-            )
-            Text(formatDuration(duration), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp))
         }
     }
 }

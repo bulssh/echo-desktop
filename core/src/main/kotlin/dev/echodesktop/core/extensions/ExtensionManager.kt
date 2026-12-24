@@ -156,14 +156,18 @@ class ExtensionManager(
         }
     }
 
+    @Volatile private var chosenByHand = false
+
     private fun selectInitialExtension(list: List<MusicExtension>) {
+        val last = settings.getString(LAST_EXTENSION_KEY)
         val currentId = current.value?.id
         val stillValid = list.find { it.id == currentId && it.isEnabled }
-        if (stillValid != null) {
+        // Extensions arrive in several steps: until the user picks a source, the last one they used replaces its stand-in.
+        val standIn = !chosenByHand && currentId != last && list.any { it.id == last && it.isEnabled }
+        if (stillValid != null && !standIn) {
             current.value = stillValid
             return
         }
-        val last = settings.getString(LAST_EXTENSION_KEY)
         val extension = list.find { it.id == last && it.isEnabled } ?: list.firstOrNull { it.isEnabled }
         if (extension == null) {
             current.value = null
@@ -174,7 +178,10 @@ class ExtensionManager(
 
     /** Makes [extension] the current music source. */
     fun select(extension: MusicExtension, manual: Boolean = true) {
-        if (manual) settings.putString(LAST_EXTENSION_KEY, extension.id)
+        if (manual) {
+            chosenByHand = true
+            settings.putString(LAST_EXTENSION_KEY, extension.id)
+        }
         current.value = extension
         Telemetry.event("extension.selected") { this["extension"] = extension.id; this["manual"] = manual }
         scope.launch { extension.get("onExtensionSelected") { onExtensionSelected() }.getOrEmit(events.errors) }

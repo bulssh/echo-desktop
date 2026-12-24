@@ -167,7 +167,12 @@ fun EchoTheme(settings: ThemeSettings, systemDark: Boolean, content: @Composable
     MaterialTheme(colorScheme = colorScheme(settings, systemDark), typography = AppTypography, shapes = AppShapes) {
         // Right-click menus in the app's colours, with icons, instead of the default white box.
         val menu = androidx.compose.runtime.remember { dev.echodesktop.app.ui.components.EchoContextMenu() }
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalContextMenuRepresentation provides menu, content = content)
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalContextMenuRepresentation provides menu,
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+                if (dev.echodesktop.app.i18n.I18n.isRightToLeft) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
+            content = content,
+        )
     }
 }
 

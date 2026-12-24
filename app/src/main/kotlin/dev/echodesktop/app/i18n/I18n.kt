@@ -3,6 +3,8 @@ package dev.echodesktop.app.i18n
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
 import java.util.Locale
 
 /** User-interface languages. English strings are the keys; missing entries stay in English. */
@@ -10,7 +12,16 @@ object I18n {
     /** The system locale, captured before any language choice replaces the default. */
     private val systemLocale: Locale = Locale.getDefault()
 
-    val languages = listOf("system" to "System", "en" to "English", "fr" to "Français")
+    val languages: List<Pair<String, String>> = listOf(
+        "system" to "System", "en" to "English", "fr" to "Français",
+        "id" to "Bahasa Indonesia", "cs" to "Čeština", "da" to "Dansk", "de" to "Deutsch", "es" to "Español", "fil" to "Filipino",
+        "it" to "Italiano", "hu" to "Magyar", "nl" to "Nederlands", "nb" to "Norsk bokmål", "pl" to "Polski",
+        "pt" to "Português", "pt-BR" to "Português (Brasil)", "ro" to "Română", "fi" to "Suomi", "sv" to "Svenska",
+        "vi" to "Tiếng Việt", "tr" to "Türkçe", "el" to "Ελληνικά", "be" to "Беларуская", "ru" to "Русский", "sr" to "Српски",
+        "uk" to "Українська", "he" to "עברית", "ar" to "العربية", "hi" to "हिन्दी", "as" to "অসমীয়া", "bn" to "বাংলা",
+        "ta" to "தமிழ்", "th" to "ไทย", "ko" to "한국어", "ja" to "日本語", "zh-CN" to "简体中文", "zh-TW" to "繁體中文",
+    )
+    private val codes = languages.map { it.first }.toSet() - "system"
 
     /** Observed by Compose: changing it updates the interface immediately. */
     var language by mutableStateOf(resolve("system"))
@@ -22,12 +33,47 @@ object I18n {
      */
     fun select(choice: String) {
         language = resolve(choice)
-        Locale.setDefault(if (choice == "system") systemLocale else Locale.forLanguageTag(choice))
+        Locale.setDefault(if (choice == "system") systemLocale else localeOf(choice))
     }
 
-    private fun resolve(choice: String) = if (choice == "system") systemLocale.language else choice
+    /** Locale of the interface, for sizes, percentages and dates. */
+    val locale: Locale get() = if (language == "en") Locale.US else localeOf(language)
 
-    fun tr(text: String): String = if (language == "fr") French[text] ?: text else text
+    /** With 0-9 digits everywhere: numbers also end up in links and file names. */
+    private fun localeOf(code: String): Locale =
+        Locale.Builder().setLanguageTag(code).setUnicodeLocaleKeyword("nu", "latn").build()
+
+    val isRightToLeft: Boolean get() = language == "ar" || language == "he"
+
+    private fun resolve(choice: String) = if (choice == "system") closest(systemLocale) else choice.takeIf { it in codes } ?: "en"
+
+    /** The language Echo speaks that is nearest to [locale]; English when there is none. */
+    internal fun closest(locale: Locale): String = when (val language = locale.language) {
+        "zh" -> if (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in TRADITIONAL)) "zh-TW" else "zh-CN"
+        "no", "nn" -> "nb"
+        "tl" -> "fil"
+        "iw" -> "he"
+        "in" -> "id"
+        "pt" -> if (locale.country == "BR") "pt-BR" else "pt"
+        else -> language.takeIf { it in codes } ?: "en"
+    }
+
+    private val TRADITIONAL = setOf("TW", "HK", "MO")
+    private val loaded = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+
+    /** Texts of [code], read from the application the first time they are needed. */
+    internal fun texts(code: String): Map<String, String> = when (code) {
+        "en" -> emptyMap()
+        "fr" -> French
+        else -> loaded.getOrPut(code) {
+            runCatching {
+                val file = checkNotNull(I18n::class.java.getResource("/i18n/$code.json")) { "No texts for $code" }
+                Json.decodeFromString<Map<String, String>>(file.readText())
+            }.onFailure { LoggerFactory.getLogger(I18n::class.java).warn("Cannot read the texts of {}", code, it) }.getOrDefault(emptyMap())
+        }
+    }
+
+    fun tr(text: String): String = texts(language)[text] ?: text
 }
 
 fun tr(text: String) = I18n.tr(text)
@@ -40,9 +86,9 @@ fun tr(template: String, vararg args: Any?): String {
 
 const val KEY_LANGUAGE = "language"
 
-/** Picks the singular or plural template for [count] (French counts 0 and 1 as singular), then translates it. */
+/** Picks the singular or plural template for [count] (French and Brazilian Portuguese count 0 and 1 as singular), then translates it. */
 fun trCount(count: Number, singular: String, plural: String): String {
     val n = count.toLong()
-    val one = if (I18n.language == "fr") n <= 1 else n == 1L
+    val one = if (I18n.language == "fr" || I18n.language == "pt-BR") n <= 1 else n == 1L
     return tr(if (one) singular else plural, count)
 }

@@ -188,7 +188,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | H13 | `cache_size` | Taille du cache | Identique | 🔁 |
 | H14 | `check_for_updates` | Mises à jour app + extensions | Identique | 🟨 |
 | H15 | `export`, `import` | Export / import des réglages JSON | Identique (sans données sensibles) | 🟨 |
-| H16 | `language` | 36 langues + système | Français et anglais seulement ; les 34 autres langues manquent | ⬜ |
+| H16 | `language` | 36 langues + système | Anglais, français et 34 autres langues + système, choisies dans un menu ; arabe et hébreu de droite à gauche | 🟨 |
 | H17 | Préférences internes | `sleep_timer`, `last_extension`, `priority_<type>`, `search_history`, `last_lyrics_client`, `player_app_color` | Identique | 🟨 |
 
 ## I. Niveau application / système
@@ -202,7 +202,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | I5 | Mise à jour de l'application | GitHub releases / nightly | PackageInstaller | Rien dans l'application : la nouvelle version s'installe avec le `.msi` | ⬜ |
 | I6 | Version / architecture copiables | — | — | Identique | 🟨 |
 | I7 | Widgets d'écran d'accueil (3 formats) | Pochette, titre, contrôles, J'aime, répétition | AppWidget | Pas de widgets d'écran d'accueil sur Windows : **mini-lecteur compact « toujours au premier plan »** + contrôles SMTC + boutons de miniature | 🟨 |
-| I8 | Traductions (38 dossiers) | — | — | Reprises des `strings.xml` amont | ⬜ |
+| I8 | Traductions (38 dossiers) | — | — | Un fichier par langue (`app/src/main/resources/i18n`), écrit pour cette application ; pas de relecture par des locuteurs natifs. La liste des langues est à comparer avec celle du projet amont | 🔁 |
 | I9 | Rapports de plantage | Firebase Crashlytics (optionnel à la compilation) | Firebase | **Aucune télémétrie** ; journaux locaux dans `%LOCALAPPDATA%\Echo\logs` | 🟨 |
 | I10 | Gestion des caches | Lecture, images, APK temporaires | — | Identique + bouton « Vider le cache » | 🟨 |
 | I11 | Injection de dépendances | Koin | — | Koin (multiplateforme) | 🟨 |
