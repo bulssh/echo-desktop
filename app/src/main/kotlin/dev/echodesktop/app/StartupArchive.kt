@@ -66,12 +66,15 @@ internal class StartupArchive(private val app: File, private val version: String
         return made
     }
 
-    /** Same options of the virtual machine as the application: Java refuses an archive made with others. */
+    /**
+     * Same options of the virtual machine and of its modules as the application: Java refuses an archive made with
+     * others. With AOTClassLinking the classes and the lambdas are also linked in advance, not at their first use.
+     */
     internal fun command(java: File, config: File, classpath: String, target: File): List<String> {
         val options = config.readLines(Charsets.ISO_8859_1).map { it.removePrefix("java-options=") }
-            .filter { it.startsWith("-XX:") && !it.startsWith("-XX:SharedArchiveFile") }
+            .filter { (it.startsWith("-XX:") && !it.startsWith("-XX:SharedArchiveFile")) || it.startsWith("--add-") }
         return listOf(java.path) + options +
-            listOf("-Xshare:dump", "-XX:SharedClassListFile=${classes.path}", "-XX:SharedArchiveFile=${target.path}", "-cp", classpath)
+            listOf("-Xshare:dump", "-XX:+AOTClassLinking", "-XX:SharedClassListFile=${classes.path}", "-XX:SharedArchiveFile=${target.path}", "-cp", classpath)
     }
 
     /** The launcher reads its options in this file: replaced in one step, and only by a line of plain letters. */

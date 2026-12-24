@@ -83,6 +83,7 @@ private data class Session(
 
 private fun tellCannotStart(paths: AppPaths, e: Throwable) {
     closeSplash()
+    SystemLook.use()
     JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
 }
 
@@ -115,8 +116,6 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
 
 /** Logging, then what must be recorded from the very start. The first logger takes about 0.1 s to set up. */
 private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long): org.slf4j.Logger {
-    SLF4JBridgeHandler.removeHandlersForRootLogger()
-    SLF4JBridgeHandler.install()
     // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
     dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val log = LoggerFactory.getLogger("EchoDesktop")
@@ -164,8 +163,10 @@ fun main(args: Array<String>) {
             return
         }
     }
-    // A short id per run, on every log line, to tell sessions apart in the files.
-    System.setProperty("echo.session", java.util.UUID.randomUUID().toString().take(8))
+    // A short id per run, on every log line, to tell sessions apart in the files (a secure random
+    // number would load the whole security library first).
+    System.setProperty("echo.session", "%08x".format(kotlin.random.Random.nextInt()))
+    SystemLook.skipAtStart()
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
@@ -184,6 +185,9 @@ fun main(args: Array<String>) {
         val container = buildServices(paths, log) ?: exitProcess(1)
         StartupTimer.step("services ready", "services")
         services.value = container
+        // Java's own logger, that a few libraries use: it opens every jar to find its texts.
+        SLF4JBridgeHandler.removeHandlersForRootLogger()
+        SLF4JBridgeHandler.install()
         if (background) startServices(container)
         instance.listen { received -> container.launchRequests.tryEmit(DeepLinks.parse(received)) }
         if (!background || launchArgs.isNotEmpty()) container.launchRequests.tryEmit(DeepLinks.parse(launchArgs))
@@ -365,7 +369,7 @@ fun main(args: Array<String>) {
                     kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
                 }
             }
-            if (!TRAINING_RUN) {
+            if (!TRAINING_RUN && shown) {
                 LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
                 LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followSources(container) }
             }
@@ -546,11 +550,31 @@ private object TaskbarVinyl {
     }.also { cache = it }
 }
 
+/**
+ * The Windows look of Java's own components. Echo draws everything itself: only the login window and
+ * the "could not start" message have such components, so it is loaded for them and not at each launch,
+ * where it took about 0.2 s before the window.
+ */
+internal object SystemLook {
+    private const val SKIKO_SWITCH = "skiko.rendering.laf.global"
+
+    fun skipAtStart() {
+        if (System.getProperty(SKIKO_SWITCH) == null) System.setProperty(SKIKO_SWITCH, "false")
+    }
+
+    fun use() {
+        runCatching { javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName()) }
+    }
+}
+
 /** The application icon, decoded once ([StartupWarmUp] does it ahead of the window). */
 internal object AppIcon {
     val painter: BitmapPainter? by lazy {
         runCatching {
-            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use { BitmapPainter(javax.imageio.ImageIO.read(it).toComposeImageBitmap()) }
+            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use {
+                // Not with ImageIO, which looks for its plug-ins first.
+                BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap())
+            }
         }.getOrNull()
     }
 }
