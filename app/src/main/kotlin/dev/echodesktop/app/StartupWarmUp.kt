@@ -11,6 +11,7 @@ internal object StartupWarmUp {
     fun start() {
         warm("graphics", ::graphics)
         warm("windowing", ::windowing)
+        warm("icon") { AppIcon.painter }
         warm("network") { javax.net.ssl.SSLContext.getDefault(); okhttp3.OkHttpClient() }
         warm("audio") { MpvEngine.preload() }
     }
@@ -23,7 +24,6 @@ internal object StartupWarmUp {
     private fun graphics() {
         val library = Class.forName("org.jetbrains.skiko.Library")
         library.getMethod("load").invoke(library.getField("INSTANCE").get(null))
-        warm("icon") { AppIcon.painter }
         // The system font manager (DirectWrite) and the default typeface.
         val fonts = org.jetbrains.skia.FontMgr.default
         fonts.matchFamilyStyle("Segoe UI", org.jetbrains.skia.FontStyle.NORMAL)
@@ -33,6 +33,9 @@ internal object StartupWarmUp {
     /** AWT's toolkit and screen list. */
     private fun windowing() {
         java.awt.Toolkit.getDefaultToolkit()
+        // Java's own font manager, which the window's native frame asks for (Compose has another one).
+        warm("fonts") { java.awt.Font(java.awt.Font.DIALOG, java.awt.Font.PLAIN, 12).canDisplay('a') }
         java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        javax.swing.UIManager.getDefaults() // Colours and fonts of the window's frame.
     }
 }

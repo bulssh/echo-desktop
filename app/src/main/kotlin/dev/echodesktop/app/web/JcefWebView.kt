@@ -142,6 +142,7 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) {
         val initial = request.initialUrl
         require(initial.url.startsWith("https://") || initial.url.startsWith("http://")) { "Invalid login URL" }
         val browser = client.createBrowser(initial.url, false, false)
+        dev.echodesktop.app.SystemLook.use()
         val frame = JFrame(title)
         withContext(Dispatchers.Main) {
             frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE

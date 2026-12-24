@@ -9,7 +9,7 @@ import java.io.File
 
 class StartupArchiveTest {
     @TempDir lateinit var app: File
-    private val original = listOf("[Application]", "app.classpath=\$APPDIR\\é.jar", "", "[JavaOptions]", "java-options=-XX:+UseG1GC", "java-options=-Decho.version=1")
+    private val original = listOf("[Application]", "app.classpath=\$APPDIR\\é.jar", "", "[JavaOptions]", "java-options=-XX:+UseG1GC", "java-options=-Decho.version=1", "java-options=--add-exports=a/b=ALL-UNNAMED")
     private val config get() = File(app, "Echo Desktop.cfg")
     private val archive get() = StartupArchive(app, "1", app)
 
@@ -32,6 +32,7 @@ class StartupArchiveTest {
         archive.write(config, enable = true)
         val command = archive.command(File("java"), config, "a.jar;b.jar", File(app, "new"))
         assertTrue("-XX:+UseG1GC" in command)
+        assertTrue("--add-exports=a/b=ALL-UNNAMED" in command)
         assertFalse(command.any { it.startsWith("-Decho") })
         assertEquals(1, command.count { it.startsWith("-XX:SharedArchiveFile") })
         assertEquals("a.jar;b.jar", command.last())
