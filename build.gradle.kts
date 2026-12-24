@@ -25,10 +25,6 @@ subprojects {
         }
         tasks.withType<Test>().configureEach {
             useJUnitPlatform()
-            // The Java shipped in the installer when it is there (see app/build.gradle.kts), as in CI.
-            providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }?.let {
-                javaLauncher.set(project.extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
-            }
             maxHeapSize = "1g"
             testLogging {
                 events("failed")

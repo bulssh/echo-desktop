@@ -13,12 +13,10 @@
 
 ## Point d'étape : démarrage
 
-- **Constat** : le cache de démarrage livré dans le `.msi` (`app.jsa`) était refusé sur toute machine autre que celle de la construction, car Java 21 y retient le chemin de construction des fichiers. La CI ne le voyait pas : elle installait là où elle construisait. Mesuré sur la machine de test : 2,5 s à chaud, sans cache.
-- **Java 25 et son cache** (`app.aot`) : ne dépend plus du chemin, et contient aussi les classes déjà liées et leurs profils. L'essai précédent avait échoué (5,2 s) parce que Java refuse ce cache si l'heure d'un `.jar` change, or Windows Installer enregistre des heures locales. Les `.jar` ont maintenant une heure fixe, remise en place par Echo au premier lancement (`InstalledJars`) : **le premier lancement après une installation reste lent, les suivants profitent du cache**.
-- **En parallèle** (`Main.kt`, `StartupWarmUp`) : le journal et les services se préparent pendant que la fenêtre se crée. L'icône n'est décodée qu'une fois (deux avant), l'icône de notification attend la première image.
-- **Mesuré en CI** (`.msi` installés, 10 à 12 lancements chacun, médianes jusqu'à la première image) : 1,63 s → 0,83 s sur une machine, 2,67 s → 1,93 s sur une autre plus lente, où Java met 1 s à charger son cache (cause à l'étude).
-- **Garde-fou** : la CI installe dans un autre fuseau horaire et sans le dossier de construction, puis échoue si Java refuse le cache.
-- **0,5 s** : pas atteint à froid. L'ouverture instantanée (Echo prêt dans la zone de notification, réglage activé par défaut) reste le moyen d'y arriver.
+- **Gardé, en parallèle** (`Main.kt`, `StartupWarmUp`) : le journal et les services se préparent pendant que la fenêtre se crée. L'icône n'est décodée qu'une fois, l'icône de notification attend la première image. Sur la machine de test, l'application met 0,8 s de son début à la première image, contre 2,3 s avant (cette mesure inclut l'effet du cache ci-dessous).
+- **Retiré : Java 25 et son cache** (`app.aot`). Accepté par Java sur la machine de test, il y ajoutait 13 s avant le début de l'application, à chaque lancement (14 à 16 s en tout). La CI ne montrait que 0,5 à 1 s de retard à cet endroit. Désactivé par défaut (`-Pecho.aotCache=true` pour l'essayer) ; ne pas le remettre sans mesure sur une machine installée.
+- **Situation actuelle** : Java 21 et `app.jsa`, comme avant. Cette archive reste refusée une fois installée, car elle retient le chemin de construction : le démarrage se fait donc sans cache.
+- **Garde-fou** : la CI installe dans un autre fuseau horaire et sans le dossier de construction, et échoue si la première image dépasse 8 s.
 - Au passage : l'identifiant de session, vide dans le journal (`[-]`), est de nouveau écrit.
 
 ## Point d'étape : écarts entre la mission et le code
