@@ -1,13 +1,10 @@
 package dev.echodesktop.core.library
 
+import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.brahmkshatriya.echo.common.models.Track
-import dev.echodesktop.core.security.SealedFiles
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.core.util.AtomicFiles
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -23,14 +20,17 @@ data class StoredPlaylist(
     /** Epoch milliseconds. */
     val created: Long = 0,
     val tracks: List<Track> = emptyList(),
+    /** What the playlist was made from by Echo (a downloaded album…); null for a playlist of the user. */
+    val origin: String? = null,
+    /** Picture of [origin], used without a [cover]. */
+    val image: ImageHolder? = null,
 )
 
 /**
  * Playlists and liked tracks saved in [dir], one file per playlist.
  *
- * Every change is on disk before the call returns, and an interrupted write leaves the previous
- * version in place. The version before the last change is also kept (`*.bak`) and used if the
- * file turns out to be damaged; a damaged file is set aside (`*.corrupt`), never deleted.
+ * Every change is on disk before the call returns, and a damaged or interrupted write falls back
+ * to the version before it (see [BackedUpFile]).
  * A change that cannot be saved (disk full…) throws and leaves the playlist as it was.
  *
  * [key] tells tracks apart: two tracks with the same key are the same track.
@@ -41,7 +41,6 @@ class PlaylistStore(
     private val now: () -> Long = System::currentTimeMillis,
     private val key: (Track) -> String = { it.id },
 ) {
-    private val log = LoggerFactory.getLogger(PlaylistStore::class.java)
     private var loaded: LinkedHashMap<String, StoredPlaylist>? = null
     private var likedKeys: Pair<StoredPlaylist, Set<String>>? = null
 
@@ -60,10 +59,11 @@ class PlaylistStore(
 
     @Synchronized
     fun create(title: String, description: String?): StoredPlaylist {
-        val latest = playlists().values.maxOfOrNull { it.created } ?: 0
-        // Strictly increasing, so the order stays the same even if the clock goes back.
-        return save(StoredPlaylist(UUID.randomUUID().toString(), title, description, created = maxOf(now(), latest + 1)))
+        return save(StoredPlaylist(UUID.randomUUID().toString(), title, description, created = nextDate()))
     }
+
+    /** Strictly increasing, so the order stays the same even if the clock goes back. */
+    private fun nextDate() = maxOf(now(), (playlists().values.maxOfOrNull { it.created } ?: 0) + 1)
 
     @Synchronized
     fun edit(id: String, title: String, description: String?): StoredPlaylist {
@@ -89,10 +89,7 @@ class PlaylistStore(
     fun delete(id: String) {
         require(id != LIKED) { "The liked tracks cannot be deleted" }
         val playlist = playlists()[id] ?: return
-        // The backup goes first: alone, it would bring the playlist back at the next start.
-        for (file in listOf(backup(id), file(id))) {
-            if (!file.delete() && file.exists()) throw IOException("Cannot delete the playlist ${playlist.title}")
-        }
+        file(id).delete()
         playlists().remove(id)
         playlist.cover?.let { File(dir, it).delete() }
     }
@@ -108,6 +105,22 @@ class PlaylistStore(
         if (fresh.isEmpty()) return before
         val tracks = before.tracks.toMutableList().apply { addAll(index.coerceIn(0, size), fresh) }
         return save(before.copy(tracks = tracks))
+    }
+
+    /**
+     * Adds [track] to the playlist made from [origin], created if needed with [model]'s details.
+     * [order] is the place of a track in the origin: tracks arrive in any order and end up sorted,
+     * without undoing what the user moved or added.
+     */
+    @Synchronized
+    fun collect(origin: String, model: StoredPlaylist, track: Track, order: (Track) -> Int?): StoredPlaylist {
+        val before = playlists().values.find { it.origin == origin } ?: model.copy(
+            id = UUID.randomUUID().toString(), created = nextDate(), tracks = emptyList(), origin = origin,
+        )
+        if (contains(before, track)) return before
+        val own = order(track)
+        val index = own?.let { before.tracks.indexOfFirst { other -> order(other)?.let { it > own } == true } }?.takeIf { it >= 0 }
+        return save(before.copy(tracks = before.tracks.toMutableList().apply { add(index ?: size, track) }))
     }
 
     /** Removes the tracks at [indexes] of [shown], the list the caller was looking at. */
@@ -175,11 +188,7 @@ class PlaylistStore(
     private fun save(playlist: StoredPlaylist): StoredPlaylist {
         val map = playlists()
         val stored = if (playlist.created == 0L) playlist.copy(created = now()) else playlist
-        val target = file(stored.id)
-        // The backup is written the same safe way; without it the change itself is still saved.
-        runCatching { AtomicFiles.readOrNull(target)?.let { AtomicFiles.write(backup(stored.id), it) } }
-            .onFailure { log.warn("Cannot keep the previous version of a playlist", it) }
-        SealedFiles.write(target, json.encodeToString(StoredPlaylist.serializer(), stored).encodeToByteArray(), cipher)
+        file(stored.id).write(stored)
         map[stored.id] = stored
         return stored
     }
@@ -194,47 +203,17 @@ class PlaylistStore(
         val names = if (dir.exists()) dir.list() ?: throw IOException("Cannot read the playlists folder") else emptyArray()
         val ids = names.mapNotNull { name -> SUFFIXES.firstOrNull(name::endsWith)?.let(name::removeSuffix) }.toSortedSet()
         val map = LinkedHashMap<String, StoredPlaylist>()
-        ids.forEach { id -> read(id)?.let { map[id] = it } }
+        ids.forEach { id -> file(id).read()?.let { map[id] = it.copy(id = id) } }
         loaded = map
         return map
     }
 
-    private fun read(id: String): StoredPlaylist? {
-        val main = file(id)
-        decode(main, id)?.let { return it }
-        val previous = decode(backup(id), id)
-        if (main.exists()) {
-            val aside = File(dir, "$id.${now()}.corrupt")
-            if (!main.renameTo(aside)) throw IOException("Cannot set the damaged playlist ${main.name} aside")
-            log.error("Playlist {} is damaged, kept as {}; previous version {}", id, aside.name, if (previous != null) "restored" else "not available")
-        }
-        if (previous != null) AtomicFiles.readOrNull(backup(id))?.let { AtomicFiles.write(main, it) }
-        return previous
-    }
-
-    /** The playlist in [file], or null if it is missing or damaged. */
-    private fun decode(file: File, id: String): StoredPlaylist? = try {
-        SealedFiles.readOrNull(file, cipher)?.let { json.decodeFromString(StoredPlaylist.serializer(), it.decodeToString()).copy(id = id) }
-    } catch (e: SerializationException) {
-        log.error("Cannot decode {}: {}", file.name, e.javaClass.simpleName)
-        null
-    } catch (e: IllegalArgumentException) {
-        log.error("Cannot decode {}: {}", file.name, e.javaClass.simpleName)
-        null
-    } catch (e: java.security.GeneralSecurityException) {
-        log.error("Cannot decrypt {}: {}", file.name, e.javaClass.simpleName)
-        null
-    }
-
-    private fun file(id: String) = File(dir, id + SUFFIX)
-    private fun backup(id: String) = File(dir, id + BACKUP_SUFFIX)
+    private fun file(id: String) = BackedUpFile(File(dir, id + SUFFIX), StoredPlaylist.serializer(), cipher)
 
     companion object {
         /** Id of the playlist of liked tracks: always there, cannot be renamed or deleted. */
         const val LIKED = "liked"
         private const val SUFFIX = ".json"
-        private const val BACKUP_SUFFIX = ".json.bak"
-        private val SUFFIXES = listOf(BACKUP_SUFFIX, SUFFIX)
-        private val json = Json { ignoreUnknownKeys = true }
+        private val SUFFIXES = listOf(SUFFIX + BackedUpFile.BACKUP, SUFFIX)
     }
 }

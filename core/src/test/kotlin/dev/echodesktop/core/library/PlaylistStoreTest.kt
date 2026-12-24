@@ -165,6 +165,21 @@ class PlaylistStoreTest {
     }
 
     @Test
+    fun `downloaded tracks end up in the order of the album, whatever the order they arrive in`() {
+        val order = { t: Track -> t.id.toIntOrNull() }
+        fun collect(id: String) = store().collect("a:album", StoredPlaylist("", "Album"), track(id), order)
+        listOf("3", "1", "2", "1").forEach { collect(it) }
+        val p = collect("4").id
+        assertEquals(listOf("1", "2", "3", "4"), store().ids(p))
+        store().run { add(p, 4, listOf(track("mine"))); remove(p, find(p)!!.tracks, listOf(1)) }
+        collect("5")
+        assertEquals(listOf("1", "3", "4", "mine", "5"), store().ids(p))
+        assertEquals(listOf("Liked", "Album"), store().all().map { it.title })
+        store().delete(p)
+        assertEquals(listOf("5"), store().ids(collect("5").id))
+    }
+
+    @Test
     fun `with a key nothing readable is written`() {
         val cipher = KeyFileCipher(File(root, "key"))
         val s = store(cipher)

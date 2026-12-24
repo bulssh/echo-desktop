@@ -16,6 +16,7 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.builtin.LocalCovers
 import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.app.builtin.UnifiedExtension
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.downloads.DownloadEnvironment
 import dev.echodesktop.core.downloads.DownloadManager
@@ -130,7 +131,14 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         scope = scope,
         cipher = cipher,
     ).apply {
-        onCompleted = { rescanLocalMusic() }
+        onCompleted = { file ->
+            (builtins.unified.value as? UnifiedExtension)?.let { unified ->
+                val done = tasks.value.lastOrNull { it.file == file.absolutePath }?.context
+                runCatching { if (done != null) unified.addDownload(done, tasks.value.map { it.context }) }
+                    .onFailure { log.warn("Cannot add a download to its playlist", it) }
+            }
+            rescanLocalMusic()
+        }
     }
 
     init {
@@ -147,7 +155,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
             val keep = extensionId != OfflineExtension.ID && track.cover != null // a source's own cover
             if (keep) return@restoredCover null
             // A local track (its id is its path), or a track of a source that was downloaded.
-            val file = if (extensionId == OfflineExtension.ID) File(track.id) else player.downloadedFile.invoke(extensionId, track.id)
+            val file = if (extensionId == OfflineExtension.ID) File(track.id) else player.downloadedFile.invoke(extensionId, track)
             (if (extensionId == OfflineExtension.ID) offline?.coverOf(track) else null)
                 ?: file?.takeIf { it.isFile }?.let { f ->
                     dev.echodesktop.app.builtin.LocalCovers.downloadCovers[dev.echodesktop.app.builtin.LocalCovers.pathKey(f.path)]
@@ -155,10 +163,12 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
                 }
         }
         // Downloaded tracks are played from disk rather than streamed.
-        player?.downloadedFile = { extensionId, trackId ->
+        player?.downloadedFile = { extensionId, track ->
+            // A download made in the service is also the one of the same track in Unified, and the other way round.
+            val source = UnifiedExtension.sourceOf(extensionId, track)
             downloads.tasks.value.lastOrNull {
                 it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed &&
-                    it.context.extensionId == extensionId && it.context.track.id == trackId
+                    it.context.track.id == track.id && UnifiedExtension.sourceOf(it.context.extensionId, it.context.track) == source
             }?.file?.let(::File)
         }
     }

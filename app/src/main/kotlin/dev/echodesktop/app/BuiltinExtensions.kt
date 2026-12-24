@@ -8,6 +8,8 @@ import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionSource
 import dev.echodesktop.core.library.PlaylistStore
+import dev.echodesktop.core.library.SavedItems
+import dev.echodesktop.core.downloads.DownloadTask
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.playback.SourceFetcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,8 +23,9 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
     private val offlinePlaylists = PlaylistStore(File(container.paths.database, "playlists/offline"))
     /** Encrypted like the queue: tracks of a service can carry access tokens. */
     private val unifiedPlaylists = PlaylistStore(File(container.paths.database, "playlists/unified"), cipher, key = UnifiedExtension::trackKey)
+    private val savedItems = SavedItems(File(container.paths.database, "playlists/saved-unified.json"), cipher, UnifiedExtension::itemKey)
     val offline: Lazy<ExtensionClient> = lazy {
-        OfflineExtension(library, container.paths.musicFolder, offlinePlaylists, unifiedPlaylists)
+        OfflineExtension(library, container.paths.musicFolder, offlinePlaylists, unifiedPlaylists, savedItems)
     }
 
     val downloader: Lazy<ExtensionClient> = lazy {
@@ -32,7 +35,8 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
     }
 
     val unified: Lazy<ExtensionClient> = lazy {
-        UnifiedExtension(unifiedPlaylists, { (offline.value as OfflineExtension).current(it) }) { container.extensions.music.value }
+        fun finished() = container.downloads.tasks.value.filter { it.status == DownloadTask.Status.Completed }.map { it.context }
+        UnifiedExtension(unifiedPlaylists, savedItems, ::finished, { (offline.value as OfflineExtension).current(it) }) { container.extensions.music.value }
     }
 
     private val state = MutableStateFlow<List<Result<ExtensionEntry>>?>(null)

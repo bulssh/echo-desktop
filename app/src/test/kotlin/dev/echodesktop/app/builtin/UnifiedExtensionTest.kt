@@ -8,6 +8,7 @@ import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.helpers.ClientException
 import dev.brahmkshatriya.echo.common.helpers.Injectable
 import dev.brahmkshatriya.echo.common.models.Album
+import dev.brahmkshatriya.echo.common.models.DownloadContext
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Feed
@@ -23,6 +24,7 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.Settings
 import dev.echodesktop.core.library.PlaylistStore
+import dev.echodesktop.core.library.SavedItems
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -56,6 +58,7 @@ class UnifiedExtensionTest {
 
     @TempDir lateinit var dir: File
     private val fakes = listOf("one", "two").associateWith { Fake(it) }
+    private var downloads = listOf<DownloadContext>()
     private var installed = listOf("one", "two")
 
     private fun ext(id: String) = MusicExtension(
@@ -66,7 +69,9 @@ class UnifiedExtensionTest {
     private val unified by lazy { start() }
 
     /** The extension as after a start of the application. */
-    private fun start() = UnifiedExtension(PlaylistStore(dir, key = UnifiedExtension::trackKey)) { installed.map(::ext) }
+    private fun start() = UnifiedExtension(
+        PlaylistStore(dir, key = UnifiedExtension::trackKey), SavedItems(File(dir, "saved.json"), key = UnifiedExtension::itemKey), { downloads },
+    ) { installed.map(::ext) }
     private suspend fun UnifiedExtension.track(tab: Int): Track {
         val feed = loadHomeFeed()
         return (feed.getPagedData(feed.tabs[tab]).pagedData.loadAll().single() as Shelf.Lists.Tracks).list.single()
@@ -93,7 +98,7 @@ class UnifiedExtensionTest {
         unified.addTracksToPlaylist(playlist, emptyList(), 0, listOf(unified.track(1), unified.track(0)))
         val again = start()
         val library = again.loadLibraryFeed()
-        val shown = library.getPagedData(library.tabs.first()).pagedData.loadAll().map { (it as Shelf.Item).media as Playlist }
+        val shown = library.getPagedData(library.tabs.first()).pagedData.loadAll().filterIsInstance<Shelf.Item>().map { it.media as Playlist }
         assertEquals("Mix", shown.last().title)
         val tracks = again.loadTracks(again.loadPlaylist(shown.last())).loadAll()
         assertEquals(listOf("url-two", "url-one"), tracks.map { again.loadTrack(it, false).streamables.single().id })
@@ -120,6 +125,48 @@ class UnifiedExtensionTest {
         installed = listOf("one")
         unified.likeItem(two, false)
         assertFalse(unified.isItemLiked(two))
+    }
+
+    @Test
+    fun `items of every service can be saved and are found by kind after a restart`() = runBlocking {
+        val track = unified.track(0); val album = unified.track(1).album!!
+        assertTrue(track.isSaveable && album.isSaveable)
+        unified.saveToLibrary(track, true)
+        unified.saveToLibrary(album, true)
+        val again = start()
+        assertTrue(again.isItemSaved(album))
+        assertFalse(again.isItemSaved(unified.track(0).album!!)) // Same id, other service.
+        val feed = again.category("Saved")
+        assertEquals(3, feed.tabs.size)
+        assertEquals(listOf(album, track), feed.getPagedData(feed.tabs[0]).pagedData.loadAll().map { (it as Shelf.Item).media })
+        assertEquals(listOf<EchoMediaItem>(track), feed.getPagedData(feed.tabs[2]).pagedData.loadAll().map { (it as Shelf.Item).media })
+        again.saveToLibrary(album, false)
+        assertFalse(again.isItemSaved(album))
+        assertFailsWith<ClientException.NotSupported> { again.saveToLibrary(Track("x", "x"), true) }
+        Unit
+    }
+
+    private suspend fun UnifiedExtension.category(title: String): Feed<Shelf> {
+        val library = loadLibraryFeed()
+        return library.getPagedData(library.tabs.first()).pagedData.loadAll().filterIsInstance<Shelf.Category>().first { it.title == title }.feed!!
+    }
+
+    @Test
+    fun `a downloaded album becomes one playlist, whether downloaded in its service or in Unified`() = runBlocking {
+        val album = Album("a", "Album")
+        val all = (0..2).map { DownloadContext("one", Track("$it", "T$it"), it, album) }
+        val inUnified = with(UnifiedExtension) { DownloadContext(UnifiedExtension.ID, all[1].track.tag("one"), 1, album.tag("one")) }
+        val single = DownloadContext("two", Track("s", "Single"), null, null)
+        listOf(all[2], inUnified, all[0], single).forEach { downloads += it; unified.addDownload(it, all) }
+        val playlist = unified.listEditablePlaylists(null).map { it.first }.single { it.title == "Album" }
+        assertEquals("true", playlist.extras[OfflineExtension.KEY_LOCAL])
+        val tracks = unified.loadTracks(playlist).loadAll()
+        assertEquals(listOf("T0", "T1", "T2"), tracks.map { it.title })
+        assertEquals(setOf<String?>("one"), tracks.map { it.extras[UnifiedExtension.KEY] }.toSet())
+        assertEquals(listOf("Single", "Album"), unified.category("Downloads").run { getPagedData(tabs.first()) }.pagedData.loadAll().map { (it as Shelf.Item).media.title })
+        // Downloading a playlist of Unified itself does not make a copy of it.
+        unified.addDownload(DownloadContext(UnifiedExtension.ID, tracks[0], 0, playlist), all)
+        assertEquals(2, unified.listEditablePlaylists(null).size)
     }
 
     @Test

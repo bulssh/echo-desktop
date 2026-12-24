@@ -11,12 +11,14 @@ import dev.brahmkshatriya.echo.common.clients.LyricsClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
+import dev.brahmkshatriya.echo.common.clients.SaveClient
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.brahmkshatriya.echo.common.clients.ShareClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.helpers.ClientException
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.DownloadContext
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Feed
@@ -36,7 +38,11 @@ import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import dev.echodesktop.core.library.PlaylistStore
+import dev.echodesktop.core.library.SavedItems
+import dev.echodesktop.core.library.StoredPlaylist
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 
@@ -49,18 +55,23 @@ import java.io.File
  * The playlists of the services are shown read-only here, as on Android.
  */
 class UnifiedExtension(
-    store: PlaylistStore,
+    private val store: PlaylistStore,
+    private val saved: SavedItems,
+    /** What has been downloaded, the oldest first. */
+    private val downloads: () -> List<DownloadContext> = { emptyList() },
     /** Current details of a stored track of the Offline extension. */
-    localTrack: (Track) -> Track = { it },
+    private val localTrack: (Track) -> Track = { it },
     private val others: () -> List<MusicExtension>,
 ) :
     ExtensionClient, HomeFeedClient, SearchFeedClient, LibraryFeedClient, TrackClient, AlbumClient, ArtistClient,
-    PlaylistEditCoverClient, RadioClient, LyricsClient, ShareClient, LikeClient {
+    PlaylistEditCoverClient, RadioClient, LyricsClient, ShareClient, LikeClient, SaveClient {
 
     private val log = LoggerFactory.getLogger(UnifiedExtension::class.java)
-    private val playlists = LocalPlaylists(store, mapOf(KEY to ID)) { track ->
-        if (track.extras[KEY] == OfflineExtension.ID) localTrack(track).tag(OfflineExtension.ID) else track
-    }
+    private val playlists = LocalPlaylists(store, mapOf(KEY to ID), isLocal = ::isOnDisk, refresh = ::current)
+
+    private fun current(track: Track) = if (track.extras[KEY] == OfflineExtension.ID) localTrack(track).tag(OfflineExtension.ID) else track
+    private fun isOnDisk(track: Track) = track.extras[OfflineExtension.KEY_LOCAL] == "true" ||
+        downloads().any { it.track.id == track.id && sourceOf(it.extensionId, it.track) == track.extras[KEY] }
 
     override suspend fun getSettingItems(): List<Setting> = emptyList()
     override fun setSettings(settings: Settings) = Unit // No settings of its own.
@@ -86,14 +97,63 @@ class UnifiedExtension(
     override suspend fun loadHomeFeed() = tabbedFeed<HomeFeedClient> { loadHomeFeed() }
     override suspend fun loadSearchFeed(query: String) = tabbedFeed<SearchFeedClient> { loadSearchFeed(query) }
 
-    /** The mixed playlists first, then one tab per extension. */
+    /** What Unified keeps itself first (as on Android: saved, downloads, playlists), then one tab per extension. */
     override suspend fun loadLibraryFeed(): Feed<Shelf> {
         val services = tabbedFeed<LibraryFeedClient> { loadLibraryFeed() }
         return Feed(listOf(Tab(ID, tr("My playlists"))) + services.tabs) { tab ->
-            if (tab == null || tab.id == ID) playlists.all().map { it.toShelf() }.toFeed<Shelf>().getPagedData(null)
+            if (tab == null || tab.id == ID) ownLibrary().toFeed<Shelf>().getPagedData(null)
             else services.getPagedData(tab)
         }
     }
+
+    private suspend fun ownLibrary(): List<Shelf> = listOf(
+        Shelf.Category("saved", tr("Saved"), itemsFeed { saved.all().map { if (it is Track) current(it) else it } }),
+        Shelf.Category("downloads", tr("Downloads"), itemsFeed(::downloadedItems)),
+    ) + playlists.all().map { it.toShelf() }
+
+    /** Read when the page is opened, with a tab per kind of item if there are several. */
+    private suspend fun itemsFeed(load: () -> List<EchoMediaItem>): Feed<Shelf> {
+        fun kind(item: EchoMediaItem) = when (item) {
+            is Track -> "Tracks"
+            is Album -> "Albums"
+            is Artist -> "Artists"
+            is Playlist -> "Playlists"
+            is Radio -> "Radio"
+        }
+        val kinds = withContext(Dispatchers.IO) { load() }.map(::kind).distinct()
+        val tabs = if (kinds.size < 2) emptyList() else listOf(Tab("", tr("All"))) + kinds.map { Tab(it, tr(it)) }
+        return Feed(tabs) { tab ->
+            val shown = withContext(Dispatchers.IO) { load() }.filter { tab == null || tab.id.isEmpty() || kind(it) == tab.id }
+            shown.map { it.toShelf() }.toFeed<Shelf>().getPagedData(null)
+        }
+    }
+
+    /** Albums and playlists that were downloaded, and tracks downloaded on their own; the latest first. */
+    private fun downloadedItems(): List<EchoMediaItem> = downloads().asReversed()
+        .map { done -> (done.context ?: done.track).let { if (KEY in it.extras) it else it.tag(done.extensionId) } }
+        .distinctBy(::itemKey)
+
+    /**
+     * Files a finished download in the playlist of the album or playlist it was part of, as on
+     * Android; [all] are the downloads known, to put the tracks in their order.
+     */
+    suspend fun addDownload(done: DownloadContext, all: List<DownloadContext>) {
+        val origin = done.context ?: return
+        if (origin is Track || origin is Playlist && playlists.owns(origin)) return // Already a playlist here.
+        fun key(context: DownloadContext) = context.context?.let { sourceOf(context.extensionId, it) + "\u0000" + it.id }
+        val originKey = key(done) ?: return
+        fun tagged(context: DownloadContext) = context.track.tag(sourceOf(context.extensionId, context.track))
+        val order = all.filter { key(it) == originKey }.associate { trackKey(tagged(it)) to it.sortOrder }
+        val model = StoredPlaylist("", origin.title, tr("Downloaded"), image = origin.cover)
+        withContext(Dispatchers.IO) { store.collect(originKey, model, tagged(done)) { order[trackKey(it)] } }
+    }
+
+    // Kept here for items of any service, as on Android.
+    override suspend fun saveToLibrary(item: EchoMediaItem, shouldSave: Boolean) {
+        if (shouldSave) source(item) // Refuses an item whose source is unknown.
+        withContext(Dispatchers.IO) { saved.set(item, shouldSave) }
+    }
+    override suspend fun isItemSaved(item: EchoMediaItem): Boolean = withContext(Dispatchers.IO) { saved.contains(item) }
 
     override suspend fun loadTrack(track: Track, isDownload: Boolean): Track {
         val ext = source(track)
@@ -182,6 +242,12 @@ class UnifiedExtension(
         /** Extra added to every item: id of the extension that produced it. */
         const val KEY = "unified_extension_id"
 
+        /** The extension an item met in [extensionId] comes from: Unified shows those of the others. */
+        fun sourceOf(extensionId: String, item: EchoMediaItem): String =
+            if (extensionId == ID) item.extras[KEY] ?: ID else extensionId
+
+        fun itemKey(item: EchoMediaItem) = "${item.extras[KEY]}\u0000${item.javaClass.simpleName}\u0000${item.id}"
+
         /** Two services can use the same id for different tracks. */
         fun trackKey(track: Track) = "${track.extras[KEY]}\u0000${track.id}"
 
@@ -193,9 +259,10 @@ class UnifiedExtension(
 
         private fun Map<String, String>.withSource(id: String) = if (this[KEY] == id) this else this + (KEY to id)
 
-        fun Artist.tagArtist(id: String) = copy(extras = extras.withSource(id))
+        fun Artist.tagArtist(id: String) = copy(isSaveable = true, extras = extras.withSource(id))
 
         fun Track.tag(id: String): Track = copy(
+            isSaveable = true,
             extras = extras.withSource(id),
             album = album?.let { it.tag(id) as Album },
             artists = artists.map { it.tagArtist(id) },
@@ -204,11 +271,11 @@ class UnifiedExtension(
 
         fun EchoMediaItem.tag(id: String): EchoMediaItem = when (this) {
             is Track -> tag(id)
-            is Album -> copy(extras = extras.withSource(id), artists = artists.map { it.tagArtist(id) })
+            is Album -> copy(isSaveable = true, extras = extras.withSource(id), artists = artists.map { it.tagArtist(id) })
             is Artist -> tagArtist(id)
             // Read-only here: only the playlists of Unified itself are edited in Unified.
-            is Playlist -> copy(isEditable = false, extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
-            is Radio -> copy(extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
+            is Playlist -> copy(isEditable = false, isSaveable = true, extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
+            is Radio -> copy(isSaveable = true, extras = extras.withSource(id), authors = authors.map { it.tagArtist(id) })
         }
 
         fun Shelf.tag(id: String): Shelf = when (this) {
