@@ -119,7 +119,6 @@ private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long
     // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
     dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val log = LoggerFactory.getLogger("EchoDesktop")
-    JavaLogs.ready = true
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
     val loggingReady = StartupTimer.sinceLaunch()
@@ -140,7 +139,6 @@ private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long
 
 fun main(args: Array<String>) {
     val mainEntered = StartupTimer.sinceLaunch()
-    StartupSampler.start()
     // Started by Windows at sign-in: stay hidden in the tray until the user opens Echo. The
     // launcher's splash closes when the window shows; a start hidden in the tray has none.
     val background = dev.echodesktop.platformwindows.AutoStart.BACKGROUND_ARG in args
@@ -150,7 +148,7 @@ fun main(args: Array<String>) {
     // Named here, the logging library is not searched for in every jar.
     System.setProperty("slf4j.provider", "ch.qos.logback.classic.spi.LogbackServiceProvider")
     System.setProperty("slf4j.internal.verbosity", "WARN")
-    // Must be set before the first logger is created (used by LogFiles).
+    // Must be set before the first logger is created (used by logback.xml).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
     // Native libraries shipped with the installer (libmpv) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
@@ -331,7 +329,6 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 StartupTimer.step("first frame", "first_frame")
-                StartupSampler.stop()
                 WindowTelemetry.watchMain(window)
                 shown = true
                 startServices(container)

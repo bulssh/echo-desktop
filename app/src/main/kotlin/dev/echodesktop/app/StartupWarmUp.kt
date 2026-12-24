@@ -8,8 +8,6 @@ import kotlin.concurrent.thread
  * Nothing here is required: whoever needs a piece first loads it, or waits for the rest of it.
  */
 internal object StartupWarmUp {
-    val OLD = java.lang.Boolean.getBoolean("bench.old")
-
     fun start() {
         warm("graphics", ::graphics)
         warm("windowing", ::windowing)
