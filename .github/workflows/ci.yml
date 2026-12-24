@@ -37,9 +37,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            25
-            21
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, lint and unit tests
         run: ./gradlew --no-daemon check detekt
@@ -112,9 +110,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            25
-            21
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Download latest public releases (not stored, not redistributed)
         env:
@@ -186,9 +182,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            25
-            21
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Fetch libmpv
         shell: bash
@@ -278,15 +272,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "telemetry journal is not usable" }
           # On and off once each here; more rounds, to measure the cost, after the publication.
           .github\scripts\telemetry_cost.ps1 -Exe $exe.FullName -Rounds 1
-          # Java must accept its start-up cache from the second launch on, or each launch takes three times as long.
-          $env:JAVA_TOOL_OPTIONS = "-Xlog:aot:file=$env:RUNNER_TEMP\aot.txt"
-          $app = Start-Process $exe.FullName -PassThru
-          Start-Sleep -Seconds 8
-          Stop-Process -Id $app.Id -Force
-          $env:JAVA_TOOL_OPTIONS = $null
-          Start-Sleep -Seconds 1
-          if (-not (Select-String -Path "$env:RUNNER_TEMP\aot.txt" -Pattern "Opened AOT cache" -Quiet) -or
-            (Select-String -Path "$env:RUNNER_TEMP\aot.txt" -Pattern "\[error" -Quiet)) { Get-Content "$env:RUNNER_TEMP\aot.txt" -TotalCount 40; throw "start-up cache refused" }
+          # A slow start is a defect too, on the launches after the first one (telemetry_cost.ps1 made some).
+          $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
+          if ($first -gt 8000) { throw "first frame after $first ms" }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
