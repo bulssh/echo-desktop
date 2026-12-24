@@ -242,7 +242,8 @@ internal class DevTelemetry(
             listOf("old", "new").forEach { k -> event.props.computeIfPresent(k) { _, _ -> Redactor.MASK } }
         }
         val state = Telemetry.state
-        val n = seq.incrementAndGet()
+        // Recorded once the databases are open, after events of the same millisecond: it still comes first.
+        val n = if (event.name == "app.start") 0 else seq.incrementAndGet()
         val screen = state.screen
         val window = state.window
         if (event.name == "app.window") windowTimes.enter(event.props["to"].toString())
