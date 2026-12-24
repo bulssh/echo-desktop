@@ -46,7 +46,8 @@ Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
 | Glisser-déposer annoncé mais absent | Fichiers audio et `.eapk` déposés sur la fenêtre |
 | Couleur personnalisée ou de Windows | Réglages, Apparence |
 
-- **Reste** : langues autres que le français et l'anglais, mise à jour depuis l'application.
+- **Langues** : 34 traductions ajoutées à l'anglais et au français (`app/src/main/resources/i18n/<code>.json`, clés = textes anglais) ; un texte absent reste en anglais. Arabe et hébreu s'affichent de droite à gauche ; lecture, égaliseur et graphiques restent de gauche à droite (`LeftToRight`). Traductions non relues par des locuteurs natifs.
+- **Reste** : mise à jour depuis l'application.
 - **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
 
 ## Point d'étape : ralenti propre sans changement de hauteur

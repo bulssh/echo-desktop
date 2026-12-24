@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,17 +86,19 @@ fun SimpleEqualizer(effects: AudioEffects, onChange: (AudioEffects) -> Unit) {
                     label = { Text(tr(name)) }, shape = MaterialTheme.shapes.small)
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(46.dp)) {
-                    val db = effects.equalizerDb[i]
-                    Text((if (db > 0) "+" else "") + "$db dB", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    VerticalGainSlider(
-                        db.toFloat(), AudioEffects.MAX_GAIN_DB.toFloat(),
-                        onChange = { v -> onChange(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.roundToInt() })) },
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    )
-                    Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = 11.sp, fontWeight = null)
+        LeftToRight {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(46.dp)) {
+                        val db = effects.equalizerDb[i]
+                        Text((if (db > 0) "+" else "") + "$db dB", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        VerticalGainSlider(
+                            db.toFloat(), AudioEffects.MAX_GAIN_DB.toFloat(),
+                            onChange = { v -> onChange(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.roundToInt() })) },
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                        Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = 11.sp, fontWeight = null)
+                    }
                 }
             }
         }
