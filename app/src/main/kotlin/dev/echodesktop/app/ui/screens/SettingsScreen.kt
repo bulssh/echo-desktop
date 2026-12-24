@@ -54,6 +54,7 @@ import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.ui.ThemeMode
 import dev.echodesktop.app.ui.ThemeStore
 import dev.echodesktop.app.ui.components.Labeled
+import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
@@ -134,14 +135,16 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
-                    androidx.compose.material3.OutlinedTextField(
-                        typed,
-                        { text ->
-                            typed = text.take(7)
-                            ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
-                        },
-                        modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
-                    )
+                    LeftToRight {
+                        androidx.compose.material3.OutlinedTextField(
+                            typed,
+                            { text ->
+                                typed = text.take(7)
+                                ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
+                            },
+                            modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
+                        )
+                    }
                     if (dev.echodesktop.platformwindows.WindowsPlatform.isWindows) {
                         FilterChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr("Windows color")) },
                             modifier = Modifier.align(Alignment.CenterVertically))

@@ -120,9 +120,9 @@ fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, engineRate:
         ) {
             val cpuPoints = remember(s) { ResourceSampler.cpu.snapshot() }
             AreaChart(cpuPoints, CpuColor, Modifier.width(34.dp).height(18.dp), floor = 0.05f, capacity = 30)
-            StackedMetric("CPU", s?.let { percent(it.cpu.ofMachine) } ?: "–")
-            StackedMetric("RAM", s?.let { bytes(it.ram) } ?: "–")
-            NetMetric(s?.sentRate, s?.netRate)
+            LeftToRight { StackedMetric("CPU", s?.let { percent(it.cpu.ofMachine) } ?: "–") }
+            LeftToRight { StackedMetric("RAM", s?.let { bytes(it.ram) } ?: "–") }
+            LeftToRight { NetMetric(s?.sentRate, s?.netRate) }
         }
         if (open) {
             val y = with(LocalDensity.current) { 34.dp.roundToPx() }
