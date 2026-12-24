@@ -37,14 +37,28 @@ Exécutés sur une machine de test Windows le 16/12/2026 (MSI de la CI), en pilo
 | U10 | Paroles | Ouvrir le panneau file → Paroles | Paroles synchronisées qui défilent | ✅ v0.4.0-dev.116 (paroles locales hors ligne) |
 | U11 | Téléchargement | Clic droit sur un album → Download | Fichiers dans `Musique\Echo`, visibles dans Offline | ✅ v0.4.0-dev.116 : FLAC + .lrc, passe en « Local » |
 | U12 | Réglages | Thème sombre, couleur, égaliseur, vitesse | Appliqués immédiatement et conservés | ✅ **Bug trouvé et corrigé** : la barre de défilement des listes captait tous les clics (`fillMaxSize` → `fillMaxHeight`) |
-| U13 | Navigation trackpad | Balayage à deux doigts gauche/droite, boutons latéraux de souris, Alt+← | Retour / avant dans l'historique | ❌ v0.4.0-dev.116 : Alt+← / Alt+→ sans effet (bouton ← OK) ; raccourci désormais lu avant le champ de recherche, à revérifier ; trackpad et boutons latéraux non testés |
-| U14 | Reprise | Fermer pendant la lecture, relancer | File et position restaurées | ❌ v0.4.0-dev.116 : après une fermeture brutale, file restaurée mais position remise à 0:00 (corrigé ensuite : la position restaurée était réécrite à 0 ; à revérifier) ; « Quitter » non testé |
+| U13 | Navigation trackpad | Balayage à deux doigts gauche/droite, boutons latéraux de souris, Alt+← | Retour / avant dans l'historique | ❌ v0.4.0-dev.141 : Alt+← / Alt+→ toujours sans effet, depuis la page comme depuis le champ de recherche (flèches de l'interface OK) ; trackpad et boutons latéraux non testés |
+| U14 | Reprise | Fermer pendant la lecture, relancer | File et position restaurées | ✅ v0.4.0-dev.141 après un arrêt forcé (position affichée sur deux relances, lecture reprise au même endroit) ; « Quitter » depuis la zone de notification non testé |
 | U15 | Lien `echo://` | `Win+R` → `echo://music/offline` | Fenêtre au premier plan, extension sélectionnée | ✅ v0.4.0-dev.116 (lancé par Start-Process) |
 | U18 | Version v0.1.0 (release) | Installer le MSI de la release par-dessus la version précédente, puis lire une playlist en ligne, rechercher et parcourir les extensions | Mise à jour sans perte de données, lecture et recherche fonctionnelles | ✅ (le tout premier titre lu après le démarrage a échoué une fois, « loading failed », puis a été lu normalement en le relançant) |
 | U17 | Plein écran et mini-lecteur | F11, Échap, bouton mini-lecteur | Bascule fluide, mini-lecteur au premier plan | ✅ |
 | U16 | Désinstallation | Paramètres → Applications → Désinstaller | Programme supprimé ; données utilisateur listées ci-dessous conservées | ✅ (désinstallation puis réinstallation : réglages et extensions retrouvés). **Bug trouvé et corrigé** : mise à jour refusée à version égale, chaque build a maintenant une version MSI croissante |
 
 Les scénarios encore ⬜ demandent un compte, des fichiers locaux ou du matériel (touches multimédia, trackpad) : ils sont à rejouer manuellement ; leur logique est couverte par les tests automatisés.
+
+### Vérification à l'écran v0.4.0-dev.141 et v0.4.0-dev.150
+
+- ✅ Unified reste la source après redémarrage ; « Enregistrés » se met à jour au retrait ; pastilles de « Mes playlists » alignées.
+- ✅ Langues : arabe et persan en miroir (commandes de lecture de gauche à droite), cinghalais et sanskrit lisibles ; onglets de la musique locale traduits en français.
+- ✅ Boutons de la miniature de la barre des tâches : les cinq agissent et suivent l'état, encore présents après passage par la zone de notification (dev.150 : présents au survol).
+- ❌ Chaque clic sur un bouton de la miniature journalise un WARN JNA « Invalid memory access » dans `CallWindowProc` (`WindowsThumbButtons.kt:66`).
+- ❌ « Précédent » relance le titre en cours au lieu de revenir au précédent, même au début du titre.
+- ❌ Fermer la fenêtre dans la zone de notification pendant la lecture met en pause environ 3 s plus tard.
+- ❌ Fenêtre de connexion : icône générique au lieu de celle d'Echo, sous-titre resté en anglais.
+- 🟡 Icône d'Echo peu visible en petit sur fond sombre (barre de titre).
+- 🟡 Bibliothèque Deezer : NullPointerException venant de l'extension (`DeezerApi.getArlByEmail`).
+- ⬜ Clic droit sur l'icône de la barre des tâches et « Quitter » depuis la zone de notification : non testés.
+- Démarrage dev.150 sur la machine de test : premier affichage médian 1,40 s à chaud (1,60 s en dev.141), 4,2 s au premier lancement, aucun blocage.
 
 ## 3. Données conservées après désinstallation
 
