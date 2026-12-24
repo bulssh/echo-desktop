@@ -111,7 +111,7 @@ fun PlayerBar(
     if (narrow) {
         Column(Modifier.fillMaxWidth().background(if (dark) Tones.PlayerBar else colors.surfaceContainerLow)) {
             HorizontalDivider(color = if (dark) Tones.PlayerLine else colors.outlineVariant)
-            PositionRow(state.isLive, seeking, engine.positionMs, duration, { seeking = it }, Modifier.padding(horizontal = 8.dp)) {
+            PositionRow(state.isLive, seeking, state.positionMs(engine), duration, { seeking = it }, Modifier.padding(horizontal = 8.dp)) {
                 seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
             }
             Row(
@@ -217,7 +217,7 @@ fun PlayerBar(
                         TrackMixButton(state, player)
                     }
                 }
-                PositionRow(state.isLive, seeking, engine.positionMs, duration, { seeking = it }) {
+                PositionRow(state.isLive, seeking, state.positionMs(engine), duration, { seeking = it }) {
                     seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
                 }
             }

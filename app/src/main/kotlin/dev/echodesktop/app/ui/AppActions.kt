@@ -265,11 +265,19 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             .onFailure { container.events.errors.emit(it) }
     }
 
+    /** The lists Unified keeps itself are read again once an item enters or leaves them. */
+    private fun refreshOwnList(extensionId: String) {
+        val open = navigator.current
+        val list = open == Screen.Library || open is Screen.FeedPage && open.extensionId == extensionId
+        if (list && extensionId == dev.echodesktop.app.builtin.UnifiedExtension.ID) navigator.refresh()
+    }
+
     private fun toggleSave(extensionId: String, item: EchoMediaItem) = scope.launch {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<SaveClient, Boolean> { val saved = isItemSaved(item); saveToLibrary(item, !saved); !saved }
             .onSuccess {
                 Telemetry.preference("save", it, extensionId, item)
+                refreshOwnList(extensionId)
                 container.events.messages.emit(Message(tr(if (it) "Saved {}" else "Removed {} from the library", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }

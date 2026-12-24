@@ -385,7 +385,7 @@ private fun MiniTime(player: PlayerController) {
     val engine by player.engineState.collectAsState()
     val duration = engine.durationMs ?: player.state.value.let { (it.loadedTrack ?: it.current?.track)?.duration } ?: 0L
     Text(
-        formatDuration(engine.positionMs) + " / " + formatDuration(duration),
+        formatDuration(player.state.value.positionMs(engine)) + " / " + formatDuration(duration),
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
     )
 }
@@ -402,7 +402,7 @@ private fun MiniProgress(player: PlayerController, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val fill = colors.secondary
     val rail = colors.outline
-    val value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val value = seeking ?: if (duration > 0) (player.state.value.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f
     Canvas(
         modifier.hoverable(interaction)
             .pointerInput(Unit) {

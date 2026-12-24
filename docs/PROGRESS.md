@@ -47,6 +47,8 @@ Le code a été relu face à `FEATURES.md` ; les statuts faux sont corrigés.
 | Couleur personnalisée ou de Windows | Réglages, Apparence |
 
 - **Langues** : 34 traductions ajoutées à l'anglais et au français (`app/src/main/resources/i18n/<code>.json`, clés = textes anglais) ; un texte absent reste en anglais. Arabe et hébreu s'affichent de droite à gauche ; lecture, égaliseur et graphiques restent de gauche à droite (`LeftToRight`). Traductions non relues par des locuteurs natifs.
+- **Défauts vus à l'écran sur v0.4.0-dev.116, corrigés** (à revérifier) : Alt+← / Alt+→ pris par le champ de recherche ; position remise à 0 après un redémarrage (la file restaurée était enregistrée aussitôt avec la position du moteur vide) ; « Enregistrés » de Unified non relu après un retrait ; source de secours gardée quand la dernière utilisée arrivait après elle ; pastilles de « Mes playlists » empilées.
+- **Laissé tel quel** : avec Deezer, « Enregistrer dans la bibliothèque » met le titre en J'aime. C'est l'extension qui le fait, l'application ne fait que lui demander d'enregistrer.
 - **Reste** : mise à jour depuis l'application.
 - **À vérifier sur la machine de test** : débrancher les écouteurs pendant la lecture ; déposer un fichier sur la fenêtre ; copier un album dans `Musique` puis revenir à l'accueil.
 

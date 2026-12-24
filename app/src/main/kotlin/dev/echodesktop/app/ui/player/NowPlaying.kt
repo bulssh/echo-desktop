@@ -253,12 +253,12 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
     LeftToRight {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Slider(
-                value = seeking ?: if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                value = seeking ?: if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
                 onValueChange = { seeking = it },
                 onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
                 enabled = duration > 0,
                 modifier = Modifier.sliderKeys(
-                    value = if (duration > 0) (engine.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    value = if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     range = 0f..1f,
                     step = if (duration > 0) 5_000f / duration else 0.05f,
                     onChange = { player.seekTo((it * duration).toLong()) },
@@ -267,7 +267,7 @@ fun TransportControls(player: PlayerController, wide: Boolean) {
                 ),
             )
             Row(Modifier.fillMaxWidth()) {
-                Text(formatDuration(engine.positionMs), style = MaterialTheme.typography.labelSmall)
+                Text(formatDuration(state.positionMs(engine)), style = MaterialTheme.typography.labelSmall)
                 Box(Modifier.weight(1f))
                 Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
             }
