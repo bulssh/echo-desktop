@@ -66,8 +66,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/debs
-          key: libmpv-debs-${{ steps.image.outputs.version }}
-      - name: libmpv (player bar and full-screen player in the pictures)
+          key: libmpv-fonts-debs-${{ steps.image.outputs.version }}
+      - name: libmpv (player bar and full-screen player in the pictures) and fonts for every script
         # The package mirror sometimes stops answering: the packages are kept from one run to the
         # next, and a download is cut off and tried again (normally 30 s).
         run: |
@@ -75,7 +75,7 @@ jobs:
           mkdir -p ~/debs/partial
           for attempt in 1 2 3; do
             if sudo timeout -k 10 90 apt-get update -qq \
-              && sudo timeout -k 10 120 apt-get install -y -qq --download-only -o Dir::Cache::archives="$HOME/debs" libmpv-dev > /dev/null; then
+              && sudo timeout -k 10 120 apt-get install -y -qq --download-only -o Dir::Cache::archives="$HOME/debs" libmpv-dev fonts-noto-core > /dev/null; then
               sudo chown -R "$USER" ~/debs && rm -rf ~/debs/partial ~/debs/lock
               sudo dpkg -i ~/debs/*.deb > /dev/null && exit 0
             fi
