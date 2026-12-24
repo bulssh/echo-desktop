@@ -22,3 +22,10 @@ for ($s = 0; $s -lt $steps.Count; $s++) { $v = @($rows | ForEach-Object { $_[$s]
 foreach ($i in 1..4) { $env:JAVA_TOOL_OPTIONS = "-Decho.startupProfile=C:\bench\logs\profile$i.txt"; Launch | Out-Null }
 $env:JAVA_TOOL_OPTIONS = ''
 python .github\scripts\startup_profile.py C:\bench\logs
+# The samples themselves, to look at the other threads without running this again.
+foreach ($i in 2..4) {
+  tar -czf "C:\bench\p$i.tgz" -C C:\bench\logs "profile$i.txt"
+  $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\bench\p$i.tgz"))
+  Write-Host "@@PROFILE $i"
+  for ($o = 0; $o -lt $b.Length; $o += 4000) { Write-Host "@@B $($b.Substring($o, [math]::Min(4000, $b.Length - $o)))" }
+}
