@@ -1,0 +1,24 @@
+# Medians of each start-up step, then where the threads are, in 5 ms samples. The archive is in place.
+$ErrorActionPreference = 'Stop'
+$log = "$env:LOCALAPPDATA\EchoDesktop\logs\echo.log"; $script:n = 0
+New-Item -ItemType Directory C:\bench\logs -Force | Out-Null
+robocopy 'app\build\compose\binaries\main-release\app\Echo Desktop' C:\bench\echo /E /NFL /NDL /NJH /NJS | Out-Null
+Rename-Item app\build\compose\binaries\main-release\app app-built
+$exe = 'C:\bench\echo\Echo Desktop.exe'
+function Launch($until = 'first frame \d+ ms', $limit = 40) {
+  if (Test-Path $log) { $script:n++; Move-Item $log "C:\bench\logs\$($script:n).log" }
+  Start-Process $exe
+  $text = ''; $end = (Get-Date).AddSeconds($limit)
+  while ((Get-Date) -lt $end -and $text -notmatch $until) { Start-Sleep -Milliseconds 300; if (Test-Path $log) { $text = [string](Get-Content $log -Raw) } }
+  Start-Sleep -Milliseconds 500
+  Get-Process 'Echo Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Milliseconds 800
+  $text
+}
+Launch 'rchive (ready|not made)' 120 | Out-Null
+Launch | Out-Null
+$steps = 'main entered', 'logging ready', 'compose application', 'services ready', 'window created', 'window content', 'first frame'
+$rows = foreach ($i in 1..10) { $t = Launch; , @($steps | ForEach-Object { if ($t -match "$_ (\d+) ms") { [int]$Matches[1] } else { -1 } }) }
+for ($s = 0; $s -lt $steps.Count; $s++) { $v = @($rows | ForEach-Object { $_[$s] } | Sort-Object); Write-Host "RESULT $($steps[$s].PadRight(20)) median $($v[5]) | $($v -join ' ')" }
+foreach ($i in 1..4) { $env:JAVA_TOOL_OPTIONS = "-Decho.startupProfile=C:\bench\logs\profile$i.txt"; Launch | Out-Null }
+$env:JAVA_TOOL_OPTIONS = ''
+python .github\scripts\startup_profile.py C:\bench\logs
