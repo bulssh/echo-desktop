@@ -102,6 +102,10 @@ class PlayerController(
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
     private val mutex = Mutex()
+
+    /** One save at a time, state read included: an older state must not be written over a newer one. */
+    private val saving = Mutex()
+
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
     val engineState get() = engine.state
@@ -831,10 +835,12 @@ class PlayerController(
 
     private suspend fun persist() {
         if (settings.getBoolean(KEY_KEEP_QUEUE) == false) return
-        val snapshot = mutex.withLock { queue.snapshot(currentPosition()) }
-        runCatching {
-            SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
-        }.onFailure { log.warn("Cannot save the queue", it) }
+        saving.withLock {
+            val snapshot = mutex.withLock { queue.snapshot(currentPosition()) }
+            runCatching {
+                SealedFiles.write(queueFile, json.encodeToString(QueueSnapshot.serializer(), snapshot).encodeToByteArray(), cipher)
+            }.onFailure { log.warn("Cannot save the queue", it) }
+        }
     }
 
     /**

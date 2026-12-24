@@ -62,8 +62,8 @@ class PlayerControllerTest {
         override val state = MutableStateFlow(EngineState())
         override val events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 8)
         override fun load(source: EngineSource, startMs: Long, play: Boolean) {
-            loaded += source
             state.value = state.value.copy(isIdle = false, isPaused = !play, positionMs = startMs)
+            loaded += source
         }
         override fun play() { state.value = state.value.copy(isPaused = false) }
         override fun pause() { state.value = state.value.copy(isPaused = true) }
@@ -100,7 +100,7 @@ class PlayerControllerTest {
         override fun clear() {}
     }
 
-    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList(), radio: Boolean = false): Pair<PlayerController, AppEvents> {
+    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList(), radio: Boolean = false, scope: CoroutineScope = this.scope): Pair<PlayerController, AppEvents> {
         val events = AppEvents()
         val meta = Metadata("x", "", ImportType.BuiltIn, ExtensionType.MUSIC, "music", "Music", "1", "", "test")
         val source = object : ExtensionSource {
@@ -193,17 +193,26 @@ class PlayerControllerTest {
 
     @Test
     fun `the position of a restored queue survives being saved again before playing`() {
-        val first = controller(FakeEngine()).first
-        first.play("music", listOf(Track("a", "A"), Track("b", "B")))
-        waitUntil { first.state.value.loadedTrack != null }
-        first.seekTo(61_000)
-        runBlocking { first.saveNow() }
+        // Each run ends before the next one starts, like the application: they share the queue file.
+        fun session(block: suspend (PlayerController) -> Unit) = runBlocking {
+            val job = SupervisorJob()
+            block(controller(FakeEngine(), scope = CoroutineScope(job + Dispatchers.Default)).first)
+            job.cancelAndJoin()
+        }
+        session { first ->
+            first.play("music", listOf(Track("a", "A"), Track("b", "B")))
+            waitUntil { first.state.value.loadedTrack != null }
+            first.seekTo(61_000)
+            first.saveNow()
+        }
 
         // Two restarts without playing: the engine is at 0, the saved position is not.
         repeat(2) {
-            val player = controller(FakeEngine()).first
-            runBlocking { player.restore(); player.saveNow() }
-            assertEquals(61_000, player.state.value.resumeMs)
+            session { player ->
+                player.restore()
+                player.saveNow()
+                assertEquals(61_000, player.state.value.resumeMs)
+            }
         }
         val engine = FakeEngine()
         val player = controller(engine).first
