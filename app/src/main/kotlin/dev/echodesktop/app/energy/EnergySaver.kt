@@ -44,6 +44,9 @@ object EnergySaver {
     var efficiencyMode by mutableStateOf(false)
         private set
 
+    /** Creates the states above, by loading this object. */
+    fun prepare() = Unit
+
     /** Frame interval of a decorative animation running every [normalMs] outside eco mode. */
     fun frameMs(normalMs: Long, ecoFactor: Int = 3): Long = if (active) normalMs * ecoFactor else normalMs
 
