@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  Bannière du README, 2560 x 960. À refaire depuis la racine du dépôt, avec la police Noto Sans installée :
+  npx playwright screenshot --viewport-size=2560,960 docs/images/banniere.html docs/images/banniere.jpg
+-->
+<html lang="fr">
+<meta charset="utf-8">
+<title>Bannière</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html { font-size: 18px; }
+  .texte { display: grid; grid-template-columns: auto 1fr; column-gap: 3rem; align-content: center; align-items: center; }
+  .logo { width: 13.5rem; }
+  h1 { margin: 0; font-size: 10rem; }
+  p { grid-column: 1 / 3; margin-top: 4rem; }
+  .capture { --largeur: 1925px; width: 1240px; height: 850px; }
+</style>
+<div class="fond"></div>
+<div class="voile"></div>
+<div class="texte">
+  <img class="logo" src="../../app/src/main/resources/echo.png" alt="">
+  <h1>Echo<br>Desktop</h1>
+  <p>Lecteur de musique<br>à extensions pour Windows</p>
+</div>
+<div class="capture"></div>
+</html>

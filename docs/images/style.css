@@ -1,0 +1,26 @@
+/* Style commun aux deux images : reprend celui de l'application (app/.../ui/Style.kt et Theme.kt). */
+* { margin: 0; box-sizing: border-box; }
+body {
+  position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  background: #0c0c10; color: #fff; font-family: "Noto Sans", "Segoe UI", Inter, sans-serif;
+}
+
+/* La pochette, découpée dans la capture Paroles.jpg, très floutée, sous un voile sombre. */
+.fond {
+  position: absolute; width: 100vw; height: 100vw; top: calc(50vh - 50vw);
+  background: url(../screenshots/Paroles.jpg) -33.5vw -46vw / 365vw;
+  filter: blur(7vw) saturate(1.25); transform: scale(1.12);
+}
+.voile { position: absolute; inset: 0; background: linear-gradient(135deg, #0c0c1070, #0c0c1099, #0c0c10d0); }
+
+.texte { position: absolute; left: 7rem; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.logo { width: 15rem; }
+h1 { font-size: 11rem; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; margin: 3rem 0 2.2rem; }
+p { font-size: 4.4rem; line-height: 1.3; }
+
+/* La capture sort de l'image à droite et en bas ; arrondi des panneaux. */
+.capture {
+  position: absolute; right: 0; bottom: 0; border-radius: 2.4rem 0 0 0;
+  background: url(../screenshots/Accueil.jpg) 0 0 / var(--largeur) no-repeat;
+  box-shadow: 0 1rem 6rem #0008;
+}
