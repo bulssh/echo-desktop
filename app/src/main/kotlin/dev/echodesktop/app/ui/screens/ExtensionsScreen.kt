@@ -11,6 +11,7 @@ import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -169,12 +170,14 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
         if (list.isEmpty()) Text(tr("No extension of this type installed."))
         list.forEachIndexed { i, ext ->
             Pane(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val identity: @Composable (Modifier) -> Unit = { modifier ->
                     Cover(ext.metadata.icon, 48.dp, circle = true)
-                    Column(Modifier.weight(1f)) {
+                    Column(modifier) {
                         Text(ext.name, fontWeight = FontWeight.SemiBold)
                         Text("${ext.version} · ${ext.metadata.author} · ${ext.metadata.importType.name}", style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                val controls: @Composable () -> Unit = {
                     RoundButton(Icons.Default.KeyboardArrowUp, tr("Higher priority"), enabled = i > 0) {
                         val ids = list.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
@@ -190,6 +193,17 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
                     }
                     TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text(tr("Settings")) }
                     EchoSwitch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
+                }
+                // In a narrow window the buttons go under the name instead of squeezing it.
+                BoxWithConstraints(Modifier.padding(12.dp)) {
+                    val narrow = maxWidth < 480.dp
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            identity(Modifier.weight(1f))
+                            if (!narrow) controls()
+                        }
+                        if (narrow) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { controls() }
+                    }
                 }
             }
         }

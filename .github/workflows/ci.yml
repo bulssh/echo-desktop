@@ -87,10 +87,13 @@ jobs:
           exit 1
       - name: Render the interface at many window sizes
         run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
+      - name: Pictures of the README (docs/screenshots)
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
         if: always()
         run: |
-          for f in build/layout-shots/*.jpg; do
+          for f in build/layout-shots/*.jpg build/layout-shots/readme/*.jpg; do
             [ -f "$f" ] || continue
             echo "@@SHOT $(basename "$f")"
             base64 -w 0 "$f"; echo
