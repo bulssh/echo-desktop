@@ -55,6 +55,9 @@ class NewPipeCatalog(http: OkHttpClient, locale: Locale = Locale.getDefault()) :
     override fun trending(): CatalogPage<Track> {
         val extractor = youtube.kioskList.getExtractorById(TRENDING_MUSIC, null)
         extractor.fetchPage()
+        val page = extractor.initialPage
+        // The extractor skips what it cannot read: without this, a change of format would look like an empty chart.
+        if (page.items.isEmpty()) page.errors.firstOrNull()?.let { throw it }
         return pages(extractor) { (it as? StreamInfoItem)?.let(::track) }
     }
 

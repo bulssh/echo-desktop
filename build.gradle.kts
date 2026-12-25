@@ -14,6 +14,9 @@ allprojects {
 }
 
 subprojects {
+    // Echo's API brings the full Protocol Buffers without using it. It holds the same classes as the light one
+    // YouTube is read with, in another version, and albums and playlists then fail to open.
+    configurations.configureEach { exclude(group = "com.google.protobuf", module = "protobuf-java") }
     pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(21)

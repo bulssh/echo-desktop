@@ -30,7 +30,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 import org.slf4j.LoggerFactory
+import java.io.IOException
 
 /** YouTube Music as a source of Echo: home, search, artists, albums, playlists, mixes and playback. */
 class YoutubeMusic(
@@ -42,7 +45,13 @@ class YoutubeMusic(
 ) : HomeFeedClient, QuickSearchClient, TrackClient, AlbumClient, ArtistClient, PlaylistClient, RadioClient, ShareClient {
     private val log = LoggerFactory.getLogger(YoutubeMusic::class.java)
 
-    private suspend fun <T> ask(block: YoutubeCatalog.() -> T): T = runInterruptible(Dispatchers.IO) { catalog.block() }
+    private suspend fun <T> ask(block: YoutubeCatalog.() -> T): T = try {
+        runInterruptible(Dispatchers.IO) { catalog.block() }
+    } catch (e: ReCaptchaException) {
+        throw IOException(tr("YouTube refuses this internet connection for now. Try again later."), e)
+    } catch (e: SignInConfirmNotBotException) {
+        throw IOException(tr("YouTube refuses this internet connection for now. Try again later."), e)
+    }
 
     /** The pages of a list, asked for one after the other as they are shown. */
     private fun <T, R : Any> paged(first: YoutubeCatalog.() -> CatalogPage<T>, map: (T) -> R): PagedData<R> {
@@ -70,9 +79,16 @@ class YoutubeMusic(
 
     // ---------------------------------------------------------------- home
 
-    override suspend fun loadHomeFeed(): Feed<Shelf> {
+    override suspend fun loadHomeFeed(): Feed<Shelf> = coroutineScope {
         val seeds = liked().distinctBy { it.artists.firstOrNull()?.name ?: it.id }.take(MIXES)
         val mixes = seeds.map { Radio(NewPipeCatalog.SONG_MIX + it.id, it.title, cover = it.cover, authors = it.artists) }
+        val playlists = async {
+            shelfOrNull("popular playlists") {
+                val found = ask { search(POPULAR, SearchKind.Playlists) }.items
+                if (found.isEmpty()) null
+                else Shelf.Lists.Items("playlists", tr("Popular playlists"), found.take(SHELF), more = Feed(emptyList()) { shelves { search(POPULAR, SearchKind.Playlists) } })
+            }
+        }
         var failure: Exception? = null
         val trending = try {
             ask { trending() }.items
@@ -88,10 +104,11 @@ class YoutubeMusic(
             trending.takeIf { it.isNotEmpty() }?.let {
                 Shelf.Lists.Items("trending", tr("Trending music"), it.take(SHELF), more = it.map { t -> t.toShelf() }.toFeed())
             },
+            playlists.await(),
         )
         // Nothing at all to show: the reason is worth more than an empty page.
         if (shelves.isEmpty()) failure?.let { throw it }
-        return shelves.toFeed()
+        shelves.toFeed()
     }
 
     // -------------------------------------------------------------- search
@@ -247,7 +264,13 @@ class YoutubeMusic(
                 .filter { t -> t.artists.any { it.id == artist.id || it.name.equals(page.name, ignoreCase = true) } }
             if (found.isEmpty()) null else Shelf.Lists.Tracks("songs", tr("Tracks"), found.take(SONGS_OF_ARTIST))
         }
-        return (listOfNotNull(songs) + sections).toFeed()
+        // Many channels list no album although YouTube Music has them.
+        val albums = if (sections.any { it.id == "albums" }) null else shelfOrNull("the albums of an artist") {
+            val found = ask { search(page.name, SearchKind.Albums) }.items.filterIsInstance<Album>()
+                .filter { a -> a.artists.any { it.id == artist.id || it.name.equals(page.name, ignoreCase = true) } }
+            if (found.isEmpty()) null else Shelf.Lists.Items("albums", tr("Albums"), found.take(SHELF))
+        }
+        return (listOfNotNull(songs, albums) + sections).toFeed()
     }
 
     // ---------------------------------------------------------------- mixes
@@ -302,6 +325,7 @@ class YoutubeMusic(
         private const val SHELF = 20
         private const val SONGS_IN_OVERVIEW = 5
         private const val SONGS_OF_ARTIST = 10
+        private const val POPULAR = "top hits"
         private const val MIXES = 8
         private const val MIX_PAGES = 4
         private const val MIX_TRACKS = 60

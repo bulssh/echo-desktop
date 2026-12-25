@@ -132,9 +132,6 @@ Suffixes : `_ms` durées, `_mb` et `_bytes` tailles, `_pct` pourcentages (`cpu_c
 | `extension.inventory` | 1 | Extensions installées | `extensions`, `load_errors` |
 | `extension.selected` | 1 | Source de musique choisie | `extension`, `manual` |
 | `extension.enabled` | 1 | Extension activée ou désactivée | `extension`, `type`, `enabled` |
-| `extension.loaded` | 1 | Extension convertie et chargée | `extension`, `version`, `file`, `size_bytes`, `sha256` |
-| `extension.installed` | 1 | Extension installée ou mise à jour | `extension`, `version`, `previous_version`, `file` |
-| `extension.uninstalled` | 1 | Extension désinstallée | `extension`, `delete_data` |
 | `network.request` | 1 | Requête HTTP du client d'Echo (secrets masqués) | `method`, `host`, `url`, `status`, `protocol`, `dns_ms`, `connect_ms`, `tls_ms`, `ttfb_ms`, `received_bytes`, `sent_bytes`, `purpose`, `reused_connection`, `error` |
 | `network.stream_resumed` | 1 | Flux audio coupé par le serveur puis repris | `written_bytes`, `attempt` |
 | `download.requested` | 1 | Téléchargement demandé | `source`, `tracks`, `added`, `quality` |

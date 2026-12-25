@@ -25,6 +25,8 @@ internal val French: Map<String, String> = mapOf(
     "Trending music" to "Musique tendance",
     "Videos" to "Vidéos",
     "YouTube gives no sound for this track" to "YouTube ne fournit pas de son pour ce titre",
+    "Popular playlists" to "Playlists populaires",
+    "YouTube refuses this internet connection for now. Try again later." to "YouTube refuse cette connexion Internet pour le moment. Réessayez plus tard.",
     "YouTube has no mix for this" to "YouTube n'a pas de mix pour cet élément",
     "Invalid YouTube address" to "Adresse YouTube invalide",
     "This artist has no page on YouTube" to "Cet artiste n'a pas de page sur YouTube",

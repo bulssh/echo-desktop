@@ -72,6 +72,7 @@ class YoutubeMusicTest {
     @Test
     fun `home offers mixes of the likes, even without trending music`() = runBlocking {
         fake.trendingFails = true
+        fake.failing = setOf(SearchKind.Playlists)
         val shelves = YoutubeMusic(fake, liked = { listOf(track(7)) }).loadHomeFeed().loadAll()
         assertEquals("RDAMVMvideo000007", (shelves.single() as Shelf.Lists.Items).list.single().id)
         assertThrows<IOException> { runBlocking { music.loadHomeFeed() } }
