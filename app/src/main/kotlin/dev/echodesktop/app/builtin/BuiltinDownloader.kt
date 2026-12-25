@@ -171,7 +171,7 @@ class BuiltinDownloader(
         val metadata = Metadata(
             className = BuiltinDownloader::class.java.name, path = "", importType = ImportType.BuiltIn, type = ExtensionType.MISC,
             id = ID, name = "Built-in downloader", version = "1.0",
-            description = "Saves tracks to your Music folder without re-encoding", author = "Echo Desktop",
+            description = "Saves tracks to your Music folder without re-encoding", author = "Echo Tube",
         )
     }
 }

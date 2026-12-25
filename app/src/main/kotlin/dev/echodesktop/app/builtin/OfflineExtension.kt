@@ -355,7 +355,7 @@ class OfflineExtension(
             name = "Offline",
             version = "1.0.0",
             description = "Music files on this computer",
-            author = "Echo Desktop",
+            author = "Echo Tube",
         )
     }
 }

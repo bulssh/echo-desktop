@@ -158,7 +158,7 @@ fun Sidebar(
             dev.echodesktop.app.ui.components.VinylMark(Modifier.size(28.dp), spinning = spinning)
             if (!compact) {
                 Spacer(Modifier.width(12.dp))
-                Text(AppInfo.NAME.substringBefore(' '), fontSize = TextSize.Section, fontWeight = FontWeight.Bold)
+                Text(AppInfo.NAME, maxLines = 1, fontSize = TextSize.Section, fontWeight = FontWeight.Bold)
             }
         }
         NavEntry(navigator, Screen.Home, tr("Home"), LineIcons.Home, compact)

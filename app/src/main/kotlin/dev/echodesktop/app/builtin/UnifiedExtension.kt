@@ -254,7 +254,7 @@ class UnifiedExtension(
         val metadata = Metadata(
             className = UnifiedExtension::class.java.name, path = "", importType = ImportType.BuiltIn, type = ExtensionType.MUSIC,
             id = ID, name = "Unified", version = "1.0",
-            description = "All your music extensions in one place", author = "Echo Desktop",
+            description = "All your music extensions in one place", author = "Echo Tube",
         )
 
         private fun Map<String, String>.withSource(id: String) = if (this[KEY] == id) this else this + (KEY to id)

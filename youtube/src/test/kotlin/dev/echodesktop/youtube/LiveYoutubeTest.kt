@@ -23,7 +23,9 @@ import kotlin.test.assertTrue
 /** The real YouTube and LRCLIB, to notice when they change: ./gradlew :youtube:test -Pecho.liveYoutube */
 @EnabledIfSystemProperty(named = "echo.liveYoutube", matches = "true")
 class LiveYoutubeTest {
-    private val http = OkHttpClient()
+    private val http = OkHttpClient.Builder().addInterceptor { chain ->
+        chain.proceed(chain.request()).also { if (it.request.url.host.startsWith("charts")) println("LIVE charts answer ${it.code}: ${it.peekBody(CHART_SAMPLE).string().replace(Regex("\\s+"), " ")}") }
+    }.build()
     private val catalog = NewPipeCatalog(http, Locale.US)
     private val music = YoutubeMusic(catalog)
     private fun search(kind: SearchKind): List<EchoMediaItem> = catalog.search(QUERY, kind).items
@@ -73,6 +75,7 @@ class LiveYoutubeTest {
     }
 
     private companion object {
+        const val CHART_SAMPLE = 6000L
         const val QUERY = "Daft Punk"
     }
 }
