@@ -11,7 +11,6 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.echodesktop.app.ui.player.SidePanelTab
 import dev.echodesktop.app.ui.player.fullPlayerTab
-import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
@@ -72,11 +71,14 @@ class LayoutShotsTest {
         // The home page shows the sample library: its first shelf is laid out as tiles, with covers.
         container.extensions.select(container.extensions.music.value.first { it.id == dev.echodesktop.app.builtin.OfflineExtension.ID })
         // A queue of local files, so the player bar and the full-screen player have something to show.
-        container.player?.play(
-            dev.echodesktop.app.builtin.OfflineExtension.ID,
-            files.map { Track(id = it.absolutePath, title = it.nameWithoutExtension.substringAfter(' ')) },
-        )
-        Thread.sleep(2_000)
+        val offline = container.builtins.offline.value as dev.echodesktop.app.builtin.OfflineExtension
+        val tracks = kotlinx.coroutines.runBlocking { offline.ensureScanned(force = true); files.mapNotNull { offline.trackForFile(it) } }
+        container.player?.play(dev.echodesktop.app.builtin.OfflineExtension.ID, tracks)
+        Thread.sleep(1_500)
+        // Held at the third line of the lyrics: every picture shows the same moment.
+        container.player?.pause()
+        container.player?.seekTo(2_200)
+        Thread.sleep(500)
         val navigator = Navigator()
         val actions = AppActions(container, navigator)
         val themeStore = ThemeStore(container.settings.app)

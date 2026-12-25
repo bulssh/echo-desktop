@@ -166,14 +166,14 @@ fun TrackRow(
                     .padding(horizontal = 8.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                if (!glass) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
                         isCurrent -> Icon(LineIcons.Volume, null, Modifier.size(15.dp), tint = colors.primary)
                         index != null -> Text("${index + 1}", fontSize = 12.sp, color = colors.onSurfaceVariant)
                     }
                 }
-                Row(Modifier.weight(1f).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).padding(start = if (glass) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(track.cover, 38.dp, shape = RoundedCornerShape(4.dp))
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,

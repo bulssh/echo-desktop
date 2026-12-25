@@ -104,7 +104,8 @@ fun NowPlaying(
     val item = state.current ?: run { onClose(); return }
     val track = state.loadedTrack ?: item.track
     val picker = remember(track.id) { mutableStateOf(false) }
-    MaterialTheme(colorScheme = playerScheme(theme, systemDark)) {
+    val pill = RoundedCornerShape(50)
+    MaterialTheme(colorScheme = playerScheme(theme, systemDark), shapes = MaterialTheme.shapes.copy(small = pill)) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             Box(Modifier.fillMaxSize().background(Tones.Background)) {
                 PlayerBackdrop(track.cover, dynamicColors)
@@ -429,7 +430,14 @@ internal fun PlayerControls(player: PlayerController) {
                     fill = Color.White,
                     rail = Color.White.copy(alpha = 0.3f),
                 )
-                Time(if (state.isLive) tr("Live") else "-" + formatDuration((duration - position).coerceAtLeast(0)), TextAlign.End)
+                Time(
+                    when {
+                        state.isLive -> tr("Live")
+                        duration <= 0 -> formatDuration(0)
+                        else -> "-" + formatDuration((duration - position).coerceAtLeast(0))
+                    },
+                    TextAlign.End,
+                )
             }
             Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 GlassButton(LineIcons.Shuffle, tr("Shuffle"), Modifier.align(Alignment.CenterStart), lit = state.shuffle) { player.setShuffle(!state.shuffle) }
