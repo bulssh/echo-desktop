@@ -2,6 +2,15 @@
 
 Archive : une section par chantier, la plus récente en haut, avec les constats, les causes, les mesures et les pistes écartées. Les mentions « à faire » et « à vérifier » valent à la date de la section. L'état actuel et la suite sont dans [PROGRESS.md](PROGRESS.md).
 
+## Point d'étape : défauts vus à l'écran sur la dev.141 et la dev.150
+
+- **Raccourcis de la fenêtre sans effet** (`Alt`+flèches, mais aussi `F5` et `Ctrl+K`). Compose garde pour toujours le gestionnaire de touches donné à la création de la fenêtre. Depuis que la fenêtre est créée pendant la préparation des services, ce gestionnaire ne les voyait jamais. `latestKeyHandler` lui fait lire l'état du moment. `WindowsKeysTest` appuie sur de vraies touches sous Windows.
+- **« Invalid memory access » à chaque clic sous la miniature** : le clic était transmis à la fenêtre Java, qui le prend pour un de ses menus. Il s'arrête maintenant dans `WindowsThumbButtons` ; `WindowsTaskbarTest` envoie un vrai clic.
+- **« Précédent » : pas un défaut.** Au moment des trois appuis, la lecture avait dépassé 3 secondes (3,1 s, 10,4 s et 6,3 s) : le titre reprend au début, comme sur Android. Un second appui dans les 3 secondes revient au titre précédent.
+- **Pause à la fermeture : pas un défaut.** C'est le réglage « Arrêter à la fermeture de la fenêtre », actif par défaut.
+- **Icône** : jusqu'à 64 px, contour clair et centre plein (`VinylArt`, `tools/vinyl_icon.py`).
+- **Erreurs internes d'une extension** : « X a rencontré une erreur interne » au lieu du texte technique de Java, qui reste dans le journal.
+
 ## Point d'étape : Unified complété
 
 - **Enregistrer** : titres, albums, artistes, playlists de n'importe quel service, gardés dans Unified (`SavedItems`), comme sur Android.

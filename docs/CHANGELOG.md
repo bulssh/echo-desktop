@@ -21,6 +21,8 @@ Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v
 - **Bluetooth Multipoint** : la sortie audio est libérée en pause.
 
 ### Corrigé
+- Raccourcis de la fenêtre (`Alt`+flèches, `F5`, `F11`, `Ctrl+K`, `Ctrl`+flèches), redevenus actifs.
+- Icône d'Echo visible en petit sur fond sombre, fenêtre de connexion traduite, message clair quand une extension échoue.
 - Touches média du clavier, bouton répéter, ouverture en pause.
 - Volume qui baissait en renforçant les basses.
 - Titres sautés quand le flux est coupé.
