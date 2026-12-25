@@ -8,6 +8,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Ajouté
 - **Mode développeur**, tout en bas des Réglages, désactivé par défaut : diagnostics, moniteur de ressources et journaux n'apparaissent qu'une fois activé. Leurs réglages ne changent pas.
 
+### Amélioré
+- **Mini-lecteur** : le bouton qui rouvre la fenêtre principale affiche l'accueil. Un double-clic sur la pochette ou le titre ouvre toujours le grand lecteur.
+
 ## [0.4.0](releases/v0.4.0.md)
 
 ### Ajouté

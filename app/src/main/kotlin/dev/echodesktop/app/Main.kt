@@ -492,7 +492,12 @@ fun main(args: Array<String>) {
                         onToggleLyrics = {
                             if (miniWindows.toggle()) container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindows.current.lyrics)
                         },
-                        onShowMainWindow = showMain,
+                        // The home page, whatever was left open there; a double click on the track opens its player.
+                        onShowMainWindow = {
+                            actions.nowPlayingOpen.value = false
+                            session.navigator.root(Screen.Home)
+                            showMain()
+                        },
                         onOpenNowPlaying = {
                             actions.nowPlayingOpen.value = true
                             showMain()
