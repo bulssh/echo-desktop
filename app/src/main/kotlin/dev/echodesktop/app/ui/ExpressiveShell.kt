@@ -81,7 +81,7 @@ private data class Destination(val screen: Screen, val label: String, val icon: 
 internal fun NavigationColumn(
     navigator: Navigator, current: MusicExtension?, musicList: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, modifier: Modifier,
     expanded: Boolean, spinning: Boolean, developerMode: Boolean, playlists: List<Playlist>, onOpenPlaylist: (Playlist) -> Unit,
-    onNewPlaylist: (() -> Unit)?, playlistMenu: (Playlist) -> List<ItemAction>, waveform: (@Composable () -> Unit)?, onExpand: () -> Unit,
+    onNewPlaylist: (() -> Unit)?, playlistMenu: (Playlist) -> List<ItemAction>, onExpand: () -> Unit,
 ) {
     val width by animateDpAsState(if (expanded) RAIL_EXPANDED_WIDTH else RAIL_WIDTH, Springs.default())
     val filled = remember { listOf("m3-home", "m3-search", "m3-library", "m3-extension", "m3-settings").map { LineIcons.symbol(it) } }
@@ -125,7 +125,6 @@ internal fun NavigationColumn(
                     }
                 }
             }
-            if (waveform != null) Box(Modifier.padding(horizontal = if (expanded) 28.dp else 16.dp, vertical = 8.dp)) { waveform() }
             SourceBadge(current, musicList, onSelect, expanded)
         }
     }

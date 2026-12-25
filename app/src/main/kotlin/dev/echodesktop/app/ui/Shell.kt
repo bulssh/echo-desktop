@@ -149,7 +149,7 @@ fun Sidebar(
 ) {
     if (Look.material3) {
         return NavigationColumn(
-            navigator, current, musicList, onSelect, modifier, expanded = !compact, spinning, developerMode, playlists, onOpenPlaylist, onNewPlaylist, playlistMenu, waveform, onExpand,
+            navigator, current, musicList, onSelect, modifier, expanded = !compact, spinning, developerMode, playlists, onOpenPlaylist, onNewPlaylist, playlistMenu, onExpand,
         )
     }
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.

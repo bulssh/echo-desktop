@@ -245,7 +245,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     {
                         dev.echodesktop.app.ui.components.Waveform(
                             container.player::level, playing = enginePaused == false, color = LocalAccent.current,
-                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = if (Look.material3 && compact) 12 else 48, look = waveLook,
+                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
                             cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
                         )
                     }

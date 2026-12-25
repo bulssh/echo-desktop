@@ -268,7 +268,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             ) { container.audio.setEffects(effects.copy(adaptiveBass = it)) }
             Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
             if (effects.equalizerEnabled) Loose { SimpleEqualizer(effects) { container.audio.setEffects(it) } }
-            Toggle(
+            if (!Look.material3) Toggle(
                 tr("Waveform visualizer"),
                 tr("Live waveform of the sound in the sidebar (uses a little more CPU)"),
                 effects.visualizer,
