@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -86,6 +87,8 @@ fun formatDuration(ms: Long?): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
+private val TopOfCard = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
 /** Album, playlist or artist card: square cover, title, muted subtitle, play button on hover. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -96,7 +99,8 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     val shape = if (item is Artist) artistShape(item) else Corners.Card
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
-            Modifier.width(width).clip(Corners.Card)
+            // The text reaches the bottom edge: a wide corner there would cut its first letter.
+            Modifier.width(width).clip(if (Look.material3) TopOfCard else Corners.Card)
                 .hoverable(interaction)
                 .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
         ) {

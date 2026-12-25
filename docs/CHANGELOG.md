@@ -8,6 +8,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Modifié
 - **Style Material 3** : l'onde musicale et son réglage n'y sont plus. Le style Light les garde.
 
+### Corrigé
+- **Style Material 3** : le coin arrondi des cartes ne coupe plus la première lettre du texte sous les pochettes.
+
 ## [0.6.0](releases/v0.6.0.md)
 
 ### Ajouté
