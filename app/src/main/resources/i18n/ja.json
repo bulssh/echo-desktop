@@ -174,8 +174,6 @@
 "Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click).": "まだ何もダウンロードしていません。曲、アルバム、プレイリストのメニュー（右クリック）から「ダウンロード」を選んでください。",
 "Data folder: {}": "データフォルダー: {}",
 "Add \"{}\" to playlists": "「{}」をプレイリストに追加",
-"Album: {}": "アルバム: {}",
-"Genres: {}": "ジャンル: {}",
 "Playing from {}": "再生元: {}",
 "Lyrics from {}": "歌詞の提供元: {}",
 "Lyrics from {} (not synced)": "歌詞の提供元: {}（同期なし）",

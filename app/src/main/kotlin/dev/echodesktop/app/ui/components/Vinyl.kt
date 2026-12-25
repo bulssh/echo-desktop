@@ -170,7 +170,7 @@ object VinylSpin {
 
 /** Sidebar logo: a vinyl that turns at 33⅓ rpm while music plays and stops where it is on pause. */
 @Composable
-fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary) {
+fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = dev.echodesktop.app.ui.LocalAccent.current) {
     var angle by remember { mutableFloatStateOf(VinylSpin.angleAt()) }
     // Stopped in energy saver mode, as when the window is minimized or in the tray.
     val active = LocalUiActive.current && !dev.echodesktop.app.energy.EnergySaver.active

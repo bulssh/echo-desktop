@@ -182,8 +182,6 @@ internal val French: Map<String, String> = mapOf(
     "Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)." to "Rien de téléchargé pour l'instant. Utilisez « Télécharger » dans le menu d'un titre, d'un album ou d'une playlist (clic droit).",
     "Data folder: {}" to "Dossier des données : {}",
     "Add \"{}\" to playlists" to "Ajouter « {} » à des playlists",
-    "Album: {}" to "Album : {}",
-    "Genres: {}" to "Genres : {}",
     "Playing from {}" to "Lecture depuis {}",
     "Full screen" to "Plein écran",
     "Up next" to "À suivre",

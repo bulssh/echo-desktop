@@ -174,8 +174,6 @@
 "Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click).": "এখনও কোনো ডাউনলোড নেই। গান, অ্যালবাম বা প্লেলিস্টের মেনুতে (ডান ক্লিক) \"ডাউনলোড করুন\" ব্যবহার করুন।",
 "Data folder: {}": "ডেটা ফোল্ডার: {}",
 "Add \"{}\" to playlists": "\"{}\" প্লেলিস্টে যোগ করুন",
-"Album: {}": "অ্যালবাম: {}",
-"Genres: {}": "ধরন: {}",
 "Playing from {}": "{} থেকে বাজছে",
 "Lyrics from {}": "{} থেকে গানের কথা",
 "Lyrics from {} (not synced)": "{} থেকে গানের কথা (সিঙ্ক করা নয়)",

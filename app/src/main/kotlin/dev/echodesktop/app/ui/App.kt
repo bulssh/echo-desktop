@@ -1,9 +1,9 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.ui.graphics.Brush
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.loginTarget
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import dev.echodesktop.app.i18n.tr
 
@@ -30,8 +29,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -177,7 +174,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     }
     if (nowPlaying && container.player != null) {
         NowPlaying(
-            container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
+            container.player, dynamicPlayer,
             lyrics = { picker -> LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics, picker) },
             fullScreen = actions.fullScreen.collectAsState().value,
             onFullScreen = { actions.fullScreen.value = it },
@@ -187,7 +184,13 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         )
         return
     }
+    val shownTrack = playerState?.value?.let { it.loadedTrack ?: it.current?.track }
+    val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
+    Box(Modifier.fillMaxSize()) {
+    WindowBackdrop(theme, shownTrack?.cover, prefs.backgroundGradient)
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
             container.player?.let { p ->
                 PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
@@ -213,7 +216,6 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         val enginePaused = container.player?.engineState?.let { flow ->
             remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
         }
-        val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
         val sidebar: @Composable (Boolean, Modifier) -> Unit = { compact, sidebarModifier ->
             Sidebar(
                 navigator, current, musicList, onSelect = { container.extensions.select(it); drawerOpen = false },
@@ -222,7 +224,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
                     {
                         dev.echodesktop.app.ui.components.Waveform(
-                            container.player::level, playing = enginePaused == false, color = MaterialTheme.colorScheme.primary,
+                            container.player::level, playing = enginePaused == false, color = LocalAccent.current,
                             modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
                             cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
                         )
@@ -259,16 +261,9 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         ) {
             if (!sidebarDrawer) {
                 sidebar(compactSidebar, Modifier)
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            // The top bar has no background of its own: the page (and its gradient) shows through it.
-            Column(
-                Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background).let {
-                    if (prefs.backgroundGradient) {
-                        it.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent), endY = 700f))
-                    } else it
-                },
-            ) {
+            // Neither the sidebar, the top bar nor the page has a background of its own.
+            Column(Modifier.weight(1f).fillMaxHeight()) {
                 val signedIn by container.users.currentUsers.collectAsState(emptyMap())
                 TopBar(
                     navigator, current, onRefresh = actions::refresh,
@@ -324,8 +319,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 }
             }
             if (showQueue && container.player != null && !queueOverlay) {
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Box(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Box(Modifier.width(340.dp).fillMaxHeight()) {
                     QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
                 }
             }
@@ -337,19 +331,32 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
                     .clickable(interactionSource = null, indication = null) { drawerOpen = false },
             )
-            // Opaque even in the glass theme, so the page does not show through the drawer.
-            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)))
+            // Opaque, so the page does not show through the drawer.
+            sidebar(false, Modifier.align(Alignment.TopStart).shadow(18.dp).background(MaterialTheme.colorScheme.surface))
         }
         if (showQueue && container.player != null && queueOverlay) {
             Box(
                 Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight()
-                    .shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    .shadow(18.dp).background(MaterialTheme.colorScheme.surface),
             ) {
                 QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
             }
         }
         }
     }
+    }
+}
+
+/** Behind the whole window: the blurred cover, or the plain background of the dark theme with a light sheen at the top. */
+@Composable
+private fun WindowBackdrop(theme: ThemeSettings, cover: dev.brahmkshatriya.echo.common.models.ImageHolder?, gradient: Boolean) {
+    if (theme.showsCover) return CoverBackdrop(cover, gradient)
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(colors.background).then(
+            if (gradient) Modifier.background(Brush.verticalGradient(listOf(colors.pane, Color.Transparent), endY = 700f)) else Modifier,
+        ),
+    )
 }
 
 @Composable

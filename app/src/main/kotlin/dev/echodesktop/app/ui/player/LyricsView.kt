@@ -1,5 +1,9 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.selected
+import dev.echodesktop.app.ui.components.cachedTextBlur
+import dev.echodesktop.app.ui.components.RoundButton
+import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -31,9 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -51,9 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import dev.echodesktop.app.ui.components.cachedWhiteBlur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -65,7 +65,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -82,10 +81,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.brahmkshatriya.echo.common.Extension
-import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.i18n.tr
-import dev.echodesktop.app.ui.components.BlurredBackdrop
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.lyrics.FoundLyrics
@@ -285,33 +282,25 @@ fun LyricsView(
         OpenLyrics(player, lines, loading, source, noteMissing = sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) })
         return
     }
-    var tint by remember { mutableStateOf<Color?>(null) }
-    LaunchedEffect(track?.cover) { tint = Palette.dominant(track?.cover) }
-
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        LyricsBackdrop(track?.cover, tint, Modifier.matchParentSize())
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     sourceLabel(source, lines),
-                    Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f),
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (track != null && !loading) {
-                    IconButton(onClick = { picking = true }) {
-                        Icon(LineIcons.Search, tr("Choose other lyrics"), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-                    }
+                    RoundButton(LineIcons.Search, tr("Choose other lyrics"), iconSize = 18.dp) { picking = true }
                 }
                 if (lines != null) {
-                    IconButton(onClick = { fullScreen = true }) {
-                        Icon(LineIcons.Expand, tr("Full-screen lyrics"), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-                    }
+                    RoundButton(LineIcons.Expand, tr("Full-screen lyrics"), iconSize = 18.dp) { fullScreen = true }
                 }
             }
-            if (sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) }) BetterLyricsNote(Modifier.padding(horizontal = 16.dp))
+            if (sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) }) BetterLyricsNote(Modifier.padding(horizontal = 12.dp))
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
-                lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = Color.White.copy(alpha = 0.75f))
+                lines == null -> Text(tr("No lyrics found"), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> SyncedLyrics(player, lines, LyricsPlace.Panel, Modifier.weight(1f).fillMaxWidth())
             }
         }
@@ -319,13 +308,13 @@ fun LyricsView(
 
     val shown = lines
     if (fullScreen && shown != null && track != null) {
-        Popup(onDismissRequest = { fullScreen = false }, properties = PopupProperties(focusable = true)) {
+        Popup(onDismissRequest = { fullScreen = false }, properties = PopupProperties(focusable = true)) { OverCover {
             Box(
                 Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent {
                     if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { fullScreen = false; true } else false
                 },
             ) {
-                LyricsBackdrop(track.cover, tint, Modifier.matchParentSize(), strong = true)
+                PlayerBackdrop(track.cover, dynamicColors = true)
                 BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
                     val coverSize = (maxHeight * 0.42f).coerceIn(140.dp, 380.dp)
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
@@ -334,21 +323,19 @@ fun LyricsView(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Cover(track.cover, coverSize, shape = RoundedCornerShape(6))
+                            Cover(track.cover, coverSize)
                             Spacer(Modifier.height(20.dp))
-                            Text(track.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(track.artists.joinToString(", ") { it.name }, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(12.dp))
                             Box(Modifier.widthIn(max = coverSize + 80.dp)) { PlayerControls(player) }
                         }
                         SyncedLyrics(player, shown, LyricsPlace.FullScreen, Modifier.weight(0.6f).fillMaxSize())
                     }
                 }
-                IconButton(onClick = { fullScreen = false }, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-                    Icon(LineIcons.Close, tr("Exit full screen (Esc)"), tint = Color.White)
-                }
+                RoundButton(LineIcons.Close, tr("Exit full screen (Esc)"), Modifier.align(Alignment.TopEnd).padding(12.dp), size = 40.dp) { fullScreen = false }
             }
-        }
+        } }
     }
 }
 
@@ -362,8 +349,8 @@ private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, load
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.align(Alignment.Center), tag = "lyrics", color = Color.White)
-                lines == null -> Text(tr("No lyrics found"), Modifier.align(Alignment.Center), color = Color.White.copy(alpha = 0.8f))
+                loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.align(Alignment.Center), tag = "lyrics", color = MaterialTheme.colorScheme.onSurface)
+                lines == null -> Text(tr("No lyrics found"), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> SyncedLyrics(player, lines, LyricsPlace.Open, Modifier.fillMaxSize())
             }
         }
@@ -371,7 +358,7 @@ private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, load
         else if (source != null) {
             Text(
                 sourceLabel(source, lines), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -381,25 +368,11 @@ private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, load
 @Composable
 private fun BetterLyricsNote(modifier: Modifier = Modifier) {
     Row(modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(LineIcons.Alert, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(13.dp))
+        Icon(LineIcons.Alert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
         Spacer(Modifier.size(6.dp))
         Text(
             tr("Note: install the BetterLyrics extension for synced lyrics to work properly."),
-            style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.55f),
-        )
-    }
-}
-
-/** Dark background tinted by the cover, like the lyrics screens of streaming apps. */
-@Composable
-private fun LyricsBackdrop(cover: ImageHolder?, tint: Color?, modifier: Modifier, strong: Boolean = false) {
-    val base = lerp(tint ?: Color(0xFF2A2A30), Color.Black, if (strong) 0.5f else 0.42f)
-    Box(modifier.background(base)) {
-        BlurredBackdrop(cover, Modifier.matchParentSize(), alpha = if (strong) 0.45f else 0.35f)
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = if (strong) 0.45f else 0.35f))),
-            ),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -468,9 +441,9 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, pla
             AnimatedVisibility(!follow, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), enter = fadeIn(), exit = fadeOut()) {
                 Text(
                     tr("Back to the current line"),
-                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
+                    Modifier.clip(Corners.Pill).background(MaterialTheme.colorScheme.selected)
                         .clickable { follow = true }.padding(horizontal = 14.dp, vertical = 7.dp),
-                    color = Color.White, style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium,
                 )
             }
         }
@@ -488,6 +461,7 @@ private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Bool
     val blur by animateFloatAsState(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
     val scale by animateFloatAsState(look.scale, spec)
     val density = LocalDensity.current
+    val ink = MaterialTheme.colorScheme.onSurface
     // The fade is applied by the drawing itself (text colour, or the alpha of the blurred
     // bitmap), not by a layer alpha: a layer alpha renders every line offscreen on every frame
     // of the window, which made the open lyrics panel cost ~15 points of a core.
@@ -496,19 +470,19 @@ private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Bool
         text.ifBlank { "♪" },
         modifier = Modifier.fillMaxWidth().edgeFade(fade)
             .then(if (onClick != null) Modifier.clickable(interactionSource = hover, indication = null, onClick = onClick) else Modifier)
-            .padding(horizontal = if (large) 8.dp else 20.dp, vertical = if (large) 12.dp else 8.dp)
+            .padding(horizontal = if (large) 8.dp else 12.dp, vertical = if (large) 12.dp else 8.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .cachedWhiteBlur(blur.dp, text, alpha = { alpha }),
+            .cachedTextBlur(blur.dp, text, ink, alpha = { alpha }),
         style = LocalTextStyle.current.merge(
-            fontSize = when (place) { LyricsPlace.Panel -> 22.sp; LyricsPlace.FullScreen -> 34.sp; LyricsPlace.Open -> openSize.sp },
-            lineHeight = when (place) { LyricsPlace.Panel -> 28.sp; LyricsPlace.FullScreen -> 42.sp; LyricsPlace.Open -> (openSize * 1.22f).sp },
+            fontSize = when (place) { LyricsPlace.Panel -> 20.sp; LyricsPlace.FullScreen -> 34.sp; LyricsPlace.Open -> openSize.sp },
+            lineHeight = when (place) { LyricsPlace.Panel -> 26.sp; LyricsPlace.FullScreen -> 42.sp; LyricsPlace.Open -> (openSize * 1.22f).sp },
             fontWeight = FontWeight.Bold,
         ),
-        color = { Color.White.copy(alpha = if (sharp()) alpha else 1f) },
+        color = { ink.copy(alpha = if (sharp()) alpha else 1f) },
     )
 }
 

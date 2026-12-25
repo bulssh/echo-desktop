@@ -6,7 +6,7 @@ package dev.echodesktop.app.ui.components
  * `JAVA_TOOL_OPTIONS=-Decho.perf.blurCache=false`; never needed in normal use.
  */
 object PerfFlags {
-    /** Lyric lines blurred once and drawn as bitmaps ([cachedWhiteBlur]). */
+    /** Lyric lines blurred once and drawn as bitmaps ([cachedTextBlur]). */
     val blurCache = flag("blurCache")
 
     /** Off: the lyrics list is drawn without its faded top and bottom edges (A/B of their cost). */

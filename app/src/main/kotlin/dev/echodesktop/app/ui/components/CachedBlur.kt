@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.components
 
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,17 +32,17 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** A blurred copy of a white drawing, [pad] px larger on every side than the content. */
+/** A blurred copy of a text, in white, [pad] px larger on every side than the content. */
 private class BlurredCopy(val radiusPx: Float, val pad: Int, val image: ImageBitmap)
 
 /**
- * Same look as `Modifier.blur(radius, Unbounded)` for white content (lyrics), but the blur is
+ * Same look as `Modifier.blur(radius, Unbounded)` for a text drawn in [ink] (lyrics), but the blur is
  * computed once and kept as a bitmap: a live blur is recomputed on every frame of the window,
  * which doubled Echo's CPU use while the lyrics panel was open during playback. While [radius]
  * changes (animation) the live blur is used; [key] identifies the content (its text).
  */
 @Composable
-fun Modifier.cachedWhiteBlur(radius: Dp, key: Any, alpha: () -> Float = { 1f }): Modifier {
+fun Modifier.cachedTextBlur(radius: Dp, key: Any, ink: Color, alpha: () -> Float = { 1f }): Modifier {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
     if (radiusPx < 0.5f) return this
     if (!PerfFlags.blurCache) return graphicsLayer { this.alpha = alpha() }.blur(radius, BlurredEdgeTreatment.Unbounded)
@@ -51,7 +53,8 @@ fun Modifier.cachedWhiteBlur(radius: Dp, key: Any, alpha: () -> Float = { 1f }):
     var copy by remember(key) { mutableStateOf<BlurredCopy?>(null) }
     val ready = copy?.takeIf { abs(it.radiusPx - radiusPx) < 0.5f }
     if (ready != null) {
-        return drawWithContent { drawImage(ready.image, topLeft = Offset(-ready.pad.toFloat(), -ready.pad.toFloat()), alpha = alpha()) }
+        val tint = remember(ink) { ColorFilter.tint(ink) }
+        return drawWithContent { drawImage(ready.image, topLeft = Offset(-ready.pad.toFloat(), -ready.pad.toFloat()), alpha = alpha(), colorFilter = tint) }
     }
     val layer = rememberGraphicsLayer()
     LaunchedEffect(key, radiusPx) {
@@ -74,7 +77,7 @@ fun Modifier.cachedWhiteBlur(radius: Dp, key: Any, alpha: () -> Float = { 1f }):
         }
         copy = BlurredCopy(radiusPx, pad, image)
     }
-    // The fade is applied outside the recording so that the capture stays opaque white.
+    // The fade is applied outside the recording so that the capture stays opaque.
     return graphicsLayer { this.alpha = alpha() }.blur(radius, BlurredEdgeTreatment.Unbounded).drawWithContent {
         // Records the sharp content with room for the blur to spread, then draws it (blurred live).
         layer.record(size = IntSize(size.width.toInt() + 2 * pad, size.height.toInt() + 2 * pad)) {

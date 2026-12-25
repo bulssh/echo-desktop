@@ -174,8 +174,6 @@
 "Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click).": "Vēl nekas nav lejupielādēts. Izmantojiet “Lejupielādēt” dziesmas, albuma vai atskaņošanas saraksta izvēlnē (labais klikšķis).",
 "Data folder: {}": "Datu mape: {}",
 "Add \"{}\" to playlists": "Pievienot “{}” atskaņošanas sarakstiem",
-"Album: {}": "Albums: {}",
-"Genres: {}": "Žanri: {}",
 "Playing from {}": "Atskaņo no: {}",
 "Lyrics from {}": "Dziesmas vārdi no {}",
 "Lyrics from {} (not synced)": "Dziesmas vārdi no {} (nav sinhronizēti)",

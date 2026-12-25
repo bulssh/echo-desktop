@@ -1,5 +1,6 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.app.ui.isDark
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.telemetry.WindowTelemetry
 import dev.echodesktop.app.telemetry.AppTelemetry
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberWindowState
 import dev.echodesktop.app.ui.App
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.EchoTheme
@@ -427,9 +427,9 @@ fun main(args: Array<String>) {
             androidx.compose.runtime.CompositionLocalProvider(dev.echodesktop.app.ui.components.LocalUiActive provides uiActive) {
             typing.Watch {
             EchoTheme(shownTheme, isSystemInDarkTheme()) {
-                // Title bar in the colour of the interface (dark glass uses the graphite tone).
+                // Title bar in the plain colour under the interface.
                 val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-                val caption = if (scheme.background.alpha < 1f) dev.echodesktop.app.ui.Tones.Background else scheme.background
+                val caption = with(dev.echodesktop.app.ui.Tones) { if (scheme.background.alpha == 1f) scheme.background else if (scheme.isDark) Background else LightBackground }
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
                 }
@@ -437,7 +437,6 @@ fun main(args: Array<String>) {
                     with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }
                         .acceptFiles { files -> container.launchRequests.tryEmit(DeepLinks.parse(files.map { it.path })) },
                 ) {
-                    if (shownTheme.mode == dev.echodesktop.app.ui.ThemeMode.Glass) dev.echodesktop.app.ui.GlassBackdrop(cover, shownTheme.accent)
                     App(container, navigator, actions, themeStore, history)
                 }
             }
@@ -477,8 +476,7 @@ fun main(args: Array<String>) {
                 Telemetry.feature("mini_player_lyrics", miniLyrics)
                 onDispose { Telemetry.feature("mini_player_lyrics", false) }
             }
-            val glass = theme.mode == dev.echodesktop.app.ui.ThemeMode.Glass
-            val pane = dev.echodesktop.app.ui.player.miniPaneColor(glass, dev.echodesktop.app.ui.colorScheme(theme, isSystemInDarkTheme()))
+            val pane = dev.echodesktop.app.ui.player.miniPaneColor(dev.echodesktop.app.ui.colorScheme(theme, isSystemInDarkTheme()))
             // A window cannot switch transparency once shown: another one takes over when the lyrics strip opens or closes.
             dev.echodesktop.app.ui.player.MiniPlayerWindowHost(
                 miniWindows,
@@ -488,8 +486,7 @@ fun main(args: Array<String>) {
                 onClose = closeMini,
             ) { miniWindow ->
                 EchoTheme(theme, isSystemInDarkTheme()) {
-                    val edge = if (glass) androidx.compose.ui.graphics.Color(0xFF3A3D44)
-                        else androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                    val edge = dev.echodesktop.app.ui.player.miniEdgeColor(androidx.compose.material3.MaterialTheme.colorScheme)
                     if (!miniWindow.lyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
                     val lyricsSources by container.extensions.lyrics.collectAsState()
                     val lyrics = if (miniWindow.lyrics) {
@@ -502,7 +499,7 @@ fun main(args: Array<String>) {
                     }
                     val volume by container.audio.volume.collectAsState()
                     MiniPlayer(
-                        container.player, glass, theme.accent, container.events.errors,
+                        container.player, theme.showsCover, container.events.errors,
                         lyrics = lyrics,
                         onToggleLyrics = {
                             if (miniWindows.toggle()) container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindows.current.lyrics)

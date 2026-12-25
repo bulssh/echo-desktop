@@ -1,5 +1,9 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.pane
+import dev.echodesktop.app.ui.selected
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.i18n.tr
 
@@ -20,7 +24,6 @@ import dev.echodesktop.app.ui.components.LineIcons
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,7 +67,7 @@ internal fun SectionHeader(key: String, label: String, count: Int, defaultOpen: 
     val open = expandedSections[key] ?: defaultOpen
     val angle by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = label) { expandedSections[key] = !open }
+        Modifier.fillMaxWidth().clip(Corners.Item).clickable(onClickLabel = label) { expandedSections[key] = !open }
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -94,9 +96,9 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     val dm = container.downloads
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> PageTitle(tr("Downloads"), narrow) }) {
-            OutlinedButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
-            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
-            OutlinedButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
+            SecondaryButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
+            SecondaryButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
+            SecondaryButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
         }
         if (sorted.isEmpty()) {
             Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
@@ -180,10 +182,10 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> PageTitle(tr("Available offline"), narrow) }) {
-            OutlinedButton(onClick = onShowDownloads) {
+            SecondaryButton(onClick = onShowDownloads) {
                 Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"), maxLines = 1)
             }
-            OutlinedButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
+            SecondaryButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
         }
         Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -209,11 +211,11 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
                     items(group.size, key = { "$key/${group[it].id}" }) { i ->
                         val task = group[i]
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { play(group, i) }
+                            Modifier.fillMaxWidth().clip(Corners.Item).clickable { play(group, i) }
                                 .padding(start = 30.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Cover(task.context.track.cover, 36.dp, shape = RoundedCornerShape(4.dp))
+                            Cover(task.context.track.cover, 36.dp, shape = Corners.Item)
                             Column(Modifier.weight(1f)) {
                                 Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                                 Text(task.context.track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -232,12 +234,12 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
 private fun DownloadRow(container: AppContainer, task: DownloadTask, checked: Boolean, onCheck: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (checked) colors.surfaceContainerHigh else colors.surfaceContainer)
+        Modifier.fillMaxWidth().clip(Corners.Item).background(if (checked) colors.selected else colors.pane)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Checkbox(checked, onCheckedChange = onCheck)
-        Cover(task.context.track.cover, 44.dp, shape = RoundedCornerShape(4.dp))
+        Cover(task.context.track.cover, 44.dp, shape = Corners.Item)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
             Text(statusText(task), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,

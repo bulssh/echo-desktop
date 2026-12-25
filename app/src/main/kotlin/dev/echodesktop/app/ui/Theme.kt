@@ -18,6 +18,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.echodesktop.app.ui.components.BlurredBackdrop
+import dev.echodesktop.app.ui.components.BlurredCovers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -33,91 +44,79 @@ data class ThemeSettings(
     val accent: Color = DEFAULT_ACCENT,
     val amoled: Boolean = false,
 ) {
+    fun isDark(systemDark: Boolean) = when (mode) {
+        ThemeMode.System -> systemDark
+        ThemeMode.Light -> false
+        ThemeMode.Dark, ThemeMode.Glass -> true
+    }
+
+    /** The blurred cover behind every page; the dark theme keeps a plain background. */
+    val showsCover: Boolean get() = mode != ThemeMode.Dark
+
     companion object {
         val DEFAULT_ACCENT = Color(0xFFA7CBFF)
     }
 }
 
-/** Neutral dark palette of the interface (graphite surfaces, thin lines, one soft accent). */
+/** Neutral colours of the interface, dark theme unless said otherwise. */
 object Tones {
     val Background = Color(0xFF101113)
-    val Side = Color(0xFF151619)
-    val Surface = Color(0xFF1C1E22)
-    val SurfaceHover = Color(0xFF24262A)
-    val Selected = Color(0xFF262A31)
-    val Line = Color(0xFF2C2E33)
-    val Field = Color(0xFF1A1C20)
-    val FieldLine = Color(0xFF34363C)
-    val PlayerBar = Color(0xFF17191C)
-    val PlayerLine = Color(0xFF36383D)
-    val Text = Color(0xFFF1F2F4)
-    val Muted = Color(0xFFA5A9B0)
+    val LightBackground = Color(0xFFF7F8FA)
+
+    /** Menus and dialogs: opaque, or the text behind would show through. */
+    val Menu = Color(0xFF24252B)
+    val Ink = Color(0xFF15181C)
     val Green = Color(0xFF8BD5A7)
     val Amber = Color(0xFFF0C27B)
     val Red = Color(0xFFFFA5A5)
 }
 
+/**
+ * Colours shared by every screen. Buttons, sliders and marks take the text colour; the accent is
+ * kept for the switches ([LocalAccent]). Boxes are light washes ([pane], [hover], [selected]) over
+ * the window's background: the blurred cover ([CoverBackdrop]), or a plain colour with [ThemeMode.Dark].
+ */
 fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
-    val dark = when (settings.mode) {
-        ThemeMode.System -> systemDark
-        ThemeMode.Light -> false
-        ThemeMode.Dark, ThemeMode.Glass -> true
+    val dark = settings.isDark(systemDark)
+    val text = if (dark) Color.White else Tones.Ink
+    val inverse = if (dark) Tones.Ink else Color.White
+    val muted = if (dark) Color.White.copy(alpha = 0.8f) else Color(0xFF4A4F57)
+    val menu = if (dark) Tones.Menu else Color.White
+    val background = when {
+        settings.showsCover -> Color.Transparent
+        settings.amoled -> Color.Black
+        else -> Tones.Background
     }
-    val a = settings.accent
-    if (settings.mode == ThemeMode.Glass) return glassScheme(a)
-    return if (dark) {
-        val bg = if (settings.amoled) Color.Black else Tones.Background
-        val side = if (settings.amoled) Color.Black else Tones.Side
-        darkColorScheme(
-            primary = a,
-            onPrimary = lerp(a, Color.Black, 0.85f),
-            primaryContainer = Tones.Selected,
-            onPrimaryContainer = Tones.Text,
-            secondary = lerp(a, Color.White, 0.3f),
-            onSecondary = lerp(a, Color.Black, 0.85f),
-            secondaryContainer = lerp(Tones.Selected, a, 0.18f),
-            onSecondaryContainer = Tones.Text,
-            tertiary = Tones.Green,
-            background = bg,
-            onBackground = Tones.Text,
-            surface = bg,
-            onSurface = Tones.Text,
-            surfaceVariant = Tones.Surface,
-            onSurfaceVariant = Tones.Muted,
-            surfaceContainerLowest = bg,
-            surfaceContainerLow = side,
-            surfaceContainer = Tones.Surface,
-            surfaceContainerHigh = Tones.SurfaceHover,
-            surfaceContainerHighest = Tones.Selected,
-            outline = Tones.FieldLine,
-            outlineVariant = Tones.Line,
-            error = Tones.Red,
-            inverseSurface = Color(0xFFE6EBF2),
-            inverseOnSurface = Color(0xFF15181C),
-        )
-    } else {
-        val bg = Color(0xFFF7F8FA)
-        lightColorScheme(
-            primary = lerp(a, Color.Black, 0.45f),
-            onPrimary = Color.White,
-            primaryContainer = lerp(a, Color.White, 0.7f),
-            onPrimaryContainer = Color(0xFF15181C),
-            secondary = lerp(a, Color.Black, 0.5f),
-            secondaryContainer = lerp(a, Color.White, 0.8f),
-            background = bg,
-            surface = bg,
-            surfaceVariant = Color(0xFFECEEF1),
-            onSurfaceVariant = Color(0xFF5B6068),
-            surfaceContainerLow = Color(0xFFEFF1F4),
-            surfaceContainer = Color.White,
-            surfaceContainerHigh = Color(0xFFE6E9ED),
-            surfaceContainerHighest = Color(0xFFDDE3EC),
-            outline = Color(0xFFC9CDD3),
-            outlineVariant = Color(0xFFDDE0E4),
-            inverseSurface = Color(0xFF1C1E22),
-            inverseOnSurface = Color(0xFFF1F2F4),
-        )
-    }
+    fun wash(onDark: Float, onLight: Float) = text.copy(alpha = if (dark) onDark else onLight)
+    val chosen = wash(0.16f, 0.12f)
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = text,
+        onPrimary = inverse,
+        primaryContainer = chosen,
+        onPrimaryContainer = text,
+        secondary = text,
+        onSecondary = inverse,
+        secondaryContainer = chosen,
+        onSecondaryContainer = text,
+        tertiary = if (dark) Tones.Green else Color(0xFF1F7A45),
+        background = background,
+        onBackground = text,
+        surface = menu,
+        onSurface = text,
+        surfaceVariant = wash(0.08f, 0.06f),
+        onSurfaceVariant = muted,
+        surfaceTint = Color.Transparent,
+        surfaceContainerLowest = menu,
+        surfaceContainerLow = menu,
+        surfaceContainer = menu,
+        surfaceContainerHigh = menu,
+        surfaceContainerHighest = chosen,
+        outline = wash(0.3f, 0.25f),
+        outlineVariant = wash(0.12f, 0.1f),
+        error = if (dark) Tones.Red else Color(0xFFB3261E),
+        inverseSurface = text,
+        inverseOnSurface = inverse,
+    )
 }
 
 /**
@@ -131,35 +130,33 @@ val SharpText = PlatformTextStyle(
     PlatformParagraphStyle(FontRasterizationSettings(FontSmoothing.SubpixelAntiAlias, FontHinting.Slight, true, false)),
 )
 
-/** Type scale of the mock-up: large tight titles, small dense body text. */
+/** The five sizes of [TextSize], on every style of the Material components. */
 private val AppTypography = Typography().let { t ->
-    fun TextStyle.with(size: Int, weight: Int, spacing: Float = 0f, line: Int? = null) = copy(
-        fontSize = size.sp, fontWeight = FontWeight(weight), letterSpacing = spacing.sp,
-        lineHeight = line?.sp ?: (size * 1.3f).sp, platformStyle = SharpText,
-    )
+    fun TextStyle.with(size: TextUnit, weight: Int, line: Int) =
+        copy(fontSize = size, fontWeight = FontWeight(weight), letterSpacing = 0.sp, lineHeight = line.sp, platformStyle = SharpText)
+    val page = t.headlineLarge.with(TextSize.Page, 700, 38)
+    val section = t.titleLarge.with(TextSize.Section, 700, 26)
+    val title = t.titleSmall.with(TextSize.Body, 600, 20)
+    val body = t.bodyLarge.with(TextSize.Body, 400, 20)
+    val detail = t.bodySmall.with(TextSize.Detail, 400, 18)
+    val small = t.labelSmall.with(TextSize.Small, 400, 16)
     t.copy(
-        displaySmall = t.displaySmall.with(34, 700, -1f),
-        headlineLarge = t.headlineLarge.with(32, 700, -0.9f),
-        headlineMedium = t.headlineMedium.with(29, 700, -0.9f),
-        headlineSmall = t.headlineSmall.with(24, 700, -0.6f),
-        titleLarge = t.titleLarge.with(20, 680, -0.4f),
-        titleMedium = t.titleMedium.with(15, 620),
-        titleSmall = t.titleSmall.with(13, 620),
-        bodyLarge = t.bodyLarge.with(14, 400, line = 20),
-        bodyMedium = t.bodyMedium.with(13, 400, line = 19),
-        bodySmall = t.bodySmall.with(12, 400, line = 16),
-        labelLarge = t.labelLarge.with(13, 600),
-        labelMedium = t.labelMedium.with(12, 550),
-        labelSmall = t.labelSmall.with(11, 600, 0.3f),
+        displayLarge = page, displayMedium = page, displaySmall = page,
+        headlineLarge = page, headlineMedium = page, headlineSmall = section,
+        titleLarge = section, titleMedium = title, titleSmall = title,
+        bodyLarge = body, bodyMedium = body, bodySmall = detail,
+        labelLarge = title, labelMedium = small, labelSmall = small,
     )
 }
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(12.dp),
+    // Menus.
+    extraSmall = Corners.Pane,
+    small = RoundedCornerShape(10.dp),
+    medium = Corners.Pane,
+    large = Corners.Pane,
+    // Dialogs.
+    extraLarge = Corners.Pane,
 )
 
 @Composable
@@ -168,6 +165,7 @@ fun EchoTheme(settings: ThemeSettings, systemDark: Boolean, content: @Composable
         // Right-click menus in the app's colours, with icons, instead of the default white box.
         val menu = androidx.compose.runtime.remember { dev.echodesktop.app.ui.components.EchoContextMenu() }
         androidx.compose.runtime.CompositionLocalProvider(
+            LocalAccent provides if (settings.isDark(systemDark)) settings.accent else lerp(settings.accent, Color.Black, 0.45f),
             androidx.compose.foundation.LocalContextMenuRepresentation provides menu,
             androidx.compose.ui.platform.LocalLayoutDirection provides
                 if (dev.echodesktop.app.i18n.I18n.isRightToLeft) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
@@ -215,55 +213,27 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
     }
 }
 
-/**
- * "Liquid glass": the window shows a blurred, darkened copy of the current cover
- * ([GlassBackdrop]) and every surface is a translucent pane with a thin light edge, so the
- * colours of the music show through the whole interface. Dialogs and menus stay mostly
- * opaque for legibility.
- */
-private fun glassScheme(a: Color): ColorScheme {
-    val pane = Color.White.copy(alpha = 0.06f)
-    return darkColorScheme(
-        primary = a,
-        onPrimary = lerp(a, Color.Black, 0.85f),
-        primaryContainer = Color.White.copy(alpha = 0.16f),
-        onPrimaryContainer = Tones.Text,
-        secondary = lerp(a, Color.White, 0.3f),
-        onSecondary = lerp(a, Color.Black, 0.85f),
-        secondaryContainer = Color.White.copy(alpha = 0.14f),
-        onSecondaryContainer = Tones.Text,
-        tertiary = Tones.Green,
-        background = Color.Transparent,
-        onBackground = Tones.Text,
-        surface = Color(0xE6181A1E),
-        onSurface = Tones.Text,
-        surfaceVariant = pane,
-        onSurfaceVariant = Color(0xFFC3C7CE),
-        surfaceContainerLowest = Color.Transparent,
-        surfaceContainerLow = Color.Black.copy(alpha = 0.22f),
-        // Menus (dropdowns, source picker) and boxes use this one: nearly opaque, or text overlaps.
-        surfaceContainer = Color(0xEB1C1E22),
-        surfaceContainerHigh = Color(0xF0202227),
-        surfaceContainerHighest = Color.White.copy(alpha = 0.14f),
-        outline = Color.White.copy(alpha = 0.22f),
-        outlineVariant = Color.White.copy(alpha = 0.11f),
-        error = Tones.Red,
-        inverseSurface = Color(0xFFF1F3F6),
-        inverseOnSurface = Color(0xFF15181C),
-    )
-}
+/** How much more the veil hides a cover of this average [luminance] that would come too close to the text. */
+internal fun extraVeil(luminance: Float, dark: Boolean): Float =
+    if (dark) ((luminance - 0.22f) * 0.4f).coerceIn(0f, 0.2f) else ((0.35f - luminance) * 0.25f).coerceIn(0f, 0.08f)
 
-/** Backdrop of the glass theme: the cover, very blurred and darkened, plus a soft top sheen. */
+/**
+ * Background of the window and of the mini player: the current cover, very blurred, under a dark
+ * veil (a light one in the light theme) that thickens towards the bottom right; even without [gradient].
+ */
 @Composable
-fun GlassBackdrop(cover: dev.brahmkshatriya.echo.common.models.ImageHolder?, accent: Color) {
-    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(lerp(Tones.Background, accent, 0.18f))) {
-        if (cover != null) {
-            dev.echodesktop.app.ui.components.BlurredBackdrop(cover, androidx.compose.ui.Modifier.fillMaxSize(), alpha = 0.75f)
-        }
-        androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.62f))),
-            ),
-        )
+fun CoverBackdrop(cover: ImageHolder?, gradient: Boolean = true) {
+    val dark = MaterialTheme.colorScheme.isDark
+    val tone = if (dark) Color(0xFF0C0C10) else Color(0xFFFAFAFC)
+    var luminance by remember { mutableFloatStateOf(0.3f) }
+    LaunchedEffect(cover) { luminance = BlurredCovers.luminance(cover) ?: 0.3f }
+    val veil = remember(dark, gradient, luminance) {
+        val steps = if (dark) listOf(0.58f, 0.74f, 0.88f) else listOf(0.74f, 0.84f, 0.93f)
+        val more = extraVeil(luminance, dark)
+        Brush.linearGradient((if (gradient) steps else List(2) { steps[1] }).map { tone.copy(alpha = (it + more).coerceAtMost(0.95f)) })
+    }
+    Box(Modifier.fillMaxSize().background(lerp(if (dark) Tones.Background else Tones.LightBackground, LocalAccent.current, 0.25f))) {
+        BlurredBackdrop(cover, Modifier.fillMaxSize(), saturation = 1.25f)
+        Box(Modifier.fillMaxSize().background(veil))
     }
 }

@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.Corners
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -88,10 +89,8 @@ internal var fullPlayerTab by mutableStateOf(SidePanelTab.Lyrics)
 @Composable
 fun NowPlaying(
     player: PlayerController,
-    theme: ThemeSettings,
     /** Background in the colours of the cover; off, it stays dark with a hint of them. */
     dynamicColors: Boolean,
-    systemDark: Boolean,
     /** Lyrics without a background of their own; the state opens the choice of other lyrics. */
     lyrics: @Composable (picker: MutableState<Boolean>) -> Unit,
     fullScreen: Boolean,
@@ -104,53 +103,50 @@ fun NowPlaying(
     val item = state.current ?: run { onClose(); return }
     val track = state.loadedTrack ?: item.track
     val picker = remember(track.id) { mutableStateOf(false) }
-    val pill = RoundedCornerShape(50)
-    MaterialTheme(colorScheme = playerScheme(theme, systemDark), shapes = MaterialTheme.shapes.copy(small = pill)) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            Box(Modifier.fillMaxSize().background(Tones.Background)) {
-                PlayerBackdrop(track.cover, dynamicColors)
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val layout = playerLayout(maxWidth, maxHeight)
-                    val narrowHeader = maxWidth < HEADER_NARROW_WIDTH
-                    Column(Modifier.fillMaxSize()) {
-                        PlayerHeader(
-                            from = if (state.trackMix) "TrackMix" else item.context?.title,
-                            narrow = narrowHeader,
-                            onPickLyrics = { picker.value = true },
-                            fullScreen, onFullScreen, onClose,
-                        )
-                        val cover = @Composable {
-                            if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(layout.cover))
-                            else CoverCarousel(player, track.cover, layout.cover)
+    OverCover {
+        Box(Modifier.fillMaxSize().background(Tones.Background)) {
+            PlayerBackdrop(track.cover, dynamicColors)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val layout = playerLayout(maxWidth, maxHeight)
+                val narrowHeader = maxWidth < HEADER_NARROW_WIDTH
+                Column(Modifier.fillMaxSize()) {
+                    PlayerHeader(
+                        from = if (state.trackMix) "TrackMix" else item.context?.title,
+                        narrow = narrowHeader,
+                        onPickLyrics = { picker.value = true },
+                        fullScreen, onFullScreen, onClose,
+                    )
+                    val cover = @Composable {
+                        if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(layout.cover))
+                        else CoverCarousel(player, track.cover, layout.cover)
+                    }
+                    val panel = @Composable {
+                        when (fullPlayerTab) {
+                            SidePanelTab.Queue -> QueueList(player)
+                            SidePanelTab.Lyrics -> lyrics(picker)
+                            SidePanelTab.Info -> TrackDetails(player)
                         }
-                        val panel = @Composable {
-                            when (fullPlayerTab) {
-                                SidePanelTab.Queue -> QueueList(player, glass = true)
-                                SidePanelTab.Lyrics -> lyrics(picker)
-                                SidePanelTab.Info -> TrackDetails(player, glass = true)
-                            }
-                        }
-                        if (layout.columns) {
-                            Row(Modifier.weight(1f).padding(start = layout.margin, end = layout.margin, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(layout.margin)) {
-                                Column(Modifier.weight(5f).fillMaxHeight(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    if (layout.stacked) {
-                                        cover()
-                                        Spacer(Modifier.height(20.dp))
-                                        TrackNames(track, centred = true, onOpenArtist)
-                                    } else {
-                                        CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
-                                    }
-                                    Spacer(Modifier.height(if (layout.stacked) 14.dp else 4.dp))
-                                    Box(Modifier.width(maxOf(layout.cover, MIN_CONTROLS_WIDTH))) { PlayerControls(player) }
+                    }
+                    if (layout.columns) {
+                        Row(Modifier.weight(1f).padding(start = layout.margin, end = layout.margin, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(layout.margin)) {
+                            Column(Modifier.weight(5f).fillMaxHeight(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (layout.stacked) {
+                                    cover()
+                                    Spacer(Modifier.height(20.dp))
+                                    TrackNames(track, centred = true, onOpenArtist)
+                                } else {
+                                    CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
                                 }
-                                Box(Modifier.weight(7f).fillMaxHeight()) { panel() }
+                                Spacer(Modifier.height(if (layout.stacked) 14.dp else 4.dp))
+                                Box(Modifier.width(maxOf(layout.cover, MIN_CONTROLS_WIDTH))) { PlayerControls(player) }
                             }
-                        } else {
-                            Column(Modifier.weight(1f).padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
-                                CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
-                                Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) { panel() }
-                                PlayerControls(player)
-                            }
+                            Box(Modifier.weight(7f).fillMaxHeight()) { panel() }
+                        }
+                    } else {
+                        Column(Modifier.weight(1f).padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
+                            CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
+                            Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) { panel() }
+                            PlayerControls(player)
                         }
                     }
                 }
@@ -193,27 +189,20 @@ private val HEADER_NARROW_WIDTH = 620.dp
 /** The controls stay usable under a small cover. */
 private val MIN_CONTROLS_WIDTH = 280.dp
 
-/** White on see-through white, whatever the theme of the application: the background is always dark enough for it. */
+/** Colours of the dark theme over a [PlayerBackdrop], whatever the theme of the application: it is always dark enough for them. */
 @Composable
-private fun playerScheme(theme: ThemeSettings, systemDark: Boolean) =
-    colorScheme(theme.copy(mode = ThemeMode.Dark), systemDark).copy(
-        primary = Color.White,
-        onPrimary = Tones.Background,
-        secondary = Color.White,
-        secondaryContainer = Color.White.copy(alpha = 0.26f),
-        onSecondaryContainer = Color.White,
-        onSurface = Color.White,
-        onSurfaceVariant = Color.White.copy(alpha = 0.8f),
-        onBackground = Color.White,
-        outline = Color.White.copy(alpha = 0.32f),
-        outlineVariant = Color.White.copy(alpha = 0.2f),
-    )
+internal fun OverCover(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = remember { colorScheme(ThemeSettings(ThemeMode.Dark), systemDark = true) }) {
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
+}
 
 /** Extra darkening for a cover of this average [luminance], so that white text stays readable on a pale one. */
 internal fun extraShade(luminance: Float): Float = ((luminance - 0.22f) * 0.7f).coerceIn(0f, 0.32f)
 
+/** The cover, very blurred, under a veil light enough to keep its colours. */
 @Composable
-private fun PlayerBackdrop(cover: ImageHolder?, dynamicColors: Boolean) {
+internal fun PlayerBackdrop(cover: ImageHolder?, dynamicColors: Boolean) {
     var luminance by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(cover) { luminance = BlurredCovers.luminance(cover) ?: 0f }
     BlurredBackdrop(cover, Modifier.fillMaxSize(), alpha = if (dynamicColors) 1f else 0.3f, saturation = if (dynamicColors) 1.25f else 1f)
@@ -252,7 +241,7 @@ private fun PlayerHeader(
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 close()
                 from?.let {
-                    Text(tr("Playing from {}", it), Modifier.padding(horizontal = 8.dp), fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f),
+                    Text(tr("Playing from {}", it), Modifier.padding(horizontal = 8.dp), fontSize = TextSize.Detail, color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -277,7 +266,7 @@ private fun PlayerTabs(padding: Dp, modifier: Modifier = Modifier) {
                     .padding(horizontal = padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(tr(tab.name), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = if (selected) 1f else 0.82f), maxLines = 1)
+                Text(tr(tab.name), fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = if (selected) 1f else 0.82f), maxLines = 1)
             }
         }
     }
@@ -323,11 +312,11 @@ private fun CoverAndNames(cover: @Composable () -> Unit, names: @Composable () -
 private fun TrackNames(track: Track, centred: Boolean, onOpenArtist: () -> Unit) {
     val align = if (centred) TextAlign.Center else TextAlign.Start
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
-        Text(track.title, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, textAlign = align,
+        Text(track.title, fontSize = TextSize.Section, lineHeight = 26.sp, fontWeight = FontWeight.Bold, textAlign = align,
             maxLines = if (centred) 2 else 1, overflow = TextOverflow.Ellipsis)
         val names = listOfNotNull(track.artists.joinToString(", ") { it.name }.ifBlank { null }, track.album?.title).joinToString(" — ")
         if (names.isNotEmpty()) {
-            Text(names, Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onOpenArtist), fontSize = 14.sp, lineHeight = 20.sp,
+            Text(names, Modifier.clip(Corners.Item).clickable(onClick = onOpenArtist), fontSize = TextSize.Body, lineHeight = 20.sp,
                 color = Color.White.copy(alpha = 0.82f), textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -373,7 +362,7 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
     var zoom by remember(cover) { mutableFloatStateOf(1f) }
     val shown by animateFloatAsState(swipe * 6f)
     Box(
-        Modifier.shadow(if (size > 100.dp) 18.dp else 4.dp, RoundedCornerShape(10.dp))
+        Modifier.shadow(if (size > 100.dp) 18.dp else 4.dp, Corners.Item)
             .onPointerEvent(PointerEventType.Scroll) { e ->
                 val c = e.changes.firstOrNull() ?: return@onPointerEvent
                 val dx = c.scrollDelta.x
@@ -400,7 +389,7 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
                 scaleY = zoom
             },
     ) {
-        Cover(cover, size, shape = RoundedCornerShape(10.dp))
+        Cover(cover, size, shape = Corners.Item)
     }
 }
 
@@ -471,7 +460,7 @@ internal fun PlayerControls(player: PlayerController) {
 
 @Composable
 private fun Time(text: String, align: TextAlign) {
-    Text(text, Modifier.width(46.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), textAlign = align, maxLines = 1)
+    Text(text, Modifier.width(46.dp), fontSize = TextSize.Small, color = Color.White.copy(alpha = 0.85f), textAlign = align, maxLines = 1)
 }
 
 /** Extracts an accent colour from cover art (average of saturated pixels). */

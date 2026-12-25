@@ -1,12 +1,12 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,7 +38,7 @@ fun HistoryScreen(container: AppContainer, actions: AppActions, currentTrackId: 
     val days = remember(entries) { entries.groupBy { day(it) } }
     Column(Modifier.fillMaxSize()) {
         PageTitle(tr("History"), trCount(entries.size, "{} track listened to recently", "{} tracks listened to recently")) {
-            if (entries.isNotEmpty()) OutlinedButton(onClick = { player.history.clear() }) { Text(tr("Clear history")) }
+            if (entries.isNotEmpty()) SecondaryButton(onClick = { player.history.clear() }) { Text(tr("Clear history")) }
         }
         if (entries.isEmpty()) {
             Text(tr("The tracks you play will appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant,

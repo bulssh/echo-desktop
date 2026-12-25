@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.ui.components.RangeSlider
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -9,12 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,7 +55,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
         is SettingSwitch -> {
             var value by remember { mutableStateOf(store.getBoolean(setting.key) ?: setting.defaultValue) }
             Labeled(setting.title, setting.summary) {
-                Switch(value, onCheckedChange = { value = it; store.putBoolean(setting.key, it); onChanged(setting.key) })
+                EchoSwitch(value, onCheckedChange = { value = it; store.putBoolean(setting.key, it); onChanged(setting.key) })
             }
         }
         is SettingTextInput -> {
@@ -67,7 +63,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
             Column {
                 Text(setting.title, fontWeight = FontWeight.Medium)
                 setting.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(value, onValueChange = { if (it.length <= 4096) { value = it; store.putString(setting.key, it); onChanged(setting.key) } },
+                EchoField(value, onValueChange = { if (it.length <= 4096) { value = it; store.putString(setting.key, it); onChanged(setting.key) } },
                     modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
         }
@@ -76,9 +72,8 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
             Labeled(setting.title, (setting.summary?.let { "$it · " } ?: "") + value) {
                 val range = setting.from.toFloat()..setting.to.toFloat()
                 val save = { store.putInt(setting.key, value); onChanged(setting.key) }
-                Slider(value.toFloat(), onValueChange = { value = it.roundToInt() }, onValueChangeFinished = save, valueRange = range,
-                    modifier = Modifier.padding(start = 16.dp).fillMaxWidth(0.5f)
-                        .sliderKeys(value.toFloat(), range, 1f, { value = it.roundToInt() }, save, bigStep = maxOf(5f, (setting.to - setting.from) / 10f), ownFocus = false))
+                RangeSlider(value.toFloat(), onValueChange = { value = it.roundToInt() }, range, step = 1f, onValueChangeFinished = save,
+                    modifier = Modifier.padding(start = 16.dp).fillMaxWidth(0.5f), bigStep = maxOf(5f, (setting.to - setting.from) / 10f))
             }
         }
         is SettingList -> {
@@ -88,7 +83,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
                 setting.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     setting.entryTitles.zip(setting.entryValues).forEach { (title, v) ->
-                        FilterChip(selected = v == value, onClick = { value = v; store.putString(setting.key, v); onChanged(setting.key) }, label = { Text(title) })
+                        ChoiceChip(selected = v == value, onClick = { value = v; store.putString(setting.key, v); onChanged(setting.key) }, label = { Text(title) })
                     }
                 }
             }
@@ -112,7 +107,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
             }
         }
         is SettingOnClick -> Labeled(setting.title, setting.summary) {
-            OutlinedButton(onClick = { scope.launch { runCatching { setting.onClick() }.onFailure(onError) } }) { Text(tr("Run")) }
+            SecondaryButton(onClick = { scope.launch { runCatching { setting.onClick() }.onFailure(onError) } }) { Text(tr("Run")) }
         }
     }
 }

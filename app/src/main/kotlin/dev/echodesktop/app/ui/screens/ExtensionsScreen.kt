@@ -1,14 +1,16 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.RoundButton
+import dev.echodesktop.app.ui.components.Pane
+import dev.echodesktop.app.ui.components.EchoField
+import dev.echodesktop.app.ui.components.EchoSwitch
+import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.app.ui.components.readableWidth
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLengthTrim
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,14 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -83,8 +78,8 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
         installing = false
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Extensions"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("Extensions"), style = MaterialTheme.typography.headlineMedium)
         Text(tr("Echo hosts no content. Extensions are third-party code that you install at your own risk: only install files you trust."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         dev.echodesktop.app.ui.components.WrappingRow {
@@ -96,13 +91,13 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
                 val f = dialog.files?.firstOrNull()
                 if (f != null) install(f)
             }) { Text(tr(if (installing) "Installing…" else "Install from file")) }
-            OutlinedButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
-            OutlinedButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {
+            SecondaryButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
+            SecondaryButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {
                 Text(tr(if (checking) "Checking…" else "Check for updates"))
             }
         }
         dev.echodesktop.app.ui.components.AdaptiveHeader(breakpoint = 640.dp, lead = { _ ->
-            OutlinedTextField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            EchoField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link"), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
         }) {
             Button(enabled = link.isNotBlank() && !installing, onClick = {
@@ -122,7 +117,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
                     installing = false
                 }
             }) { Text(tr("Add")) }
-            OutlinedButton(enabled = link.isNotBlank() && !installing, onClick = {
+            SecondaryButton(enabled = link.isNotBlank() && !installing, onClick = {
                 installing = true
                 scope.launch {
                     runCatching { container.extensionUpdates.repository(link.trim()) }
@@ -135,7 +130,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
         repo?.let { entries ->
             // Extension repository (JSON list): pick the extensions to install; installed ones are marked.
             val installedIds = container.extensions.all.collectAsState().value.map { it.id }.toSet()
-            Card(Modifier.fillMaxWidth()) {
+            Pane(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Repository") + " (${entries.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -168,32 +163,32 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExtensionType.entries.forEach { t -> FilterChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+            ExtensionType.entries.forEach { t -> ChoiceChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         if (list.isEmpty()) Text(tr("No extension of this type installed."))
         list.forEachIndexed { i, ext ->
-            Card(Modifier.fillMaxWidth()) {
+            Pane(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(ext.metadata.icon, 48.dp, circle = true)
                     Column(Modifier.weight(1f)) {
                         Text(ext.name, fontWeight = FontWeight.SemiBold)
                         Text("${ext.version} · ${ext.metadata.author} · ${ext.metadata.importType.name}", style = MaterialTheme.typography.bodySmall)
                     }
-                    IconButton(enabled = i > 0, onClick = {
+                    RoundButton(Icons.Default.KeyboardArrowUp, tr("Higher priority"), enabled = i > 0) {
                         val ids = list.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
-                    }) { Icon(Icons.Default.KeyboardArrowUp, tr("Higher priority")) }
-                    IconButton(enabled = i < list.lastIndex, onClick = {
+                    }
+                    RoundButton(Icons.Default.KeyboardArrowDown, tr("Lower priority"), enabled = i < list.lastIndex) {
                         val ids = list.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
-                    }) { Icon(Icons.Default.KeyboardArrowDown, tr("Lower priority")) }
+                    }
                     updates[ext.id]?.let { u ->
                         Button(onClick = { scope.launch { runCatching { container.extensionUpdates.update(ext.id) }.onFailure { container.events.errors.emit(it) } } }) {
                             Text(tr("Update to {}", u.version))
                         }
                     }
                     TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text(tr("Settings")) }
-                    Switch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
+                    EchoSwitch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
                 }
             }
         }
@@ -217,11 +212,11 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
         isLogin = ext.get { this is LoginClient }.getOrDefault(false)
     }
     val store = container.settings.forExtension(type.name, id)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Cover(ext.metadata.icon, 64.dp, circle = true)
             Column {
-                Text(ext.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(ext.name, style = MaterialTheme.typography.headlineMedium)
                 Text(tr("{} by {}", ext.version, ext.metadata.author))
                 Text(tr(ext.metadata.description), style = MaterialTheme.typography.bodySmall)
                 ext.metadata.repoUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
@@ -230,7 +225,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isLogin) Button(onClick = { navigator.open(Screen.Login(type, id)) }) { Text(tr("Accounts")) }
             if (ext.metadata.importType == dev.brahmkshatriya.echo.common.models.ImportType.File) {
-                OutlinedButton(onClick = {
+                SecondaryButton(onClick = {
                     actions.dialog.value = dev.echodesktop.app.ui.DialogRequest.Confirm(
                         tr("Uninstall {}?", ext.name), tr("Its files and its cache are deleted from this computer. Your music files stay."),
                     ) {
@@ -266,11 +261,11 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
         users = container.users.users(type, id)
         client = ext.instance.value().getOrNull()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Accounts for {}", ext.name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("Accounts for {}", ext.name), style = MaterialTheme.typography.headlineMedium)
         val currentId = current[type to id]
         users.forEach { user ->
-            Card(Modifier.fillMaxWidth()) {
+            Pane(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(user.cover, 40.dp, circle = true)
                     Text(user.name + if (user.id == currentId) "  " + tr("(current)") else "", Modifier.weight(1f))
@@ -279,7 +274,7 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
                 }
             }
         }
-        OutlinedButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text(tr("Continue without account (incognito)")) }
+        SecondaryButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text(tr("Continue without account (incognito)")) }
         // An extension can offer several ways to log in (Spotify: website and cookie): show them all.
         val c = client
         if (c is LoginClient.WebView) WebLogin(container, ext, type) { users = it }
@@ -303,7 +298,7 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
 @Composable
 private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -> Unit) {
     val states = remember(form.key) { form.inputFields.associate { it.key to TextFieldState() } }
-    Card(Modifier.fillMaxWidth()) {
+    Pane(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(form.label, style = MaterialTheme.typography.titleMedium)
             var invalid by remember { mutableStateOf<String?>(null) }
@@ -311,10 +306,9 @@ private fun LoginForm(form: LoginClient.Form, onSubmit: (Map<String, String?>) -
                 val state = states.getValue(field.key)
                 val labelText = field.label + if (field.isRequired) " *" else ""
                 if (field.type == LoginClient.InputField.Type.Password) {
-                    OutlinedSecureTextField(state, label = { Text(labelText) }, inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                    EchoField(state, { Text(labelText) }, MAX_INPUT, Modifier.fillMaxWidth(), secret = true)
                 } else {
-                    OutlinedTextField(state, label = { Text(labelText) }, lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT), modifier = Modifier.fillMaxWidth())
+                    EchoField(state, { Text(labelText) }, MAX_INPUT, Modifier.fillMaxWidth())
                 }
             }
             invalid?.let { Text(it, color = MaterialTheme.colorScheme.error) }

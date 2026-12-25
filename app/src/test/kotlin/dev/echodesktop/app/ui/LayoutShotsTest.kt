@@ -2,6 +2,11 @@
 
 package dev.echodesktop.app.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import dev.echodesktop.app.ui.player.QueuePanel
+import dev.echodesktop.app.ui.player.MiniStrip
 import dev.echodesktop.app.i18n.I18n
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
@@ -106,6 +111,10 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
+        otherThemes(out, container, themeStore, failures) { theme, screen ->
+            Snapshot.withMutableSnapshot { navigator.root(screen) }
+            EchoTheme(theme, true) { App(container, navigator, actions, themeStore, history) }
+        }
         val console = dev.echodesktop.core.telemetry.Telemetry.backend!!.console
         for (tab in dev.echodesktop.app.ui.screens.DiagnosticsTab.entries) {
             shot(out, "diagnostics-$tab", 1280, 800, failures) {
@@ -128,6 +137,33 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { I18n.select("system") }
         container.close()
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
+    }
+
+    /** Light and plain dark themes, side panel and mini player. */
+    private fun otherThemes(
+        out: File, container: AppContainer, store: ThemeStore, failures: MutableList<String>, app: @Composable (ThemeSettings, Screen) -> Unit,
+    ) {
+        val player = container.player ?: return
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            store.setMode(mode)
+            for (screen in listOf(Screen.Home, Screen.Offline, Screen.Settings, Screen.Extensions)) {
+                shot(out, "$mode-1280x800-$screen", 1280, 800, failures) { app(store.settings.value, screen) }
+            }
+        }
+        for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
+            store.setMode(mode)
+            val theme = store.settings.value
+            shot(out, "$mode-SidePanel", 340, 700, failures) {
+                EchoTheme(theme, true) {
+                    CoverBackdrop(player.state.value.current?.track?.cover)
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { QueuePanel(player, lyrics = {}, onClose = {}) }
+                }
+            }
+            shot(out, "$mode-MiniPlayer", 340, 86, failures) {
+                EchoTheme(theme, true) { MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}) }
+            }
+        }
+        store.setMode(ThemeMode.Glass)
     }
 
     private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {

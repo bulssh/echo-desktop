@@ -174,8 +174,6 @@
 "Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click).": "아직 다운로드한 항목이 없습니다. 곡, 앨범 또는 재생목록의 메뉴(오른쪽 클릭)에서 ‘다운로드’를 사용하세요.",
 "Data folder: {}": "데이터 폴더: {}",
 "Add \"{}\" to playlists": "‘{}’을(를) 재생목록에 추가",
-"Album: {}": "앨범: {}",
-"Genres: {}": "장르: {}",
 "Playing from {}": "재생 위치: {}",
 "Lyrics from {}": "가사 제공: {}",
 "Lyrics from {} (not synced)": "가사 제공: {} (동기화 안 됨)",

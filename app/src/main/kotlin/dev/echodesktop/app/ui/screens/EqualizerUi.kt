@@ -1,10 +1,17 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.MenuText
+import dev.echodesktop.app.ui.pane
+import dev.echodesktop.app.ui.components.RoundButton
+import dev.echodesktop.app.ui.components.RangeSlider
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.components.EchoField
+import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -17,16 +24,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +47,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.components.LineIcons
@@ -82,8 +82,8 @@ fun SimpleEqualizer(effects: AudioEffects, onChange: (AudioEffects) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PRESETS.forEach { (name, gains) ->
-                FilterChip(effects.equalizerDb == gains, onClick = { onChange(effects.copy(equalizerDb = gains)) },
-                    label = { Text(tr(name)) }, shape = MaterialTheme.shapes.small)
+                ChoiceChip(effects.equalizerDb == gains, onClick = { onChange(effects.copy(equalizerDb = gains)) },
+                    label = { Text(tr(name)) })
             }
         }
         LeftToRight {
@@ -91,13 +91,13 @@ fun SimpleEqualizer(effects: AudioEffects, onChange: (AudioEffects) -> Unit) {
                 AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(46.dp)) {
                         val db = effects.equalizerDb[i]
-                        Text((if (db > 0) "+" else "") + "$db dB", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text((if (db > 0) "+" else "") + "$db dB", fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         VerticalGainSlider(
                             db.toFloat(), AudioEffects.MAX_GAIN_DB.toFloat(),
                             onChange = { v -> onChange(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.roundToInt() })) },
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
-                        Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = 11.sp, fontWeight = null)
+                        Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = TextSize.Small, fontWeight = null)
                     }
                 }
             }
@@ -155,9 +155,8 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
             Text(tr("Preamp"), modifier = Modifier.width(90.dp))
             val preampRange = -EqBand.MAX_GAIN.toFloat()..EqBand.MAX_GAIN.toFloat()
             val setPreamp: (Float) -> Unit = { onChange(eq.copy(preampDb = (it * 10).roundToInt() / 10.0)) }
-            Slider(eq.preampDb.toFloat(), setPreamp, valueRange = preampRange,
-                modifier = Modifier.width(260.dp).sliderKeys(eq.preampDb.toFloat(), preampRange, 0.5f, setPreamp, ownFocus = false))
-            Text(String.format(Locale.ROOT, "%+.1f dB", eq.preampDb), fontSize = 12.sp)
+            RangeSlider(eq.preampDb.toFloat(), setPreamp, preampRange, step = 0.5f, modifier = Modifier.width(260.dp))
+            Text(String.format(Locale.ROOT, "%+.1f dB", eq.preampDb), fontSize = TextSize.Small)
         }
         eq.bands.forEachIndexed { i, band ->
             BandRow(i, band,
@@ -166,25 +165,25 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { onChange(eq.copy(bands = eq.bands + EqBand())) },
-                enabled = eq.bands.size < ParametricEq.MAX_BANDS, shape = MaterialTheme.shapes.small,
+                enabled = eq.bands.size < ParametricEq.MAX_BANDS,
             ) { Text(tr("Add a band")) }
-            OutlinedButton(onClick = { onChange(ParametricEq(eq.enabled)) }, shape = MaterialTheme.shapes.small) { Text(tr("Reset")) }
-            OutlinedButton(onClick = {
+            SecondaryButton(onClick = { onChange(ParametricEq(eq.enabled)) }) { Text(tr("Reset")) }
+            SecondaryButton(onClick = {
                 val d = FileDialog(null as Frame?, tr("Import an AutoEQ / Equalizer APO file"), FileDialog.LOAD).apply { isVisible = true }
-                val f = d.files?.firstOrNull() ?: return@OutlinedButton
+                val f = d.files?.firstOrNull() ?: return@SecondaryButton
                 runCatching {
                     require(f.length() <= 256 * 1024) { "File too large" }
                     ParametricEq.parseApo(f.readText(), eq.enabled)
                 }.onSuccess { onChange(it); onMessage(trCount(it.bands.size, "{} band imported", "{} bands imported")) }
                     .onFailure { onMessage(tr("This file could not be read")) }
-            }, shape = MaterialTheme.shapes.small) { Text(tr("Import (AutoEQ / APO)")) }
-            OutlinedButton(onClick = {
+            }) { Text(tr("Import (AutoEQ / APO)")) }
+            SecondaryButton(onClick = {
                 val d = FileDialog(null as Frame?, tr("Export"), FileDialog.SAVE).apply { file = "ParametricEQ.txt"; isVisible = true }
-                val f = d.files?.firstOrNull() ?: return@OutlinedButton
+                val f = d.files?.firstOrNull() ?: return@SecondaryButton
                 runCatching { f.writeText(eq.toApo()) }.onSuccess { onMessage(tr("Equalizer exported")) }
-            }, shape = MaterialTheme.shapes.small) { Text(tr("Export")) }
+            }) { Text(tr("Export")) }
         }
     }
 }
@@ -193,29 +192,26 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
 private fun BandRow(index: Int, band: EqBand, onChange: (EqBand) -> Unit, onRemove: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     FlowRow(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colors.surfaceContainer)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(Corners.Item).background(colors.pane).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(band.enabled, onCheckedChange = { onChange(band.copy(enabled = it)) })
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(bandColor(index)))
+        Box(Modifier.size(10.dp).clip(Corners.Pill).background(bandColor(index)))
         var open by remember { mutableStateOf(false) }
         Box {
             TextButton(onClick = { open = true }, modifier = Modifier.width(150.dp)) { Text(tr(typeLabel(band.type))) }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 EqFilterType.entries.forEach { t ->
-                    DropdownMenuItem(text = { Text(tr(typeLabel(t))) }, onClick = { open = false; onChange(band.copy(type = t)) })
+                    DropdownMenuItem(text = { MenuText(tr(typeLabel(t))) }, onClick = { open = false; onChange(band.copy(type = t)) })
                 }
             }
         }
         NumberField(tr("Frequency (Hz)"), band.frequencyHz, 120) { onChange(band.copy(frequencyHz = it)) }
         NumberField(tr("Gain (dB)"), band.gainDb, 100, enabled = band.type.hasGain) { onChange(band.copy(gainDb = it)) }
         NumberField("Q", band.q, 80) { onChange(band.copy(q = it)) }
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onRemove), contentAlignment = Alignment.Center) {
-            Icon(LineIcons.Close, tr("Remove"), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
-        }
+        RoundButton(LineIcons.Close, tr("Remove"), size = 32.dp, iconSize = 16.dp, onClick = onRemove)
     }
 }
 
@@ -233,7 +229,7 @@ private fun typeLabel(t: EqFilterType) = when (t) {
 private fun NumberField(label: String, value: Double, widthDp: Int, enabled: Boolean = true, onValue: (Double) -> Unit) {
     var text by remember { mutableStateOf(format(value)) }
     LaunchedEffect(value) { if (text.replace(',', '.').toDoubleOrNull() != value) text = format(value) }
-    OutlinedTextField(
+    EchoField(
         value = text,
         onValueChange = { t ->
             if (t.length <= 10) {
@@ -241,7 +237,7 @@ private fun NumberField(label: String, value: Double, widthDp: Int, enabled: Boo
                 t.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onValue)
             }
         },
-        label = { Text(label, fontSize = 11.sp) },
+        label = { Text(label, fontSize = TextSize.Small) },
         singleLine = true,
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
@@ -264,7 +260,7 @@ private const val MAX_DB = 24.0
 @Composable
 private fun ResponseCurve(eq: ParametricEq, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Canvas(modifier.clip(RoundedCornerShape(6.dp)).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))) {
+    Canvas(modifier.clip(Corners.Item).background(colors.pane)) {
         val lo = log10(EqBand.MIN_HZ)
         val hi = log10(EqBand.MAX_HZ)
         fun x(hz: Double) = ((log10(hz) - lo) / (hi - lo) * size.width).toFloat()

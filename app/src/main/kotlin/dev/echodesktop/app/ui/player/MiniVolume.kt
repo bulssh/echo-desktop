@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.TextSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -42,10 +43,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowScope
 import dev.echodesktop.app.i18n.tr
-import dev.echodesktop.app.ui.Tones
 import dev.echodesktop.app.ui.WindowsTitleBar
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.sliderKeys
@@ -73,7 +72,7 @@ private const val REOPEN_GUARD_NANOS = 300_000_000L
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun WindowScope.MiniVolumeButton(volume: Int, onVolume: (Int) -> Unit, glass: Boolean) {
+internal fun WindowScope.MiniVolumeButton(volume: Int, onVolume: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var closedAt by remember { mutableLongStateOf(System.nanoTime() - REOPEN_GUARD_NANOS) }
     var button by remember { mutableStateOf(Rect.Zero) }
@@ -90,7 +89,7 @@ internal fun WindowScope.MiniVolumeButton(volume: Int, onVolume: (Int) -> Unit, 
     ) {
         BarButton(
             if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume"),
-            active = open, size = 28.dp, iconSize = 16.dp,
+            size = 28.dp, iconSize = 16.dp,
         ) {
             if (open) close() else if (System.nanoTime() - closedAt > REOPEN_GUARD_NANOS) open = true
         }
@@ -100,16 +99,16 @@ internal fun WindowScope.MiniVolumeButton(volume: Int, onVolume: (Int) -> Unit, 
             (button.left / density).roundToInt(), (button.top / density).roundToInt(),
             (button.width / density).roundToInt(), (button.height / density).roundToInt(),
         )
-        VolumePopup(window, anchor, volume, onVolume, glass, close)
+        VolumePopup(window, anchor, volume, onVolume, close)
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun VolumePopup(owner: Window, anchor: Rectangle, volume: Int, onVolume: (Int) -> Unit, glass: Boolean, onClose: () -> Unit) {
+private fun VolumePopup(owner: Window, anchor: Rectangle, volume: Int, onVolume: (Int) -> Unit, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val surface = if (glass) Tones.Background else colors.surfaceContainerHigh
-    val edge = if (glass) Color(0xFF3A3D44) else colors.outlineVariant
+    val surface = colors.surfaceContainer
+    val edge = miniEdgeColor(colors)
     val latestClose by rememberUpdatedState(onClose)
     SwingDialog(
         create = {
@@ -166,7 +165,7 @@ internal fun VolumePanel(volume: Int, onVolume: (Int) -> Unit, modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("$volume", fontSize = 11.sp, color = colors.onSurface, maxLines = 1)
+        Text("$volume", fontSize = TextSize.Small, color = colors.onSurface, maxLines = 1)
         VerticalSlider(volume / 100f, { onVolume((it * 100).roundToInt()) }, Modifier.weight(1f).width(24.dp))
         BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume"), size = 26.dp, iconSize = 15.dp) {
             onVolume(if (volume == 0) 70 else 0)

@@ -1,5 +1,11 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.MenuText
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.components.EchoField
+import dev.echodesktop.app.ui.components.EchoSwitch
+import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.SecondaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,12 +35,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -122,7 +124,7 @@ internal fun DiagnosticsPage(console: TelemetryConsole, opened: DiagnosticsTab) 
         }
         ExportRow(console, shown, compact)
         Strip(compact) {
-            DiagnosticsTab.entries.forEach { t -> FilterChip(tab == t, onClick = { tab = t }, label = { Text(tr(t.label)) }) }
+            DiagnosticsTab.entries.forEach { t -> ChoiceChip(tab == t, onClick = { tab = t }, label = { Text(tr(t.label)) }) }
             if (tab != DiagnosticsTab.Tables && tab != DiagnosticsTab.Listening) SessionPicker(sessions, shown, stats?.sessionId) { session = it }
         }
         Box(Modifier.weight(1f)) {
@@ -174,11 +176,11 @@ private fun ExportRow(console: TelemetryConsole, session: String?, compact: Bool
             "Bug bundle" to ExportKind.BugBundle, "CSV" to ExportKind.Csv, "JSONL" to ExportKind.Jsonl, "Listening history" to ExportKind.Listening,
         ).forEach { (label, kind) ->
             // CSV and JSONL hold every session; the bundle is about the one shown.
-            OutlinedButton(enabled = !busy, onClick = { run { console.export(kind, session.takeIf { kind == ExportKind.BugBundle }) } }) { Text(tr(label)) }
+            SecondaryButton(enabled = !busy, onClick = { run { console.export(kind, session.takeIf { kind == ExportKind.BugBundle }) } }) { Text(tr(label)) }
         }
-        OutlinedButton(onClick = { show(console.folder) }) { Text(tr("Open folder")) }
+        SecondaryButton(onClick = { show(console.folder) }) { Text(tr("Open folder")) }
         result?.let { text ->
-            Text(text, fontSize = 12.sp, color = if (file == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(text, fontSize = TextSize.Small, color = if (file == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             file?.let { f -> TextButton(onClick = { show(f) }) { Text(tr("Show file")) } }
         }
     }
@@ -190,14 +192,14 @@ private fun SessionPicker(sessions: TelemetryTable, shown: String?, current: Str
     fun name(row: Int) = sessions.value(row, "started_local").orEmpty().take(16).replace('T', ' ') + " · " + sessions.value(row, "app_version").orEmpty()
     val row = sessions.rows.indices.firstOrNull { sessions.value(it, "session_id") == shown }
     Box {
-        OutlinedButton(onClick = { open = true }) {
+        SecondaryButton(onClick = { open = true }) {
             Text(if (shown == current) tr("This session") else row?.let(::name) ?: "–", maxLines = 1)
         }
         DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
             sessions.rows.indices.forEach { i ->
                 val id = sessions.value(i, "session_id")
                 DropdownMenuItem(
-                    text = { Text((if (id == current) tr("This session") + " · " else "") + name(i) + " · " + sessions.value(i, "minutes") + " min") },
+                    text = { MenuText((if (id == current) tr("This session") + " · " else "") + name(i) + " · " + sessions.value(i, "minutes") + " min") },
                     onClick = { open = false; onSelect(if (id == current) null else id) },
                 )
             }
@@ -239,13 +241,13 @@ private fun Overview(console: TelemetryConsole, stats: TelemetryStats?, sessions
             }
             var label by remember { mutableStateOf(settings.experiment) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(label, onValueChange = { label = it.take(80) }, singleLine = true, label = { Text(tr("Experiment label")) }, modifier = Modifier.widthIn(max = 320.dp).weight(1f, fill = false))
+                EchoField(label, onValueChange = { label = it.take(80) }, singleLine = true, label = { Text(tr("Experiment label")) }, modifier = Modifier.widthIn(max = 320.dp).weight(1f, fill = false))
                 TextButton(enabled = label != settings.experiment, onClick = { update { console.update(settings.copy(experiment = label)) } }) { Text(tr("Apply")) }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { confirm = false }) { Text(tr("Clear the journal")) }
-            OutlinedButton(onClick = { confirm = true }) { Text(tr("Clear everything, listening history included")) }
+            SecondaryButton(onClick = { confirm = false }) { Text(tr("Clear the journal")) }
+            SecondaryButton(onClick = { confirm = true }) { Text(tr("Clear everything, listening history included")) }
         }
         Text(tr("Sessions"), style = MaterialTheme.typography.titleMedium)
         DataTable(sessions, Modifier.fillMaxWidth().height(320.dp))
@@ -285,7 +287,7 @@ private fun Option(title: String, summary: String, checked: Boolean, enabled: Bo
             Text(title)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked, onCheckedChange = onChange, enabled = enabled)
+        EchoSwitch(checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 
@@ -304,9 +306,9 @@ private fun Timeline(console: TelemetryConsole, session: String?, version: Int, 
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Strip(compact) {
-            OutlinedTextField(text, onValueChange = { text = it }, singleLine = true, label = { Text(tr("Filter")) }, modifier = Modifier.width(220.dp))
-            FilterChip(live, onClick = { live = !live }, label = { Text(tr("Live")) })
-            if (!errorsOnly) CATEGORIES.forEach { c -> FilterChip(category == c, onClick = { category = if (category == c) null else c }, label = { Text(c) }) }
+            EchoField(text, onValueChange = { text = it }, singleLine = true, label = { Text(tr("Filter")) }, modifier = Modifier.width(220.dp))
+            ChoiceChip(live, onClick = { live = !live }, label = { Text(tr("Live")) })
+            if (!errorsOnly) CATEGORIES.forEach { c -> ChoiceChip(category == c, onClick = { category = if (category == c) null else c }, label = { Text(c) }) }
         }
         if (events.rows.isEmpty()) {
             Text(tr(if (errorsOnly) "No error in this session" else "Nothing recorded yet"), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(14.dp))
@@ -328,20 +330,20 @@ private fun EventRow(columns: List<String>, row: List<String?>, open: Boolean, o
     fun value(name: String) = row[columns.indexOf(name)]
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(value("local").orEmpty().drop(11).take(12), fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = colors.onSurfaceVariant)
+            Text(value("local").orEmpty().drop(11).take(12), fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, color = colors.onSurfaceVariant)
             Box(
                 Modifier.size(7.dp).clip(CircleShape)
                     .background(when (value("severity")) { "error" -> colors.error; "warning" -> Color(0xFFE5B567); else -> colors.outline }),
             )
-            Text(value("name").orEmpty(), fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = colors.primary, maxLines = 1)
-            value("duration_ms")?.let { Text("$it ms", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = colors.onSurfaceVariant, maxLines = 1) }
-            Text((value("message") ?: value("props")).orEmpty().replace('\n', ' '), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(value("name").orEmpty(), fontSize = TextSize.Detail, fontFamily = FontFamily.Monospace, color = colors.primary, maxLines = 1)
+            value("duration_ms")?.let { Text("$it ms", fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, color = colors.onSurfaceVariant, maxLines = 1) }
+            Text((value("message") ?: value("props")).orEmpty().replace('\n', ' '), fontSize = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         if (open) {
             SelectionContainer {
                 Text(
                     columns.indices.filter { row[it] != null }.joinToString("\n") { "${columns[it]}: ${row[it]}" },
-                    fontSize = 11.5.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                    fontSize = TextSize.Small, lineHeight = 16.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                 )
             }
         }
@@ -391,12 +393,12 @@ private fun Tables(console: TelemetryConsole, compact: Boolean, listening: Boole
     val table = loaded(TelemetryTable.Empty, selected.name) { console.view(selected.name) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Strip(compact) {
-            views.forEach { v -> FilterChip(selected == v, onClick = { selected = v }, label = { Text(v.name.substringAfter('_')) }) }
+            views.forEach { v -> ChoiceChip(selected == v, onClick = { selected = v }, label = { Text(v.name.substringAfter('_')) }) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(selected.description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(selected.description, fontSize = TextSize.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             exported?.let { f -> TextButton(onClick = { show(f) }) { Text(tr("Show file")) } }
-            OutlinedButton(onClick = { val name = selected.name; scope.launch { exported = withContext(Dispatchers.IO) { runCatching { console.exportView(name) }.getOrNull() } } }) {
+            SecondaryButton(onClick = { val name = selected.name; scope.launch { exported = withContext(Dispatchers.IO) { runCatching { console.exportView(name) }.getOrNull() } } }) {
                 Text(tr("Export this table (CSV)"))
             }
         }

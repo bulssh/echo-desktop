@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui.player
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import dev.echodesktop.app.ui.hover
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,7 +39,8 @@ fun TrackMixButton(state: PlayerUiState, player: PlayerController) {
     val label = tr(if (state.trackMix || state.trackMixLoading) "Stop TrackMix" else "TrackMix: endless mix from this track")
     Tooltip(label) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).alpha(if (enabled) 1f else 0.35f)
+            Modifier.size(36.dp).clip(CircleShape).alpha(if (enabled) 1f else 0.35f)
+                .background(if (hovered && enabled) colors.hover else Color.Transparent)
                 .hoverable(interaction, enabled)
                 .clickable(enabled = enabled, onClickLabel = label) { player.toggleTrackMix() },
             contentAlignment = Alignment.Center,
@@ -44,11 +48,7 @@ fun TrackMixButton(state: PlayerUiState, player: PlayerController) {
             if (state.trackMixLoading) {
                 dev.echodesktop.app.ui.components.Spinner(tag = "trackmix", size = 16.dp, strokeWidth = 2.dp, color = colors.primary)
             } else {
-                Icon(LineIcons.TrackMix, label, Modifier.size(19.dp), tint = when {
-                    state.trackMix -> colors.primary
-                    hovered && enabled -> colors.onSurface
-                    else -> colors.onSurfaceVariant
-                })
+                Icon(LineIcons.TrackMix, label, Modifier.size(19.dp), tint = colors.onSurface.copy(alpha = if (state.trackMix || hovered) 1f else 0.6f))
             }
         }
     }

@@ -1,5 +1,11 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.pane
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -24,9 +30,7 @@ import androidx.compose.foundation.HorizontalScrollbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,9 +57,7 @@ import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.TrackRow
 import dev.echodesktop.app.ui.components.TrackTableHeader
 import dev.echodesktop.app.ui.components.menuItems
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.height
@@ -104,8 +106,7 @@ fun FeedView(
                 item("tabs") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(state.tabs) { _, tab ->
-                            FilterChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) },
-                                shape = MaterialTheme.shapes.small)
+                            ChoiceChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) })
                         }
                     }
                 }
@@ -115,8 +116,8 @@ fun FeedView(
                 item("play-buttons") {
                     val tracks = buttons.customTrackList ?: state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
                     Row(Modifier.padding(horizontal = 32.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Play")) }
-                        OutlinedButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(tr("Shuffle")) }
+                        Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty()) { Text(tr("Play")) }
+                        SecondaryButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text(tr("Shuffle")) }
                     }
                 }
             }
@@ -134,9 +135,8 @@ fun FeedView(
                         SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
                         TrackTableHeader(Modifier.padding(horizontal = 24.dp))
                     }
-                    is FeedEntry.TracksToggle -> OutlinedButton(
-                        onClick = { expanded = if (entry.open) expanded - entry.index else expanded + entry.index },
-                        shape = MaterialTheme.shapes.small, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                    is FeedEntry.TracksToggle -> SecondaryButton(
+                        onClick = { expanded = if (entry.open) expanded - entry.index else expanded + entry.index }, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                     ) { Text(if (entry.open) tr("Show less") else tr("Show all ({})", entry.size)) }
                     is FeedEntry.TrackLine -> {
                         val track = entry.shelf.list[entry.row]
@@ -208,8 +208,8 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
                 onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
             CategoryChips(shown, extensionId, actions)
             if (list.size > CATEGORY_PREVIEW) {
-                OutlinedButton(
-                    onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.small,
+                SecondaryButton(
+                    onClick = { expanded = !expanded },
                     modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 ) { Text(if (expanded) tr("Show less") else tr("Show all ({})", list.size)) }
             }
@@ -229,10 +229,10 @@ private fun CategoryChips(list: List<Shelf.Category>, extensionId: String, actio
 
 @Composable
 private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
-    val color = category.backgroundColor?.let(::parseHex) ?: MaterialTheme.colorScheme.surfaceContainer
-    Surface(color = color, shape = RoundedCornerShape(6.dp), modifier = Modifier.padding(4.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Text(category.title, Modifier.padding(horizontal = 18.dp, vertical = 16.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    val color = category.backgroundColor?.let(::parseHex) ?: MaterialTheme.colorScheme.pane
+    Surface(color = color, shape = Corners.Item, modifier = Modifier.padding(4.dp).clip(Corners.Item).clickable(onClick = onClick),
+        contentColor = if (category.backgroundColor != null) Color.White else MaterialTheme.colorScheme.onSurface) {
+        Text(category.title, Modifier.padding(horizontal = 18.dp, vertical = 16.dp), fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
     }
 }
 
@@ -265,23 +265,22 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
     // The caller's modifier (weight) goes on this box: inside ContextMenuArea it would be lost.
     Box(modifier) { androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, item).menuItems() }) {
     Row(
-        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (hovered) colors.surfaceContainerHigh else colors.surfaceContainer)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))
+        Modifier.fillMaxWidth().height(64.dp).clip(Corners.Item)
+            .background(if (hovered) colors.hover else colors.pane)
             .hoverable(interaction)
             .clickable { actions.open(extensionId, item) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(item.cover, 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
         Text(item.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
         Box(
-            Modifier.padding(end = 10.dp).size(30.dp).clip(RoundedCornerShape(50))
+            Modifier.padding(end = 10.dp).size(30.dp).clip(Corners.Pill)
                 .background(if (hovered) colors.primary else Color.Transparent)
                 .clickable { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurfaceVariant)
+            Icon(LineIcons.Play, tr("Play"), Modifier.size(15.dp), tint = if (hovered) colors.onPrimary else colors.onSurface)
         }
     }
     } }

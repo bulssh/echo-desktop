@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.MenuText
+import androidx.compose.foundation.background
+import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.TrackSort
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,8 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,19 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
@@ -123,11 +118,11 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
 private fun HistoryLink(actions: AppActions) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.navigator.open(Screen.History) }.padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.clip(Corners.Pill).background(colors.hover).clickable { actions.navigator.open(Screen.History) }.padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
-        Text(tr("History"), fontSize = 13.sp, color = colors.onSurfaceVariant)
+        Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(18.dp))
+        Text(tr("History"), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -135,7 +130,7 @@ private fun HistoryLink(actions: AppActions) {
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
     ExtensionFeedScreen(extension, actions, currentTrackId, "Library", subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
         if (actions.client(extension.id) is PlaylistEditClient) {
-            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
+            SecondaryButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
         }
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
 
@@ -190,7 +185,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             recent.take(15).forEach { h ->
-                                OutlinedButton(onClick = { model.submit(extension.id, h) }, shape = MaterialTheme.shapes.small) {
+                                SecondaryButton(onClick = { model.submit(extension.id, h) }) {
                                     Text(h)
                                     Icon(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"),
                                         Modifier.padding(start = 8.dp).size(14.dp).clickable { history.remove(h) })
@@ -281,9 +276,9 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
         Column {
             Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
                 Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else 196.dp, circle = loaded is Artist,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                    shape = Corners.Item)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr(loaded.javaClass.simpleName).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(loaded.javaClass.simpleName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(loaded.title, style = MaterialTheme.typography.headlineLarge, maxLines = 2)
                     loaded.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     loaded.description?.takeIf { it.isNotBlank() }?.let {
@@ -292,19 +287,19 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val all = tracks.orEmpty()
                         Button(onClick = { actions.playTracks(extension.id, all, 0, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Play")) }
-                        OutlinedButton(onClick = { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr("Shuffle")) }
+                        SecondaryButton(onClick = { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr("Shuffle")) }
                         if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
                             // Asks the quality first (the qualities the tracks really offer), like the track menu.
-                            OutlinedButton(onClick = { actions.download(extension.id, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Download")) }
+                            SecondaryButton(onClick = { actions.download(extension.id, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Download")) }
                         }
-                        if (loaded.isRadioSupported) OutlinedButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
+                        if (loaded.isRadioSupported) SecondaryButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
                         FollowButton(extension, loaded, actions)
                         val current = loaded
                         if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
                             val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
-                            if (!fixed) OutlinedButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
-                            OutlinedButton(onClick = { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }) { Text(tr("Add tracks")) }
-                            if (!fixed) OutlinedButton(onClick = {
+                            if (!fixed) SecondaryButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
+                            SecondaryButton(onClick = { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }) { Text(tr("Add tracks")) }
+                            if (!fixed) SecondaryButton(onClick = {
                                 actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
                                     scope.launch {
                                         extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
@@ -326,7 +321,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                         TextButton(onClick = { open = true }) { Text(tr("Sort") + ": " + tr(sort.label)) }
                         androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }) {
                             TrackSort.entries.forEach { s ->
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(tr(s.label)) }, onClick = { sort = s; open = false })
+                                androidx.compose.material3.DropdownMenuItem(text = { MenuText(tr(s.label)) }, onClick = { sort = s; open = false })
                             }
                         }
                     }
@@ -369,7 +364,7 @@ private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions
     var following by remember(item) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(item) { following = extension.getAs<FollowClient, Boolean> { isFollowing(item) }.getOrNull() }
     val f = following ?: return
-    OutlinedButton(onClick = {
+    SecondaryButton(onClick = {
         scope.launch {
             extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f; Telemetry.preference("follow", !f, extension.id, item) }.onFailure { actions.reportError(it) }
         }

@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.pane
+import dev.echodesktop.app.ui.isDark
+import dev.echodesktop.app.ui.CoverBackdrop
+import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -22,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -44,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowScope
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
-import dev.echodesktop.app.ui.GlassBackdrop
 import dev.echodesktop.app.ui.Tones
 import dev.echodesktop.app.ui.WindowsScreen
 import dev.echodesktop.app.ui.components.Cover
@@ -82,7 +84,10 @@ fun miniPlayerSize(lyrics: Boolean) =
     if (lyrics) MiniPlayerSize.copy(height = MiniPlayerSize.height + MiniLyricsHeight) else MiniPlayerSize
 
 /** Opaque colour under the player strip, also given to the native window (white by default). */
-fun miniPaneColor(glass: Boolean, colors: ColorScheme): Color = if (glass) Tones.Background else colors.surfaceContainerHigh
+fun miniPaneColor(colors: ColorScheme): Color = if (colors.isDark) Tones.Background else Tones.LightBackground
+
+/** Hairline around the strip, so that it stands out from the windows behind. */
+fun miniEdgeColor(colors: ColorScheme): Color = if (colors.isDark) Color(0xFF3A3D44) else Color(0xFFCDD1D7)
 
 /**
  * Compact always-on-top player (desktop counterpart of Echo's home-screen widgets): a frameless
@@ -96,8 +101,8 @@ fun miniPaneColor(glass: Boolean, colors: ColorScheme): Color = if (glass) Tones
 @Composable
 fun WindowScope.MiniPlayer(
     player: PlayerController,
-    glass: Boolean,
-    accent: Color,
+    /** The blurred cover as background, as in the main window. */
+    showsCover: Boolean,
     errors: kotlinx.coroutines.flow.Flow<Throwable>,
     /** Live lyrics shown above the strip; null when that view is closed. */
     lyrics: TrackLyrics?,
@@ -109,7 +114,6 @@ fun WindowScope.MiniPlayer(
     onVolume: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
-    val state by player.state.collectAsState()
     // Failures (a like refused because the source needs a login…) are shown in place of the
     // artists for a few seconds: the main window's message bar may be hidden behind other windows.
     var notice by remember { mutableStateOf<String?>(null) }
@@ -120,13 +124,12 @@ fun WindowScope.MiniPlayer(
             notice = null
         }
     }
-    val track = state.loadedTrack ?: state.current?.track
     val colors = MaterialTheme.colorScheme
     // With the lyrics strip the window is transparent: the lines float over the desktop and only
     // the player strip below draws a pane, with its own rounded corners and hairline edge.
-    val paneShape = RoundedCornerShape(8.dp)
-    val edge = if (glass) Color(0xFF3A3D44) else colors.outlineVariant
-    val pane = miniPaneColor(glass, colors)
+    val paneShape = Corners.Pane
+    val edge = miniEdgeColor(colors)
+    val pane = miniPaneColor(colors)
     // Without lyrics the window is opaque: every pixel is painted, even if it is a little larger than the strip.
     Column(Modifier.fillMaxSize().then(if (lyrics == null) Modifier.background(pane) else Modifier)) {
         if (lyrics != null) {
@@ -134,68 +137,90 @@ fun WindowScope.MiniPlayer(
                 MiniLyrics(player, lyrics, window, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
             }
         }
+        MiniStrip(
+            player, showsCover, notice, lyricsOpen = lyrics != null,
+            onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose,
+            Modifier.then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
+            draggable = { content -> WindowDraggableArea(Modifier.fillMaxSize()) { content() } },
+            volumeButton = { MiniVolumeButton(volume, onVolume) },
+        )
+    }
+}
+
+/** The strip itself: cover, title, buttons and progress. What needs the native window is handed over by [MiniPlayer]. */
+@Composable
+internal fun MiniStrip(
+    player: PlayerController,
+    showsCover: Boolean,
+    notice: String?,
+    lyricsOpen: Boolean,
+    onToggleLyrics: () -> Unit,
+    onShowMainWindow: () -> Unit,
+    onOpenNowPlaying: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    draggable: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+    volumeButton: @Composable () -> Unit = {},
+) {
+    val state by player.state.collectAsState()
+    val track = state.loadedTrack ?: state.current?.track
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxWidth().height(MiniPlayerSize.height)
-            .then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
-            .background(pane),
+        Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier),
     ) {
-        if (glass) {
-            GlassBackdrop(track?.cover, accent)
-            // The pane: a faint light wash with a sheen at the top edge, as on the main window's panels.
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)))))
-        }
-        WindowDraggableArea(Modifier.fillMaxSize()) {
+        if (showsCover) CoverBackdrop(track?.cover)
+        draggable {
             Row(
-                Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 11.dp),
+                Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp),
             ) {
                 if (track == null) {
-                    Box(Modifier.size(64.dp).clip(RoundedCornerShape(9.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(64.dp).clip(Corners.Item).background(colors.pane), contentAlignment = Alignment.Center) {
                         Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.cover, 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = RoundedCornerShape(9.dp))
+                    Cover(track.cover, 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item)
                 }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontSize = 13.sp, fontWeight = FontWeight(650), color = colors.onSurface,
+                            fontSize = TextSize.Body, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
                             modifier = Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
                         )
                         BarButton(
-                            LineIcons.Lyrics, if (lyrics != null) tr("Hide lyrics") else tr("Show lyrics"),
-                            active = lyrics != null, size = 20.dp, iconSize = 12.dp, onClick = onToggleLyrics,
+                            LineIcons.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"),
+                            size = 20.dp, iconSize = 12.dp, onClick = onToggleLyrics,
                         )
                         BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 20.dp, iconSize = 12.dp, onClick = onShowMainWindow)
                         BarButton(LineIcons.Close, tr("Close"), size = 20.dp, iconSize = 12.dp, onClick = onClose)
                     }
                     Text(
                         notice ?: track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Small, lineHeight = 16.sp,
                         color = if (notice != null) colors.error else colors.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         LeftToRight {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                BarButton(LineIcons.Previous, tr("Previous"), size = 28.dp, iconSize = 16.dp) { player.previous() }
+                                BarButton(LineIcons.Rewind, tr("Previous"), size = 28.dp, iconSize = 18.dp) { player.previous() }
                                 MiniPlayButton(player)
-                                BarButton(LineIcons.Next, tr("Next"), enabled = state.canNext, size = 28.dp, iconSize = 16.dp) { player.next() }
+                                BarButton(LineIcons.Forward, tr("Next"), enabled = state.canNext, size = 28.dp, iconSize = 18.dp) { player.next() }
                             }
                         }
                         if (state.liked != null) {
                             BarButton(
                                 if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"),
-                                active = state.liked == true, size = 28.dp, iconSize = 16.dp,
+                                size = 28.dp, iconSize = 16.dp,
                             ) { player.toggleLike() }
                         }
-                        MiniVolumeButton(volume, onVolume, glass)
+                        volumeButton()
                         Spacer(Modifier.weight(1f))
                         if (state.isLive) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(colors.error))
-                            Text(tr("Live"), fontSize = 10.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 5.dp))
+                            Text(tr("Live"), fontSize = TextSize.Small, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 5.dp))
                         } else if (track != null) {
                             MiniTime(player)
                         }
@@ -206,7 +231,6 @@ fun WindowScope.MiniPlayer(
         if (!state.isLive && track != null) {
             MiniProgress(player, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).padding(horizontal = 12.dp))
         }
-    }
     }
 }
 
@@ -275,7 +299,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
     }
     val dim = ink.text.copy(alpha = 0.6f)
-    val small = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = dim, shadow = ink.shadow)
+    val small = androidx.compose.ui.text.TextStyle(fontSize = TextSize.Small, color = dim, shadow = ink.shadow)
     when {
         lyrics.loading -> Box(modifier, contentAlignment = Alignment.BottomStart) {
             dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = ink.text)
@@ -360,21 +384,21 @@ internal fun MiniLyricLines(
     }
 }
 
-/** Play / pause in the main bar's style: a light disc with a dark glyph. */
+/** Play / pause, a little larger than its neighbours. */
 @Composable
 private fun MiniPlayButton(player: PlayerController) {
     val colors = MaterialTheme.colorScheme
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     Box(
-        Modifier.padding(horizontal = 3.dp).size(30.dp).clip(CircleShape).background(colors.inverseSurface).clickable { player.togglePlay() },
+        Modifier.size(30.dp).clip(CircleShape).clickable { player.togglePlay() },
         contentAlignment = Alignment.Center,
     ) {
         when {
             state.isLoading || engine.isBuffering ->
-                dev.echodesktop.app.ui.components.Spinner(tag = "mini player", size = 14.dp, strokeWidth = 2.dp, color = colors.inverseOnSurface)
-            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.inverseOnSurface)
-            else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(14.dp), tint = colors.inverseOnSurface)
+                dev.echodesktop.app.ui.components.Spinner(tag = "mini player", size = 14.dp, strokeWidth = 2.dp, color = colors.onSurface)
+            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(20.dp), tint = colors.onSurface)
+            else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(20.dp), tint = colors.onSurface)
         }
     }
 }
@@ -386,7 +410,7 @@ private fun MiniTime(player: PlayerController) {
     val duration = engine.durationMs ?: player.state.value.let { (it.loadedTrack ?: it.current?.track)?.duration } ?: 0L
     Text(
         formatDuration(player.state.value.positionMs(engine)) + " / " + formatDuration(duration),
-        fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+        fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
     )
 }
 

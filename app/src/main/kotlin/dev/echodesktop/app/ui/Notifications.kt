@@ -1,12 +1,12 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -44,7 +43,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.components.LineIcons
 import kotlinx.coroutines.delay
@@ -91,11 +89,8 @@ fun NotificationBell() {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Box {
-        Box(
-            Modifier.size(34.dp).clip(CircleShape).clickable(onClickLabel = tr("Notifications")) { open = !open; NotificationCenter.unread = 0 },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(LineIcons.Bell, tr("Notifications"), Modifier.size(19.dp), tint = colors.onSurfaceVariant)
+        Box {
+            RoundButton(LineIcons.Bell, tr("Notifications")) { open = !open; NotificationCenter.unread = 0 }
             if (NotificationCenter.unread > 0) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset((-4).dp, 4.dp).size(8.dp).clip(CircleShape)
@@ -126,13 +121,13 @@ private fun NoticeRow(n: Notice) {
     Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
-            Text(n.title, fontSize = 13.sp, fontWeight = FontWeight(600), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(n.time.format(clock), fontSize = 11.sp, color = colors.onSurfaceVariant)
+            Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(n.time.format(clock), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
         }
         if (n.detail.isNotBlank()) {
             SelectionContainer {
                 Text(
-                    n.detail, fontSize = 11.sp, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
+                    n.detail, fontSize = TextSize.Detail, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
                     maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 23.dp, top = 3.dp),
                 )
             }
@@ -160,17 +155,17 @@ fun NotificationToast(modifier: Modifier = Modifier) {
     AnimatedVisibility(toast != null, modifier, enter = slideInHorizontally { it / 3 } + fadeIn(), exit = fadeOut()) {
         val n = toast ?: return@AnimatedVisibility
         Row(
-            Modifier.width(360.dp).shadow(12.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
-                .background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+            Modifier.width(360.dp).shadow(12.dp, Corners.Pane).clip(Corners.Pane)
+                .background(colors.surfaceContainerHigh)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(if (n.error) colors.error else colors.tertiary))
             Column(Modifier.weight(1f)) {
-                Text(n.title, fontSize = 13.sp, fontWeight = FontWeight(600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (n.detail.isNotBlank()) {
-                    Text(n.detail.lineSequence().first(), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(n.detail.lineSequence().first(), fontSize = TextSize.Detail, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             n.action?.let { (label, run) -> TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label) } }

@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
@@ -19,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -203,7 +203,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
         title = { Text(tr("Add tracks to") + " \"${r.playlist.title}\"") },
         text = {
             Column(Modifier.heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.OutlinedTextField(
+                EchoField(
                     query, { if (it.length <= 500) query = it }, singleLine = true,
                     placeholder = { Text(tr("Search")) },
                     modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
@@ -315,8 +315,8 @@ private fun PlaylistMetadataDialog(
         title = { Text(tr(if (existing == null) "New playlist" else "Edit playlist")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
-                OutlinedTextField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
+                EchoField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
+                EchoField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
                 if (canEditPrivacy) {
                     Row(Modifier.fillMaxWidth().clickable { isPrivate = !isPrivate }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(isPrivate, onCheckedChange = null)

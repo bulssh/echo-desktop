@@ -1,12 +1,17 @@
 package dev.echodesktop.app.ui.player
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import dev.echodesktop.app.ui.components.RoundButton
+import dev.echodesktop.app.ui.components.EchoField
+import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,13 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,7 +44,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.TrackRow
@@ -54,34 +54,33 @@ enum class SidePanelTab { Queue, Lyrics, Info }
 @Composable
 fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
     var tab by remember { mutableStateOf(SidePanelTab.Queue) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-        Column {
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SidePanelTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(tr(t.name)) }) }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
-                }
+    Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Long words of some languages: the tabs scroll rather than push the close button out.
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                SidePanelTab.entries.forEach { t -> ChoiceChip(selected = tab == t, onClick = { tab = t }, label = { Text(tr(t.name), maxLines = 1) }) }
             }
-            when (tab) {
-                SidePanelTab.Queue -> QueueList(player)
-                SidePanelTab.Lyrics -> lyrics()
-                SidePanelTab.Info -> TrackDetails(player)
-            }
+            RoundButton(LineIcons.Close, tr("Close"), iconSize = 18.dp, onClick = onClose)
+        }
+        when (tab) {
+            SidePanelTab.Queue -> QueueList(player)
+            SidePanelTab.Lyrics -> lyrics()
+            SidePanelTab.Info -> TrackDetails(player)
         }
     }
 }
 
-/** The queue: click to play, drag the handle to reorder. [glass]: over the coloured background of the full player. */
+/** The queue: click to play, drag the handle to reorder; the menu of a row removes it. */
 @Composable
-internal fun QueueList(player: PlayerController, glass: Boolean = false) {
+internal fun QueueList(player: PlayerController) {
     val state by player.state.collectAsState()
     val listState = rememberLazyListState()
     LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
     Column {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (glass) Text(tr("Up next"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(tr("Up next"), style = MaterialTheme.typography.titleLarge)
             Text(
-                trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f).padding(start = if (glass) 12.dp else 0.dp),
+                trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f).padding(start = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
             TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
@@ -116,17 +115,15 @@ internal fun QueueList(player: PlayerController, glass: Boolean = false) {
                         .graphicsLayer { translationY = offset },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!glass) handle()
                     TrackRow(
                         item.track, null, i == state.index, onClick = { player.jumpTo(i) },
                         actions = listOf(
                             ItemAction(tr("Remove")) { player.remove(i) },
                             ItemAction(tr("Move up")) { player.move(i, i - 1) },
                             ItemAction(tr("Move down")) { player.move(i, i + 1) },
-                        ), modifier = Modifier.weight(1f), showAlbum = false, glass = glass,
+                        ), modifier = Modifier.weight(1f), showAlbum = false, numbered = false,
                     )
-                    // The full player keeps "Remove" in the menu of the row.
-                    if (glass) handle() else IconButton(onClick = { player.remove(i) }) { Icon(Icons.Default.Close, tr("Remove")) }
+                    handle()
                 }
             }
         }
@@ -135,7 +132,7 @@ internal fun QueueList(player: PlayerController, glass: Boolean = false) {
 
 /** Details of the current track, its qualities, its chapters and the sleep timer. */
 @Composable
-internal fun TrackDetails(player: PlayerController, glass: Boolean = false) {
+internal fun TrackDetails(player: PlayerController) {
     val state by player.state.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
     if (track == null) {
@@ -143,30 +140,22 @@ internal fun TrackDetails(player: PlayerController, glass: Boolean = false) {
         return
     }
     Column(
-        Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(if (glass) 12.dp else 16.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (glass) {
-            Text(tr("Track details"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Detail(tr("Album"), track.album?.title)
-            Detail(tr("Artist"), track.artists.joinToString(", ") { it.name })
-            Detail(tr("Genres"), track.genres.joinToString())
-            Detail(tr("Source / quality"), state.streamLabel)
-            Detail("ISRC", track.isrc)
-        } else {
-            Cover(track.cover, 320.dp)
-            Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(track.artists.joinToString(", ") { it.name })
-            track.album?.let { Text(tr("Album: {}", it.title)) }
-            if (track.genres.isNotEmpty()) Text(tr("Genres: {}", track.genres.joinToString()))
-            track.isrc?.let { Text("ISRC: $it") }
-        }
+        Text(tr("Track details"), style = MaterialTheme.typography.titleLarge)
+        Detail(tr("Title"), track.title)
+        Detail(tr("Album"), track.album?.title)
+        Detail(tr("Artist"), track.artists.joinToString(", ") { it.name })
+        Detail(tr("Genres"), track.genres.joinToString())
+        Detail(tr("Source / quality"), state.streamLabel)
+        Detail("ISRC", track.isrc)
         track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         val servers = track.servers
         if (servers.size > 1) {
             Text(tr("Source / quality"), fontWeight = FontWeight.SemiBold)
             servers.forEachIndexed { i, s ->
-                FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
+                ChoiceChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
             }
         }
         Chapters(player)
@@ -203,17 +192,17 @@ private fun SleepTimer(player: PlayerController) {
         style = MaterialTheme.typography.bodySmall,
     )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
+        ChoiceChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->
-            FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
+            ChoiceChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
-        FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
+        ChoiceChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
         var time by remember { mutableStateOf("") }
         val wait = dev.echodesktop.core.playback.SleepClock.delayUntil(time)
-        androidx.compose.material3.OutlinedTextField(
+        EchoField(
             time, { time = it.take(5) }, modifier = Modifier.width(110.dp), singleLine = true, placeholder = { Text("23:30") },
         )
-        FilterChip(selected = false, enabled = wait != null, onClick = {
+        ChoiceChip(selected = false, enabled = wait != null, onClick = {
             dev.echodesktop.core.playback.SleepClock.delayUntil(time)?.let { player.setSleepTimer(it) }
         }, label = { Text(tr("At this time")) }, modifier = Modifier.align(Alignment.CenterVertically))
     }

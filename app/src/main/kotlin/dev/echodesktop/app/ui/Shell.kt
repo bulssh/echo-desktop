@@ -1,10 +1,11 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.MenuText
+import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.ui.components.menuItems
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,9 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -36,7 +35,6 @@ import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,7 +72,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.i18n.tr
@@ -149,7 +146,7 @@ fun Sidebar(
 ) {
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.width(if (compact) 68.dp else 248.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier.width(if (compact) 68.dp else 262.dp).fillMaxHeight(),
     ) {
     // Low windows: the whole column scrolls (destinations, playlists and source), nothing is cut off.
     val low = maxHeight < SIDEBAR_SCROLL_HEIGHT
@@ -161,7 +158,7 @@ fun Sidebar(
             dev.echodesktop.app.ui.components.VinylMark(Modifier.size(28.dp), spinning = spinning)
             if (!compact) {
                 Spacer(Modifier.width(12.dp))
-                Text(AppInfo.NAME.substringBefore(' '), fontSize = 23.sp, fontWeight = FontWeight(730), letterSpacing = (-1.2).sp)
+                Text(AppInfo.NAME.substringBefore(' '), fontSize = TextSize.Section, fontWeight = FontWeight.Bold)
             }
         }
         NavEntry(navigator, Screen.Home, tr("Home"), LineIcons.Home, compact)
@@ -183,10 +180,7 @@ fun Sidebar(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { SectionLabel(tr("Playlists"), false) }
                         if (onNewPlaylist != null) {
-                            Box(
-                                Modifier.padding(top = 16.dp).size(26.dp).clip(RoundedCornerShape(5.dp)).clickable(onClickLabel = tr("New playlist"), onClick = onNewPlaylist),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(LineIcons.Plus, tr("New playlist"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            RoundButton(LineIcons.Plus, tr("New playlist"), Modifier.padding(top = 14.dp), size = 28.dp, iconSize = 16.dp, onClick = onNewPlaylist)
                         }
                     }
                 }
@@ -199,7 +193,6 @@ fun Sidebar(
             }
         }
         if (waveform != null && !compact) Box(Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) { waveform() }
-        HorizontalDivider(Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SourcePicker(current, musicList, onSelect, compact)
     }
     }
@@ -211,12 +204,12 @@ private val SIDEBAR_SCROLL_HEIGHT = 600.dp
 @Composable
 private fun SectionLabel(text: String, compact: Boolean) {
     if (compact) {
-        HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(18.dp))
         return
     }
     Text(
-        text.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        letterSpacing = 0.9.sp, modifier = Modifier.padding(start = 12.dp, top = 24.dp, bottom = 8.dp),
+        text, fontSize = TextSize.Detail, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 14.dp, top = 20.dp, bottom = 6.dp),
     )
 }
 
@@ -227,11 +220,11 @@ private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: 
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.5.dp).clip(RoundedCornerShape(6.dp))
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(Corners.Pill)
             .background(
                 when {
-                    selected -> colors.surfaceContainerHighest
-                    hovered -> colors.surfaceContainerHigh
+                    selected -> colors.selected
+                    hovered -> colors.hover
                     else -> Color.Transparent
                 },
             )
@@ -241,9 +234,9 @@ private fun NavEntry(navigator: Navigator, screen: Screen, label: String, icon: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Icon(icon, if (compact) label else null, Modifier.size(20.dp), tint = if (selected) colors.primary else if (hovered) colors.onSurface else colors.onSurfaceVariant)
+        Icon(icon, if (compact) label else null, Modifier.size(20.dp), tint = if (selected || hovered) colors.onSurface else colors.onSurfaceVariant)
         if (!compact) {
-            Text(label, fontWeight = FontWeight(550), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (selected || hovered) colors.onSurface else colors.onSurfaceVariant)
         }
     }
@@ -255,7 +248,7 @@ private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, o
     var open by remember { mutableStateOf(false) }
     Box(Modifier.padding(top = 10.dp)) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(enabled = list.size > 1) { open = true }
+            Modifier.fillMaxWidth().clip(Corners.Item).clickable(enabled = list.size > 1) { open = true }
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -266,12 +259,12 @@ private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, o
                 Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             }
             if (!compact) Column(Modifier.weight(1f)) {
-                Text(current?.name ?: tr("Choose an extension"), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(current?.name ?: tr("Choose an extension"), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(if (current != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error))
                     Text(
                         if (list.size > 1) tr("Music source · change") else tr("Music source"),
-                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     )
                 }
             }
@@ -279,7 +272,7 @@ private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, o
         DropdownMenu(open, onDismissRequest = { open = false }) {
             list.forEach { ext ->
                 DropdownMenuItem(
-                    text = { Text(ext.name) },
+                    text = { MenuText(ext.name) },
                     leadingIcon = { Cover(ext.metadata.icon, 22.dp, circle = true) },
                     trailingIcon = { if (ext.id == current?.id) Icon(LineIcons.Check, null, Modifier.size(16.dp)) },
                     onClick = { open = false; onSelect(ext) },
@@ -353,13 +346,13 @@ fun TopBar(
         // The source is also in the sidebar: its chip only shows when there is room.
         if (current != null && roomy) {
             Row(
-                Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                Modifier.clip(Corners.Pill).background(colors.pane)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Cover(current.metadata.icon, 14.dp, circle = true)
-                Text(current.name, fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                Text(current.name, fontSize = TextSize.Small, color = colors.onSurfaceVariant, maxLines = 1)
             }
         }
         }
@@ -377,17 +370,7 @@ private val TOPBAR_ROOMY_WIDTH = 900.dp
 
 @Composable
 private fun HistoryButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(5.dp))
-            .background(if (hovered && enabled) colors.surfaceContainerHigh else Color.Transparent)
-            .hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, Modifier.size(19.dp), tint = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.4f))
-    }
+    RoundButton(icon, label, enabled = enabled, onClick = onClick)
 }
 
 @Composable
@@ -408,10 +391,9 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
         if (navigator.top != Screen.Search) navigator.root(Screen.Search)
     }
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(6.dp))
-            .background(colors.surfaceContainer)
-            .border(1.dp, if (focused) colors.primary else colors.outline, RoundedCornerShape(6.dp))
-            .padding(horizontal = 13.dp),
+        modifier.height(40.dp).clip(Corners.Pill)
+            .background(if (focused) colors.selected else colors.hover)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -420,14 +402,14 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
             if (SearchModel.query.isEmpty()) {
                 Text(
                     if (current != null) tr("Tracks, artists, albums…") else tr("Choose an extension"),
-                    color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = colors.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             BasicTextField(
                 state = SearchModel.input,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = InputTransformation.maxLengthTrim(500),
-                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp, platformStyle = SharpText),
+                textStyle = TextStyle(color = colors.onSurface, fontSize = TextSize.Body, platformStyle = SharpText),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = { submit() },
@@ -442,10 +424,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
                 tint = colors.onSurfaceVariant,
             )
         }
-        Text(
-            "Ctrl K", fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1,
-            modifier = Modifier.border(1.dp, colors.outline, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
-        )
+        Text("Ctrl K", fontSize = TextSize.Small, color = colors.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -475,15 +454,15 @@ fun AccountBadge(container: dev.echodesktop.app.AppContainer, current: MusicExte
     val colors = MaterialTheme.colorScheme
     val label = user?.name ?: tr("Log in")
     Box(
-        Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHighest)
+        Modifier.size(32.dp).clip(CircleShape).background(if (user?.cover != null) colors.selected else Color.Transparent)
             .clickable(onClickLabel = label) { navigator.open(Screen.Login(type, current.id)) },
         contentAlignment = Alignment.Center,
     ) {
         val u = user
         when {
             u?.cover != null -> Cover(u.cover, 32.dp, circle = true)
-            u != null -> Text(u.name.take(1).uppercase(), fontSize = 13.sp, fontWeight = FontWeight(650))
-            else -> Icon(LineIcons.User, label, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
+            u != null -> Text(u.name.take(1).uppercase(), fontSize = TextSize.Detail, fontWeight = FontWeight.SemiBold)
+            else -> Icon(LineIcons.User, label, Modifier.size(20.dp), tint = colors.onSurface)
         }
     }
 }
@@ -494,21 +473,21 @@ private fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playli
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (hovered) colors.surfaceContainerHigh else Color.Transparent)
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(Corners.Item)
+            .background(if (hovered) colors.hover else Color.Transparent)
             .hoverable(interaction).clickable(onClick = onClick).padding(horizontal = if (compact) 6.dp else 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(5.dp)).background(colors.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-            if (playlist.cover != null) Cover(playlist.cover, 34.dp, shape = RoundedCornerShape(5.dp))
+        Box(Modifier.size(34.dp).clip(Corners.Item).background(colors.pane), contentAlignment = Alignment.Center) {
+            if (playlist.cover != null) Cover(playlist.cover, 34.dp, shape = Corners.Item)
             else Icon(LineIcons.Music, if (compact) playlist.title else null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
         }
         if (!compact) {
             Column(Modifier.weight(1f)) {
-                Text(playlist.title, fontSize = 13.sp, fontWeight = FontWeight(550), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(playlist.title, fontSize = TextSize.Body, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 playlist.trackCount?.let {
-                    Text(trCount(it, "{} track", "{} tracks"), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                    Text(trCount(it, "{} track", "{} tracks"), fontSize = TextSize.Small, color = colors.onSurfaceVariant, maxLines = 1)
                 }
             }
         }

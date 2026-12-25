@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.ui.components.MenuText
+import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.selected
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.background
@@ -8,13 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -29,8 +32,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,14 +87,14 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     val colors = MaterialTheme.colorScheme
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
-            Modifier.width(width).clip(RoundedCornerShape(6.dp))
+            Modifier.width(width).clip(Corners.Item)
                 .hoverable(interaction)
                 .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
         ) {
             Box {
-                Cover(item.cover, width, circle = item is Artist, shape = RoundedCornerShape(5.dp))
+                Cover(item.cover, width, circle = item is Artist, shape = Corners.Item)
                 if (hovered) {
-                    Box(Modifier.matchParentSize().clip(if (item is Artist) RoundedCornerShape(50) else RoundedCornerShape(5.dp))
+                    Box(Modifier.matchParentSize().clip(if (item is Artist) Corners.Pill else Corners.Item)
                         .background(Color.Black.copy(alpha = 0.15f)))
                     if (onPlay != null) {
                         Box(
@@ -123,13 +124,12 @@ fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("#", Modifier.width(38.dp), color = muted, fontSize = 11.sp, textAlign = TextAlign.Center)
-            Text(tr("Title"), Modifier.weight(1f).padding(start = 12.dp), color = muted, fontSize = 11.sp)
-            if (showAlbum) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = 11.sp)
-            Text(tr("Duration"), Modifier.width(56.dp), color = muted, fontSize = 11.sp, textAlign = TextAlign.End)
+            Text("#", Modifier.width(38.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.Center)
+            Text(tr("Title"), Modifier.weight(1f).padding(start = 12.dp), color = muted, fontSize = TextSize.Small)
+            if (showAlbum) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = TextSize.Small)
+            Text(tr("Duration"), Modifier.width(56.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.End)
             Spacer(Modifier.width(44.dp))
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -144,8 +144,8 @@ fun TrackRow(
     actions: List<ItemAction>,
     modifier: Modifier = Modifier,
     showAlbum: Boolean = true,
-    /** Over a coloured background: see-through highlights (the current track included) and no line between rows. */
-    glass: Boolean = false,
+    /** Off in a queue: no column for the number. */
+    numbered: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -154,60 +154,51 @@ fun TrackRow(
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(if (glass) 10.dp else 4.dp))
-                    .background(when {
-                        glass && isCurrent -> Color.White.copy(alpha = 0.14f)
-                        glass && hovered -> Color.White.copy(alpha = 0.1f)
-                        hovered -> colors.surfaceContainer
-                        else -> Color.Transparent
-                    })
+                Modifier.fillMaxWidth().clip(Corners.Item)
+                    .background(if (isCurrent) colors.selected else if (hovered) colors.hover else Color.Transparent)
                     .hoverable(interaction)
                     .combinedClickable(onClick = onClick)
                     .padding(horizontal = 8.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!glass) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                if (numbered) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
-                        isCurrent -> Icon(LineIcons.Volume, null, Modifier.size(15.dp), tint = colors.primary)
-                        index != null -> Text("${index + 1}", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                        isCurrent -> Icon(LineIcons.Volume, null, Modifier.size(15.dp), tint = colors.onSurface)
+                        index != null -> Text("${index + 1}", fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 }
-                Row(Modifier.weight(1f).padding(start = if (glass) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(track.cover, 38.dp, shape = RoundedCornerShape(4.dp))
+                Row(Modifier.weight(1f).padding(start = if (numbered) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(track.cover, 40.dp, shape = Corners.Item)
                     Column(Modifier.padding(start = 12.dp)) {
-                        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
-                            color = if (isCurrent) colors.primary else colors.onSurface, fontWeight = FontWeight(580))
+                        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
+                            fontWeight = FontWeight.SemiBold)
                         val subtitle = track.subtitle ?: track.artists.joinToString(", ") { it.name }
                         if (subtitle.isNotBlank()) {
-                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 2.dp))
+                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                         }
                     }
                 }
                 if (LocalAvailability.current.isLocal(track)) {
-                    Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = dev.echodesktop.app.ui.Tones.Green)
+                    Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = colors.onSurfaceVariant)
                 }
                 if (showAlbum) {
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp, color = colors.onSurfaceVariant)
+                        fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                 }
-                Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = 12.sp, color = colors.onSurfaceVariant,
+                Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {
-                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(5.dp)).clickable { menu = true }, contentAlignment = Alignment.Center) {
-                            Icon(LineIcons.More, tr("More"), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                        }
+                        RoundButton(LineIcons.More, tr("More"), size = 30.dp, iconSize = 18.dp) { menu = true }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         actions.filterNot { it.isSeparator }.forEach { a ->
-                            DropdownMenuItem(text = { Text(menuLabel(a.label, a.liveLabel)) }, leadingIcon = a.icon?.let { i -> { Icon(i, null, Modifier.size(17.dp)) } }, onClick = { menu = false; a.run() })
+                            DropdownMenuItem(text = { MenuText(menuLabel(a.label, a.liveLabel)) }, leadingIcon = a.icon?.let { i -> { Icon(i, null, Modifier.size(17.dp)) } }, onClick = { menu = false; a.run() })
                         }
                     }
                 }
             }
-            if (!glass) HorizontalDivider(color = colors.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }
@@ -227,7 +218,7 @@ fun ErrorBox(error: Throwable, onRetry: (() -> Unit)?, modifier: Modifier = Modi
         )
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onRetry != null) {
-                androidx.compose.material3.OutlinedButton(onClick = onRetry) { Text(tr("Retry")) }
+                SecondaryButton(onClick = onRetry) { Text(tr("Retry")) }
             }
             // "Log in" / "Log in again" straight from the error, like the Android app.
             val login = loginTarget(error)
@@ -283,11 +274,11 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, onMore: (() -> Uni
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onMore != null) {
             Row(
-                Modifier.clip(RoundedCornerShape(5.dp)).clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.clip(Corners.Pill).clickable(onClick = onMore).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(tr("See all"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(LineIcons.Right, null, Modifier.size(15.dp).padding(start = 4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("See all"), style = MaterialTheme.typography.labelLarge)
+                Icon(LineIcons.Right, null, Modifier.size(15.dp).padding(start = 4.dp), tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

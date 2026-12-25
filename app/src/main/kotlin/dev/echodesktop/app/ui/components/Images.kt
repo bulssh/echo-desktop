@@ -1,9 +1,9 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.ui.Corners
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,10 +32,10 @@ fun Cover(
     image: ImageHolder?,
     size: Dp,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(8),
+    shape: Shape = Corners.Item,
     circle: Boolean = false,
 ) {
-    val clipShape = if (circle) RoundedCornerShape(50) else shape
+    val clipShape = if (circle) Corners.Pill else shape
     val base = modifier.size(size).clip(clipShape).background(MaterialTheme.colorScheme.surfaceVariant)
     when (image) {
         is ImageHolder.NetworkRequestImageHolder -> {

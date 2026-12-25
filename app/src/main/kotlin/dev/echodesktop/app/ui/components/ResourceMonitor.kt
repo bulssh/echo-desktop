@@ -1,8 +1,11 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.ui.pane
+import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.Corners
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,12 +105,11 @@ fun ResourceMonitor(engineDetails: () -> List<Pair<String, String>>, engineRate:
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(4.dp)
+    val shape = Corners.Item
     Box {
         Row(
             Modifier.clip(shape)
-                .background(if (hovered || open) colors.surfaceContainerHigh else Color.Transparent)
-                .border(1.dp, colors.outlineVariant, shape)
+                .background(if (hovered || open) colors.hover else colors.pane)
                 .hoverable(interaction)
                 .clickable(onClickLabel = tr("Resource use")) {
                     // A click on the chip while the panel is open first dismisses it: do not reopen at once.
@@ -190,7 +191,7 @@ private fun AreaChart(values: FloatArray, color: Color, modifier: Modifier, floo
 @Composable
 private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Corners.Pane
     val scope = rememberCoroutineScope()
     var cacheSize by remember { mutableStateOf<Long?>(null) }
     var logsSize by remember { mutableStateOf<Long?>(null) }
@@ -201,19 +202,18 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
         }
     }
     Column(
-        // Opaque even with the Glass theme, whose surfaces are translucent: text behind would show through.
+        // Opaque: text behind would show through.
         Modifier.width(640.dp).heightIn(max = 600.dp).shadow(16.dp, shape).clip(shape)
-            .background(colors.background.copy(alpha = 1f)).background(colors.surfaceContainerHigh)
-            .border(1.dp, colors.outlineVariant, shape)
+            .background(colors.surfaceContainer)
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Echo resources"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            if (s != null) Text(tr("Running for {}", formatDuration(s.uptimeMs)), fontSize = 11.sp, color = colors.onSurfaceVariant)
+            if (s != null) Text(tr("Running for {}", formatDuration(s.uptimeMs)), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
         }
         if (s == null) {
-            Text(tr("Measuring…"), fontSize = 12.sp, color = colors.onSurfaceVariant)
+            Text(tr("Measuring…"), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
             return@Column
         }
 
@@ -226,7 +226,7 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
                     Kv(tr("Logical cores"), Runtime.getRuntime().availableProcessors().toString())
                     val busiest = ResourceSampler.busiestThreads
                     if (busiest.isNotEmpty()) {
-                        Text(tr("Busiest threads (share of one core)"), fontSize = 10.5.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        Text(tr("Busiest threads (share of one core)"), fontSize = TextSize.Small, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         val top = busiest.maxOf { it.share }.coerceAtLeast(0.01f)
                         busiest.forEach { t ->
                             BarRow(if (t.name == ResourceSampler.NATIVE) tr("Native (audio engine, graphics driver)") else t.name, t.share / top, percent(t.share), CpuColor)
@@ -246,8 +246,8 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
                     Kv(tr("Garbage collection (last reading)"), tr("{} runs · {} ms", s.gcCount, s.gcMillis))
                     Text(
                         tr("Free unused memory"),
-                        fontSize = 12.sp, color = colors.primary,
-                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { scope.launch(Dispatchers.Default) { System.gc() } }
+                        fontSize = TextSize.Small, color = colors.primary,
+                        modifier = Modifier.clip(Corners.Item).clickable { scope.launch(Dispatchers.Default) { System.gc() } }
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                     )
                 }
@@ -261,7 +261,7 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
                     Kv(tr("Received since launch"), bytes(s.netTotal))
                     Kv(tr("Sent since launch"), bytes(s.sentTotal))
                     Text(tr("Audio streams, pages and covers loaded by Echo; extensions that open their own connections are not counted."),
-                        fontSize = 10.sp, color = colors.onSurfaceVariant, lineHeight = 13.sp)
+                        fontSize = TextSize.Small, color = colors.onSurfaceVariant)
                 }
 
                 Section(tr("Disk"), "↓ ${bytes(s.readRate)}/s  ↑ ${bytes(s.writeRate)}/s", ReadColor) {
@@ -298,10 +298,9 @@ private fun DetailPanel(s: ResourceSample?, cacheDir: File, logsDir: File) {
                 }
             }
         }
-        HorizontalDivider(color = colors.outlineVariant)
         Text(
             tr("Cost of this monitor: {} of one core", percent(ResourceSampler.ownShare)),
-            fontSize = 10.sp, color = colors.onSurfaceVariant,
+            fontSize = TextSize.Small, color = colors.onSurfaceVariant,
         )
     }
 }
@@ -319,8 +318,8 @@ private fun Section(title: String, value: String?, color: Color, content: @Compo
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(color))
-            Text(title, fontSize = 12.sp, fontWeight = FontWeight(600), modifier = Modifier.weight(1f))
-            if (value != null) Text(value, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface)
+            Text(title, fontSize = TextSize.Small, fontWeight = FontWeight(600), modifier = Modifier.weight(1f))
+            if (value != null) Text(value, fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface)
         }
         content()
     }
@@ -329,23 +328,23 @@ private fun Section(title: String, value: String?, color: Color, content: @Compo
 @Composable
 private fun Kv(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(label, fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        Text(value, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+        Text(value, fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, maxLines = 1)
     }
 }
 
 @Composable
 private fun BarRow(label: String, fraction: Float, value: String, color: Color) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(label, fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         val track = MaterialTheme.colorScheme.surfaceContainerHighest
         Canvas(Modifier.width(70.dp).height(5.dp)) {
             val r = CornerRadius(size.height / 2)
             drawRoundRect(track, cornerRadius = r)
             drawRoundRect(color, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
         }
-        Text(value, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+        Text(value, fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, maxLines = 1)
     }
 }
 
@@ -358,16 +357,16 @@ private fun folderSize(dir: File): Long =
  */
 @Composable
 fun EcoBadge(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = Corners.Pill
     val battery = EnergySaver.power?.takeIf { it.onBattery }?.batteryPercent
     Row(
-        Modifier.clip(shape).background(EcoGreen.copy(alpha = 0.16f)).border(1.dp, EcoGreen.copy(alpha = 0.6f), shape)
+        Modifier.clip(shape).background(EcoGreen.copy(alpha = 0.16f))
             .clickable(onClickLabel = tr("Energy saver"), onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("eco", fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight(700), color = EcoGreen)
+        Text("eco", fontSize = TextSize.Small, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = EcoGreen)
         LongBattery(EcoGreen, (battery ?: 100) / 100f, Modifier.width(22.dp).height(10.dp))
     }
 }
