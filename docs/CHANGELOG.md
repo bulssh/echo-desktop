@@ -7,6 +7,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Modifié
 - **Style Material 3** : l'onde musicale et son réglage n'y sont plus. Le style Light les garde.
+- **Pochettes du style Material 3** : une forme par contenu. Carré arrondi pour un album, trèfle pour une playlist, biscuit pour une radio ou un mix. Le nom est centré dessous, et seuls les contenus présents sur l'ordinateur portent un repère. La première rangée de l'accueil suit la même règle.
 
 ### Corrigé
 - **Style Material 3** : le coin arrondi des cartes ne coupe plus la première lettre du texte sous les pochettes.

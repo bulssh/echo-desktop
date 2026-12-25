@@ -12,7 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Radio
+import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
@@ -122,6 +126,7 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
+        if (material3) coverShapes(out, tracks, themeStore, failures)
         if (material3) material3Pages(out, container, navigator, failures) {
             EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
         }
@@ -179,6 +184,31 @@ class LayoutShotsTest {
         shot(out, "playing", 1280, 800, failures, app)
         container.player?.pause()
         container.player?.seekTo(2_200)
+    }
+
+    /** One cover of each kind, in light and dark. */
+    private fun coverShapes(out: File, tracks: List<Track>, store: ThemeStore, failures: MutableList<String>) {
+        val covers = tracks.map { it.cover }
+        val items = listOfNotNull(
+            tracks.firstNotNullOfOrNull { it.album },
+            Playlist("p", "Sunday", isEditable = false, cover = covers[2], subtitle = "41 tracks"),
+            Playlist("q", "A playlist with a name far too long for its card", isEditable = false, cover = covers[3], subtitle = "80 tracks"),
+            Radio("r", "Good vibes", cover = covers[5]),
+            Artist("a", "Quartet", cover = covers[6]),
+            Artist("b", "Aurora", cover = covers[0]),
+        )
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+            store.setMode(mode)
+            shot(out, "$mode-covers", 1280, 280, failures) {
+                EchoTheme(store.settings.value, true) {
+                    androidx.compose.material3.Surface {
+                        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                            items.forEach { dev.echodesktop.app.ui.components.MediaCard(it, {}, emptyList()) }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** The icon at each size, from the triangle to the note while the petals turn, as the taskbar shows it. */

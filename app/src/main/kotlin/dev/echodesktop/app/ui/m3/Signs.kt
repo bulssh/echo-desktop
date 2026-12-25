@@ -10,7 +10,6 @@ object Signs {
     val Equalizer by sign("mix")
     val Lyrics by sign("lyrics")
     val Queue by sign("queue", autoMirror = true)
-    val Playing by sign("eq")
     val Offline by sign("offline")
     val Palette by sign("palette")
     val Bolt by sign("bolt")

@@ -18,7 +18,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -87,25 +86,23 @@ fun formatDuration(ms: Long?): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
-private val TopOfCard = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-
 /** Album, playlist or artist card: square cover, title, muted subtitle, play button on hover. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp = 172.dp, onPlay: (() -> Unit)? = null) {
+    if (Look.material3) return ShapedCard(item, onClick, actions, width, onPlay)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     val shape = if (item is Artist) artistShape(item) else Corners.Card
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
-            // The text reaches the bottom edge: a wide corner there would cut its first letter.
-            Modifier.width(width).clip(if (Look.material3) TopOfCard else Corners.Card)
+            Modifier.width(width).clip(Corners.Card)
                 .hoverable(interaction)
                 .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
         ) {
             Box {
-                Cover(item.cover, width, circle = item is Artist && !Look.material3, shape = shape)
+                Cover(item.cover, width, circle = item is Artist, shape = shape)
                 if (hovered) {
                     Box(Modifier.matchParentSize().clip(shape)
                         .background(Color.Black.copy(alpha = 0.15f)))
@@ -134,7 +131,7 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
 /** Round picture of an artist; in the Material 3 look, always the same shape for the same artist. */
 fun artistShape(item: EchoMediaItem): Shape {
     if (!Look.material3) return Corners.Pill
-    val shapes = listOf(Shapes3.Cookie9, Shapes3.Clover4, Shapes3.Cookie12, Shapes3.Sunny, Shapes3.Cookie7)
+    val shapes = listOf(Shapes3.Cookie12, Shapes3.Sunny, Shapes3.Cookie7, Shapes3.Cookie6)
     return shapes[Math.floorMod(item.title.hashCode(), shapes.size)]
 }
 
@@ -192,7 +189,7 @@ fun TrackRow(
                 if (numbered) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
-                        isCurrent -> Icon(if (Look.material3) Signs.Playing else LineIcons.Volume, null, Modifier.size(if (Look.material3) 20.dp else 15.dp), tint = colors.onSurface)
+                        isCurrent -> Icon(if (Look.material3) LineIcons.Music else LineIcons.Volume, null, Modifier.size(if (Look.material3) 20.dp else 15.dp), tint = colors.onSurface)
                         index != null -> Text("${index + 1}", fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 }

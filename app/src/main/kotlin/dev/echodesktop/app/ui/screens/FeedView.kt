@@ -129,7 +129,7 @@ fun FeedView(
             // single item made vertical scrolling of the home page stutter when it came into view.
             items(entries.value, contentType = { it.contentType }) { entry ->
                 when (entry) {
-                    is FeedEntry.Whole -> if (quickFirstShelf && entry.index == 0 && entry.shelf is Shelf.Lists.Items && entry.shelf.list.size >= 3) {
+                    is FeedEntry.Whole -> if (quickFirstShelf && !Look.material3 && entry.index == 0 && entry.shelf is Shelf.Lists.Items && entry.shelf.list.size >= 3) {
                         QuickTiles(entry.shelf, extensionId, actions)
                     } else {
                         ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value)
@@ -181,7 +181,8 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
                 Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = PageMargin, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(media.cover, 56.dp, shape = if (media is dev.brahmkshatriya.echo.common.models.Artist) dev.echodesktop.app.ui.components.artistShape(media) else Corners.Item)
+                    Cover(media.cover, 56.dp, shape = if (Look.material3) dev.echodesktop.app.ui.components.kindShape(media, Corners.Item)
+                        else if (media is dev.brahmkshatriya.echo.common.models.Artist) Corners.Pill else Corners.Item)
                     Column {
                         Text(media.title, fontWeight = FontWeight.Medium)
                         media.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -245,7 +246,6 @@ private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
 private fun QuickTiles(shelf: Shelf.Lists.Items, extensionId: String, actions: AppActions) {
     Column {
         SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
-        if (Look.material3) return@Column WideCards(shelf.list, extensionId, actions)
         BoxWithConstraints(Modifier.padding(horizontal = PageMargin)) {
             // Below this width a tile has no room left for its title.
             val columns = (maxWidth / 190.dp).toInt().coerceIn(1, 3)

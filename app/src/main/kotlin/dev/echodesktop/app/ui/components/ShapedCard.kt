@@ -1,0 +1,91 @@
+package dev.echodesktop.app.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ContextMenuArea
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.EchoMediaItem
+import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Radio
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.Corners
+import dev.echodesktop.app.ui.m3.MorphIconButton
+import dev.echodesktop.app.ui.m3.Shapes3
+import dev.echodesktop.app.ui.m3.Signs
+import dev.echodesktop.app.ui.m3.Springs
+
+// Covers of the Material 3 look: the shape tells what the picture stands for.
+
+/** Clover for a playlist, cookie for a radio or a mix, its own shape for an artist, [square] for the rest. */
+internal fun kindShape(item: EchoMediaItem, square: Shape = Corners.Card): Shape = when (item) {
+    is Playlist -> Shapes3.Clover4
+    is Radio -> Shapes3.Cookie9
+    is Artist -> artistShape(item)
+    else -> square
+}
+
+/** Card of a row or a grid: shaped cover, then its name in the middle. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp, onPlay: (() -> Unit)?) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    val shape = remember(item) { kindShape(item) }
+    val zoom by animateFloatAsState(if (hovered) 1.06f else 1f, Springs.slow())
+    ContextMenuArea(items = { actions.menuItems() }) {
+        Column(
+            Modifier.width(width).hoverable(interaction)
+                .combinedClickable(interaction, null, onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box {
+                // The picture grows inside its shape, which stays still.
+                Box(Modifier.size(width).clip(shape).indication(interaction, ripple())) {
+                    Cover(item.cover, width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape)
+                }
+                if (hovered && onPlay != null) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
+                    MorphIconButton(LineIcons.Play, tr("Play"), 48.dp, square = true, container = colors.primary, content = colors.onPrimary, onClick = onPlay)
+                }
+            }
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(item.title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                // Only what is on this computer is marked: the rest is online.
+                if (item !is Artist && LocalAvailability.current.isLocal(item)) Icon(Signs.Offline, tr("Local"), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+            }
+            item.subtitleWithE?.let {
+                Text(it, Modifier.fillMaxWidth().padding(top = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
