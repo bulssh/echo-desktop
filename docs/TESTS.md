@@ -46,6 +46,16 @@ Exécutés sur une machine de test Windows le 16/12/2026 (MSI de la CI), en pilo
 
 Les scénarios encore ⬜ demandent un compte, des fichiers locaux ou du matériel (touches multimédia, trackpad) : ils sont à rejouer manuellement ; leur logique est couverte par les tests automatisés.
 
+### Vérification à l'écran v0.4.0-dev.158, v0.4.0 et v0.4.1
+
+- ✅ dev.158 : Alt+← / Alt+→, Ctrl+K, Ctrl+→, F5 et Espace ; boutons de la miniature sans avertissement JNA ; icône d'Echo ; fenêtre de connexion en français ; « Précédent » deux fois revient en arrière. Démarrage médian 1,34 s à chaud.
+- ✅ 0.4.1 : grand lecteur (fond coloré, onglets File / Paroles / Infos) ; plein écran depuis une fenêtre normale, quitté par Échap ; mode développeur désactivé par défaut, qui masque Diagnostics et le moniteur ; mini-lecteur ; Deezer et YouTube Music (lecture, déplacement, relance). Démarrage 1,33 s à chaud.
+- ❌ 0.4.1 : plein écran depuis une fenêtre maximisée, Échap n'en sort pas (fenêtre sans bord, barre des tâches masquée, relance nécessaire).
+- ❌ 0.4.1 : Spotify ne lit rien (« PlayPlay request failed: HTTP 403 »), cache de lecture actif ou non.
+- ❌ 0.4.1 : Espace relance le dernier bouton cliqué au lieu de mettre en pause (régression par rapport à dev.158).
+- 🟡 0.4.1 : « Retirer » un téléchargement laisse ses fichiers sur le disque ; taille du cache mise à jour seulement à la réouverture des Réglages.
+- ⬜ Barre de progression sur l'icône et notification de fin de téléchargement : non vues. Clic droit sur l'icône et « Quitter » depuis la zone de notification : non testés.
+
 ### Vérification à l'écran v0.4.0-dev.141 et v0.4.0-dev.150
 
 - ✅ Unified reste la source après redémarrage ; « Enregistrés » se met à jour au retrait ; pastilles de « Mes playlists » alignées.
