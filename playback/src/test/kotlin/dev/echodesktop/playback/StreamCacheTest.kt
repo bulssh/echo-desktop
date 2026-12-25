@@ -142,6 +142,9 @@ class StreamCacheTest {
                 get(proxy.register(server.request(), key))
                 dir.walk().filter { it.name == "info" && it.lastModified() > 1_000_000_000_000 }.forEach { it.setLastModified(1_000_000L * (i + 1)) }
             }
+            // Room is made once the last byte is sent: the player does not wait for it.
+            val deadline = System.nanoTime() + 5_000_000_000
+            while (cache.usedBytes() > limit && System.nanoTime() < deadline) Thread.sleep(20)
             assertTrue(cache.usedBytes() <= limit)
             asked.clear()
             get(proxy.register(server.request(), "c"))
