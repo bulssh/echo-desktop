@@ -19,6 +19,12 @@ tasks.register<Copy>("onnxForWindows") {
     into(rootProject.layout.projectDirectory.dir("app/resources/windows-x64"))
 }
 
+// The installer build tests the very files that it ships.
+tasks.test {
+    providers.environmentVariable("ECHO_ONNX_DIR").orNull?.let { systemProperty("onnxruntime.native.path", it) }
+    testLogging { events("passed", "skipped", "failed") }
+}
+
 dependencies {
     api(project(":core"))
     onnx(libs.onnxruntime)

@@ -221,7 +221,7 @@ jobs:
           ./gradlew --no-daemon :voice:onnxForWindows
           ls -l app/resources/common/voice app/resources/windows-x64
           # With the real models, on the system of the installer.
-          ECHO_VOICE_MODELS="$PWD/app/resources/common/voice" ./gradlew --no-daemon :voice:test
+          ECHO_ONNX_DIR="$(cygpath -w "$PWD/app/resources/windows-x64")" ECHO_VOICE_MODELS="$(cygpath -w "$PWD/app/resources/common/voice")" ./gradlew --no-daemon :voice:test
       - name: Release or development build?
         id: release
         shell: bash
