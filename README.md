@@ -4,7 +4,7 @@
 
 # Echo Desktop — lecteur de musique Windows à extensions
 
-[**Echo**](https://github.com/brahmkshatriya/echo), le lecteur de musique Android à extensions, en application Windows 10/11 : fichiers locaux, services de streaming, radios et serveur Plex dans une seule interface, en français ou en anglais.
+[**Echo**](https://github.com/brahmkshatriya/echo), le lecteur de musique Android à extensions, en application Windows 10/11 : fichiers locaux, services de streaming, radios et serveur Plex dans une seule interface, en 45 langues.
 
 Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmkshatriya/echo) et de son système d'extensions. Il y ajoute une interface de bureau, un moteur audio mpv, l'intégration à Windows et des outils de confort.
 
@@ -52,7 +52,7 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
 | Installateur Windows (`EchoDesktop-<version>-x64.msi`) | [Releases](../../releases) du dépôt ; chaque push sur `main` y ajoute une préversion `v<version>-dev.<n>` |
 | Empreintes SHA-256 | `SHA256SUMS.txt`, à côté du `.msi` |
 | Extension Plex (facultative) | `echo-plex-extension.eapk`, à côté du `.msi` (jamais incluse dans l'installateur) |
-| Nouveautés de chaque version | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) |
+| Nouveautés de chaque version | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 
 L'installation se fait pour l'utilisateur courant, **sans droits administrateur**, dans `%LOCALAPPDATA%\Echo Desktop`, avec un raccourci dans le menu Démarrer. Lancer un `.msi` plus récent met à jour l'application en gardant les données.
 
@@ -131,7 +131,7 @@ flowchart LR
 
 ## Développer
 
-Prérequis : JDK 21 (Temurin) et Windows 10/11 x64 pour l'installateur. Les modules hors interface se compilent et se testent aussi sous Linux.
+Prérequis : JDK 21 (Temurin) et Windows 10/11 x64 pour l'installateur. L'application livrée embarque Java 25, pris dans `JAVA_HOME_25_X64` ; sans cette variable, le JDK courant est utilisé. Les modules hors interface se compilent et se testent aussi sous Linux.
 
 ### Lancer l'application
 
@@ -195,7 +195,9 @@ Une faille ? La signaler en privé (onglet **Security** du dépôt → *Report a
 - Aucun secret dans le dépôt : `.gitignore` strict et analyse gitleaks à chaque push.
 - Flux protégés par DRM refusés ; seuls les schémas `http`, `https` et `file` sont lus.
 
-Choix techniques : [docs/ADR-001-choix-technique.md](docs/ADR-001-choix-technique.md). Avancement : [docs/PROGRESS.md](docs/PROGRESS.md).
+## Documentation
+
+État du projet : [docs/PROGRESS.md](docs/PROGRESS.md). Règles de travail et liste des documents : [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Choix techniques : [docs/ADR-001-choix-technique.md](docs/ADR-001-choix-technique.md).
 
 ## Licence et crédits
 

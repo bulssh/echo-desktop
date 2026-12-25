@@ -1,0 +1,28 @@
+# Nouveautés
+
+Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
+
+## 0.4.0 (en préparation, préversions `v0.4.0-dev.<n>`)
+
+### Ajouté
+- **Playlists et J'aime** pour la musique locale ; playlists mélangeant plusieurs services, « Enregistrer » et téléchargements dans Unified.
+- **45 langues** d'interface, dont l'arabe, l'hébreu et le persan de droite à gauche.
+- **Barre des tâches** : boutons sous la miniature et sources au clic droit.
+- **Réglages audio propres à un titre**, basses adaptées à chaque titre (option), qualité selon la connexion.
+- **Musique locale** : nouveaux fichiers vus sans redémarrer, `F5`, fichiers déposés sur la fenêtre.
+- **Paroles** : choix à la main, et lecture hors ligne des paroles enregistrées avec un fichier.
+- **Diagnostics locaux**, à couper dans les Réglages. Rien n'est envoyé.
+- Confirmation avant d'installer ou de retirer une extension, contrôle de l'espace disque, couleur personnalisée.
+
+### Amélioré
+- **Démarrage** : 1,40 s à chaud sur la machine de test, contre 2,8 s au début de la 0.4.0.
+- **Mini-lecteur** : paroles sur fond transparent, lisibles sur tout fond ; double-clic, volume, retour à la fenêtre.
+- **Ralenti** sans changement de hauteur : son propre.
+- **Bluetooth Multipoint** : la sortie audio est libérée en pause.
+
+### Corrigé
+- Touches média du clavier, bouton répéter, ouverture en pause.
+- Volume qui baissait en renforçant les basses.
+- Titres sautés quand le flux est coupé.
+- Paroles décalées ou sans rapport avec le titre.
+- Pochettes des fichiers locaux et de la file restaurée.
