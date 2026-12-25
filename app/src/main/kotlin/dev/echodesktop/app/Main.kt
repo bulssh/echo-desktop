@@ -152,10 +152,11 @@ fun main(args: Array<String>) {
     System.setProperty("slf4j.internal.verbosity", "WARN")
     // Must be set before the first logger is created (used by logback.xml).
     System.setProperty("echo.logDir", paths.logs.absolutePath)
-    // Native libraries shipped with the installer (libmpv) live in the resources folder.
+    // Native libraries shipped with the installer (libmpv, ONNX Runtime) live in the resources folder.
     System.getProperty("compose.application.resources.dir")?.let { dir ->
         val current = System.getProperty("jna.library.path")
         System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
+        if (File(dir, "onnxruntime.dll").isFile) System.setProperty("onnxruntime.native.path", dir)
     }
     val instance = SingleInstance(paths.root)
     if (!instance.tryAcquire()) {

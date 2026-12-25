@@ -85,6 +85,13 @@ class AppContainer(
 
     init { WordServices.install(http) }
 
+    /** Finds when each word is sung in the songs of this computer; its models come with the installer. */
+    val heardWords = dev.echodesktop.voice.HeardWords(
+        File(paths.cache, "word-times"),
+        dev.echodesktop.voice.VoiceListener(File(System.getProperty("compose.application.resources.dir").orEmpty(), "voice")),
+        dev.echodesktop.playback.mpv.SoundDecoder::decode,
+    ).also { WordServices.heard = it }
+
     val settings = StoredSettings(paths, cipher)
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
     val fileExtensions = FileExtensionSource(paths)

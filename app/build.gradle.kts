@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":extensions"))
     implementation(project(":playback"))
+    implementation(project(":voice"))
     implementation(project(":data"))
     implementation(project(":platform-windows"))
     implementation(libs.jna)

@@ -16,7 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "echo-desktop"
 
-include(":core", ":extensions", ":playback", ":data", ":platform-windows", ":app")
+include(":core", ":extensions", ":playback", ":voice", ":data", ":platform-windows", ":app")
 
 // Local debug recorder: packaged by development builds only (see app/build.gradle.kts).
 include(":telemetry")

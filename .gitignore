@@ -38,6 +38,7 @@ extensions-cache/
 fixtures/thirdparty/
 native/**/target/
 *.dll
+vocals*.onnx
 *.msi
 
 # Local telemetry and listening history never leave the machine

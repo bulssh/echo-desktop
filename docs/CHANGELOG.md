@@ -3,6 +3,12 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Amélioré
+- **Paroles mot par mot** (style Material 3) des fichiers téléchargés et locaux : Echo écoute la voix du morceau, sur l'ordinateur et sans aucun serveur, pour allumer chaque mot quand il est chanté, au lieu de l'estimer d'après les syllabes. Sur 79 chansons annotées, le temps passé à deux mots ou plus du bon passe de 12,7 % à 1,6 %. Le calcul a lieu une fois par chanson, puis il est gardé. [Fonctionnement et mesures](PAROLES.md).
+- **Paroles toutes en avance ou en retard** : recalées sur la voix pour ces mêmes fichiers.
+
 ## [0.6.1](releases/v0.6.1.md)
 
 ### Modifié
