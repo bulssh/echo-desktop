@@ -110,10 +110,11 @@ fun NowPlaying(
                 PlayerBackdrop(track.cover, dynamicColors)
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val layout = playerLayout(maxWidth, maxHeight)
+                    val narrowHeader = maxWidth < HEADER_NARROW_WIDTH
                     Column(Modifier.fillMaxSize()) {
                         PlayerHeader(
                             from = if (state.trackMix) "TrackMix" else item.context?.title,
-                            narrow = maxWidth < HEADER_NARROW_WIDTH,
+                            narrow = narrowHeader,
                             onPickLyrics = { picker.value = true },
                             fullScreen, onFullScreen, onClose,
                         )
