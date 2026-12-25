@@ -172,6 +172,8 @@ Constat : avec le renforcement des basses à 15 dB, le son redevenait faible. Ca
 - **Où** : façade dans `:core` (`telemetry/`), enregistreur dans le module `:telemetry`, branchement dans `app/telemetry/`. La CI vérifie sur la version installée qu'il enregistre, puis qu'il n'écrit plus rien une fois coupé.
 - **Registre d'écoute** : base séparée et durable (`listening.db`) avec les bilans d'un futur Wrapped ; l'écran du Wrapped lui-même reste à faire.
 - **Pour un bug** : Diagnostics > « Copier le rapport pour un LLM » ou « Dossier de bug ».
+- **Coût mesuré par la CI** : environ 60 ms de plus jusqu'à la première image, 0,15 % d'un cœur en continu.
+- **Restait à faire à cette date** : réduire ces 60 ms (`AppTelemetry.install` et `connect` sur le fil principal) ; mesurer la lecture prolongée et la consommation sur batterie.
 
 ## Point d'étape : paroles synchronisées sur la bonne version
 
