@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="app/src/main/resources/echo.png" alt="Logo d'Echo Desktop" width="96">
+  <img src="docs/images/banniere.jpg" alt="Echo Desktop, lecteur de musique à extensions pour Windows : logo en forme de vinyle et page d'accueil de l'application" width="100%">
 </p>
 
-# Echo Desktop — lecteur de musique Windows à extensions
+# Echo Desktop
+
+[Télécharger](../../releases) · [Nouveautés](docs/CHANGELOG.md) · [Fonctionnalités](#fonctionnalités) · [Licence UPL](LICENSE.md)
 
 [**Echo**](https://github.com/brahmkshatriya/echo), le lecteur de musique Android à extensions, en application Windows 10/11 : fichiers locaux, services de streaming, radios et serveur Plex dans une seule interface, en 45 langues.
 
@@ -23,8 +25,8 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Lecteur plein écran avec paroles synchronisées" width="100%"></a><br>
-      <strong>Lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, les couleurs suivent la pochette</sub>
+      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Grand lecteur avec paroles synchronisées" width="100%"></a><br>
+      <strong>Grand lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, le fond est la pochette floutée</sub>
     </td>
     <td align="center" width="50%">
       <a href="docs/screenshots/Album.jpg"><img src="docs/screenshots/Album.jpg" alt="Page d'un album" width="100%"></a><br>
@@ -34,11 +36,11 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
   <tr>
     <td align="center" width="50%">
       <a href="docs/screenshots/Theme-clair.jpg"><img src="docs/screenshots/Theme-clair.jpg" alt="Interface en thème clair" width="100%"></a><br>
-      <strong>Thèmes</strong><br><sub>Clair, Sombre, Sombre pur et Verre</sub>
+      <strong>Thèmes</strong><br><sub>Clair (ici), Sombre, Sombre pur et Verre</sub>
     </td>
     <td align="center" width="50%">
       <a href="docs/screenshots/Effets-audio.jpg"><img src="docs/screenshots/Effets-audio.jpg" alt="Réglages de lecture et effets audio" width="100%"></a><br>
-      <strong>Réglages</strong><br><sub>Qualité, égaliseur, visualiseur, énergie</sub>
+      <strong>Réglages</strong><br><sub>Vitesse, basses, égaliseur, visualiseur</sub>
     </td>
   </tr>
 </table>
@@ -95,7 +97,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Visualiseur** : 18 formes et 16 modes de couleur, avec aperçu en direct.
 
 ### Au quotidien sous Windows
-- **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre, couleurs tirées de la pochette, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
+- **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre (par défaut), fond flouté aux couleurs de la pochette (uni avec le thème Sombre), couleur d'accent au choix pour les interrupteurs et l'onde sonore, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
 - **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Intégration** : touches multimédia, icône de barre des tâches animée, boutons sous sa miniature et sources au clic droit, liens `echo://`, lecture en arrière-plan dans la zone de notification.
 - **Économe** : démarrage accéléré, animations arrêtées quand la fenêtre est cachée, mode économie d'énergie, moniteur de ressources (mode développeur).
@@ -127,7 +129,7 @@ flowchart LR
 | [`telemetry/`](telemetry) | Télémétrie locale, activable dans les Réglages ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)) |
 | [`plex-extension/`](plex-extension) | Extension Plex, construite en `.eapk` séparé |
 | [`config/`](config) | detekt, liste des extensions testées en CI, exceptions d'audit des dépendances |
-| [`docs/`](docs) | Documentation, notes de version, captures |
+| [`docs/`](docs) | Documentation, notes de version, captures, bannière |
 
 ## Développer
 
@@ -161,6 +163,14 @@ Elles sont rendues par [`ReadmeShotsTest`](app/src/test/kotlin/dev/echodesktop/a
 
 ```powershell
 .\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots"
+```
+
+La bannière et l'aperçu des liens partagés sont des pages HTML de [`docs/images/`](docs/images), qui reprennent ces captures. Après les avoir changées, refaire les deux images depuis la racine du dépôt (Node.js et la police Noto Sans sont nécessaires) :
+
+```powershell
+npx playwright install chromium
+npx playwright screenshot --viewport-size=2560,960 docs/images/banniere.html docs/images/banniere.jpg
+npx playwright screenshot --viewport-size=1280,640 docs/images/apercu-social.html docs/images/apercu-social.jpg
 ```
 
 ### Configuration
