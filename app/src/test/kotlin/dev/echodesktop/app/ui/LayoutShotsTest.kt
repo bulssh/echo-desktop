@@ -185,13 +185,13 @@ class LayoutShotsTest {
             "Quartet/Studio/01 Take.wav",
         )
         val files = names.map { File(music, it).apply { parentFile.mkdirs(); writeBytes(silentWav()) } }
-        // Lyrics of the first track, synced: the sung line, the next ones and a long one.
-        File(files.first().path.removeSuffix(".wav") + ".lrc").writeText(
-            listOf("A first line, already sung", "The lantern sways above the door", "And every boat comes home once more",
-                "A much longer line that has to wrap onto two lines whatever the size of the window is", "Then a short one",
-                "The tide goes out, the tide comes in", "Nothing is lost, let it begin", "One more line to fill the page", "And the last one")
-                .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) }.joinToString("\n"),
-        )
+        // Synced lyrics: the sung line, the next ones and a long one. On every track, because playback without
+        // a sound card can run ahead and reach the next ones before the pause.
+        val lyrics = listOf("A first line, already sung", "The lantern sways above the door", "And every boat comes home once more",
+            "A much longer line that has to wrap onto two lines whatever the size of the window is", "Then a short one",
+            "The tide goes out, the tide comes in", "Nothing is lost, let it begin", "One more line to fill the page", "And the last one")
+            .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) }.joinToString("\n")
+        files.forEach { File(it.path.removeSuffix(".wav") + ".lrc").writeText(lyrics) }
         files.map { it.parentFile }.distinct().forEachIndexed { i, album ->
             val cover = java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB)
             // Two colours per cover: the background of the full player shows both.
