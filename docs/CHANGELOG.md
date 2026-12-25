@@ -8,6 +8,12 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Amélioré
 - **Style unifié** : tous les écrans reprennent celui du grand lecteur, avec le fond flouté aux couleurs de la pochette, les mêmes boutons, champs, menus et arrondis, et cinq tailles de texte. La couleur d'accent ne sert plus qu'aux interrupteurs et à l'onde sonore. Le thème clair et le mini-lecteur suivent les mêmes règles.
 
+### Corrigé
+- **Plein écran** : une fenêtre agrandie redevient normale avec `Échap` ou le bouton.
+- **Barre espace** : lecture et pause même après un clic sur un bouton. Après un déplacement avec `Tab`, elle active le bouton choisi.
+- **Téléchargements** : le bouton s'appelle « Retirer de la liste », car les fichiers restent sur le disque.
+- **Réglages** : la taille du cache de lecture se met à jour sans rouvrir la page.
+
 ## [0.4.1](releases/v0.4.1.md)
 
 ### Ajouté

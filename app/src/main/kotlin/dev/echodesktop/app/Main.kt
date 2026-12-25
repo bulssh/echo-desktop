@@ -272,6 +272,7 @@ fun main(args: Array<String>) {
             }
         }
         val typing = rememberTypingGuard()
+        val spaceKey = remember { dev.echodesktop.app.ui.components.SpaceKey() }
         Window(
             onCloseRequest = {
                 if (session?.actions?.miniPlayerOpen?.value == true) {
@@ -292,6 +293,11 @@ fun main(args: Array<String>) {
             // Before the focused element: a text field would take Alt+arrow as a move of its cursor.
             onPreviewKeyEvent = latestKeyHandler { e ->
                 val navigator = session?.navigator
+                val spacePlayer = container?.player
+                if (spacePlayer != null && spaceKey.onKey(e.key, e.type, e.isCtrlPressed || e.isAltPressed, typing.isTyping) {
+                        Telemetry.from("keyboard") { spacePlayer.togglePlay() }
+                    }
+                ) return@latestKeyHandler true
                 if (e.type != KeyEventType.KeyDown || !e.isAltPressed || navigator == null) return@latestKeyHandler false
                 Telemetry.from("keyboard") {
                     when (e.key) {
@@ -342,16 +348,8 @@ fun main(args: Array<String>) {
             val playerOpen by actions.nowPlayingOpen.collectAsState()
             val fullScreen by actions.fullScreen.collectAsState()
             LaunchedEffect(playerOpen) { if (!playerOpen) actions.fullScreen.value = false }
-            var placementBefore by remember { mutableStateOf(windowState.placement) }
-            LaunchedEffect(fullScreen) {
-                val whole = androidx.compose.ui.window.WindowPlacement.Fullscreen
-                if (fullScreen && windowState.placement != whole) {
-                    placementBefore = windowState.placement
-                    windowState.placement = whole
-                } else if (!fullScreen && windowState.placement == whole) {
-                    windowState.placement = placementBefore
-                }
-            }
+            val wholeScreen = remember { dev.echodesktop.app.ui.WholeScreen(windowState) }
+            LaunchedEffect(fullScreen) { if (fullScreen) wholeScreen.enter() else wholeScreen.leave() }
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 StartupTimer.step("first frame", "first_frame")
@@ -435,6 +433,7 @@ fun main(args: Array<String>) {
                 }
                 androidx.compose.foundation.layout.Box(
                     with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }
+                        .then(spaceKey.watchPointer)
                         .acceptFiles { files -> container.launchRequests.tryEmit(DeepLinks.parse(files.map { it.path })) },
                 ) {
                     App(container, navigator, actions, themeStore, history)

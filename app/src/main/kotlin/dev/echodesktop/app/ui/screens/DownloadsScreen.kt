@@ -262,7 +262,7 @@ private fun DownloadRow(container: AppContainer, task: DownloadTask, checked: Bo
                 TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(path).parentFile) } }) { Text(tr("Show")) }
             }
         }
-        TextButton(onClick = { container.downloads.remove(task.id) }) { Text(tr("Remove")) }
+        TextButton(onClick = { container.downloads.remove(task.id) }) { Text(tr("Remove from list")) }
     }
 }
 
