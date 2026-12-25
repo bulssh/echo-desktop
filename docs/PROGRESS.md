@@ -7,7 +7,7 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 | Version de référence | v0.4.1, installée et contrôlée à l'écran |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 1,2 s à chaud avec la v0.5.0 (médiane de 3) |
-| En cours | v0.6.0 (style Material 3 au choix, paroles mot par mot), à installer et à contrôler à l'écran ; la v0.5.0 est installée, contrôlée en partie |
+| En cours | v0.6.1 (pochettes Material 3 par contenu, ordre de l'accueil Deezer, animations au même rythme), à installer et à contrôler à l'écran |
 
 ## 1. Défauts à corriger
 
