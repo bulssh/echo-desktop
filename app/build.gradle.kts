@@ -118,6 +118,7 @@ compose.desktop {
 // archive that each installed Echo makes for itself (StartupArchive.kt). An archive made here would hold
 // this build folder: Java 21 refuses it, Java 25 looks the folder up for every class (13 s in all when its
 // drive is an empty card reader).
+val CLASS_NUMBER = Regex(" id: \\d+$")
 val startupClasses = tasks.register("startupClasses") {
     dependsOn("createReleaseDistributable")
     val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Desktop")
@@ -129,12 +130,17 @@ val startupClasses = tasks.register("startupClasses") {
         val config = root.resolve("app/Echo Desktop.cfg")
         config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
         val list = listed.get().asFile
-        val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
-            environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true"
-        }.inheritIO().start()
-        check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit" }
-        // Those with a source come from extensions, loaded from files of this machine.
-        val lines = list.readLines().filterNot { " source: " in it }
+        // Each look has its own components: without a run of its own, their classes would be read from the jars.
+        val lines = listOf("light", "material3").flatMap { style ->
+            list.delete()
+            val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+                environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true -Decho.style=$style"
+            }.inheritIO().start()
+            check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit ($style)" }
+            // Those with a source come from extensions, loaded from files of this machine. The numbers belong to one
+            // run, and only serve the classes with a source.
+            list.readLines().filterNot { " source: " in it }.map { it.replace(CLASS_NUMBER, "") }
+        }.distinct()
         check(lines.size > 5_000) { "only ${lines.size} classes listed" }
         root.resolve("app/startup.classes").writeText(lines.joinToString("\n", postfix = "\n"))
         logger.lifecycle("{} lines in the list of start-up classes", lines.size)

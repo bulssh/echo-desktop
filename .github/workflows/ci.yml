@@ -287,6 +287,14 @@ jobs:
           $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
           Write-Host "First frame with the archive: $first ms"
           if ($first -gt 8000) { throw "first frame after $first ms" }
+          # The other look, with the same archive. Without its classes in the list it starts much slower.
+          $env:JAVA_TOOL_OPTIONS = '-Decho.style=material3 -Xlog:class+load:file=classes3.log'
+          $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
+          $env:JAVA_TOOL_OPTIONS = ''
+          $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
+          $jars = @(Select-String -Path classes3.log -Pattern 'source: (file|jrt):').Count
+          Write-Host "First frame with the archive, Material 3: $first ms, $jars classes read outside the archive"
+          if (-not (Select-String -Path classes3.log -Pattern 'dev\.echodesktop\.app\.ui\.m3\.FlowerArt source: shared objects file' -Quiet)) { throw "Material 3 classes missing from the archive" }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }

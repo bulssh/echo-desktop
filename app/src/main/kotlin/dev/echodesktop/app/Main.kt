@@ -125,6 +125,8 @@ private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))
     val loggingReady = StartupTimer.sinceLaunch()
     log.info("Startup: main entered {} ms, logging ready {} ms after launch", mainEntered, loggingReady)
+    // Java starts much slower without its class archive, and says nothing when it refuses one.
+    log.info("Startup: class archive {}", if (StartupArchive.inUse()) "used" else "not used")
     // Also in the training run, so that its classes are in the start-up archive.
     AppTelemetry.install(paths, args.toList(), StartupTimer.launched)
     AppTelemetry.startupStep("main", mainEntered)

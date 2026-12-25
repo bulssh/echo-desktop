@@ -110,6 +110,9 @@ internal class StartupArchive(private val app: File, private val version: String
         private const val PARTIAL = "app.jsa.partial"
         private const val LIMIT_MINUTES = 5L
 
+        /** Whether Java uses a class archive in this launch: the one made here, or its own while there is none. */
+        fun inUse() = System.getProperty("java.vm.info").orEmpty().contains("sharing")
+
         /** After the start-up, so as not to slow it down. Does nothing when run from the sources. */
         fun prepareLater() {
             val app = System.getProperty("compose.application.resources.dir")?.let { File(it).parentFile } ?: return
@@ -117,7 +120,7 @@ internal class StartupArchive(private val app: File, private val version: String
                 Thread.sleep(DELAY_MS)
                 runCatching {
                     StartupArchive(app, AppInfo.VERSION, File(System.getProperty("java.home")))
-                        .prepare(System.getProperty("java.vm.info").orEmpty().contains("sharing"), System.getProperty("java.class.path"))
+                        .prepare(inUse(), System.getProperty("java.class.path"))
                 }.onFailure { LoggerFactory.getLogger(StartupArchive::class.java).warn("Cannot prepare the start-up archive", it) }
             }, "startup-archive").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
         }
