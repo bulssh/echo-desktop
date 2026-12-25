@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Durata minimă (secunde)",
 "Shorter files are hidden": "Fișierele mai scurte sunt ascunse",
 "Sign in, the window closes by itself when done.": "Conectați-vă, fereastra se închide singură la final.",
-"{} ran into an internal error": "A apărut o eroare internă în {}"
+"{} ran into an internal error": "A apărut o eroare internă în {}",
+"Playback cache size": "Dimensiunea memoriei cache de redare",
+"Tracks already played are read again without being downloaded": "Piesele deja ascultate sunt redate din nou fără descărcare"
 }

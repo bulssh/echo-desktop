@@ -1,6 +1,7 @@
 package dev.echodesktop.core.downloads
 
 import dev.brahmkshatriya.echo.common.models.DownloadContext
+import dev.brahmkshatriya.echo.common.models.Progress
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.downloads.DownloadTask.Status
 import org.junit.jupiter.api.Test
@@ -19,6 +20,17 @@ class DownloadBatchTest {
         val end = tasks(Status.Completed, Status.Completed, Status.Failed, Status.Completed)
         assertEquals(2, batch.look(end))
         assertNull(batch.look(end))
+    }
+
+    @Test
+    fun `progress counts the series under way, finished tracks included`() {
+        val batch = DownloadBatch()
+        fun see(tasks: List<DownloadTask>) = batch.look(tasks).let { batch.progress(tasks) }
+        assertNull(see(tasks(Status.Completed)))
+        assertEquals(0f, see(tasks(Status.Completed, Status.Running, Status.Queued)))
+        val half = tasks(Status.Completed, Status.Completed, Status.Running)
+        assertEquals(0.75f, see(half.map { if (it.id == "2") it.copy(progress = Progress(size = 100, progress = 50)) else it }))
+        assertNull(see(tasks(Status.Completed, Status.Completed, Status.Completed)))
     }
 
     @Test

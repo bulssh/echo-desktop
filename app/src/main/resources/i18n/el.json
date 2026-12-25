@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Ελάχιστη διάρκεια (δευτερόλεπτα)",
 "Shorter files are hidden": "Τα συντομότερα αρχεία αποκρύπτονται",
 "Sign in, the window closes by itself when done.": "Συνδεθείτε, το παράθυρο θα κλείσει μόνο του όταν ολοκληρωθεί.",
-"{} ran into an internal error": "Παρουσιάστηκε εσωτερικό σφάλμα στο {}"
+"{} ran into an internal error": "Παρουσιάστηκε εσωτερικό σφάλμα στο {}",
+"Playback cache size": "Μέγεθος προσωρινής μνήμης αναπαραγωγής",
+"Tracks already played are read again without being downloaded": "Τα κομμάτια που έχουν ήδη παιχτεί παίζουν ξανά χωρίς νέα λήψη"
 }

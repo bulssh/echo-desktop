@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Disk cache for cover art in `%LOCALAPPDATA%\EchoDesktop\cache\images` (LRU, size chosen in the
- * settings: Android's `cache_size`). Audio is streamed and not cached on disk.
+ * settings). Streams have their own cache: [PlaybackCache].
  */
 object ImageCache {
     const val KEY_CACHE_SIZE = "cache_size"
@@ -48,4 +48,13 @@ object ImageCache {
     fun usedBytes(): Long = disk?.size ?: 0
 
     fun clear() = disk?.clear()
+}
+
+/** Size of the disk cache of streams, in `%LOCALAPPDATA%\EchoDesktop\cache\streams` (Android's `cache_size`; 0 keeps nothing). */
+object PlaybackCache {
+    const val KEY_SIZE = "playback_cache_size"
+    val SIZES_MB = listOf(0, 250, 500, 1000, 2000)
+    private const val DEFAULT_MB = 250
+
+    fun sizeMb(settings: KeyValueStore): Int = settings.getInt(KEY_SIZE)?.takeIf { it in SIZES_MB } ?: DEFAULT_MB
 }

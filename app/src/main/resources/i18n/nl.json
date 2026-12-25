@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Minimale duur (seconden)",
 "Shorter files are hidden": "Kortere bestanden worden verborgen",
 "Sign in, the window closes by itself when done.": "Log in, het venster sluit vanzelf als het klaar is.",
-"{} ran into an internal error": "Er is een interne fout opgetreden in {}"
+"{} ran into an internal error": "Er is een interne fout opgetreden in {}",
+"Playback cache size": "Grootte van de afspeelcache",
+"Tracks already played are read again without being downloaded": "Al afgespeelde nummers worden zonder nieuwe download afgespeeld"
 }

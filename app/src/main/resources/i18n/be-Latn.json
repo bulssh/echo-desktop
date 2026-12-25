@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Minimalnaja praciahłasć (siekundy)",
 "Shorter files are hidden": "Karaciejšyja fajły schavanyja",
 "Sign in, the window closes by itself when done.": "Uvajdzicie, akno zakryjecca samo, kali ŭsio budzie hatova.",
-"{} ran into an internal error": "Unutranaja pamyłka ŭ {}"
+"{} ran into an internal error": "Unutranaja pamyłka ŭ {}",
+"Playback cache size": "Pamier keša prajhravannia",
+"Tracks already played are read again without being downloaded": "Užo prasłuchanyja treki prajhravajucca biez paŭtornaha spampoŭvannia"
 }

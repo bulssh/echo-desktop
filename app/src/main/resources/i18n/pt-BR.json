@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Duração mínima (segundos)",
 "Shorter files are hidden": "Arquivos mais curtos ficam ocultos",
 "Sign in, the window closes by itself when done.": "Entre na sua conta, a janela se fecha sozinha ao terminar.",
-"{} ran into an internal error": "Ocorreu um erro interno em {}"
+"{} ran into an internal error": "Ocorreu um erro interno em {}",
+"Playback cache size": "Tamanho do cache de reprodução",
+"Tracks already played are read again without being downloaded": "As faixas já ouvidas tocam de novo sem precisar baixá-las"
 }

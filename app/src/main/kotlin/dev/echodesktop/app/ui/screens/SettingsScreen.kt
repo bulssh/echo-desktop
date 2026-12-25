@@ -35,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +59,7 @@ import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
@@ -369,6 +371,26 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }) { Text(tr("Import settings")) }
                 OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
                 OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
+            }
+            var kept by remember { mutableStateOf<Long?>(null) }
+            LaunchedEffect(Unit) { kept = withContext(kotlinx.coroutines.Dispatchers.IO) { container.streamCache.usedBytes() } }
+            Labeled(
+                tr("Playback cache size"),
+                tr("Tracks already played are read again without being downloaded") + kept?.let { " · ${it / (1024 * 1024)} MB" }.orEmpty(),
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fun apply(change: () -> Unit) {
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) { change(); kept = container.streamCache.usedBytes() }
+                    }
+                    val current = dev.echodesktop.app.PlaybackCache.sizeMb(store)
+                    dev.echodesktop.app.PlaybackCache.SIZES_MB.forEach { mb ->
+                        FilterChip(current == mb, onClick = {
+                            store.putInt(dev.echodesktop.app.PlaybackCache.KEY_SIZE, mb)
+                            apply { container.streamCache.trim() }
+                        }, label = { Text(if (mb == 0) tr("Off") else "$mb MB") })
+                    }
+                    OutlinedButton(onClick = { apply { container.streamCache.clear() } }) { Text(tr("Clear cache")) }
+                }
             }
             var used by remember { mutableStateOf(dev.echodesktop.app.ImageCache.usedBytes()) }
             Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · ${used / (1024 * 1024)} MB") {

@@ -119,9 +119,9 @@ class WindowsThumbButtons(window: Window, private val onClick: (Int) -> Unit) : 
         const val FIRST_ID = 0x4500
         private const val ICON_VERSION = 0x30000
         private const val ICON_SIZE = 32
-        private const val TASKBAR_CLASS = "{56FDF344-FD6D-11D0-958A-006097C9A090}"
-        private const val TASKBAR = "{EA1AFB91-9E28-4B86-90E9-9E9F8A5EEFAF}"
-        private const val INITIALIZE = 3
+        const val TASKBAR_CLASS = "{56FDF344-FD6D-11D0-958A-006097C9A090}"
+        const val TASKBAR = "{EA1AFB91-9E28-4B86-90E9-9E9F8A5EEFAF}"
+        const val INITIALIZE = 3
         private const val ADD_BUTTONS = 15
         private const val UPDATE_BUTTONS = 16
 

@@ -2,14 +2,18 @@ package dev.echodesktop.app.ui
 
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.core.downloads.DownloadBatch
 import dev.echodesktop.core.playback.RepeatMode
 import dev.echodesktop.platformwindows.ProtocolRegistration
 import dev.echodesktop.platformwindows.ThumbButton
 import dev.echodesktop.platformwindows.WindowsJumpList
 import dev.echodesktop.platformwindows.WindowsPlatform
+import dev.echodesktop.platformwindows.WindowsTaskbarProgress
 import dev.echodesktop.platformwindows.WindowsThumbButtons
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -77,6 +81,23 @@ object TaskbarControls {
             .collect { entries -> withContext(Dispatchers.IO) { WindowsJumpList.set(launcher, entries) } }
     }
 
+    /** Shows on the taskbar icon of [window] how far the downloads are, until cancelled. */
+    suspend fun followDownloads(window: Window, container: AppContainer) {
+        if (!WindowsPlatform.isWindows) return
+        val batch = DownloadBatch()
+        container.downloads.tasks
+            .map { tasks -> batch.look(tasks); batch.progress(tasks)?.let { (it * 100).toInt() } }
+            .distinctUntilChanged()
+            .conflate()
+            .collect { percent ->
+                withContext(Dispatchers.IO) {
+                    WindowsTaskbarProgress.show(window, percent?.div(100f)).onFailure { log.debug("No progress on the taskbar", it) }
+                }
+                delay(PROGRESS_EVERY_MS)
+            }
+    }
+
+    private const val PROGRESS_EVERY_MS = 500L
     private const val MAX_SOURCES = 10
 
     /** Drawn in a 24 x 24 square. Built once: a button is only sent again when its shape changes. */

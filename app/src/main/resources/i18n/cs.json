@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Minimální délka (sekundy)",
 "Shorter files are hidden": "Kratší soubory jsou skryté",
 "Sign in, the window closes by itself when done.": "Přihlaste se, okno se po dokončení samo zavře.",
-"{} ran into an internal error": "V rozšíření {} došlo k vnitřní chybě"
+"{} ran into an internal error": "V rozšíření {} došlo k vnitřní chybě",
+"Playback cache size": "Velikost mezipaměti přehrávání",
+"Tracks already played are read again without being downloaded": "Již přehrané skladby se znovu přehrají bez stahování"
 }

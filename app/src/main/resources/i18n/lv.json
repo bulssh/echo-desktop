@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Mazākais ilgums (sekundēs)",
 "Shorter files are hidden": "Īsāki faili tiek paslēpti",
 "Sign in, the window closes by itself when done.": "Piesakieties, logs pēc tam aizvērsies pats.",
-"{} ran into an internal error": "Iekšēja kļūda: {}"
+"{} ran into an internal error": "Iekšēja kļūda: {}",
+"Playback cache size": "Atskaņošanas kešatmiņas lielums",
+"Tracks already played are read again without being downloaded": "Jau atskaņotie ieraksti tiek atskaņoti bez atkārtotas lejupielādes"
 }

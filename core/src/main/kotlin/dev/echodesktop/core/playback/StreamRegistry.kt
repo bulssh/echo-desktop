@@ -5,9 +5,16 @@ import dev.brahmkshatriya.echo.common.models.Streamable
 
 /** Exposes streams the engine cannot open directly as local URLs (see the playback module's proxy). */
 interface StreamRegistry {
-    fun register(provider: Streamable.InputProvider): String
-    fun register(request: NetworkRequest): String
+    /** Whether the streams registered with a key are kept on disk. */
+    val keepsStreams: Boolean get() = false
+
+    /** [key] names the content for good, unlike its address, which often expires; null for a stream not to keep. */
+    fun register(provider: Streamable.InputProvider, key: String? = null): String
+    fun register(request: NetworkRequest, key: String? = null): String
     fun clear()
+
+    /** The current stream does not play: what was kept of it is not to be trusted. */
+    fun forget() = Unit
 }
 
 /** Turns an extension [Streamable.Media.Server] into something the engine can play. */
@@ -18,8 +25,12 @@ object SourceResolver {
         server: Streamable.Media.Server,
         preference: QualityPreference,
         registry: StreamRegistry,
+        /** Names the stream for the disk cache; null when it has no end (radio). */
+        cacheKey: String? = null,
     ): EngineSource {
         val sources = server.sources
+        fun key(source: Streamable.Source) = cacheKey?.takeIf { registry.keepsStreams && !source.isLive && !source.isVideo }
+            ?.let { "$it|${sources.indexOf(source)}|${source.title}|${source.quality}" }
         if (sources.isEmpty()) throw UnsupportedStreamException("No source available for this track")
         val playable = sources.filterNot { it is Streamable.Source.Http && it.decryption != null }
         if (playable.isEmpty()) {
@@ -30,16 +41,16 @@ object SourceResolver {
             val audio = playable.filter { !it.isVideo }
             val main = StreamSelection.source(video.ifEmpty { audio }, preference)!!
             val extraAudio = if (video.isNotEmpty()) listOfNotNull(StreamSelection.source(audio, preference)) else emptyList()
-            val mainSource = url(main, registry)
+            val mainSource = url(main, registry, key(main))
             mainSource.copy(
                 label = qualityLabel(StreamSelection.source(audio, preference) ?: main),
-                externalAudio = extraAudio.map { url(it, registry).url },
+                externalAudio = extraAudio.map { url(it, registry, key(it)).url },
                 isVideo = video.isNotEmpty(),
                 isLive = main.isLive,
             )
         } else {
             val chosen = StreamSelection.source(playable, preference)!!
-            url(chosen, registry).copy(label = qualityLabel(chosen))
+            url(chosen, registry, key(chosen)).copy(label = qualityLabel(chosen))
         }
     }
 
@@ -63,22 +74,22 @@ object SourceResolver {
 
     private const val LOSSLESS_KBPS = 700
 
-    private fun url(source: Streamable.Source, registry: StreamRegistry): EngineSource = when (source) {
+    private fun url(source: Streamable.Source, registry: StreamRegistry, key: String?): EngineSource = when (source) {
         is Streamable.Source.Raw -> {
             val provider = source.streamProvider ?: throw UnsupportedStreamException("Stream is not available")
-            EngineSource(registry.register(provider), isVideo = source.isVideo, isLive = source.isLive)
+            EngineSource(registry.register(provider, key), isVideo = source.isVideo, isLive = source.isLive)
         }
         is Streamable.Source.Http -> {
             val request = source.request
             validateUrl(request.url)
-            val needsProxy = request.method != dev.brahmkshatriya.echo.common.models.NetworkRequest.Method.GET ||
+            val needsProxy = key != null || request.method != dev.brahmkshatriya.echo.common.models.NetworkRequest.Method.GET ||
                 request.body != null || request.headers.isNotEmpty()
             when {
                 request.url.startsWith("file:", ignoreCase = true) ->
                     EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo, isLive = source.isLive)
                 source.type != Streamable.SourceType.Progressive ->
                     EngineSource(request.url, headers = request.headers, isVideo = source.isVideo, isLive = source.isLive)
-                needsProxy -> EngineSource(registry.register(request), isVideo = source.isVideo, isLive = source.isLive)
+                needsProxy -> EngineSource(registry.register(request, key), isVideo = source.isVideo, isLive = source.isLive)
                 else -> EngineSource(request.url, isVideo = source.isVideo, isLive = source.isLive)
             }
         }

@@ -155,7 +155,7 @@ private fun SleepTimer(player: PlayerController) {
     )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
-        listOf(15, 30, 45, 60, 90).forEach { m ->
+        listOf(15, 30, 45, 60, 90, 120).forEach { m ->
             FilterChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
         FilterChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })

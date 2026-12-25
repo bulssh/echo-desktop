@@ -68,6 +68,18 @@ class WindowsTaskbarTest {
         }
     }
 
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    fun `Windows takes the progress of downloads`() {
+        val frame = Frame("Progress test")
+        try {
+            EventQueue.invokeAndWait { frame.setSize(300, 200); frame.isVisible = true }
+            for (step in listOf(0f, 0.5f, 1f, null)) WindowsTaskbarProgress.show(frame, step).getOrThrow()
+        } finally {
+            frame.dispose()
+        }
+    }
+
     private companion object {
         // The tests run in java.exe, which the taskbar does not treat as an application by itself.
         const val TEST_APP = "EchoDesktop.Tests"

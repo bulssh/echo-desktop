@@ -13,4 +13,17 @@ class DownloadBatch {
         started.clear()
         return done.takeIf { it > 0 }
     }
+
+    /** How far the series [look] has just seen is, from 0 to 1; null when none is under way. */
+    fun progress(tasks: List<DownloadTask>): Float? {
+        val series = tasks.filter { it.id in started }.ifEmpty { return null }
+        return series.sumOf { task ->
+            when (task.status) {
+                DownloadTask.Status.Queued -> 0.0
+                DownloadTask.Status.Running, DownloadTask.Status.Paused ->
+                    task.progress.run { if (size > 0) (progress.toDouble() / size).coerceIn(0.0, 1.0) else 0.0 }
+                else -> 1.0
+            }
+        }.div(series.size).toFloat()
+    }
 }

@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Kam se kam avdhi (second)",
 "Shorter files are hidden": "Isse chhoti files chhupi rehti hain",
 "Sign in, the window closes by itself when done.": "Sign in karo, poora hone par window khud band ho jayegi.",
-"{} ran into an internal error": "{} mein ek internal error aaya"
+"{} ran into an internal error": "{} mein ek internal error aaya",
+"Playback cache size": "Playback cache ka size",
+"Tracks already played are read again without being downloaded": "Pehle sune gaye tracks dobara download kiye bina chalte hain"
 }

@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "নূন্যতম দৈৰ্ঘ্য (ছেকেণ্ড)",
 "Shorter files are hidden": "ইয়াতকৈ চুটি ফাইল লুকুৱাই ৰখা হয়",
 "Sign in, the window closes by itself when done.": "ছাইন ইন কৰক, শেষ হ'লে ৱিণ্ড'খন নিজে বন্ধ হ'ব।",
-"{} ran into an internal error": "{}ত এটা আভ্যন্তৰীণ ত্ৰুটি হ'ল"
+"{} ran into an internal error": "{}ত এটা আভ্যন্তৰীণ ত্ৰুটি হ'ল",
+"Playback cache size": "প্লেবেক কেশ্বৰ আকাৰ",
+"Tracks already played are read again without being downloaded": "আগতে বজোৱা গীত পুনৰ ডাউনল'ড নকৰাকৈ বজোৱা হয়"
 }

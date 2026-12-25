@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
 class SourceResolverTest {
     private val registry = object : StreamRegistry {
         val registered = mutableListOf<Any>()
-        override fun register(provider: Streamable.InputProvider) = "http://proxy/raw".also { registered += provider }
-        override fun register(request: NetworkRequest) = "http://proxy/http".also { registered += request }
+        override fun register(provider: Streamable.InputProvider, key: String?) = "http://proxy/raw".also { registered += provider }
+        override fun register(request: NetworkRequest, key: String?) = "http://proxy/http".also { registered += request }
         override fun clear() = registered.clear()
     }
 

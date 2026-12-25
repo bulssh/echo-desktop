@@ -37,6 +37,8 @@ class StreamProxy(
     private val http: OkHttpClient = OkHttpClient(),
     /** How many times a cut upstream stream is resumed (configuration `playback.resumeAttempts`). */
     private val resumeAttempts: Int = RESUME_ATTEMPTS,
+    /** Where the streams registered with a key are kept; null keeps none. */
+    private val cache: StreamCache? = null,
 ) : StreamRegistry, AutoCloseable {
     private val log = LoggerFactory.getLogger(StreamProxy::class.java)
     private val random = SecureRandom()
@@ -45,9 +47,12 @@ class StreamProxy(
     private val executor = Executors.newCachedThreadPool { r -> Thread(r, "stream-proxy").apply { isDaemon = true } }
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
 
-    private sealed interface Route
-    private data class RawRoute(val provider: Streamable.InputProvider) : Route
-    private data class HttpRoute(val request: NetworkRequest) : Route
+    private sealed interface Route { val key: String? }
+    private data class RawRoute(val provider: Streamable.InputProvider, override val key: String?) : Route
+    private data class HttpRoute(val request: NetworkRequest, override val key: String?) : Route
+
+    /** Keys of the last streams registered: a track has two at most, picture and sound. */
+    @Volatile private var lastKeys = emptyList<String>()
 
     /** What the engine asked for. */
     private data class ClientRequest(val method: String, val path: String, val headers: Map<String, String>) {
@@ -90,12 +95,20 @@ class StreamProxy(
 
     val port: Int get() = server.localPort
 
-    override fun register(provider: Streamable.InputProvider): String = add(RawRoute(provider))
-    override fun register(request: NetworkRequest): String = add(HttpRoute(request))
+    override val keepsStreams: Boolean get() = cache?.isEnabled == true
+    override fun register(provider: Streamable.InputProvider, key: String?): String = add(RawRoute(provider, key))
+    override fun register(request: NetworkRequest, key: String?): String = add(HttpRoute(request, key))
+
     override fun clear() = routes.clear()
+
+    override fun forget() {
+        lastKeys.forEach { cache?.entry(it)?.delete() }
+        lastKeys = emptyList()
+    }
 
     private fun add(route: Route): String {
         if (routes.size > MAX_ROUTES) routes.clear() // Bounded: old streams are never reused.
+        route.key?.let { lastKeys = (lastKeys + it).takeLast(2) }
         val bytes = ByteArray(16).also(random::nextBytes)
         val token = bytes.joinToString("") { "%02x".format(it) }
         routes[token] = route
@@ -176,9 +189,152 @@ class StreamProxy(
         if (request.method !in setOf("GET", "HEAD")) return response.empty(405)
         val token = request.path.substringBefore('?').trimStart('/')
         val route = routes[token] ?: return response.empty(404)
+        val key = route.key
+        if (cache != null && key != null && cache.isEnabled && serveKept(request, response, cache, cache.entry(key)) { open(route, it) }) return
         when (route) {
             is RawRoute -> serveRaw(request, response, route.provider)
             is HttpRoute -> serveHttp(request, response, route.request)
+        }
+    }
+
+    /** The source of a stream, read from a given position to its end. */
+    private class Upstream(val input: InputStream, val info: StreamCache.Info, private val connection: AutoCloseable) : AutoCloseable {
+        override fun close() { runCatching { connection.close() } }
+    }
+
+    /** Null when the source cannot start at any position or does not tell its length: it is then not kept. */
+    private fun open(route: Route, start: Long): Upstream? = when (route) {
+        is RawRoute -> {
+            val (stream, total) = runBlocking { route.provider.provide(start, -1) }
+            if (total > 0) Upstream(stream, StreamCache.Info(total, null), stream) else { stream.close(); null }
+        }
+        is HttpRoute -> {
+            val answer = http.newCall(upstreamRequest(route.request, route.request.headers + ("Range" to "bytes=$start-"))).execute()
+            val total = when (answer.code) {
+                206 -> answer.header("Content-Range")?.takeIf { it.startsWith("bytes $start-") }?.substringAfterLast('/')?.toLongOrNull()
+                200 -> answer.body.contentLength().takeIf { start == 0L && answer.header("Accept-Ranges").equals("bytes", ignoreCase = true) }
+                else -> null
+            }
+            if (total != null && total > 0) {
+                Upstream(answer.body.byteStream(), StreamCache.Info(total, answer.header("Content-Type")), answer)
+            } else {
+                answer.close()
+                null
+            }
+        }
+    }
+
+    /**
+     * Answers with the pieces kept on disk and asks the source only for the others, which are kept in
+     * turn. False when this stream cannot be kept: nothing has been sent yet.
+     */
+    private fun serveKept(request: ClientRequest, response: Response, cache: StreamCache, entry: StreamCache.Entry, open: (Long) -> Upstream?): Boolean {
+        val range = Range.parse(request.header("Range"))
+        val start = range?.start ?: 0L
+        val known = entry.info()
+        val first = if (known == null) open(start) ?: return false else null
+        val info = known ?: first!!.info
+        if (first != null && !cache.accepts(info.total)) {
+            first.close()
+            return false
+        }
+        if (start >= info.total) {
+            first?.close()
+            response.empty(416)
+            return true
+        }
+        val end = minOf(range?.end ?: Long.MAX_VALUE, info.total - 1)
+        val headers = linkedMapOf("Accept-Ranges" to "bytes", "Content-Type" to (info.type ?: "application/octet-stream"))
+        if (range != null) headers["Content-Range"] = "bytes $start-$end/${info.total}"
+        response.head(if (range != null) 206 else 200, headers, end - start + 1)
+        if (request.method != "GET") {
+            first?.close()
+            return true
+        }
+        try {
+            KeptCopy(entry, info, open, first).use { it.copy(start, end, response.out) }
+        } finally {
+            cache.trim(entry)
+        }
+        return true
+    }
+
+    /** One answer made of kept and downloaded pieces. */
+    private inner class KeptCopy(
+        private val entry: StreamCache.Entry, private val info: StreamCache.Info, private val open: (Long) -> Upstream?, private var upstream: Upstream?,
+    ) : AutoCloseable {
+        private var attempt = 0
+        private val buffer = ByteArray(64 * 1024)
+
+        fun copy(start: Long, end: Long, out: OutputStream) {
+            var position = start
+            while (position <= end) {
+                val index = position / StreamCache.PIECE
+                val kept = if (upstream == null) entry.read(index, info) else null
+                position += if (kept != null) {
+                    val from = (position - index * StreamCache.PIECE).toInt()
+                    val length = minOf(kept.size - from.toLong(), end - position + 1).toInt()
+                    out.write(kept, from, length)
+                    length.toLong()
+                } else {
+                    download(index, position, end, out)
+                }
+            }
+            out.flush()
+        }
+
+        /** Sends what the source gives of piece [index] from [position], and keeps the piece when it is whole. */
+        private fun download(index: Long, position: Long, end: Long, out: OutputStream): Long {
+            val pieceStart = index * StreamCache.PIECE
+            val size = StreamCache.sizeOf(index, info)
+            val piece = if (position == pieceStart) ByteArray(size.toInt()) else null
+            val wanted = minOf(pieceStart + size, end + 1) - position
+            var copied = 0L
+            while (copied < wanted) {
+                val n = try {
+                    source(position + copied).input.read(buffer, 0, minOf(buffer.size.toLong(), wanted - copied).toInt())
+                } catch (e: IOException) {
+                    resumeAfter(position + copied, out, e)
+                    0
+                }
+                if (n < 0) {
+                    resumeAfter(position + copied, out, IOException("The stream ended before its announced length"))
+                    continue
+                }
+                out.write(buffer, 0, n)
+                if (piece != null) buffer.copyInto(piece, copied.toInt(), 0, n)
+                copied += n
+            }
+            if (piece != null && copied == size) entry.write(index, piece, info)
+            // What follows is on disk: no need to download it again.
+            if (pieceStart + size < info.total && entry.has(index + 1, info)) close()
+            return copied
+        }
+
+        private fun source(position: Long): Upstream = upstream ?: run {
+            val opened = open(position) ?: throw IOException("The source no longer answers")
+            if (opened.info.total != info.total) {
+                opened.close()
+                entry.delete()
+                attempt = resumeAttempts // Another file: the pieces already sent cannot be completed.
+                throw IOException("The stream has changed since it was kept")
+            }
+            opened.also { upstream = it }
+        }
+
+        private fun resumeAfter(position: Long, out: OutputStream, cause: IOException) {
+            out.flush()
+            close()
+            if (attempt >= resumeAttempts) throw cause
+            attempt++
+            log.info("Stream cut at {} bytes, resuming (attempt {})", position, attempt)
+            Telemetry.event("network.stream_resumed") { this["written_bytes"] = position; this["attempt"] = attempt }
+            Thread.sleep(RESUME_BACKOFF_MS shl (attempt - 1))
+        }
+
+        override fun close() {
+            upstream?.close()
+            upstream = null
         }
     }
 

@@ -244,7 +244,17 @@ fun main(args: Array<String>) {
         if (shown && keepInTray && container != null) {
             val trayIcon = AppIcon.painter
             if (trayIcon != null) {
+                val trayState = androidx.compose.ui.window.rememberTrayState()
+                LaunchedEffect(container) {
+                    container.downloadsDone.collect { text ->
+                        // With Echo in front, the message inside the window is enough.
+                        if (java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow == null) {
+                            trayState.sendNotification(androidx.compose.ui.window.Notification(dev.echodesktop.app.i18n.tr("Downloads"), text))
+                        }
+                    }
+                }
                 Tray(
+                    state = trayState,
                     icon = trayIcon,
                     tooltip = AppInfo.NAME,
                     onAction = { windowVisible = true },
@@ -373,6 +383,8 @@ fun main(args: Array<String>) {
             if (!TRAINING_RUN && shown) {
                 LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
                 LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followSources(container) }
+                // The taskbar forgets the bar of a hidden window: followed again when it comes back.
+                if (windowVisible) LaunchedEffect(Unit) { dev.echodesktop.app.ui.TaskbarControls.followDownloads(window, container) }
             }
             LaunchedEffect(Unit) {
                 container.launchRequests.collect { requests ->

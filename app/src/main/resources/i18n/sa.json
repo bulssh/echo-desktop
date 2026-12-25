@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "न्यूनतमा अवधिः (क्षणाः)",
 "Shorter files are hidden": "ततः लघुतराः सञ्चिकाः छाद्यन्ते",
 "Sign in, the window closes by itself when done.": "प्रविशतु, समाप्ते सति गवाक्षः स्वयं पिधीयते।",
-"{} ran into an internal error": "{} मध्ये आन्तरिकः दोषः अभवत्"
+"{} ran into an internal error": "{} मध्ये आन्तरिकः दोषः अभवत्",
+"Playback cache size": "वादनसञ्चयस्य परिमाणम्",
+"Tracks already played are read again without being downloaded": "पूर्वं श्रुतानि गीतानि पुनः अवतरणं विना वाद्यन्ते"
 }

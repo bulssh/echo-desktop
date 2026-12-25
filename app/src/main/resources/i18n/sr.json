@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Најмање трајање (секунде)",
 "Shorter files are hidden": "Краће датотеке су сакривене",
 "Sign in, the window closes by itself when done.": "Пријавите се, прозор ће се сам затворити на крају.",
-"{} ran into an internal error": "Дошло је до унутрашње грешке у {}"
+"{} ran into an internal error": "Дошло је до унутрашње грешке у {}",
+"Playback cache size": "Величина кеша репродукције",
+"Tracks already played are read again without being downloaded": "Већ пуштане песме се поново пуштају без преузимања"
 }

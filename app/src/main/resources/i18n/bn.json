@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "সর্বনিম্ন দৈর্ঘ্য (সেকেন্ড)",
 "Shorter files are hidden": "এর চেয়ে ছোট ফাইল লুকানো থাকে",
 "Sign in, the window closes by itself when done.": "সাইন ইন করুন, শেষ হলে উইন্ডোটি নিজেই বন্ধ হবে।",
-"{} ran into an internal error": "{}-এ একটি অভ্যন্তরীণ ত্রুটি হয়েছে"
+"{} ran into an internal error": "{}-এ একটি অভ্যন্তরীণ ত্রুটি হয়েছে",
+"Playback cache size": "প্লেব্যাক ক্যাশের আকার",
+"Tracks already played are read again without being downloaded": "আগে বাজানো ট্র্যাক আবার ডাউনলোড না করেই বাজে"
 }

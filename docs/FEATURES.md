@@ -77,7 +77,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | C13 | Onglets File / Paroles / Infos | Mémorise le dernier onglet | Panneau latéral à onglets | 🟨 |
 | C14 | Choix qualité / source | Serveur, pistes audio/vidéo, fond, sous-titres, codec, débit | Identique | 🟨 |
 | C15 | Sous-titres | — | Identique | 🟨 |
-| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90 min, fin de piste ou heure précise | 🟨 |
+| C16 | Minuterie de sommeil | 15/30/45/60/120 min, fin de piste, heure précise | 15/30/45/60/90/120 min, fin de piste ou heure précise | 🟨 |
 | C17 | Effets audio | Vitesse 0,1×–64×, hauteur liée, bass boost, égaliseur système, par piste ou global | Vitesse de 0,25× à 3× et hauteur, égaliseur 10 bandes et paramétrique, basses, via filtres libmpv ; vitesse, hauteur et basses réglables pour un seul titre (menu du titre) | 🟨 |
 
 ## D. Moteur de lecture
@@ -99,7 +99,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | D13 | Boutons matériels / Bluetooth | MEDIA_BUTTON | — | Touches multimédia du clavier et casques via SMTC | 🟨 |
 | D14 | Pipeline de flux | Résolution des `Streamable` (HTTP, DASH/HLS, brut, fusion audio+vidéo, sous-titres) + cache | Media3 DataSource | Proxy HTTP local (127.0.0.1, jeton) qui sert les flux bruts et ajoute les en-têtes ; libmpv lit l'URL locale ; cache disque | 🟨 |
 | D15 | Qualité de flux | Haute / moyenne / basse, + réglage réseau non limité, + par extension | Connectivity | Identique ; connexion limitée lue auprès de Windows toutes les minutes | 🟨 |
-| D16 | Cache de lecture | 200–1000 Mo, LRU | SimpleCache | Cache disque LRU dans `%LOCALAPPDATA%` (adapté : cache disque LRU des pochettes, taille réglable ; l'audio reste en flux) | 🔁 |
+| D16 | Cache de lecture | 200–1000 Mo, LRU | SimpleCache | Identique (`StreamCache`) : 250 à 2 000 Mo ou désactivé, les titres écoutés depuis le plus longtemps partent en premier. Titres progressifs seulement : ni HLS/DASH, ni radio, ni vidéo. Les pochettes ont leur propre cache | 🟨 |
 | D17 | Priorité aux fichiers téléchargés | — | — | Identique | 🟨 |
 | D18 | Persistance de la file et reprise | `keep_queue` | Media3 | Identique (sauvegarde atomique sur disque) | 🟨 |
 | D19 | Aléatoire (ordre d'origine conservé) | ShufflePlayer | — | Identique | 🟨 |
@@ -117,10 +117,10 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | # | Fonctionnalité | Description | Dépendance Android | Équivalent Desktop | Statut |
 |---|---|---|---|---|---|
 | E1 | Gestionnaire de téléchargements | Ajouter piste / album / playlist / radio, annuler, relancer, tout annuler, supprimer | WorkManager | File de tâches coroutines persistée en base | 🟨 |
-| E2 | Travail en arrière-plan + notification de progression | Contraintes réseau et stockage | WorkManager | Progression dans l'écran Téléchargements ; espace disque vérifié avant d'écrire (200 Mo gardés libres). Rien dans la barre des tâches | 🔁 |
+| E2 | Travail en arrière-plan + notification de progression | Contraintes réseau et stockage | WorkManager | Progression dans l'écran Téléchargements ; espace disque vérifié avant d'écrire (200 Mo gardés libres) ; barre de progression sur l'icône de la barre des tâches | 🟨 |
 | E3 | Pipeline par piste | Chargement → Téléchargement → Fusion → Tags → Ajout à Unified | — | Identique | 🟨 |
 | E4 | Limite de concurrence | `concurrentDownloads` | — | Identique | 🟨 |
-| E5 | Notification de fin avec pochette | — | Notification | Message dans l'application à la fin de la série (pas de notification Windows) | 🔁 |
+| E5 | Notification de fin avec pochette | — | Notification | Message dans l'application à la fin de la série, et notification Windows si Echo n'est pas au premier plan (sans pochette) | 🔁 |
 | E6 | Journal d'erreurs par tâche | — | — | Identique (dans `%LOCALAPPDATA%`) | 🟨 |
 | E7 | Base des téléchargements | Room | Room | SQLite (SQLDelight ou Room KMP) | 🟨 |
 | E8 | Extension de téléchargement (MISC, ex. EchoDown) | `DownloadClient` | — | Identique ; **EchoDown** : `ffmpeg-kit` Android remplacé par un `ffmpeg.exe` fourni par l'utilisateur ou téléchargé à la demande (voir ADR) | 🟨 |

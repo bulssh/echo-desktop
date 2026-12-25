@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Мінімальная працягласць (секунды)",
 "Shorter files are hidden": "Карацейшыя файлы схаваныя",
 "Sign in, the window closes by itself when done.": "Увайдзіце, акно закрыецца само, калі ўсё будзе гатова.",
-"{} ran into an internal error": "Унутраная памылка ў {}"
+"{} ran into an internal error": "Унутраная памылка ў {}",
+"Playback cache size": "Памер кэша прайгравання",
+"Tracks already played are read again without being downloaded": "Ужо праслуханыя трэкі прайграваюцца без паўторнага спампоўвання"
 }

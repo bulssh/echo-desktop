@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "最短長度（秒）",
 "Shorter files are hidden": "較短的檔案會隱藏",
 "Sign in, the window closes by itself when done.": "請登入，完成後視窗會自動關閉。",
-"{} ran into an internal error": "{} 發生內部錯誤"
+"{} ran into an internal error": "{} 發生內部錯誤",
+"Playback cache size": "播放快取大小",
+"Tracks already played are read again without being downloaded": "播放過的曲目再次播放時不需重新下載"
 }

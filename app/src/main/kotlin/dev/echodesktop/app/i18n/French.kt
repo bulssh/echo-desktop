@@ -600,4 +600,6 @@ internal val French: Map<String, String> = mapOf(
     "Sign-in cancelled" to "Connexion annulée",
     "Sign in, the window closes by itself when done." to "Connectez-vous, la fenêtre se fermera toute seule.",
     "{} ran into an internal error" to "{} a rencontré une erreur interne",
+    "Playback cache size" to "Taille du cache de lecture",
+    "Tracks already played are read again without being downloaded" to "Les titres déjà écoutés sont relus sans être téléchargés à nouveau",
 )

@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Tempoh minimum (saat)",
 "Shorter files are hidden": "Fail yang lebih pendek disembunyikan",
 "Sign in, the window closes by itself when done.": "Log masuk, tetingkap akan tertutup sendiri apabila selesai.",
-"{} ran into an internal error": "Ralat dalaman berlaku dalam {}"
+"{} ran into an internal error": "Ralat dalaman berlaku dalam {}",
+"Playback cache size": "Saiz cache main balik",
+"Tracks already played are read again without being downloaded": "Lagu yang pernah dimainkan dimainkan semula tanpa dimuat turun"
 }

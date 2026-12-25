@@ -59,6 +59,9 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val events = AppEvents()
 
+    /** What to say at the end of a series of downloads, for a notification. */
+    val downloadsDone = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
+
     /** Requests from the command line, `echo://` links and later launches. */
     val launchRequests = kotlinx.coroutines.flow.MutableSharedFlow<List<LaunchRequest>>(replay = 1, extraBufferCapacity = 8)
     /** Operational settings: bundled `app.json`, overridable in `config.json` of the data folder. */
@@ -90,7 +93,8 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         events = events,
         webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
     )
-    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts)
+    val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
+    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache)
 
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
@@ -210,7 +214,11 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
         scope.launch {
             val batch = dev.echodesktop.core.downloads.DownloadBatch()
             downloads.tasks.collect { tasks ->
-                batch.look(tasks)?.let { events.messages.emit(Message(trCount(it, "{} track downloaded", "{} tracks downloaded"))) }
+                batch.look(tasks)?.let {
+                    val text = trCount(it, "{} track downloaded", "{} tracks downloaded")
+                    events.messages.emit(Message(text))
+                    downloadsDone.emit(text)
+                }
             }
         }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }

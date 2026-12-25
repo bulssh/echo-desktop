@@ -558,7 +558,10 @@ class PlayerController(
                 val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
                 val serverMedia = media as? Streamable.Media.Server
                     ?: throw SourceResolver.UnsupportedStreamException("Unexpected stream type")
-                val source = SourceResolver.resolve(serverMedia, preference, registry)
+                val source = SourceResolver.resolve(
+                    serverMedia, preference, registry,
+                    cacheKey = "${item.extensionId}|${track.id}|${server.id}|${server.quality}".takeIf { track.duration != null },
+                )
                 val subtitles = track.subtitles.mapNotNull { sub ->
                     extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(sub, false) }.getOrNull()
                         as? Streamable.Media.Subtitle
@@ -631,6 +634,8 @@ class PlayerController(
             log.info("Retrying {} after: {}", item.track.title, message)
             probe.error(item, stage, message, error, "retry")
             retriedUid = item.uid
+            // It was found but does not play: what was kept of it on disk may be damaged.
+            if (error == null) registry.forget()
             if (localUid == item.uid) {
                 // The downloaded copy does not play (unreadable or damaged file): stream it instead.
                 log.warn("Downloaded copy of {} failed, streaming it instead", item.track.id)

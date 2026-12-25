@@ -566,5 +566,7 @@
 "Minimum duration (seconds)": "Pinakamaikling tagal (segundo)",
 "Shorter files are hidden": "Nakatago ang mas maiikling file",
 "Sign in, the window closes by itself when done.": "Mag-sign in, kusang magsasara ang window kapag tapos na.",
-"{} ran into an internal error": "Nagkaroon ng internal na error sa {}"
+"{} ran into an internal error": "Nagkaroon ng internal na error sa {}",
+"Playback cache size": "Laki ng cache ng pag-play",
+"Tracks already played are read again without being downloaded": "Ang mga track na napakinggan na ay muling pinapatugtog nang hindi dina-download"
 }

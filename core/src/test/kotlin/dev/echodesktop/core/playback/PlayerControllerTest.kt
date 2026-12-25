@@ -95,8 +95,8 @@ class PlayerControllerTest {
     }
 
     private val registry = object : StreamRegistry {
-        override fun register(provider: Streamable.InputProvider) = "http://127.0.0.1/p"
-        override fun register(request: NetworkRequest) = request.url
+        override fun register(provider: Streamable.InputProvider, key: String?) = "http://127.0.0.1/p"
+        override fun register(request: NetworkRequest, key: String?) = request.url
         override fun clear() {}
     }
 
