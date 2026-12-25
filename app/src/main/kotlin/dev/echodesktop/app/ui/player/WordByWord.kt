@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -209,7 +211,7 @@ internal fun ExpressiveLyricLine(
         modifier = modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(hover, null, onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = (size * 0.42f).dp)
-            .fillMaxWidth(1f / LINE_SCALE)
+            .wrapContentWidth(Alignment.Start).fillMaxWidth(1f / LINE_SCALE)
             .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(if (rightToLeft) 1f else 0f, 0.5f) }
             .wordLight(current && timed, sung, { layout }, clock, light),
         style = LocalTextStyle.current.merge(

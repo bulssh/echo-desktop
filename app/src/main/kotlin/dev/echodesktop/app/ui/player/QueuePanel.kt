@@ -193,7 +193,10 @@ private fun SleepTimer(player: PlayerController) {
         },
         style = MaterialTheme.typography.bodySmall,
     )
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(if (Look.material3) 8.dp else 0.dp),
+        itemVerticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Top,
+    ) {
         ChoiceChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->
             ChoiceChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })

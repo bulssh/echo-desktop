@@ -147,7 +147,7 @@ jobs:
         env:
           ECHO_REAL_EXTENSIONS_DIR: ${{ runner.temp }}/eapk
           ECHO_REQUIRED_EXTENSIONS: deezer,spotify,youtube,ytm,echodown
-        run: ./gradlew --no-daemon :extensions:test --tests '*RealExtensionsCompatTest*'
+        run: ./gradlew --no-daemon :extensions:test --tests '*RealExtensions*'
       - name: Upload compatibility report
         if: always()
         uses: actions/upload-artifact@v4
