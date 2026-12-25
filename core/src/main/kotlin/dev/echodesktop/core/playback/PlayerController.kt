@@ -129,6 +129,9 @@ class PlayerController(
     /** The queue item whose source the engine was last given: engine errors belong to it. */
     @Volatile private var engineItem: QueueItem? = null
 
+    /** Whether the last load was to play, or to stay paused. */
+    @Volatile private var playAsked = false
+
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
         scope.launch {
@@ -439,7 +442,7 @@ class PlayerController(
     private fun commandEvent(command: String, value: Any? = null) = Telemetry.event("playback.command") {
         this["command"] = command
         this["value"] = value
-        this["position_ms"] = engine.state.value.positionMs
+        this["position_ms"] = _state.value.positionMs(engine.state.value)
     }
 
     /** Applies [change] to the queue and records what it did. */
@@ -525,6 +528,7 @@ class PlayerController(
         val item = queue.current ?: return
         val probe = probe
         probe.requested(item, why, startMs, play, commandOrigin)
+        playAsked = play
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
         _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
         loadJob = scope.launch {
@@ -644,8 +648,9 @@ class PlayerController(
                 avoidLocalUid = item.uid
             }
             // Reloaded where it stopped, and still paused if it was (a stream cut short during a pause).
-            val play = !engine.state.value.isPaused
-            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(engine.state.value.positionMs, play, "retry") }
+            // Nothing reached the engine when the address itself was refused: it does not know what was asked.
+            val play = if (error != null) playAsked else !engine.state.value.isPaused
+            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(stoppedAt(item), play, "retry") }
             return
         }
         // Shown under the title: the play button no longer spins on a track that cannot play.
@@ -871,6 +876,10 @@ class PlayerController(
         if (engineItem?.uid == current.uid && engineMs > 0) return engineMs
         return _state.value.let { if (it.current?.uid == current.uid) it.resumeMs else 0 }
     }
+
+    /** Where to load [item] again after an error: where the engine stopped if it had it, else where it was to start. */
+    private fun stoppedAt(item: QueueItem): Long =
+        engine.state.value.positionMs.takeIf { engineItem?.uid == item.uid && it > 0 } ?: _state.value.resumeMs
 
     /** Restores the last queue (paused) if "keep queue" is enabled. */
     suspend fun restore() {

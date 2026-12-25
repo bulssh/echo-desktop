@@ -42,7 +42,9 @@ internal class StartupArchive(private val app: File, private val version: String
         val started = System.nanoTime()
         app.listFiles { f -> f.name.startsWith(PARTIAL) }?.forEach(File::delete) // An interrupted attempt.
         val partial = File(app, PARTIAL + ProcessHandle.current().pid())
+        stopOrphans(java)
         val made = dump(java, config, classpath, partial)
+        if (closing) return // Stopped half-way: to be made again at the next launch.
         if (made) Files.move(partial.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING) else archive.delete()
         attempted.writeText(version)
         if (made != enabled) write(config, enable = made)
@@ -51,11 +53,26 @@ internal class StartupArchive(private val app: File, private val version: String
         }
     }
 
+    /** Of an Echo that was killed. Nothing else runs this [java]: the application has its own launcher. */
+    private fun stopOrphans(java: File) {
+        ProcessHandle.allProcesses().filter { it.info().command().orElse("").equals(java.path, ignoreCase = true) }.forEach {
+            log.info("Stopping an archive left in progress by a previous launch")
+            it.destroyForcibly()
+        }
+    }
+
+    @Volatile private var closing = false
+
     private fun dump(java: File, config: File, classpath: String, target: File): Boolean {
         val output = File(app, "$PARTIAL.log")
         val process = ProcessBuilder(command(java, config, classpath, target)).directory(app).redirectErrorStream(true).redirectOutput(output).start()
         WindowsResources.lowerPriority(process.pid())
+        // Echo closes: the work goes with it, or two of them would run side by side at the next launch.
+        val stop = Thread { closing = true; process.destroyForcibly() }
+        Runtime.getRuntime().addShutdownHook(stop)
         val ended = process.waitFor(LIMIT_MINUTES, TimeUnit.MINUTES)
+        if (closing) return false
+        runCatching { Runtime.getRuntime().removeShutdownHook(stop) }
         if (!ended) process.destroyForcibly().waitFor()
         val made = ended && process.exitValue() == 0 && target.isFile
         if (!made) {

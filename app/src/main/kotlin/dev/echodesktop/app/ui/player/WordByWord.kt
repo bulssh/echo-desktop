@@ -42,7 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.energy.EnergySaver
+import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
 import dev.echodesktop.app.ui.components.LocalUiActive
+import dev.echodesktop.app.ui.components.nextBeat
 import dev.echodesktop.app.ui.isDark
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.core.playback.PlayerController
@@ -121,13 +123,11 @@ internal fun Modifier.wordLight(active: Boolean, words: List<SungWord>, layout: 
     LaunchedEffect(seen) {
         while (seen) {
             position = clock.now() + WORD_LEAD_MS
-            kotlinx.coroutines.delay(if (clock.isPaused) 200 else EnergySaver.frameMs(WORD_FRAME_MS))
+            if (clock.isPaused) kotlinx.coroutines.delay(200) else nextBeat(EnergySaver.frameMs(DECOR_FRAME_MS))
         }
     }
     return drawWithContent { layout()?.let { drawWords(it, words, position, light) } ?: drawContent() }
 }
-
-private const val WORD_FRAME_MS = 16L
 
 /** The sound leaves the speakers a little after the position, but a light that is late looks worse than one that is early. */
 private const val WORD_LEAD_MS = 80L

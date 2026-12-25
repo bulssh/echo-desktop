@@ -142,7 +142,7 @@ fun Waveform(
             tick++
             if (!active && samples.all { it < 0.01f }) break
             // 10 updates per second in energy saver mode.
-            kotlinx.coroutines.delay(EnergySaver.frameMs(DECOR_FRAME_MS))
+            nextBeat(EnergySaver.frameMs(DECOR_FRAME_MS))
         }
     }
     // Reused every frame: no allocation while drawing.
