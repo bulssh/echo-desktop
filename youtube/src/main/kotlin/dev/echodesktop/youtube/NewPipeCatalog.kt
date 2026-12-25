@@ -26,6 +26,7 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import java.io.IOException
 import java.util.Locale
 
 /** YouTube and YouTube Music, read by NewPipeExtractor without an account. */
@@ -56,8 +57,8 @@ class NewPipeCatalog(http: OkHttpClient, locale: Locale = Locale.getDefault()) :
         val extractor = youtube.kioskList.getExtractorById(TRENDING_MUSIC, null)
         extractor.fetchPage()
         val page = extractor.initialPage
-        // The extractor skips what it cannot read: without this, a change of format would look like an empty chart.
-        if (page.items.isEmpty()) page.errors.firstOrNull()?.let { throw it }
+        // A refusal of YouTube Charts comes out of the extractor as an empty chart.
+        if (page.items.isEmpty()) throw page.errors.firstOrNull() ?: IOException("YouTube Charts gave nothing")
         return pages(extractor) { (it as? StreamInfoItem)?.let(::track) }
     }
 
