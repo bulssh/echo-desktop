@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.ConfirmButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import dev.echodesktop.app.ui.components.RangeSlider
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,7 @@ internal fun TrackAudioDialog(prefs: AudioPrefs, request: DialogRequest.TrackAud
                 RangeSlider(shown.bassBoostDb.toFloat(), setBass, bass, step = 1f, modifier = androidx.compose.ui.Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(onClick = close) { Text(tr("Close")) } },
+        confirmButton = { ConfirmButton(onClick = close) { Text(tr("Close")) } },
         dismissButton = { TextButton(onClick = { change(null) }, enabled = own != null) { Text(tr("Use the general settings")) } },
     )
 }

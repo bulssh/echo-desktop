@@ -573,5 +573,10 @@
 "Full screen": "Teljes képernyő",
 "Up next": "Következik",
 "Track details": "A szám adatai",
-"Genres": "Műfajok"
+"Genres": "Műfajok",
+"Style": "Stílus",
+"Restart": "Újraindítás",
+"Changing the style restarts Echo": "A stílus módosítása újraindítja az Echót",
+"The icon changes too. The queue and the position are kept.": "Az ikon is megváltozik. A sor és a pozíció megmarad.",
+"Shaped cover": "Formázott borító"
 }

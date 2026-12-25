@@ -573,5 +573,10 @@
 "Full screen": "Volledig scherm",
 "Up next": "Hierna",
 "Track details": "Details van het nummer",
-"Genres": "Genres"
+"Genres": "Genres",
+"Style": "Stijl",
+"Restart": "Opnieuw starten",
+"Changing the style restarts Echo": "Een andere stijl start Echo opnieuw",
+"The icon changes too. The queue and the position are kept.": "Het pictogram verandert ook. De wachtrij en de positie blijven behouden.",
+"Shaped cover": "Hoes met vorm"
 }

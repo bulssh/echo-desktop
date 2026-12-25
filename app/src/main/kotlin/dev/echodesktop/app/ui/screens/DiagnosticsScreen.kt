@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.onTheme
@@ -263,7 +264,7 @@ private fun Overview(console: TelemetryConsole, stats: TelemetryStats?, sessions
                     else "The events, measurements and logs are deleted. The listening history and the files already exported are kept."),
                 )
             },
-            confirmButton = { TextButton(onClick = { confirm = null; update { console.clear(listeningToo = everything) } }) { Text(tr("Delete")) } },
+            confirmButton = { ConfirmButton(onClick = { confirm = null; update { console.clear(listeningToo = everything) } }) { Text(tr("Delete")) } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(tr("Cancel")) } },
         )
     }

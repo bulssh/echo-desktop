@@ -40,6 +40,37 @@ class LrcFilesTest {
     }
 
     @Test
+    fun `the times of the words survive a save, and other players see plain lines`() {
+        val audio = File(dir, "words.flac")
+        fun word(text: String, start: Long, end: Long) = Lyrics.Item(text, start, end)
+        val sung = Lyrics.WordByWord(
+            listOf(
+                listOf(word(" Hello ", 1_234, 1_500), word("bright ", 1_500, 1_900), word("world", 1_950, 2_600)),
+                emptyList(),
+                listOf(word("again", 5_000, 5_700)),
+            ),
+        )
+        LrcFiles.write(audio, sung.toLines(), sung.toWords())
+        assertEquals(2, LrcFiles.read(audio)!!.size)
+        val found = LrcFiles.load(audio, "saved")!!
+        assertEquals("saved", found.source)
+        assertEquals(listOf("Hello ", "bright ", "world"), found.words!![0].map { it.text })
+        assertEquals(listOf(1_234L, 1_500L, 1_950L), found.words[0].map { it.startTime })
+        assertEquals(5_700L, found.words[1].single().endTime)
+    }
+
+    @Test
+    fun `words are forgotten once the line was edited or belongs to another version`() {
+        val lines = listOf(Lyrics.Item("a longer text than before", 1_000, 2_000))
+        assertNull(LrcFiles.parseWords("[echowords:1000|3,1000,1500]", lines))
+        assertNull(LrcFiles.parseWords("[00:01.00]no tag", lines))
+        assertNull(LrcFiles.parseWords("[echowords:oops|3,x]", lines))
+        val found = FoundLyrics("s", listOf(Lyrics.Item("late", 300_000, 301_000)), listOf(listOf(Lyrics.Item("late", 300_000, 301_000))))
+        assertNull(found.checked(200_000).words)
+        assertEquals(found, found.checked(310_000))
+    }
+
+    @Test
     fun `missing, empty or huge files give no lyrics`() {
         val audio = File(dir, "b.mp3")
         assertNull(LrcFiles.read(audio))

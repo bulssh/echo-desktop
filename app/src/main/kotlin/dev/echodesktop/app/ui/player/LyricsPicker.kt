@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.EchoField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,7 @@ internal fun LyricsPicker(
                 }
             }
         },
-        confirmButton = { TextButton(enabled = query.isNotBlank(), onClick = { submitted = query.trim() }) { Text(tr("Search")) } },
+        confirmButton = { ConfirmButton(enabled = query.isNotBlank(), onClick = { submitted = query.trim() }) { Text(tr("Search")) } },
         dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancel")) } },
     )
 }

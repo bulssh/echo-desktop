@@ -97,6 +97,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Visualiseur** : 18 formes et 16 modes de couleur, avec aperçu en direct.
 
 ### Au quotidien sous Windows
+- **Deux styles** : Light, l'interface des captures, ou Material 3, à choisir dans les Réglages.
 - **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre (par défaut), fond flouté aux couleurs de la pochette (uni avec le thème Sombre), couleur d'accent au choix pour les interrupteurs et l'onde sonore, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
 - **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Intégration** : touches multimédia, icône de barre des tâches animée, boutons sous sa miniature et sources au clic droit, liens `echo://`, lecture en arrière-plan dans la zone de notification.

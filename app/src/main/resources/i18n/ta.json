@@ -573,5 +573,10 @@
 "Full screen": "முழுத்திரை",
 "Up next": "அடுத்து",
 "Track details": "பாடல் விவரங்கள்",
-"Genres": "வகைகள்"
+"Genres": "வகைகள்",
+"Style": "பாணி",
+"Restart": "மீண்டும் தொடங்கு",
+"Changing the style restarts Echo": "பாணியை மாற்றினால் Echo மீண்டும் தொடங்கும்",
+"The icon changes too. The queue and the position are kept.": "சின்னமும் மாறும். வரிசையும் இடமும் அப்படியே இருக்கும்.",
+"Shaped cover": "வடிவ அட்டை"
 }

@@ -51,6 +51,9 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
     val fullScreen = MutableStateFlow(false)
     val miniPlayerOpen = MutableStateFlow(false)
 
+    /** Closes Echo and opens it again; set by the main window. */
+    var restart: () -> Unit = {}
+
     init {
         scope.launch {
             container.extensions.music.collect { list ->

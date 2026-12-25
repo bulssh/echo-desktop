@@ -70,6 +70,9 @@ interface DownloadEnvironment {
     suspend fun musicExtension(id: String): Extension<*>?
     /** Enabled lyrics extensions, by priority: their lyrics are saved next to each download. */
     suspend fun lyricsExtensions(): List<Extension<*>> = emptyList()
+
+    /** Asked for the times of the words when these extensions only have those of the lines; null: they are not looked for. */
+    fun wordServices(): List<dev.echodesktop.core.lyrics.WordSource>? = null
 }
 
 /**
@@ -361,9 +364,11 @@ class DownloadManager(
             if (LrcFiles.sidecar(audio).isFile) return
             val sources = LyricsFetcher.preferred(env.lyricsExtensions())
             if (sources.isEmpty()) { log.debug("No lyrics extension enabled: no lyrics saved for {}", audio.name); return }
-            val found = LyricsFetcher.fetch(sources, context.extensionId, context.track, wantTimed = true)
+            val lines = LyricsFetcher.fetch(sources, context.extensionId, context.track, wantTimed = true)
+            val services = env.wordServices()
+            val found = if (lines == null || services == null) lines else LyricsFetcher.withWords(lines, sources, services, context.extensionId, context.track) ?: lines
             if (found == null) { log.info("No lyrics found for \"{}\"", context.track.title); return }
-            LrcFiles.write(audio, found.lines)
+            LrcFiles.write(audio, found.lines, found.words)
             log.info("Lyrics saved for \"{}\" from {} ({}, {} lines)", context.track.title, found.source,
                 if (found.timed) "synced" else "plain", found.lines.size)
         } catch (e: CancellationException) {

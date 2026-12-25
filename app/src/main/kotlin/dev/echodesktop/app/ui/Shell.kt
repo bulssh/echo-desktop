@@ -78,6 +78,7 @@ import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.m3.Look
 
 /** Search typed in the top bar, shared with the search page. One per window. */
 object SearchModel {
@@ -143,7 +144,14 @@ fun Sidebar(
     onNewPlaylist: (() -> Unit)? = null,
     playlistMenu: (dev.brahmkshatriya.echo.common.models.Playlist) -> List<dev.echodesktop.app.ui.components.ItemAction> = { emptyList() },
     waveform: (@Composable () -> Unit)? = null,
+    /** Opens or closes the names and playlists beside the icons (Material 3). */
+    onExpand: () -> Unit = {},
 ) {
+    if (Look.material3) {
+        return NavigationColumn(
+            navigator, current, musicList, onSelect, modifier, expanded = !compact, spinning, developerMode, playlists, onOpenPlaylist, onNewPlaylist, playlistMenu, waveform, onExpand,
+        )
+    }
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.width(if (compact) 68.dp else 262.dp).fillMaxHeight(),
@@ -305,6 +313,7 @@ fun TopBar(
     status: @Composable () -> Unit = {},
     trailing: @Composable () -> Unit = {},
 ) {
+    if (Look.material3) return ExpressiveTopBar(navigator, current, onMenu, status, trailing)
     val colors = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val twoRows = maxWidth < TOPBAR_TWO_ROWS_WIDTH
@@ -374,7 +383,7 @@ private fun HistoryButton(icon: ImageVector, label: String, enabled: Boolean, on
 }
 
 @Composable
-private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier: Modifier) {
+internal fun SearchField(navigator: Navigator, current: MusicExtension?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
@@ -391,13 +400,16 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
         if (navigator.top != Screen.Search) navigator.root(Screen.Search)
     }
     Row(
-        modifier.height(40.dp).clip(Corners.Pill)
-            .background(if (focused) colors.selected else colors.hover)
-            .padding(horizontal = 16.dp),
+        modifier.height(if (Look.material3) 52.dp else 40.dp).clip(Corners.Pill)
+            .background(
+                if (Look.material3) (if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh)
+                else if (focused) colors.selected else colors.hover,
+            )
+            .padding(horizontal = if (Look.material3) 20.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(LineIcons.Search, null, Modifier.size(19.dp), tint = colors.onSurfaceVariant)
+        Icon(LineIcons.Search, null, Modifier.size(if (Look.material3) 24.dp else 19.dp), tint = colors.onSurfaceVariant)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (SearchModel.query.isEmpty()) {
                 Text(
@@ -409,7 +421,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
                 state = SearchModel.input,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = InputTransformation.maxLengthTrim(500),
-                textStyle = TextStyle(color = colors.onSurface, fontSize = TextSize.Body, platformStyle = SharpText),
+                textStyle = TextStyle(color = colors.onSurface, fontSize = TextSize.Body, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, platformStyle = SharpText),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = { submit() },
@@ -468,7 +480,7 @@ fun AccountBadge(container: dev.echodesktop.app.AppContainer, current: MusicExte
 }
 
 @Composable
-private fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playlist, compact: Boolean, onClick: () -> Unit) {
+internal fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playlist, compact: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme

@@ -573,5 +573,10 @@
 "Full screen": "Повний екран",
 "Up next": "Далі",
 "Track details": "Відомості про трек",
-"Genres": "Жанри"
+"Genres": "Жанри",
+"Style": "Стиль",
+"Restart": "Перезапустити",
+"Changing the style restarts Echo": "Зміна стилю перезапускає Echo",
+"The icon changes too. The queue and the position are kept.": "Значок також змінюється. Черга й позиція зберігаються.",
+"Shaped cover": "Фігурна обкладинка"
 }

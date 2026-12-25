@@ -1,5 +1,13 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.PageMargin
+import dev.echodesktop.app.ui.RowMargin
+import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.rowShape
+import androidx.compose.ui.platform.LocalWindowInfo
+import dev.echodesktop.core.playback.PlayerController
+import androidx.compose.foundation.layout.widthIn
 import dev.echodesktop.app.ui.components.MenuText
 import androidx.compose.foundation.background
 import dev.echodesktop.app.ui.hover
@@ -94,23 +102,27 @@ fun ExtensionFeedScreen(
     emptyText: String = "Nothing here yet",
     extraHeader: @Composable () -> Unit = {},
     quickFirstShelf: Boolean = false,
+    /** Instead of the title. */
+    header: (@Composable () -> Unit)? = null,
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
     LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
-    FeedView(state, extension.id, actions, currentTrackId, header = {
+    FeedView(state, extension.id, actions, currentTrackId, header = header ?: {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
     }, emptyText = emptyText, quickFirstShelf = quickFirstShelf)
 }
 
 @Composable
-fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
+fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, player: PlayerController? = null) =
     ExtensionFeedScreen(
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
         emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
         quickFirstShelf = true,
         extraHeader = { HistoryLink(actions) },
+        // The history is in the top bar, and the open page says that this is the home page.
+        header = if (Look.material3 && player != null) ({ ResumeHero(player) { actions.nowPlayingOpen.value = true } }) else null,
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
 
 /** "History" link at the top right of the home page. */
@@ -128,7 +140,9 @@ private fun HistoryLink(actions: AppActions) {
 
 @Composable
 fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
-    ExtensionFeedScreen(extension, actions, currentTrackId, "Library", subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
+    ExtensionFeedScreen(extension, actions, currentTrackId, "Library",
+        // The title and the tabs are above (LibraryTabs), the button for a new playlist at the bottom of the menu.
+        header = if (Look.material3) ({ Box(Modifier.padding(top = 12.dp)) }) else null, subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
         if (actions.client(extension.id) is PlaylistEditClient) {
             SecondaryButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
         }
@@ -173,7 +187,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
         }
         if (q == null) {
             if (suggestions.isEmpty()) {
-                Column(Modifier.padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(horizontal = PageMargin, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
                     Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (recent.isNotEmpty()) {
@@ -181,7 +195,22 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
                             Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge)
                             TextButton(onClick = history::clear) { Text(tr("Clear")) }
                         }
-                        androidx.compose.foundation.layout.FlowRow(
+                        if (Look.material3) {
+                            val shown = recent.take(15)
+                            Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                shown.forEachIndexed { i, h ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(rowShape(i == 0, i == shown.lastIndex)).background(MaterialTheme.colorScheme.surfaceContainer)
+                                            .clickable { model.submit(extension.id, h) }.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(h, Modifier.weight(1f), maxLines = 1)
+                                        dev.echodesktop.app.ui.components.RoundButton(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"), size = 40.dp) { history.remove(h) }
+                                    }
+                                }
+                            }
+                        } else androidx.compose.foundation.layout.FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             recent.take(15).forEach { h ->
@@ -215,9 +244,10 @@ private fun searchResults(query: String, extensionId: String, page: List<Shelf>,
 /** Page title in the style of the mock-up: large, tight, with an optional muted line below. */
 @Composable
 fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
+    val narrow = LocalWindowInfo.current.containerDpSize.width < 640.dp
+    Row(Modifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = if (Look.material3) 24.dp else 28.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(title, style = if (Look.material3 && narrow) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
@@ -274,32 +304,35 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     val editable = sort == TrackSort.Original && !reversed
     FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
         Column {
-            Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
-                Cover(loaded.cover, if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else 196.dp, circle = loaded is Artist,
-                    shape = Corners.Item)
+            Row(Modifier.padding(start = PageMargin, end = PageMargin, top = if (Look.material3) 24.dp else 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 32.dp else 24.dp), verticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Bottom) {
+                Cover(loaded.cover, 
+                    if (Look.material3 && LocalWindowInfo.current.containerDpSize.width < 720.dp) 120.dp
+                    else if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else if (Look.material3) 232.dp else 196.dp,
+                    circle = loaded is Artist && !Look.material3, shape = if (Look.material3) pageCoverShape(loaded) else Corners.Item)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr(loaded.javaClass.simpleName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(loaded.title, style = MaterialTheme.typography.headlineLarge, maxLines = 2)
+                    Text(loaded.title, style = if (Look.material3 && LocalWindowInfo.current.containerDpSize.width < 720.dp) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     loaded.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     loaded.description?.takeIf { it.isNotBlank() }?.let {
                         Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                     }
-                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PageActions {
                         val all = tracks.orEmpty()
-                        Button(onClick = { actions.playTracks(extension.id, all, 0, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Play")) }
-                        SecondaryButton(onClick = { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr("Shuffle")) }
+                        ActionButton(LineIcons.Play, tr("Play"), all.isNotEmpty(), main = true) { actions.playTracks(extension.id, all, 0, loaded) }
+                        ActionButton(LineIcons.Shuffle, tr("Shuffle"), all.isNotEmpty()) { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }
                         if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
                             // Asks the quality first (the qualities the tracks really offer), like the track menu.
-                            SecondaryButton(onClick = { actions.download(extension.id, loaded) }, enabled = all.isNotEmpty()) { Text(tr("Download")) }
+                            ActionButton(LineIcons.ArrowDown, tr("Download"), all.isNotEmpty()) { actions.download(extension.id, loaded) }
                         }
-                        if (loaded.isRadioSupported) SecondaryButton(onClick = { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }) { Text(tr("Radio")) }
+                        if (loaded.isRadioSupported) ActionButton(LineIcons.Radio, tr("Radio")) { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }
                         FollowButton(extension, loaded, actions)
                         val current = loaded
                         if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
                             val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
-                            if (!fixed) SecondaryButton(onClick = { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }) { Text(tr("Edit")) }
-                            SecondaryButton(onClick = { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }) { Text(tr("Add tracks")) }
-                            if (!fixed) SecondaryButton(onClick = {
+                            if (!fixed) ActionButton(LineIcons.Edit, tr("Edit")) { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }
+                            ActionButton(LineIcons.Plus, tr("Add tracks")) { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }
+                            if (!fixed) ActionButton(LineIcons.Trash, tr("Delete")) {
                                 actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
                                     scope.launch {
                                         extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
@@ -307,14 +340,14 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                                             .onFailure { actions.reportError(it) }
                                     }
                                 }
-                            }) { Text(tr("Delete")) }
+                            }
                         }
                     }
                 }
             }
             tracks?.let { original ->
                 val total = original.sumOf { it.duration ?: 0 }
-                if (original.isNotEmpty()) Row(Modifier.padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (original.isNotEmpty()) Row(Modifier.padding(horizontal = PageMargin), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(trCount(original.size, "{} track", "{} tracks") + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
                     Box {
@@ -336,9 +369,26 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
                 onClick = { actions.playTracks(extension.id, list, i, loaded) },
                 actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
-                modifier = Modifier.padding(horizontal = 24.dp), showAlbum = loaded !is Album)
+                modifier = Modifier.padding(horizontal = RowMargin), showAlbum = loaded !is Album, last = i == list.lastIndex)
         }
     })
+}
+
+/** Line of buttons under the title of an album, artist or playlist. */
+@Composable
+private fun PageActions(content: @Composable () -> Unit) {
+    if (Look.material3) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { content() }
+    } else Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+@Composable
+private fun ActionButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, main: Boolean = false, onClick: () -> Unit) = when {
+    Look.material3 -> PageAction(icon, label, enabled, main, onClick)
+    main -> Button(onClick = onClick, enabled = enabled) { Text(label) }
+    else -> SecondaryButton(onClick = onClick, enabled = enabled) { Text(label) }
 }
 
 /** Remove / move actions for tracks of an editable playlist. */
@@ -364,9 +414,9 @@ private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions
     var following by remember(item) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(item) { following = extension.getAs<FollowClient, Boolean> { isFollowing(item) }.getOrNull() }
     val f = following ?: return
-    SecondaryButton(onClick = {
+    ActionButton(if (f) LineIcons.HeartFilled else LineIcons.Heart, tr(if (f) "Following" else "Follow")) {
         scope.launch {
             extension.getAs<FollowClient, Unit> { followItem(item, !f) }.onSuccess { following = !f; Telemetry.preference("follow", !f, extension.id, item) }.onFailure { actions.reportError(it) }
         }
-    }) { Text(tr(if (f) "Following" else "Follow")) }
+    }
 }

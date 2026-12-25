@@ -156,4 +156,36 @@ class LyricsFetcherTest {
         assertFalse(runBlocking { LyricsFetcher.fetch(listOf(source(client)), "music", track, true, 200_000) }!!.timed)
         assertEquals(1, client.loads)
     }
+
+    private fun sung(vararg starts: Long) = Lyrics.WordByWord(
+        starts.map { listOf(Lyrics.Item("line ", it, it + 200), Lyrics.Item("at $it", it + 200, it + 1_000)) },
+    )
+
+    private fun words(found: FoundLyrics?, vararg clients: FakeLyrics, service: WordSource? = null) = runBlocking {
+        LyricsFetcher.withWords(found!!, clients.mapIndexed { i, c -> source(c, "s$i") }, listOfNotNull(service), "music", Track("t", "Song"), 200_000)
+    }
+
+    private class Service(val answer: () -> FoundLyrics?) : WordSource {
+        override val name = "service"
+        override suspend fun find(track: Track, durationMs: Long?) = answer()
+    }
+
+    @Test
+    fun `word times come from a service or from another extension`() {
+        val lines = FakeLyrics(listOf(timed(1_000, 2_000)))
+        val found = fetch(lines)
+        assertEquals("s1", words(found, lines, FakeLyrics(listOf(sung(1_000, 2_000))))?.source)
+        val service = Service { FoundLyrics("service", sung(1_000).toLines(), sung(1_000).toWords()) }
+        assertEquals("service", words(found, lines, service = service)?.source)
+        assertEquals(null, words(found, lines, service = Service { error("offline") }))
+        assertEquals(null, words(fetch(FakeLyrics(listOf(sung(1_000)))), service = Service { error("not asked") }))
+    }
+
+    @Test
+    fun `word times of another version of the song are refused`() {
+        val lines = FakeLyrics(listOf(timed(1_000, 2_000, 3_000)))
+        val late = sung(1_000, 2_000, 3_000).toWords()!!.map { line -> line.map { it.copy(startTime = it.startTime + 9_000, endTime = it.endTime + 9_000) } }
+        val other = Lyrics.WordByWord(late)
+        assertEquals(null, words(fetch(lines), lines, service = Service { FoundLyrics("service", other.toLines(), other.toWords()) }))
+    }
 }

@@ -19,7 +19,8 @@ dependencies {
     implementation(libs.jna)
 
     implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
+    // The Compose plugin still brings 1.9: the expressive theme, springs and components need this one.
+    implementation("org.jetbrains.compose.material3:material3:1.13.0")
     implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.jcefmaven)
@@ -145,6 +146,7 @@ tasks.matching { it.name == "packageReleaseMsi" }.configureEach { dependsOn(star
 tasks.test {
     providers.gradleProperty("echo.layoutShots").orNull?.let { dir ->
         systemProperty("echo.layoutShots", rootProject.file(dir).absolutePath)
+        providers.gradleProperty("echo.style").orNull?.let { systemProperty("echo.style", it) }
         outputs.upToDateWhen { false }
         maxHeapSize = "2g"
     }

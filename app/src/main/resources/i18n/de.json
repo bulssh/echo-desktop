@@ -573,5 +573,10 @@
 "Full screen": "Vollbild",
 "Up next": "Als Nächstes",
 "Track details": "Titeldetails",
-"Genres": "Genres"
+"Genres": "Genres",
+"Style": "Stil",
+"Restart": "Neu starten",
+"Changing the style restarts Echo": "Beim Ändern des Stils startet Echo neu",
+"The icon changes too. The queue and the position are kept.": "Auch das Symbol ändert sich. Warteschlange und Position bleiben erhalten.",
+"Shaped cover": "Geformtes Cover"
 }

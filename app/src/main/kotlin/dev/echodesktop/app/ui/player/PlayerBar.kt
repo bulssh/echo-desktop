@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -61,6 +62,10 @@ import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.PlayerUiState
 import dev.echodesktop.core.playback.RepeatMode
 import dev.echodesktop.app.ui.components.sliderKeys
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.drawThickTrack
+import dev.echodesktop.app.ui.m3.drawWaveTrack
+import dev.echodesktop.app.ui.m3.rememberWave
 import kotlin.math.roundToInt
 
 /** Bottom player bar: always visible, keyboard and trackpad friendly. */
@@ -77,7 +82,14 @@ fun PlayerBar(
     /** Downloads the current track; null hides the button (local tracks). */
     onDownload: (() -> Unit)? = null,
     downloaded: Boolean = false,
+    /** Tab of the side panel on screen, null when it is closed. */
+    panel: SidePanelTab? = null,
+    onPanel: (SidePanelTab) -> Unit = {},
+    onEffects: () -> Unit = {},
 ) {
+    if (Look.material3) {
+        return ExpressivePlayerBar(player, volume, onVolume, panel, onPanel, onEffects, onOpenArtist, onOpenNowPlaying, onMiniPlayer, onDownload, downloaded)
+    }
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     // The bar stays visible with an empty state, so the layout never jumps when playback starts.
@@ -251,18 +263,20 @@ private fun PlayButton(loading: Boolean, paused: Boolean, size: Dp = 48.dp, icon
 
 /** Elapsed time, seek bar and duration (or the "Live" mark). */
 @Composable
-private fun PositionRow(
+internal fun PositionRow(
     isLive: Boolean,
     seeking: Float?,
     positionMs: Long,
     duration: Long,
     onSeeking: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    playing: Boolean? = null,
     onSeekDone: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     LeftToRight {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The other look never applied the modifier here: its margins stay as they are.
+        Row((if (Look.material3) modifier else Modifier).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (isLive) {
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -282,6 +296,7 @@ private fun PositionRow(
                     keyStep = if (duration > 0) 5_000f / duration else 0.05f,
                     keyBigStep = if (duration > 0) 30_000f / duration else 0.25f,
                     keySnap = false,
+                    playing = playing,
                     modifier = Modifier.weight(1f),
                 )
                 Text(formatDuration(duration), fontSize = TextSize.Small, color = colors.onSurfaceVariant, modifier = Modifier.width(40.dp))
@@ -291,14 +306,14 @@ private fun PositionRow(
 }
 
 /** Below this width the player bar uses two lines and keeps only the main buttons. */
-private val PLAYER_NARROW_WIDTH = 760.dp
+internal val PLAYER_NARROW_WIDTH = 760.dp
 
 /**
  * "More" button of a compact player bar: what no longer fits in the bar (mini player, full-screen
  * player, volume slider; with [transport] shuffle, repeat and TrackMix; with [likeAndDownload] like and download).
  */
 @Composable
-private fun MoreMenu(
+internal fun MoreMenu(
     state: PlayerUiState,
     player: PlayerController,
     volume: Int,
@@ -309,6 +324,8 @@ private fun MoreMenu(
     onOpenNowPlaying: () -> Unit,
     onDownload: (() -> Unit)?,
     downloaded: Boolean,
+    trackMix: Boolean = transport,
+    volumeSlider: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -330,6 +347,8 @@ private fun MoreMenu(
                 item(LineIcons.Repeat, repeatLabel(state.repeat), active = state.repeat != RepeatMode.Off, close = false) {
                     player.setRepeat(state.repeat.toggled())
                 }
+            }
+            if (trackMix) {
                 item(
                     LineIcons.TrackMix, tr(if (state.trackMix || state.trackMixLoading) "Stop TrackMix" else "TrackMix: endless mix from this track"),
                     active = state.trackMix, enabled = state.current != null || state.trackMix || state.trackMixLoading,
@@ -345,6 +364,7 @@ private fun MoreMenu(
             }
             item(LineIcons.MiniPlayer, tr("Mini player"), onClick = onMiniPlayer)
             item(LineIcons.Expand, tr("Full-screen player (F11)"), onClick = onOpenNowPlaying)
+            if (volumeSlider) {
             // Volume: mute button and slider (the wheel over the slider also works).
             Row(
                 Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -354,6 +374,7 @@ private fun MoreMenu(
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
                 ThinSlider(value = volume / 100f, onValueChange = { onVolume((it * 100).roundToInt()) }, modifier = Modifier.width(150.dp))
                 Text("$volume", fontSize = TextSize.Small, color = colors.onSurfaceVariant, modifier = Modifier.width(26.dp))
+            }
             }
         }
     }
@@ -384,13 +405,16 @@ internal fun BarButton(
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    // Material 3 fills a mode that is on, instead of dimming the ones that are off.
+    val on = Look.material3 && active == true && enabled
     val button = @Composable {
         Box(
-            Modifier.size(size).clip(CircleShape).background(if (hovered && enabled) colors.hover else Color.Transparent)
+            Modifier.size(size).clip(if (on) RoundedCornerShape(size * 0.3f) else CircleShape)
+                .background(if (on) colors.secondaryContainer else if (hovered && enabled) colors.hover else Color.Transparent)
                 .hoverable(interaction).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, Modifier.size(iconSize), tint = colors.onSurface.copy(alpha = if (!enabled) 0.35f else if (active == false && !hovered) 0.6f else 1f))
+            Icon(icon, label, Modifier.size(iconSize), tint = if (on) colors.onSecondaryContainer else colors.onSurface.copy(alpha = if (!enabled) 0.35f else if (active == false && !hovered) 0.6f else 1f))
         }
     }
     if (tooltip) Tooltip(label, button) else button()
@@ -414,8 +438,11 @@ fun ThinSlider(
     keySnap: Boolean = true,
     fill: Color = MaterialTheme.colorScheme.secondary,
     rail: Color = MaterialTheme.colorScheme.outline,
+    /** Position in a track, playing or not: drawn as a wave in the Material 3 look. */
+    playing: Boolean? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val wave = if (Look.material3 && playing != null) rememberWave(playing && enabled) else null
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     var dragging by remember { mutableStateOf(false) }
@@ -425,7 +452,7 @@ fun ThinSlider(
     androidx.compose.foundation.Canvas(
         modifier
             .sliderKeys(value, 0f..1f, keyStep, { latestChange(it) }, { latestFinish?.invoke() }, keyBigStep, enabled, keySnap)
-            .height(18.dp).hoverable(interaction, enabled)
+            .height(if (Look.material3) 28.dp else 18.dp).hoverable(interaction, enabled)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
@@ -441,6 +468,12 @@ fun ThinSlider(
                 ) { change, _ -> change.consume(); latestChange(at(change.position.x)) }
             },
     ) {
+        if (Look.material3) {
+            val f = value.coerceIn(0f, 1f)
+            val (on, off) = if (enabled) colors.primary to colors.secondaryContainer else colors.outline to colors.outlineVariant
+            if (wave != null) drawWaveTrack(f, wave, on, off, enabled, dragging) else drawThickTrack(f, on, off, enabled, dragging)
+            return@Canvas
+        }
         // Whole pixels for the line, so it stays crisp at 100 %, 125 % and 150 % scaling.
         val thickness = kotlin.math.max(2f, kotlin.math.round(3.dp.toPx()))
         val cy = kotlin.math.round(size.height / 2)

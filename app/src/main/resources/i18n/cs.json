@@ -573,5 +573,10 @@
 "Full screen": "Celá obrazovka",
 "Up next": "Další v pořadí",
 "Track details": "Podrobnosti o skladbě",
-"Genres": "Žánry"
+"Genres": "Žánry",
+"Style": "Styl",
+"Restart": "Restartovat",
+"Changing the style restarts Echo": "Změna stylu restartuje Echo",
+"The icon changes too. The queue and the position are kept.": "Změní se i ikona. Fronta a pozice zůstanou zachovány.",
+"Shaped cover": "Tvarovaný obal"
 }

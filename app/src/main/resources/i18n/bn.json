@@ -573,5 +573,10 @@
 "Full screen": "পূর্ণ স্ক্রিন",
 "Up next": "এরপর",
 "Track details": "গানের বিবরণ",
-"Genres": "ধরন"
+"Genres": "ধরন",
+"Style": "স্টাইল",
+"Restart": "আবার চালু করুন",
+"Changing the style restarts Echo": "স্টাইল বদলালে Echo আবার চালু হয়",
+"The icon changes too. The queue and the position are kept.": "আইকনও বদলায়। সারি ও অবস্থান একই থাকে।",
+"Shaped cover": "নকশা করা কভার"
 }

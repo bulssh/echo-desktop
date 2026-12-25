@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.Corners
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,7 +99,10 @@ fun NowPlaying(
     onClose: () -> Unit,
     onOpenArtist: () -> Unit,
     showVideo: Boolean = false,
+    /** Cookie shape of the cover while music plays (Material 3). */
+    shapedCover: Boolean = true,
 ) {
+    if (Look.material3) return ExpressiveNowPlaying(player, lyrics, fullScreen, onFullScreen, onClose, onOpenArtist, showVideo, shapedCover)
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
     val track = state.loadedTrack ?: item.track
@@ -192,6 +196,7 @@ private val MIN_CONTROLS_WIDTH = 280.dp
 /** Colours of the dark theme over a [PlayerBackdrop], whatever the theme of the application: it is always dark enough for them. */
 @Composable
 internal fun OverCover(content: @Composable () -> Unit) {
+    if (Look.material3) return CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
     MaterialTheme(colorScheme = remember { colorScheme(ThemeSettings(ThemeMode.Dark), systemDark = true) }) {
         CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
     }
@@ -203,6 +208,7 @@ internal fun extraShade(luminance: Float): Float = ((luminance - 0.22f) * 0.7f).
 /** The cover, very blurred, under a veil light enough to keep its colours. */
 @Composable
 internal fun PlayerBackdrop(cover: ImageHolder?, dynamicColors: Boolean) {
+    if (Look.material3) return Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
     var luminance by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(cover) { luminance = BlurredCovers.luminance(cover) ?: 0f }
     BlurredBackdrop(cover, Modifier.fillMaxSize(), alpha = if (dynamicColors) 1f else 0.3f, saturation = if (dynamicColors) 1.25f else 1f)
@@ -340,7 +346,7 @@ private class VideoCanvas(private val player: PlayerController) : java.awt.Canva
 
 /** Video of the current stream, drawn by libmpv in a native child window. */
 @Composable
-private fun VideoSurface(player: PlayerController, modifier: Modifier) {
+internal fun VideoSurface(player: PlayerController, modifier: Modifier) {
     androidx.compose.ui.awt.SwingPanel(
         factory = { VideoCanvas(player) },
         modifier = modifier,
@@ -357,12 +363,15 @@ private const val SWIPE_TRACK_THRESHOLD = 14f
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: androidx.compose.ui.unit.Dp) {
+internal fun CoverCarousel(
+    player: PlayerController, cover: ImageHolder?, size: androidx.compose.ui.unit.Dp,
+    picture: @Composable () -> Unit = { Cover(cover, size, shape = Corners.Item) },
+) {
     var swipe by remember { mutableFloatStateOf(0f) }
     var zoom by remember(cover) { mutableFloatStateOf(1f) }
     val shown by animateFloatAsState(swipe * 6f)
     Box(
-        Modifier.shadow(if (size > 100.dp) 18.dp else 4.dp, Corners.Item)
+        (if (Look.material3) Modifier else Modifier.shadow(if (size > 100.dp) 18.dp else 4.dp, Corners.Item))
             .onPointerEvent(PointerEventType.Scroll) { e ->
                 val c = e.changes.firstOrNull() ?: return@onPointerEvent
                 val dx = c.scrollDelta.x
@@ -389,13 +398,14 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
                 scaleY = zoom
             },
     ) {
-        Cover(cover, size, shape = Corners.Item)
+        picture()
     }
 }
 
 /** Position and playback buttons of the full player and of the full-screen lyrics, white on their background. */
 @Composable
 internal fun PlayerControls(player: PlayerController) {
+    if (Look.material3) return ExpressiveControls(player)
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     val track = state.loadedTrack ?: state.current?.track

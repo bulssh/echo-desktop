@@ -573,5 +573,10 @@
 "Full screen": "Pilnekrāns",
 "Up next": "Tālāk",
 "Track details": "Dziesmas informācija",
-"Genres": "Žanri"
+"Genres": "Žanri",
+"Style": "Stils",
+"Restart": "Restartēt",
+"Changing the style restarts Echo": "Mainot stilu, Echo tiek restartēts",
+"The icon changes too. The queue and the position are kept.": "Mainās arī ikona. Rinda un pozīcija tiek saglabāta.",
+"Shaped cover": "Figurāls vāks"
 }

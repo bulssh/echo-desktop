@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.ChoiceGap
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 
@@ -52,13 +54,12 @@ import dev.echodesktop.core.playback.PlayerController
 enum class SidePanelTab { Queue, Lyrics, Info }
 
 @Composable
-fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
-    var tab by remember { mutableStateOf(SidePanelTab.Queue) }
+fun QueuePanel(player: PlayerController, tab: SidePanelTab = SidePanelTab.Queue, onTab: (SidePanelTab) -> Unit = {}, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Long words of some languages: the tabs scroll rather than push the close button out.
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                SidePanelTab.entries.forEach { t -> ChoiceChip(selected = tab == t, onClick = { tab = t }, label = { Text(tr(t.name), maxLines = 1) }) }
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) ChoiceGap else 2.dp)) {
+                SidePanelTab.entries.forEach { t -> ChoiceChip(selected = tab == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
             }
             RoundButton(LineIcons.Close, tr("Close"), iconSize = 18.dp, onClick = onClose)
         }
@@ -122,6 +123,7 @@ internal fun QueueList(player: PlayerController) {
                             ItemAction(tr("Move up")) { player.move(i, i - 1) },
                             ItemAction(tr("Move down")) { player.move(i, i + 1) },
                         ), modifier = Modifier.weight(1f), showAlbum = false, numbered = false,
+                        first = i == 0, last = i == state.items.lastIndex,
                     )
                     handle()
                 }
@@ -191,7 +193,10 @@ private fun SleepTimer(player: PlayerController) {
         },
         style = MaterialTheme.typography.bodySmall,
     )
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(if (Look.material3) 8.dp else 0.dp),
+        itemVerticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Top,
+    ) {
         ChoiceChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->
             ChoiceChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })

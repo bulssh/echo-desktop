@@ -573,5 +573,10 @@
 "Full screen": "Layar penuh",
 "Up next": "Berikutnya",
 "Track details": "Detail lagu",
-"Genres": "Genre"
+"Genres": "Genre",
+"Style": "Gaya",
+"Restart": "Mulai ulang",
+"Changing the style restarts Echo": "Mengubah gaya akan memulai ulang Echo",
+"The icon changes too. The queue and the position are kept.": "Ikonnya juga berubah. Antrean dan posisi tetap disimpan.",
+"Shaped cover": "Sampul berbentuk"
 }

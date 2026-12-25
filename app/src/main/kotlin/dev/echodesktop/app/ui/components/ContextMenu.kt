@@ -1,5 +1,13 @@
 package dev.echodesktop.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.scale
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.hover
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.TextSize
@@ -70,14 +78,18 @@ class EchoContextMenu : ContextMenuRepresentation {
             properties = PopupProperties(focusable = true),
         ) {
             val colors = MaterialTheme.colorScheme
-            val shape = Corners.Pane
+            val shape = if (Look.material3) RoundedCornerShape(24.dp) else Corners.Pane
             Column(
                 Modifier.width(IntrinsicSize.Max).widthIn(min = 210.dp, max = 320.dp).shadow(14.dp, shape).clip(shape)
                     .background(colors.surfaceContainer).padding(6.dp),
             ) {
                 items().forEach { item ->
-                    if (item.label.isEmpty()) {
+                    if (item.label.isEmpty() && Look.material3) {
+                        Spacer(Modifier.height(8.dp))
+                    } else if (item.label.isEmpty()) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.outlineVariant)
+                    } else if (Look.material3) {
+                        ExpressiveMenuRow(item) { close(); item.onClick() }
                     } else {
                         MenuRow(item) { close(); item.onClick() }
                     }
@@ -105,5 +117,35 @@ private fun MenuRow(item: ContextMenuItem, onClick: () -> Unit) {
             if (icon != null) Icon(icon, null, Modifier.size(17.dp), tint = tint)
         }
         Text(menuLabel(item.label, (item as? IconMenuItem)?.liveLabel), fontSize = TextSize.Body, color = tint, maxLines = 1)
+    }
+}
+
+/** The entry under the pointer is filled with the third colour, and its icon leans in a little. */
+@Composable
+private fun ExpressiveMenuRow(item: ContextMenuItem, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val icon = item as? IconMenuItem
+    val dangerous = icon?.destructive == true
+    val fill by animateColorAsState(
+        if (!hovered) Color.Transparent else if (dangerous) colors.errorContainer else colors.tertiaryContainer, Springs.effects(),
+    )
+    val tint = when {
+        hovered -> if (dangerous) colors.onErrorContainer else colors.onTertiaryContainer
+        dangerous -> colors.error
+        else -> colors.onSurface
+    }
+    val lean by animateFloatAsState(if (hovered) 1.12f else 1f, Springs.fast())
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(16.dp)).background(fill)
+            .hoverable(interaction).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            icon?.icon?.let { Icon(it, null, Modifier.size(22.dp).scale(lean), tint = tint) }
+        }
+        Text(menuLabel(item.label, icon?.liveLabel), style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1)
     }
 }

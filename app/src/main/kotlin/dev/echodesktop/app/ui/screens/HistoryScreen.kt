@@ -1,11 +1,13 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.PageMargin
+import dev.echodesktop.app.ui.RowMargin
 import dev.echodesktop.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,15 +44,15 @@ fun HistoryScreen(container: AppContainer, actions: AppActions, currentTrackId: 
         }
         if (entries.isEmpty()) {
             Text(tr("The tracks you play will appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 32.dp))
+                modifier = Modifier.padding(horizontal = PageMargin))
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = RowMargin)) {
             days.forEach { (label, list) ->
                 item(key = "day-$label") {
                     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 6.dp))
                 }
-                items(list, key = { "${it.playedAt}-${it.item.uid}" }) { entry ->
+                itemsIndexed(list, key = { _, it -> "${it.playedAt}-${it.item.uid}" }) { row, entry ->
                     val i = entries.indexOf(entry)
                     TrackRow(
                         entry.item.track, null, entry.item.track.id == currentTrackId,
@@ -60,6 +62,7 @@ fun HistoryScreen(container: AppContainer, actions: AppActions, currentTrackId: 
                             actions.playTracks(entry.item.extensionId, same, 0, null)
                         },
                         actions = actions.actionsFor(entry.item.extensionId, entry.item.track),
+                        first = row == 0, last = row == list.lastIndex,
                     )
                 }
             }

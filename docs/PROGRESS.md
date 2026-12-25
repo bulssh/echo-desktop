@@ -6,8 +6,8 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 |---|---|
 | Version de référence | v0.4.1, installée et contrôlée à l'écran |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
-| Démarrage sur la machine de test | 1,40 s à chaud (médiane de 5), 4,2 s au premier lancement d'une version |
-| En cours | v0.5.0 (style unifié, corrections de la v0.4.1), à installer et à contrôler à l'écran |
+| Démarrage sur la machine de test | environ 1,2 s à chaud avec la v0.5.0 (médiane de 3) |
+| En cours | v0.6.0 (style Material 3 au choix, paroles mot par mot), à installer et à contrôler à l'écran ; la v0.5.0 est installée, contrôlée en partie |
 
 ## 1. Défauts à corriger
 
@@ -18,6 +18,8 @@ Aucun défaut connu dans Echo. Restent deux erreurs à corriger dans les extensi
 Codé et couvert par les tests, pas encore vu à l'écran :
 
 - **Style unifié** : défilement et processeur avec la pochette floutée derrière chaque page (à comparer à la v0.4.1), menus du clic droit, mini-lecteur avec et sans paroles, changement de thème pendant la lecture, égaliseurs.
+- **Style Material 3** : choix dans les Réglages puis redémarrage, icône de la fenêtre, de la barre des tâches et des raccourcis (épinglé compris), retour à Light, paroles mot par mot, fluidité et processeur pendant la lecture. L'icône du programme lui-même et l'image de démarrage restent celles de Light.
+- **Cache de lecture avec YouTube Music** : un titre écouté en entier doit être gardé, et relu sans téléchargement.
 - **Plein écran** : bouton puis `Échap` avec une fenêtre agrandie.
 - **Barre espace** après un clic sur un bouton, sur une zone vide et sur la barre de titre.
 - **Téléchargements** : barre verte sur l'icône de la barre des tâches, notification à la fin avec Echo derrière une autre fenêtre ou fermé vers la zone de notification.
