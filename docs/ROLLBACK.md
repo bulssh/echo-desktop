@@ -7,7 +7,8 @@ Les modifications sont de petits commits : une brique peut aussi être retirée 
 
 | Version | Intérêt |
 |---|---|
-| v0.4.0-dev.150 | Dernière version contrôlée à l'écran, à préférer |
+| v0.4.0-dev.158 | Dernière version contrôlée à l'écran, à préférer ; avant le cache de lecture |
+| v0.4.0-dev.150 | Contrôlée à l'écran ; raccourcis de la fenêtre sans effet |
 | v0.4.0-dev.116 | Contrôlée à l'écran ; avant l'ajout des langues et de l'archive de démarrage |
 | v0.4.0-dev.82 | Avant les playlists locales et les boutons de la barre des tâches |
 | v0.4.0-dev.42 | Contrôlée à l'écran ; première version avec les diagnostics |

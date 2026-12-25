@@ -4,10 +4,10 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 
 | Élément | État au 25/12/2026 |
 |---|---|
-| Version de référence | v0.4.0-dev.150, installée et contrôlée à l'écran |
+| Version de référence | v0.4.0-dev.158, installée et contrôlée à l'écran |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | 1,40 s à chaud (médiane de 5), 4,2 s au premier lancement d'une version |
-| En cours | Version qui corrige les défauts vus sur la dev.141 et la dev.150, à contrôler à l'écran |
+| En cours | v0.4.0, publiée, à installer et à contrôler à l'écran |
 
 ## 1. Défauts à corriger
 
@@ -19,7 +19,6 @@ Codé et couvert par les tests, pas encore vu à l'écran :
 
 - **Cache de lecture** : écouter un titre en entier, le relancer, voir la taille augmenter dans les Réglages ; avancer dans un titre ; sources Deezer, Spotify et YouTube Music.
 - **Téléchargements** : barre verte sur l'icône de la barre des tâches, notification à la fin avec Echo derrière une autre fenêtre ou fermé vers la zone de notification.
-- **Corrections de la prochaine version** : `Alt+←`, `Alt+→`, `F5`, `F11`, `Ctrl+K`, `Ctrl+→`, barre espace ; aucun avertissement JNA après un clic sous la miniature ; petite icône sur fond sombre ; fenêtre de connexion en français avec l'icône d'Echo ; derniers textes traduits, dont « Unknown artist ».
 - **Fenêtre** : clic droit sur l'icône de la barre des tâches, « Quitter » depuis la zone de notification, fenêtre étroite (tiroir, menu « plus »).
 - **Mini-lecteur** : masquer et afficher les paroles une vingtaine de fois, couleur des paroles en passant sur une fenêtre blanche, défilement à la main des paroles sans minutage.
 - **Musique locale** : copier un album dans `Musique` puis revenir à l'accueil, déposer un fichier sur la fenêtre, débrancher les écouteurs pendant la lecture, dossier accentué.
@@ -38,7 +37,6 @@ Codé et couvert par les tests, pas encore vu à l'écran :
 
 - Écran « Wrapped » à partir du registre d'écoute.
 - Relecture des traductions par des locuteurs natifs.
-- Publication de la version 0.4.0 stable, une fois les parties 1 et 2 terminées.
 
 ## Reprendre le travail
 
