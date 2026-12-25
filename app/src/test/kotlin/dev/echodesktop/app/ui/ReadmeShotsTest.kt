@@ -250,7 +250,5 @@ class ReadmeShotsTest {
         const val FIRST_DATE_MS = 1_750_000_000_000L
         const val LYRICS_START_MS = 40_000L
         const val LYRICS_GAP_MS = 5_000L
-
-        /** "Paroles" tab of the panel beside the full-window player, in a 1280 dp wide window. */
     }
 }

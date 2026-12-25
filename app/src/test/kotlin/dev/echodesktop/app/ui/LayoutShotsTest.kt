@@ -181,10 +181,17 @@ class LayoutShotsTest {
                     }
                 }
                 File(out, "$name.jpg").writeBytes(encode(image))
-            } finally {
                 onWindowThread { scene.close() }
+            } catch (e: InterfaceFrozen) {
+                throw e // The window thread never comes back: the scene cannot be closed.
+            } catch (e: Throwable) {
+                onWindowThread { scene.close() }
+                throw e
             }
-        }.onFailure { failures += "$name: $it" }
+        }.onFailure {
+            if (it is InterfaceFrozen) throw InterfaceFrozen("$name: ${it.message}")
+            failures += "$name: $it"
+        }
     }
 
     /**
@@ -193,10 +200,18 @@ class LayoutShotsTest {
      * ("LayoutNode not found in RectList"). So everything happens there, as in the real window.
      */
     private fun <T> onWindowThread(block: () -> T): T {
-        var result: Result<T>? = null
-        javax.swing.SwingUtilities.invokeAndWait { result = runCatching(block) }
-        return checkNotNull(result).getOrThrow()
+        val result = java.util.concurrent.CompletableFuture<Result<T>>()
+        javax.swing.SwingUtilities.invokeLater { result.complete(runCatching(block)) }
+        return try {
+            result.get(FREEZE_S, java.util.concurrent.TimeUnit.SECONDS).getOrThrow()
+        } catch (_: java.util.concurrent.TimeoutException) {
+            // An endless layout or drawing: says where, and stops the test, since nothing more can be drawn.
+            val stack = Thread.getAllStackTraces().entries.first { it.key.name.startsWith("AWT-EventQueue") }.value
+            throw InterfaceFrozen("Interface frozen for $FREEZE_S s at:\n" + stack.take(120).joinToString("\n"))
+        }
     }
+
+    private class InterfaceFrozen(message: String) : AssertionError(message)
 
     /**
      * Keeps the work of the interface on the thread that draws, as the real window does. By default a
@@ -262,6 +277,7 @@ class LayoutShotsTest {
     private companion object {
         const val FRAMES = 8
         const val FRAME_GAP_MS = 150L
+        const val FREEZE_S = 60L
         const val MAX_WIDTH = 1400
     }
 }
