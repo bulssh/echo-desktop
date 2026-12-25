@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -179,6 +180,20 @@ class MpvEngineTest {
             }
         } finally {
             dev.echodesktop.core.telemetry.Telemetry.backend = null
+        }
+    }
+
+    @Test
+    fun `a file that does not open never looks like it is playing`() = runBlocking {
+        engineOrSkip().use { engine ->
+            val seen = java.util.concurrent.CopyOnWriteArrayList<dev.echodesktop.core.playback.EngineState>()
+            engine.load(EngineSource(File(dir, "missing.wav").absolutePath))
+            val watching = launch(kotlinx.coroutines.Dispatchers.Unconfined) { engine.state.collect { seen += it } }
+            withTimeout(10_000) { engine.events.first { it is EngineEvent.Error } }
+            delay(200)
+            watching.cancel()
+            assertTrue(engine.state.value.isIdle)
+            assertTrue(seen.none { !it.isPaused && !it.isBuffering && !it.isIdle }, "$seen")
         }
     }
 

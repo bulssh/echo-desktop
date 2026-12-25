@@ -7,6 +7,8 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **Réglages** : un fichier de réglages, de configuration, de paroles ou d'égaliseur enregistré avec le Bloc-notes ou PowerShell est lu normalement. Les réglages étaient pris pour abîmés et remis à zéro.
+- **Cache de lecture** : garde aussi les titres dont l'extension n'indique la durée que dans ses listes.
+- **Diagnostics** : un titre qui ne s'ouvre pas n'est plus compté comme un premier son.
 
 ## [0.5.0](releases/v0.5.0.md)
 

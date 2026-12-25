@@ -462,8 +462,8 @@ class MpvEngine(
                 }
                 loading = false
                 // No PLAYBACK_RESTART will come for a file that failed: without this the play
-                // button kept spinning.
-                _state.update { it.copy(isBuffering = false) }
+                // button kept spinning. Idle in the same change: otherwise it looked like the first sound.
+                _state.update { it.copy(isBuffering = false, isIdle = true) }
                 log.warn("Playback error: {}", message)
                 _events.tryEmit(EngineEvent.Error(message))
             }

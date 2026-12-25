@@ -558,9 +558,11 @@ class PlayerController(
                 val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
                 val serverMedia = media as? Streamable.Media.Server
                     ?: throw SourceResolver.UnsupportedStreamException("Unexpected stream type")
+                // Some extensions only give the length in their lists; without any, it may be a radio.
+                val hasEnd = (track.duration ?: item.track.duration) != null
                 val source = SourceResolver.resolve(
                     serverMedia, preference, registry,
-                    cacheKey = "${item.extensionId}|${track.id}|${server.id}|${server.quality}".takeIf { track.duration != null },
+                    cacheKey = "${item.extensionId}|${track.id}|${server.id}|${server.quality}".takeIf { hasEnd },
                 )
                 val subtitles = track.subtitles.mapNotNull { sub ->
                     extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(sub, false) }.getOrNull()

@@ -87,16 +87,22 @@ class PlayerControllerTest {
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
-            if (track.id == "broken") error("server down") else track.copy(streamables = listOf(Streamable.server("s-${track.id}", 0)))
+            if (track.id == "broken") error("server down") else track.copy(
+                streamables = listOf(Streamable.server("s-${track.id}", 0)),
+                duration = track.duration.takeIf { track.id != "length only in lists" },
+            )
         override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media =
             "https://example.invalid/${streamable.id}".toServerMedia()
         override suspend fun loadFeed(track: Track): Feed<Shelf>? = null
         override suspend fun getChapters(track: Track) = chapters
     }
 
+    private val keptKeys = CopyOnWriteArrayList<String>()
+
     private val registry = object : StreamRegistry {
+        override val keepsStreams = true
         override fun register(provider: Streamable.InputProvider, key: String?) = "http://127.0.0.1/p"
-        override fun register(request: NetworkRequest, key: String?) = request.url
+        override fun register(request: NetworkRequest, key: String?) = request.url.also { key?.let(keptKeys::add) }
         override fun clear() {}
     }
 
@@ -132,6 +138,18 @@ class PlayerControllerTest {
     private fun FakeEngine.send(event: EngineEvent) {
         waitUntil { events.subscriptionCount.value > 0 }
         events.tryEmit(event)
+    }
+
+    @Test
+    fun `a stream is kept on disk as soon as a length is known`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("length only in lists", "A", duration = 60_000)))
+        waitUntil { engine.loaded.size == 1 }
+        assertEquals(1, keptKeys.size)
+        player.play("music", listOf(Track("radio", "No length anywhere")))
+        waitUntil { engine.loaded.size == 2 }
+        assertEquals(1, keptKeys.size)
     }
 
     @Test
