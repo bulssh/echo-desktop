@@ -9,18 +9,17 @@ import java.io.File
 import java.net.URI
 import java.net.URLDecoder
 
-/** What a command-line argument or an `echo://` link asks the application to do. */
+/** What a command-line argument or an `echotube://` link asks the application to do. */
 sealed interface LaunchRequest {
     data object Focus : LaunchRequest
     data class OpenExtension(val extensionId: String) : LaunchRequest
     data class OpenItem(val extensionId: String, val item: EchoMediaItem) : LaunchRequest
-    data class InstallExtension(val file: File) : LaunchRequest
     data class PlayFiles(val files: List<File>) : LaunchRequest
 }
 
 /**
  * Parses launch arguments. Supported links:
- * `echo://music/<extension>`, `echo://music/<extension>/<track|album|artist|playlist>/<id>[?title=...]`.
+ * `echotube://music/<extension>`, `echotube://music/<extension>/<track|album|artist|playlist>/<id>[?title=...]`.
  * Unknown or malformed input is ignored (never executed).
  */
 object DeepLinks {
@@ -33,14 +32,11 @@ object DeepLinks {
         for (arg in args) {
             when {
                 arg == SingleInstance.FOCUS -> result += LaunchRequest.Focus
-                arg.startsWith("echo:", ignoreCase = true) -> parseLink(arg)?.let { result += it }
+                arg.startsWith("echotube:", ignoreCase = true) -> parseLink(arg)?.let { result += it }
                 else -> {
                     val f = runCatching { File(arg).canonicalFile }.getOrNull() ?: continue
                     if (!f.isFile) continue
-                    when (f.extension.lowercase()) {
-                        "eapk" -> result += LaunchRequest.InstallExtension(f)
-                        in AUDIO -> files += f
-                    }
+                    if (f.extension.lowercase() in AUDIO) files += f
                 }
             }
         }
@@ -51,7 +47,7 @@ object DeepLinks {
     fun parseLink(link: String): LaunchRequest? = runCatching {
         if (link.length > 2048) return null
         val uri = URI(link)
-        if (!uri.scheme.equals("echo", true)) return null
+        if (!uri.scheme.equals("echotube", true)) return null
         val segments = listOfNotNull(uri.host) + uri.rawPath.orEmpty().split('/').filter { it.isNotEmpty() }.map { URLDecoder.decode(it, Charsets.UTF_8) }
         if (segments.firstOrNull() != "music") return null
         val ext = segments.getOrNull(1)?.takeIf { ID.matches(it) } ?: return null

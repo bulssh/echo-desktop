@@ -48,7 +48,6 @@ import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.User
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.echodesktop.app.AppContainer
-import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
 import dev.echodesktop.app.ui.components.Cover
@@ -57,124 +56,28 @@ import dev.echodesktop.app.ui.components.SettingsForm
 import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import kotlinx.coroutines.launch
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 
 @Composable
-fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: AppActions) {
-    val scope = rememberCoroutineScope()
+fun ExtensionsScreen(container: AppContainer, navigator: Navigator) {
     var type by remember { mutableStateOf(ExtensionType.MUSIC) }
     val list by container.extensions.flowOf(type).collectAsState()
     val errors by container.extensions.loadErrors.collectAsState()
-    var installing by remember { mutableStateOf(false) }
-    var link by remember { mutableStateOf("") }
-    var repo by remember { mutableStateOf<List<dev.echodesktop.extensions.update.RepoEntry>?>(null) }
-    var selected by remember { mutableStateOf(emptySet<String>()) }
-    val checking by container.extensionUpdates.checking.collectAsState()
-    val updates by container.extensionUpdates.available.collectAsState()
-
-    fun install(file: File) = scope.launch {
-        installing = true
-        actions.installExtension(file)
-        installing = false
-    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Extensions"), style = MaterialTheme.typography.headlineMedium)
-        Text(tr("Echo hosts no content. Extensions are third-party code that you install at your own risk: only install files you trust."),
+        Text(tr("Sources"), style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Where your music comes from. Everything is built in: there is nothing to install."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        dev.echodesktop.app.ui.components.WrappingRow {
-            Button(enabled = !installing, onClick = {
-                val dialog = FileDialog(null as Frame?, "Install an extension (.eapk)", FileDialog.LOAD).apply {
-                    setFilenameFilter { _, name -> name.endsWith(".eapk", true) || name.endsWith(".apk", true) }
-                    isVisible = true
-                }
-                val f = dialog.files?.firstOrNull()
-                if (f != null) install(f)
-            }) { Text(tr(if (installing) "Installing…" else "Install from file")) }
-            SecondaryButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
-            SecondaryButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {
-                Text(tr(if (checking) "Checking…" else "Check for updates"))
-            }
-        }
-        dev.echodesktop.app.ui.components.AdaptiveHeader(breakpoint = 640.dp, lead = { _ ->
-            EchoField(link, { if (it.length <= 2048) link = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(tr("Repository code (e.g. extension), GitHub link or .eapk link"), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
-        }) {
-            Button(enabled = link.isNotBlank() && !installing, onClick = {
-                installing = true
-                scope.launch {
-                    val input = link.trim()
-                    if (!input.startsWith("https://", true) && !input.startsWith("http://", true)) {
-                        // A repository code (e.g. "extension"): show the list to choose from, like Echo for Android.
-                        runCatching { container.extensionUpdates.repository(input) }
-                            .onSuccess { repo = it; selected = if (it.size <= 3) it.map { e -> e.id }.toSet() else emptySet() }
-                            .onFailure { container.events.errors.emit(it) }
-                    } else {
-                        runCatching { container.extensionUpdates.installFromLink(input, actions::confirmInstall) }
-                            .onSuccess { if (it) link = "" }
-                            .onFailure { container.events.errors.emit(it) }
-                    }
-                    installing = false
-                }
-            }) { Text(tr("Add")) }
-            SecondaryButton(enabled = link.isNotBlank() && !installing, onClick = {
-                installing = true
-                scope.launch {
-                    runCatching { container.extensionUpdates.repository(link.trim()) }
-                        .onSuccess { repo = it; selected = emptySet() }
-                        .onFailure { container.events.errors.emit(it) }
-                    installing = false
-                }
-            }) { Text(tr("Open repository")) }
-        }
-        repo?.let { entries ->
-            // Extension repository (JSON list): pick the extensions to install; installed ones are marked.
-            val installedIds = container.extensions.all.collectAsState().value.map { it.id }.toSet()
-            Pane(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("Repository") + " (${entries.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { selected = entries.filter { it.id !in installedIds }.map { it.id }.toSet() }) { Text(tr("Select all")) }
-                        TextButton(onClick = { repo = null }) { Text(tr("Close")) }
-                    }
-                    if (entries.isEmpty()) Text(tr("This repository lists no extension."))
-                    entries.forEach { e ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            androidx.compose.material3.Checkbox(e.id in selected, onCheckedChange = { on -> selected = if (on) selected + e.id else selected - e.id })
-                            Column(Modifier.weight(1f)) {
-                                Text(e.name, fontWeight = FontWeight.Medium)
-                                e.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                            }
-                            if (e.id in installedIds) Text(tr("Installed"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Button(enabled = selected.isNotEmpty() && !installing, onClick = {
-                        installing = true
-                        scope.launch {
-                            entries.filter { it.id in selected }.forEach { e ->
-                                runCatching { container.extensionUpdates.installFromLink(e.updateUrl) }
-                                    .onFailure { container.events.errors.emit(IllegalStateException("${e.name}: ${it.message}", it)) }
-                            }
-                            selected = emptySet()
-                            installing = false
-                        }
-                    }) { Text(tr("Install selected") + " (${selected.size})") }
-                }
-            }
-        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ExtensionType.entries.forEach { t -> ChoiceChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
-        if (list.isEmpty()) Text(tr("No extension of this type installed."))
+        if (list.isEmpty()) Text(tr("No source of this kind."))
         list.forEachIndexed { i, ext ->
             Pane(Modifier.fillMaxWidth()) {
                 val identity: @Composable (Modifier) -> Unit = { modifier ->
                     Cover(ext.metadata.icon, 48.dp, circle = true)
                     Column(modifier) {
                         Text(ext.name, fontWeight = FontWeight.SemiBold)
-                        Text("${ext.version} · ${ext.metadata.author} · ${ext.metadata.importType.name}", style = MaterialTheme.typography.bodySmall)
+                        Text("${ext.version} · ${ext.metadata.author}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 val controls: @Composable () -> Unit = {
@@ -185,11 +88,6 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
                     RoundButton(Icons.Default.KeyboardArrowDown, tr("Lower priority"), enabled = i < list.lastIndex) {
                         val ids = list.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }
                         container.extensions.setPriority(type, ids)
-                    }
-                    updates[ext.id]?.let { u ->
-                        Button(onClick = { scope.launch { runCatching { container.extensionUpdates.update(ext.id) }.onFailure { container.events.errors.emit(it) } } }) {
-                            Text(tr("Update to {}", u.version))
-                        }
                     }
                     TextButton(onClick = { navigator.open(Screen.ExtensionDetails(type, ext.id)) }) { Text(tr("Settings")) }
                     EchoSwitch(ext.isEnabled, onCheckedChange = { container.extensions.setEnabled(type, ext.id, it) })
@@ -208,17 +106,17 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
             }
         }
         if (errors.isNotEmpty()) {
-            Text(tr("Extensions that could not be loaded"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+            Text(tr("Sources that could not be loaded"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
             errors.forEach { ErrorBox(it, onRetry = null) }
         }
     }
 }
 
 @Composable
-fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, actions: AppActions, type: ExtensionType, id: String) {
+fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, type: ExtensionType, id: String) {
     val scope = rememberCoroutineScope()
     val list by container.extensions.flowOf(type).collectAsState()
-    val ext = list.find { it.id == id } ?: run { Text(tr("Extension not found"), Modifier.padding(16.dp)); return }
+    val ext = list.find { it.id == id } ?: run { Text(tr("Source not found"), Modifier.padding(16.dp)); return }
     var items by remember(id) { mutableStateOf<List<Setting>?>(null) }
     var error by remember(id) { mutableStateOf<Throwable?>(null) }
     var isLogin by remember(id) { mutableStateOf(false) }
@@ -239,23 +137,10 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isLogin) Button(onClick = { navigator.open(Screen.Login(type, id)) }) { Text(tr("Accounts")) }
-            if (ext.metadata.importType == dev.brahmkshatriya.echo.common.models.ImportType.File) {
-                SecondaryButton(onClick = {
-                    actions.dialog.value = dev.echodesktop.app.ui.DialogRequest.Confirm(
-                        tr("Uninstall {}?", ext.name), tr("Its files and its cache are deleted from this computer. Your music files stay."),
-                    ) {
-                        container.scope.launch {
-                            runCatching { container.fileExtensions.uninstall(id, deleteData = true) }
-                                .onSuccess { if (navigator.current == Screen.ExtensionDetails(type, id)) navigator.back() }
-                                .onFailure { container.events.errors.emit(it) }
-                        }
-                    }
-                }) { Text(tr("Uninstall")) }
-            }
         }
         error?.let { ErrorBox(it, onRetry = null) }
         items?.let { settingItems ->
-            if (settingItems.isEmpty()) Text(tr("This extension has no settings."))
+            if (settingItems.isEmpty()) Text(tr("This source has no settings."))
             SettingsForm(settingItems, store, onChanged = { key ->
                 scope.launch { ext.get { (this as? SettingsChangeListenerClient)?.onSettingsChanged(store, key) } }
             }, onError = { scope.launch { container.events.errors.emit(it) } })

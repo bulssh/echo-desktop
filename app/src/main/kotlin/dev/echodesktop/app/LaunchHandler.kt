@@ -6,7 +6,6 @@ import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
-import kotlinx.coroutines.launch
 import java.awt.Frame
 
 /** Executes [LaunchRequest]s in the running window. */
@@ -25,7 +24,6 @@ object LaunchHandler {
                 if (ext == null) container.events.messages.emit(Message("Extension '${request.extensionId}' is not installed"))
                 else actions.open(ext.id, request.item)
             }
-            is LaunchRequest.InstallExtension -> container.scope.launch { actions.installExtension(request.file) }
             is LaunchRequest.PlayFiles -> {
                 val offline = container.builtins.offline.value as? OfflineExtension ?: return
                 val tracks: List<Track> = request.files.mapNotNull { offline.trackForFile(it) }

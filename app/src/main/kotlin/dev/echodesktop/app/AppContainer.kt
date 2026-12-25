@@ -30,7 +30,6 @@ import dev.echodesktop.core.playback.systemMedia
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.data.EncryptedUserStore
 import dev.echodesktop.data.StoredSettings
-import dev.echodesktop.extensions.FileExtensionSource
 import dev.echodesktop.platformwindows.OutputLoss
 import dev.echodesktop.platformwindows.WindowsAudioOutput
 import dev.echodesktop.platformwindows.WindowsMediaControls
@@ -67,7 +66,7 @@ class AppContainer(
     /** What to say at the end of a series of downloads, for a notification. */
     val downloadsDone = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-    /** Requests from the command line, `echo://` links and later launches. */
+    /** Requests from the command line, `echotube://` links and later launches. */
     val launchRequests = kotlinx.coroutines.flow.MutableSharedFlow<List<LaunchRequest>>(replay = 1, extraBufferCapacity = 8)
     /** Operational settings: bundled `app.json`, overridable in `config.json` of the data folder. */
     val config: AppConfig = AppConfig.load(
@@ -85,13 +84,12 @@ class AppContainer(
 
     val settings = StoredSettings(paths, cipher)
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
-    val fileExtensions = FileExtensionSource(paths)
     val builtins = BuiltinExtensions(this, cipher)
     /** Embedded browser, created lazily (Chromium is downloaded on first use). */
     val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
 
     val extensions = ExtensionManager(
-        sources = listOf(builtins, fileExtensions),
+        sources = listOf(builtins),
         settings = settings.app,
         extensionSettings = settings,
         users = users,
@@ -198,8 +196,6 @@ class AppContainer(
         }
     }
 
-    val extensionUpdates = ExtensionUpdates(this)
-
     fun start() {
         // Covers of downloaded files for the Offline library and the saved queue (before either is shown).
         fun downloadCovers(tasks: List<dev.echodesktop.core.downloads.DownloadTask>) = tasks
@@ -228,7 +224,6 @@ class AppContainer(
         }
         dev.echodesktop.app.energy.EnergySaver.start(settings.app, scope) { low -> engine?.setLowPower(low) }
         scope.launch {
-            runCatching { fileExtensions.refresh() }.onFailure { log.error("Cannot scan extensions", it) }
             builtins.refresh()
             audio.apply()
             player?.let { player ->
@@ -240,7 +235,6 @@ class AppContainer(
             player?.restore()
             mediaControls?.let { controls -> scope.launch { publishMedia(controls) } }
             downloads.resume()
-            extensionUpdates.startAutoCheck()
             dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
         }
     }

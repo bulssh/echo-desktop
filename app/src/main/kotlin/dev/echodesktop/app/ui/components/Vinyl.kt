@@ -50,7 +50,7 @@ object VinylArt {
      * size with anti-aliasing, then halved twice with bilinear filtering: thin grooves stay smooth
      * at 16–48 px instead of turning into jagged pixels.
      */
-    fun frame(size: Int, angle: Float, accent: Int = 0xFFA7CBFF.toInt()): BufferedImage {
+    fun frame(size: Int, angle: Float, accent: Int = 0xFFFF8A80.toInt()): BufferedImage {
         val colour = java.awt.Color(accent, true)
         var img = if (size <= SMALL) drawSmall(size * 4, angle, colour) else draw(size * 4, angle, colour)
         while (img.width > size) img = halve(img, maxOf(size, img.width / 2))

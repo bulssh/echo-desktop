@@ -106,9 +106,11 @@ jobs:
           path: build/layout-shots/
           retention-days: 7
 
-  extensions-compat:
-    name: Real extensions compatibility
+  youtube-live:
+    name: Real YouTube
     runs-on: ubuntu-latest
+    # YouTube often refuses the addresses of data centres: a warning here, not a proof.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -116,41 +118,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Download latest public releases (not stored, not redistributed)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/eapk"
-          repos=$(jq -r '.repositories[]' config/compat-extensions.json)
-          # Repository codes resolve like in Echo for Android: https://v.gd/<code> (cookie preview=1).
-          for code in $(jq -r '.repositoryCodes[]?' config/compat-extensions.json); do
-            list="$RUNNER_TEMP/repo-$code.json"
-            if curl -fsSL --max-time 60 -H "Cookie: preview=1" "https://v.gd/$code" -o "$list" && jq -e 'type == "array"' "$list" >/dev/null; then
-              echo "Repository '$code':"
-              jq -r '.[] | "  \(.id)  \(.name)  \(.updateUrl)"' "$list"
-              repos="$repos $(jq -r '.[].updateUrl' "$list" | sed -nE 's#^https://(api\.)?github\.com/(repos/)?([^/]+/[^/]+).*#\3#p')"
-            else
-              echo "::warning::cannot resolve repository code $code"; head -c 300 "$list" 2>/dev/null || true
-            fi
-          done
-          for repo in $(echo "$repos" | tr ' ' '\n' | sort -u); do
-            gh release download --repo "$repo" --pattern '*.eapk' --dir "$RUNNER_TEMP/eapk" --skip-existing \
-              || echo "::warning::no .eapk release for $repo"
-          done
-          ls -la "$RUNNER_TEMP/eapk"
-      - name: Load each extension
-        env:
-          ECHO_REAL_EXTENSIONS_DIR: ${{ runner.temp }}/eapk
-          ECHO_REQUIRED_EXTENSIONS: deezer,spotify,youtube,ytm,echodown
-        run: ./gradlew --no-daemon :extensions:test --tests '*RealExtensionsCompatTest*'
-      - name: Upload compatibility report
-        if: always()
-        uses: actions/upload-artifact@v4
-        continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
-        with:
-          name: compat-report
-          path: extensions/build/test-results/test/
-          retention-days: 7
+      - name: Search, open and play for real
+        run: ./gradlew --no-daemon :youtube:test --tests '*LiveYoutubeTest*' -Pecho.liveYoutube
 
   audit:
     name: Dependency vulnerability audit
@@ -172,7 +141,7 @@ jobs:
     runs-on: windows-latest
     # Built while the tests run; "Tests are green" below holds the publication until they pass.
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       - uses: actions/checkout@v4
@@ -200,42 +169,20 @@ jobs:
           # Slowed playback needs Rubber Band and its fine engine in this build.
           grep -qa librubberband app/resources/windows-x64/libmpv-2.dll
           grep -qa finer app/resources/windows-x64/libmpv-2.dll
-      - name: Release or development build?
-        id: release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # A release is made by a v* tag, or by a push on main while docs/releases/v<app.version>.md exists
-          # and no release of that version exists yet (tags cannot always be pushed).
-          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
-          tag=""
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            tag="$GITHUB_REF_NAME"
-          elif [[ "$GITHUB_REF" == refs/heads/main && -f "docs/releases/v$version.md" ]] \
-            && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            tag="v$version"
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "release tag: ${tag:-none}"
       - name: Build MSI
         shell: bash
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
-          if [[ -n "$RELEASE_TAG" ]]; then version="${RELEASE_TAG#v}"; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          version="$version-dev.$GITHUB_RUN_NUMBER"
           # Each build gets a higher Windows Installer version, so a newer MSI installs over an older one.
           base="${version%%-*}"
           msi_version="${base%.*}.$GITHUB_RUN_NUMBER"
           echo "version=$version msi=$msi_version"
-          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi :plex-extension:eapk
+          ./gradlew --no-daemon -Papp.version="$version" -Pmsi.version="$msi_version" :app:packageReleaseMsi
           msi=$(ls app/build/compose/binaries/main-release/msi/*.msi | head -n1)
           mkdir -p dist
-          cp "$msi" "dist/EchoDesktop-$version-x64.msi"
-          # Optional Plex extension: shipped next to the installer, never inside it.
-          cp plex-extension/build/eapk/plex.eapk dist/echo-plex-extension.eapk
-          (cd dist && sha256sum *.msi *.eapk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cp "$msi" "dist/EchoTube-$version-x64.msi"
+          (cd dist && sha256sum *.msi > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Smoke test (install, start, uninstall)
         shell: pwsh
         run: |
@@ -244,23 +191,23 @@ jobs:
           Rename-Item app\build\compose\binaries\main-release\app app-built
           $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "install failed: $($p.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Tube" -Filter "Echo Tube.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter "Echo Tube.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $exe) { throw "installed executable not found" }
           Write-Host "Installed at $($exe.FullName)"
           # Left by the training run of the build.
-          Remove-Item "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry", "$env:LOCALAPPDATA\EchoDesktop\listening" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "$env:LOCALAPPDATA\EchoTube\dev-telemetry", "$env:LOCALAPPDATA\EchoTube\listening" -Recurse -Force -ErrorAction SilentlyContinue
           $app = Start-Process $exe.FullName -PassThru
           Start-Sleep -Seconds 25
           if ($app.HasExited) { throw "application exited early with code $($app.ExitCode)" }
           Stop-Process -Id $app.Id -Force
-          Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName }
-          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          Get-ChildItem "$env:LOCALAPPDATA\EchoTube" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName }
+          $log = Get-ChildItem "$env:LOCALAPPDATA\EchoTube\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $log) { Get-ChildItem "$env:TEMP\echo-desktop-logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }; throw "no log file written" }
           Get-Content $log.FullName -Tail 60
           if (Select-String -Path $log.FullName -Pattern "Fatal start-up error|Audio engine unavailable|Uncaught exception" -Quiet) { throw "errors in the application log" }
           # Local telemetry: records by default, and writes nothing once switched off.
-          $folder = "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry"
+          $folder = "$env:LOCALAPPDATA\EchoTube\dev-telemetry"
           $journal = "$folder\telemetry.db"
           if (-not (Test-Path $journal)) { throw "no telemetry journal" }
           python .github\scripts\telemetry_check.py $journal
@@ -270,7 +217,7 @@ jobs:
           # Left running, Echo makes its start-up archive on this machine; the next launch uses it.
           $folder = "$(Split-Path $exe.FullName)\app"
           $app = Start-Process $exe.FullName -PassThru
-          for ($i = 0; $i -lt 120 -and -not (Select-String -Path "$folder\Echo Desktop.cfg" -Pattern 'SharedArchiveFile' -Quiet); $i++) { Start-Sleep -Seconds 1 }
+          for ($i = 0; $i -lt 120 -and -not (Select-String -Path "$folder\Echo Tube.cfg" -Pattern 'SharedArchiveFile' -Quiet); $i++) { Start-Sleep -Seconds 1 }
           Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
           Select-String -Path $log.FullName -Pattern 'archive|first frame' | ForEach-Object { Write-Host $_.Line }
           if (-not (Test-Path "$folder\app.jsa")) { throw "no start-up archive" }
@@ -284,13 +231,13 @@ jobs:
           if ($first -gt 8000) { throw "first frame after $first ms" }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Tube" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $rollback) { throw "rollback.ps1 not installed" }
           Copy-Item $rollback.FullName "$env:RUNNER_TEMP\rollback.ps1"
           $out = & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\rollback.ps1" -Msi $msi.FullName -Yes 2>&1 | Out-String
           Write-Host $out
           if ($LASTEXITCODE -ne 0) { throw "rollback script failed: $LASTEXITCODE" }
-          if ($out -notmatch 'Uninstalling Echo Desktop') { throw "rollback script did not find the installed version" }
+          if ($out -notmatch 'Uninstalling Echo Tube') { throw "rollback script did not find the installed version" }
           if (-not (Test-Path $exe.FullName)) { throw "application missing after the rollback script" }
           $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
@@ -300,25 +247,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait_for_tests.sh
-      # Few releases, each with its notes: a push without a new docs/releases/v<version>.md is
-      # built and checked, and publishes nothing.
-      - name: Publish GitHub release
-        if: steps.release.outputs.tag != ''
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          notes="docs/releases/$TAG.md"
-          [[ -s "$notes" ]] || { echo "::error::$notes is missing: no release without notes"; exit 1; }
-          { cat "$notes"; echo; sed -n '/^## Installation/,$p' docs/RELEASE-NOTES.md; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
-            --title "Echo Desktop $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+      # This edition is not published: its installer stays with the run.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-tube-installer
+          path: dist/
+          retention-days: 30
       - name: Telemetry cost
         shell: pwsh
         run: |
           $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
           $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "install failed: $($p.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop", "$env:LOCALAPPDATA\Programs" -Filter "Echo Desktop.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Echo Tube", "$env:LOCALAPPDATA\Programs" -Filter "Echo Tube.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           .github\scripts\telemetry_cost.ps1 -Exe $exe.FullName -Rounds 4

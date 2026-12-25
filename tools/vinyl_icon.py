@@ -37,7 +37,7 @@ def draw() -> Image.Image:
     d = ImageDraw.Draw(img)
     circle(d, 0.34, fill=(20, 21, 24, 255), outline=(66, 70, 78, 255), width=int(0.02 * u))
     a = 0.25 * c
-    d.arc((c - a, c - a, c + a, c + a), 200, 290, fill=(167, 203, 255, 255), width=int(0.05 * u))
+    d.arc((c - a, c - a, c + a, c + a), 200, 290, fill=(255, 138, 128, 255), width=int(0.05 * u))
     circle(d, 0.07, fill=(241, 242, 244, 255))
     return img
 
@@ -51,7 +51,7 @@ def draw_small() -> Image.Image:
     c = BIG / 2
     for start in (300, 120):
         d.pieslice((c - 0.86 * c, c - 0.86 * c, c + 0.86 * c, c + 0.86 * c), start, start + 35, fill=(70, 74, 82, 255))
-    circle(d, 0.42, fill=(167, 203, 255, 255))
+    circle(d, 0.42, fill=(255, 138, 128, 255))
     circle(d, 0.12, fill=(14, 15, 17, 255))
     return img
 

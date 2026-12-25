@@ -75,7 +75,7 @@ internal fun LyricsPicker(
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 val list = results
                 when {
-                    sources.none { it.isEnabled } -> Text(tr("No lyrics extension is enabled."))
+                    sources.none { it.isEnabled } -> Text(tr("No lyrics source is enabled."))
                     list == null -> Spinner(Modifier.padding(8.dp), tag = "lyrics picker")
                     list.isEmpty() -> Text(tr("No lyrics found"))
                     else -> LazyColumn(Modifier.heightIn(max = 380.dp)) {

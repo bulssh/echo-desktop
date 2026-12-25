@@ -12,7 +12,7 @@ import java.io.File
 object AutoStart {
     private val log = LoggerFactory.getLogger(AutoStart::class.java)
     private const val KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-    private const val VALUE = "Echo Desktop"
+    private const val VALUE = "Echo Tube"
     const val BACKGROUND_ARG = "--background"
 
     fun set(executable: File?, enabled: Boolean) {

@@ -14,11 +14,11 @@ import kotlin.test.assertTrue
 class DeepLinksTest {
     @Test
     fun `parses extension and item links`() {
-        assertEquals(LaunchRequest.OpenExtension("deezer"), DeepLinks.parseLink("echo://music/deezer"))
-        val item = DeepLinks.parseLink("echo://music/deezer/album/123?title=Best%20Of") as LaunchRequest.OpenItem
+        assertEquals(LaunchRequest.OpenExtension("deezer"), DeepLinks.parseLink("echotube://music/deezer"))
+        val item = DeepLinks.parseLink("echotube://music/deezer/album/123?title=Best%20Of") as LaunchRequest.OpenItem
         assertEquals("deezer", item.extensionId)
         assertEquals(Album("123", "Best Of"), item.item)
-        val track = DeepLinks.parseLink("echo://music/x/track/a%2Fb") as LaunchRequest.OpenItem
+        val track = DeepLinks.parseLink("echotube://music/x/track/a%2Fb") as LaunchRequest.OpenItem
         assertIs<Track>(track.item)
         assertEquals("a/b", track.item.id)
     }
@@ -26,8 +26,8 @@ class DeepLinksTest {
     @Test
     fun `rejects malformed or hostile links`() {
         listOf(
-            "http://music/deezer", "echo://other/x", "echo://music/../../etc", "echo://music/a b",
-            "echo://music/x/unknown/1", "echo://music/x/track/", "echo:" + "a".repeat(5000), "echo://music/x/track/%zz",
+            "http://music/deezer", "echo://music/youtube", "echotube://other/x", "echotube://music/../../etc", "echotube://music/a b",
+            "echotube://music/x/unknown/1", "echotube://music/x/track/", "echotube:" + "a".repeat(5000), "echotube://music/x/track/%zz",
         ).forEach { assertNull(DeepLinks.parseLink(it), it) }
     }
 
@@ -35,7 +35,7 @@ class DeepLinksTest {
     fun `random input never throws`() {
         val r = Random(42)
         repeat(20_000) {
-            val s = "echo://" + String(CharArray(r.nextInt(0, 80)) { (r.nextInt(32, 0x2FF)).toChar() })
+            val s = "echotube://" + String(CharArray(r.nextInt(0, 80)) { (r.nextInt(32, 0x2FF)).toChar() })
             DeepLinks.parse(listOf(s))
         }
     }
@@ -46,8 +46,7 @@ class DeepLinksTest {
         val mp3 = File(dir, "é 😀.mp3").apply { writeText("x") }
         val txt = File(dir, "a.txt").apply { writeText("x") }
         val result = DeepLinks.parse(listOf(eapk.path, mp3.path, txt.path, File(dir, "missing.mp3").path))
-        assertEquals(LaunchRequest.InstallExtension(eapk.canonicalFile), result[0])
-        assertEquals(LaunchRequest.PlayFiles(listOf(mp3.canonicalFile)), result[1])
+        assertEquals(listOf<LaunchRequest>(LaunchRequest.PlayFiles(listOf(mp3.canonicalFile))), result)
         assertEquals(listOf(LaunchRequest.Focus), DeepLinks.parse(emptyList()))
     }
 
@@ -59,8 +58,8 @@ class DeepLinksTest {
         first.listen { received.put(it) }
         val second = SingleInstance(dir)
         // Locks are per process on some systems: only check forwarding here.
-        assertTrue(second.forward(listOf("echo://music/x")))
-        assertEquals(listOf("echo://music/x"), received.poll(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(second.forward(listOf("echotube://music/x")))
+        assertEquals(listOf("echotube://music/x"), received.poll(5, java.util.concurrent.TimeUnit.SECONDS))
         assertTrue(second.forward(emptyList()))
         assertEquals(listOf(SingleInstance.FOCUS), received.poll(5, java.util.concurrent.TimeUnit.SECONDS))
         first.close()

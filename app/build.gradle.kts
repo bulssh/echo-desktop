@@ -12,7 +12,7 @@ val appVersion = providers.gradleProperty("app.version").get()
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":extensions"))
+    implementation(project(":youtube"))
     implementation(project(":playback"))
     implementation(project(":data"))
     implementation(project(":platform-windows"))
@@ -48,17 +48,14 @@ val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.subst
 val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
 
 tasks.jar {
-    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
+    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Tube") }
 }
 
 compose.desktop {
     application {
         mainClass = "dev.echodesktop.app.MainKt"
         packagedJava?.let { javaHome = it }
-        // dex2jar output is valid but not always accepted by the strict verifier (ADR-001 §4).
         jvmArgs += listOf(
-            "-XX:+UnlockDiagnosticVMOptions",
-            "-XX:-BytecodeVerificationRemote",
             "-Xss4m",
             // Splash drawn by the launcher before Java even loads the app (instant feedback); it
             // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
@@ -76,34 +73,28 @@ compose.desktop {
         )
         // Start-up archive of the loaded classes: see startupClasses below and StartupArchive.kt. This mode
         // keeps java.exe and Java's own archive in the shipped Java, which making ours needs.
-        // No ProGuard: extensions load app classes by reflection.
+        // No ProGuard: the YouTube engine runs scripts that find its classes by name.
         buildTypes.release {
             proguard { isEnabled.set(false) }
             aot { mode = org.jetbrains.compose.desktop.application.dsl.AotMode.AppCdsAuto }
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            packageName = "Echo Desktop"
+            packageName = "Echo Tube"
             packageVersion = msiVersion
-            description = "Extension-based music player"
-            vendor = "Echo Desktop"
-            copyright = "Echo Desktop contributors. UPL / GPLv3."
+            description = "Music player with YouTube built in"
+            vendor = "Echo Tube"
+            copyright = "Echo Tube contributors. UPL / GPLv3."
             licenseFile.set(rootProject.file("LICENSE.md"))
             modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management")
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
-            fileAssociation(
-                mimeType = "application/vnd.echo.extension",
-                extension = "eapk",
-                description = "Echo extension",
-                windowsIconFile = project.file("icons/echo.ico"),
-            )
             windows {
                 perUserInstall = true
                 dirChooser = false
                 menu = true
-                menuGroup = "Echo Desktop"
+                menuGroup = "Echo Tube"
                 shortcut = true
-                upgradeUuid = "6f0f6c43-2b7e-4d6a-9a54-8f3f1f7d8c21"
+                upgradeUuid = "b3d1a6f8-94c7-4e0b-8a52-1c7f6e2d9b40"
                 iconFile.set(project.file("icons/echo.ico"))
             }
         }
@@ -119,16 +110,16 @@ compose.desktop {
 // drive is an empty card reader).
 val startupClasses = tasks.register("startupClasses") {
     dependsOn("createReleaseDistributable")
-    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Desktop")
+    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Tube")
     val listed = layout.buildDirectory.file("startup.classes")
     onlyIf { System.getProperty("os.name").startsWith("Windows") }
     doLast {
         val root = image.get().asFile
         // Without the options of AppCdsAuto: Java would record while it runs, and start in 10 s until Echo quits.
-        val config = root.resolve("app/Echo Desktop.cfg")
+        val config = root.resolve("app/Echo Tube.cfg")
         config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
         val list = listed.get().asFile
-        val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+        val run = ProcessBuilder(root.resolve("Echo Tube.exe").path).apply {
             environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true"
         }.inheritIO().start()
         check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit" }

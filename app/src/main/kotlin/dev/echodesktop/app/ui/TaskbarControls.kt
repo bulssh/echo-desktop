@@ -76,7 +76,7 @@ object TaskbarControls {
     suspend fun followSources(container: AppContainer) {
         val launcher = ProtocolRegistration.launcher() ?: return
         container.extensions.music
-            .map { all -> all.filter { it.isEnabled }.take(MAX_SOURCES).map { WindowsJumpList.Entry(it.name, "echo://music/${it.id}") } }
+            .map { all -> all.filter { it.isEnabled }.take(MAX_SOURCES).map { WindowsJumpList.Entry(it.name, "echotube://music/${it.id}") } }
             .distinctUntilChanged()
             .collect { entries -> withContext(Dispatchers.IO) { WindowsJumpList.set(launcher, entries) } }
     }

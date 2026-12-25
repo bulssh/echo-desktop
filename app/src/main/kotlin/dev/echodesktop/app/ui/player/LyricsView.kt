@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -279,7 +278,7 @@ fun LyricsView(
         )
     }
     if (openPicker != null) {
-        OpenLyrics(player, lines, loading, source, noteMissing = sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) })
+        OpenLyrics(player, lines, loading, source)
         return
     }
     Box(Modifier.fillMaxSize().clipToBounds()) {
@@ -297,7 +296,6 @@ fun LyricsView(
                     RoundButton(LineIcons.Expand, tr("Full-screen lyrics"), iconSize = 18.dp) { fullScreen = true }
                 }
             }
-            if (sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) }) BetterLyricsNote(Modifier.padding(horizontal = 12.dp))
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
                 lines == null -> Text(tr("No lyrics found"), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -345,7 +343,7 @@ private fun sourceLabel(source: String?, lines: List<Lyrics.Item>?): String = so
 
 /** Lyrics of the full player: straight on its background, with their source underneath. */
 @Composable
-private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, loading: Boolean, source: String?, noteMissing: Boolean) {
+private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, loading: Boolean, source: String?) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -354,26 +352,12 @@ private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, load
                 else -> SyncedLyrics(player, lines, LyricsPlace.Open, Modifier.fillMaxSize())
             }
         }
-        if (noteMissing) BetterLyricsNote(Modifier.padding(start = 8.dp))
-        else if (source != null) {
+        if (source != null) {
             Text(
                 sourceLabel(source, lines), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-/** Small reminder shown in the lyrics tab while BetterLyrics is missing: timed lyrics come from the BetterLyrics extension. */
-@Composable
-private fun BetterLyricsNote(modifier: Modifier = Modifier) {
-    Row(modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(LineIcons.Alert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.size(6.dp))
-        Text(
-            tr("Note: install the BetterLyrics extension for synced lyrics to work properly."),
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

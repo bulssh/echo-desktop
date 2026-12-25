@@ -168,7 +168,7 @@ fun Sidebar(
         NavEntry(navigator, Screen.Offline, tr("Available offline"), LineIcons.Check, compact)
         NavEntry(navigator, Screen.Downloads, tr("Downloads in progress"), LineIcons.Download, compact)
         SectionLabel(tr("Application"), compact)
-        NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
+        NavEntry(navigator, Screen.Extensions, tr("Sources"), LineIcons.Puzzle, compact)
         NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)
         if (developerMode && Telemetry.backend != null) NavEntry(navigator, Screen.Diagnostics, tr("Diagnostics"), LineIcons.Activity, compact)
         // Quick access to the playlists of the current source; the list scrolls on its own.
@@ -259,7 +259,7 @@ private fun SourcePicker(current: MusicExtension?, list: List<MusicExtension>, o
                 Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             }
             if (!compact) Column(Modifier.weight(1f)) {
-                Text(current?.name ?: tr("Choose an extension"), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(current?.name ?: tr("Choose a source"), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(if (current != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error))
                     Text(
@@ -401,7 +401,7 @@ private fun SearchField(navigator: Navigator, current: MusicExtension?, modifier
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (SearchModel.query.isEmpty()) {
                 Text(
-                    if (current != null) tr("Tracks, artists, albums…") else tr("Choose an extension"),
+                    if (current != null) tr("Tracks, artists, albums…") else tr("Choose a source"),
                     color = colors.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

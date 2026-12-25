@@ -57,10 +57,6 @@ sealed interface DialogRequest {
     data class CreatePlaylist(val extensionId: String, val thenAdd: EchoMediaItem? = null) : DialogRequest
     data class EditPlaylist(val extensionId: String, val playlist: Playlist, val onDone: () -> Unit) : DialogRequest
     data class Confirm(val title: String, val text: String, val action: () -> Unit) : DialogRequest
-    data class InstallExtension(
-        val name: String, val author: String, val type: String, val version: String, val installed: String?, val sha256: String,
-        val answer: kotlinx.coroutines.CompletableDeferred<Boolean>,
-    ) : DialogRequest
     data class TrackAudio(val extensionId: String, val track: Track) : DialogRequest
     data class DownloadQuality(val extensionId: String, val item: EchoMediaItem) : DialogRequest
     data class AddTracks(val extensionId: String, val playlist: Playlist, val tracks: List<Track>, val onDone: () -> Unit) : DialogRequest
@@ -83,7 +79,6 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
             confirmButton = { TextButton(onClick = { close(); r.action() }) { Text(tr("OK")) } },
             dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
         )
-        is DialogRequest.InstallExtension -> InstallExtensionDialog(r, close)
         is DialogRequest.AddToPlaylist -> AddToPlaylistDialog(container, actions, r, close)
         is DialogRequest.CreatePlaylist -> PlaylistMetadataDialog(container, actions, r.extensionId, null, close) { created ->
             r.thenAdd?.let { actions.dialog.value = DialogRequest.AddToPlaylist(r.extensionId, it) }
@@ -94,27 +89,6 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         is DialogRequest.TrackAudio -> TrackAudioDialog(container.audio, r, close)
         is DialogRequest.DownloadQuality -> DownloadQualityDialog(container, actions, r, close)
     }
-}
-
-@Composable
-private fun InstallExtensionDialog(r: DialogRequest.InstallExtension, close: () -> Unit) {
-    // Closed in any other way (Escape, another dialog): not installed.
-    androidx.compose.runtime.DisposableEffect(r) { onDispose { r.answer.complete(false) } }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(tr(if (r.installed == null) "Install {}?" else "Replace {}?", r.name)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr("Author: {}", r.author))
-                Text(tr("Type: {}", tr(r.type.lowercase().replaceFirstChar { it.uppercase() })))
-                Text(if (r.installed == null) tr("Version: {}", r.version) else tr("Version: {} (installed: {})", r.version, r.installed))
-                Text("SHA-256 ${r.sha256}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                Text(tr("Extensions run code on your computer: only install files you trust."))
-            }
-        },
-        confirmButton = { TextButton(onClick = { r.answer.complete(true); close() }) { Text(tr(if (r.installed == null) "Install" else "Replace")) } },
-        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
-    )
 }
 
 /** Download quality picker: lists only the qualities the extension offers for this track. */

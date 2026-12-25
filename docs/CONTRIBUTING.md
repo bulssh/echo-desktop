@@ -34,5 +34,5 @@
 | [ADR-001](ADR-001-choix-technique.md), [ADR-002](ADR-002-portage-linux.md) | Décisions techniques | Nouvelle décision, nouveau fichier |
 | [COMPTE-RENDU.md](COMPTE-RENDU.md) | Bilan pédagogique | À chaque version stable |
 | [ROLLBACK.md](ROLLBACK.md) | Retour arrière, versions de référence | À chaque version de référence |
-| [TELEMETRIE.md](TELEMETRIE.md), [PLEX.md](PLEX.md), [TRACKMIX.md](TRACKMIX.md) | Mode d'emploi d'une fonction | Avec la fonction |
+| [TELEMETRIE.md](TELEMETRIE.md), [TRACKMIX.md](TRACKMIX.md) | Mode d'emploi d'une fonction | Avec la fonction |
 | [THIRD-PARTY.md](THIRD-PARTY.md) | Composants et licences | À chaque nouvelle dépendance |

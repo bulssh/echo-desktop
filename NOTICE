@@ -1,7 +1,7 @@
-Echo Desktop
-============
+Echo Tube
+=========
 
-Echo Desktop is a Windows port of "Echo", an extension-based music player
+Echo Tube is an edition of Echo Desktop, a Windows port of "Echo", an extension-based music player
 for Android.
 
   Original project : Echo — https://github.com/brahmkshatriya/echo
@@ -11,11 +11,14 @@ for Android.
 
 This port reuses the Echo extension API (dev.brahmkshatriya.echo:common),
 translated strings and parts of the application logic of the original
-project. Modifications: desktop user interface, Windows integration,
-extension loading from .eapk files on the JVM, packaging.
+project. Modifications: desktop user interface, Windows integration, YouTube
+built in instead of extensions loaded from files, packaging.
 
-Echo Desktop hosts no content and ships no third-party content extension.
-Users install extensions themselves and are responsible for their use.
+YouTube is read by NewPipeExtractor (https://github.com/TeamNewPipe/NewPipeExtractor),
+Copyright (C) NewPipe contributors, GNU General Public License v3 or later.
+
+Echo Tube hosts no content. It is not affiliated with YouTube or Google, and
+users are responsible for the way they use these services.
 
 Third-party components bundled in the installer are listed with their
 licenses in docs/THIRD-PARTY.md.

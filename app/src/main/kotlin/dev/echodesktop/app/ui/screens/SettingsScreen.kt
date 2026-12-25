@@ -325,12 +325,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
         }
 
-        Section(tr("Extensions")) {
-            Toggle(tr("Check for extension updates"), tr("Checks each extension's update link regularly"), store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
-                store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
-            }
-        }
-
         Section(tr("Data")) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(onClick = {

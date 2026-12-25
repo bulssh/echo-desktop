@@ -14,16 +14,16 @@ data class AppPaths(val root: File, val musicFolder: File) {
     val extensionData = File(root, "extension-data")
     val cache = File(root, "cache")
     val database = File(root, "data")
-    val downloads = File(musicFolder, "Echo")
+    val downloads = File(musicFolder, "Echo Tube")
 
     fun create(): AppPaths = apply {
         listOf(logs, settings, extensions, extensionCode, extensionData, cache, database).forEach { it.mkdirs() }
     }
 
     companion object {
-        const val APP_FOLDER = "EchoDesktop"
+        const val APP_FOLDER = "EchoTube"
 
-        /** `%LOCALAPPDATA%\EchoDesktop` on Windows, XDG data home elsewhere. */
+        /** `%LOCALAPPDATA%\EchoTube` on Windows, XDG data home elsewhere. */
         fun default(): AppPaths {
             val home = File(System.getProperty("user.home"))
             val isWindows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)

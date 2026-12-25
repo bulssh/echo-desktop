@@ -1,27 +1,27 @@
 <#
 .SYNOPSIS
-  Installs another version of Echo Desktop (older or newer), for a quick rollback.
+  Installs another version of Echo Tube (older or newer), for a quick rollback.
 
 .DESCRIPTION
   Windows Installer refuses to install an older MSI over a newer one, so this script first
-  uninstalls the current Echo Desktop (per-user install, no administrator rights needed),
+  uninstalls the current Echo Tube (per-user install, no administrator rights needed),
   then installs the chosen MSI. Settings, accounts, downloads and logs live in
-  %LOCALAPPDATA%\EchoDesktop and are kept.
+  %LOCALAPPDATA%\EchoTube and are kept.
 
-  Without -Msi, it lists the installers kept in %LOCALAPPDATA%\EchoDesktop\installers
+  Without -Msi, it lists the installers kept in %LOCALAPPDATA%\EchoTube\installers
   (newest first) and asks which one to install.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File rollback.ps1
-  powershell -ExecutionPolicy Bypass -File rollback.ps1 -Msi C:\path\EchoDesktop-0.1.0-dev.70-x64.msi
+  powershell -ExecutionPolicy Bypass -File rollback.ps1 -Msi C:\path\EchoTube-0.1.0-dev.70-x64.msi
 #>
 param(
     [string]$Msi,
     [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
-$archive = Join-Path $env:LOCALAPPDATA 'EchoDesktop\installers'
-$logDir = Join-Path $env:LOCALAPPDATA 'EchoDesktop\logs'
+$archive = Join-Path $env:LOCALAPPDATA 'EchoTube\installers'
+$logDir = Join-Path $env:LOCALAPPDATA 'EchoTube\logs'
 New-Item -ItemType Directory -Force -Path $archive, $logDir | Out-Null
 
 if (-not $Msi) {
@@ -53,11 +53,11 @@ $copy = Join-Path $archive (Split-Path -Leaf $Msi)
 if (-not (Test-Path -LiteralPath $copy)) { Copy-Item -LiteralPath $Msi -Destination $copy }
 
 if (-not $Yes) {
-    $answer = Read-Host 'Close Echo Desktop, then type Y to replace the installed version'
+    $answer = Read-Host 'Close Echo Tube, then type Y to replace the installed version'
     if ($answer -notmatch '^[yYoO]') { Write-Host 'Cancelled.'; exit 1 }
 }
 
-Get-Process -Name 'Echo Desktop' -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
+Get-Process -Name 'Echo Tube' -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 # The MSI registers itself under HKLM even for this per-user install, so look everywhere.
@@ -66,10 +66,10 @@ $keys = @(
     'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
     'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
 )
-$installed = @(Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Desktop' })
-if ($installed.Count -eq 0) { Write-Host 'No installed Echo Desktop found, installing directly.' }
+$installed = @(Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Tube' })
+if ($installed.Count -eq 0) { Write-Host 'No installed Echo Tube found, installing directly.' }
 foreach ($app in $installed) {
-    Write-Host "Uninstalling Echo Desktop $($app.DisplayVersion)..."
+    Write-Host "Uninstalling Echo Tube $($app.DisplayVersion)..."
     $code = $app.PSChildName
     $p = Start-Process msiexec -ArgumentList "/x $code /qn /l*v `"$logDir\uninstall-$stamp.log`"" -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Uninstall failed (code $($p.ExitCode)), see $logDir\uninstall-$stamp.log" }
@@ -78,5 +78,5 @@ foreach ($app in $installed) {
 Write-Host 'Installing...'
 $p = Start-Process msiexec -ArgumentList "/i `"$Msi`" /qn /l*v `"$logDir\install-$stamp.log`"" -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "Install failed (code $($p.ExitCode)), see $logDir\install-$stamp.log" }
-$now = Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Desktop' } | Select-Object -First 1
-Write-Host "Done: Echo Desktop $($now.DisplayVersion) is installed."
+$now = Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Tube' } | Select-Object -First 1
+Write-Host "Done: Echo Tube $($now.DisplayVersion) is installed."

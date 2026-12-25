@@ -167,7 +167,6 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | G3 | Extensions de test | Désactivées en production | — | Utilisées uniquement dans les tests automatisés | 🟨 |
 | G4 | Repli sur la première extension activée | — | — | Identique | 🟨 |
 | G5 | Bases de données | extension-db, download-db, Unified | Room | Fichiers JSON écrits de façon atomique (un par playlist) | 🔁 |
-| G6 | Serveur Plex (ajout Desktop) | Bibliothèques musicales d'un Plex Media Server, comme l'extension Jellyfin | — (aucune extension Echo Plex n'existe) | Extension Echo dédiée, module `plex-extension`, livrée à part en `.eapk` (jamais dans le `.msi`), voir `docs/PLEX.md` | 🟨 |
 
 ## H. Réglages
 

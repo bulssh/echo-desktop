@@ -371,13 +371,13 @@ private fun Content(
     currentTrackId: String?,
 ) {
     when (screen) {
-        Screen.Extensions -> ExtensionsScreen(container, navigator, actions)
+        Screen.Extensions -> ExtensionsScreen(container, navigator)
         Screen.Settings -> SettingsScreen(container, themeStore) { navigator.root(Screen.Diagnostics) }
         Screen.Diagnostics -> Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) }
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
         Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
-        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, actions, screen.type, screen.id)
+        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, screen.type, screen.id)
         is Screen.Login -> LoginScreen(container, screen.type, screen.id)
         else -> {
             if (current == null) return NoExtension { navigator.root(Screen.Extensions) }

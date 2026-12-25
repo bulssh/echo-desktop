@@ -85,7 +85,7 @@ private data class Session(
 private fun tellCannotStart(paths: AppPaths, e: Throwable) {
     closeSplash()
     SystemLook.use()
-    JOptionPane.showMessageDialog(null, "Echo Desktop could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
+    JOptionPane.showMessageDialog(null, "${AppInfo.NAME} could not start: ${e.message}\nDetails are in ${paths.logs}", AppInfo.NAME, JOptionPane.ERROR_MESSAGE)
 }
 
 /** Builds every service, or tells the user why it cannot be done and returns null. */
@@ -117,8 +117,6 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
 
 /** Logging, then what must be recorded from the very start. The first logger takes about 0.1 s to set up. */
 private fun startLogging(paths: AppPaths, args: Array<String>, mainEntered: Long): org.slf4j.Logger {
-    // ffmpeg-kit calls of extensions (EchoDown) run with ffmpeg.exe when available.
-    dev.echodesktop.shim.NativeBridge.ffmpeg = { dev.echodesktop.playback.FfmpegLocator().find() }
     val log = LoggerFactory.getLogger("EchoDesktop")
     log.info("Starting {} {} (Java {} {}, {} {} {})", AppInfo.NAME, AppInfo.VERSION, System.getProperty("java.version"),
         System.getProperty("java.vendor"), System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"))

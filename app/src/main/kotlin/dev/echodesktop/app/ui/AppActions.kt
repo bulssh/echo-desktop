@@ -25,11 +25,8 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -126,29 +123,6 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             else -> return null
         }
         return result.getOrElse { container.events.errors.emit(it); null }
-    }
-
-    private val installQuestion = Mutex()
-
-    /** Asks before running the code of an extension file; false when refused. */
-    suspend fun confirmInstall(eapk: dev.echodesktop.extensions.eapk.EapkFile): Boolean {
-        val m = eapk.manifest
-        val answer = CompletableDeferred<Boolean>()
-        val installed = container.extensions.all.value.find { it.id == m.id }?.version
-        // One question at a time when several files are opened together.
-        return installQuestion.withLock {
-            dialog.value = DialogRequest.InstallExtension(m.name, m.author, m.type.name, m.version, installed, eapk.sha256, answer)
-            answer.await()
-        }
-    }
-
-    /** Installs an extension file chosen by the user, after a confirmation. */
-    suspend fun installExtension(file: java.io.File) {
-        runCatching {
-            val eapk = withContext(Dispatchers.IO) { dev.echodesktop.extensions.eapk.EapkFile.open(file) }
-            if (confirmInstall(eapk)) container.fileExtensions.install(file) else null
-        }.onSuccess { if (it != null) container.events.messages.emit(Message(tr("Installed {} {}", it.manifest.name, it.manifest.version))) }
-            .onFailure { container.events.errors.emit(it) }
     }
 
     fun share(extensionId: String, item: EchoMediaItem) = scope.launch {

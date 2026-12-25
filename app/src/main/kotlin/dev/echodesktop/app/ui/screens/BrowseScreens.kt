@@ -78,9 +78,9 @@ import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 @Composable
 fun NoExtension(onOpenExtensions: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("No music extension enabled"), style = MaterialTheme.typography.headlineSmall)
-        Text(tr("Echo is a player: install an extension (.eapk) or use the built-in Offline extension for your local files."))
-        Button(onClick = onOpenExtensions) { Text(tr("Manage extensions")) }
+        Text(tr("No music source enabled"), style = MaterialTheme.typography.headlineSmall)
+        Text(tr("Turn on YouTube or your local files to start listening."))
+        Button(onClick = onOpenExtensions) { Text(tr("Manage sources")) }
     }
 }
 
@@ -108,7 +108,7 @@ fun ExtensionFeedScreen(
 fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
     ExtensionFeedScreen(
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
-        emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
+        emptyText = "Nothing here yet. Search for something to play, or add music folders in the settings of the Offline source.",
         quickFirstShelf = true,
         extraHeader = { HistoryLink(actions) },
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }

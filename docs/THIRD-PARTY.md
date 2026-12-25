@@ -6,15 +6,17 @@
 | Kotlin, kotlinx.coroutines, kotlinx.serialization | Langage et bibliothèques | Apache 2.0 |
 | Compose Multiplatform (JetBrains) | Interface | Apache 2.0 |
 | OkHttp / Okio | Réseau | Apache 2.0 |
-| JSON-java (org.json) | API org.json d'Android pour les extensions | Domaine public |
+| JSON-java (org.json) | Lecture de JSON | Domaine public |
 | Coil 3 | Chargement d'images | Apache 2.0 |
-| dex2jar (de.femtopedia) | Conversion dex → JVM des extensions | Apache 2.0 |
+| NewPipeExtractor (TeamNewPipe) | Lecture de YouTube et YouTube Music | GPL 3.0 ou ultérieure |
+| nanojson, jsoup, Rhino, Protocol Buffers | Dépendances de NewPipeExtractor | Apache 2.0 ou MIT, MIT, MPL 2.0, BSD |
+| LRCLIB (lrclib.net, service en ligne) | Paroles synchronisées | Base ouverte, sans compte |
 | JNA / JNA Platform | Accès à libmpv et aux API Windows (DPAPI, registre) | Apache 2.0 / LGPL 2.1 |
 | libmpv (mpv) | Lecture audio, contrôles média Windows | GPL (la DLL fournie contient Rubber Band) |
 | Rubber Band (inclus dans libmpv) | Ralenti sans changement de hauteur | GPL 2.0+ |
 | jaudiotagger | Lecture / écriture des tags audio | LGPL 2.1 |
 | SLF4J, Logback | Journalisation | MIT / EPL 1.0 – LGPL 2.1 |
 | JUnit 5 | Tests | EPL 2.0 |
-| ffmpeg (optionnel, non fourni) | Téléchargement HLS/DASH, EchoDown | LGPL / GPL selon build |
+| ffmpeg (optionnel, non fourni) | Téléchargement HLS/DASH | LGPL / GPL selon build |
 
 Aucune extension de contenu tierce n'est fournie avec l'application.

@@ -6,13 +6,13 @@ import org.slf4j.LoggerFactory
 import java.io.File
 
 /**
- * Registers the `echo://` link protocol for the current user only (HKCU, no admin).
+ * Registers the `echotube://` link protocol for the current user only (HKCU, no admin).
  * Done at start-up by the installed application so the command always points to the
  * current executable. Removed by [unregister]; see docs for uninstall leftovers.
  */
 object ProtocolRegistration {
     private val log = LoggerFactory.getLogger(ProtocolRegistration::class.java)
-    private const val KEY = "Software\\Classes\\echo"
+    private const val KEY = "Software\\Classes\\echotube"
 
     fun register(executable: File) {
         if (!WindowsPlatform.isWindows || !executable.isFile) return
@@ -22,13 +22,13 @@ object ProtocolRegistration {
             val current = runCatching { Advapi32Util.registryGetStringValue(root, "$KEY\\shell\\open\\command", "") }.getOrNull()
             if (current == command) return
             Advapi32Util.registryCreateKey(root, "$KEY\\shell\\open\\command")
-            Advapi32Util.registrySetStringValue(root, KEY, "", "URL:Echo")
+            Advapi32Util.registrySetStringValue(root, KEY, "", "URL:Echo Tube")
             Advapi32Util.registrySetStringValue(root, KEY, "URL Protocol", "")
             Advapi32Util.registryCreateKey(root, "$KEY\\DefaultIcon")
             Advapi32Util.registrySetStringValue(root, "$KEY\\DefaultIcon", "", "\"${executable.absolutePath}\",0")
             Advapi32Util.registrySetStringValue(root, "$KEY\\shell\\open\\command", "", command)
-            log.info("Registered the echo:// protocol")
-        }.onFailure { log.warn("Cannot register the echo:// protocol", it) }
+            log.info("Registered the echotube:// protocol")
+        }.onFailure { log.warn("Cannot register the echotube:// protocol", it) }
     }
 
     fun unregister() {
@@ -41,7 +41,7 @@ object ProtocolRegistration {
                 Advapi32Util.registryDeleteKey(WinReg.HKEY_CURRENT_USER, "$KEY\\DefaultIcon")
                 Advapi32Util.registryDeleteKey(WinReg.HKEY_CURRENT_USER, KEY)
             }
-        }.onFailure { log.warn("Cannot unregister the echo:// protocol", it) }
+        }.onFailure { log.warn("Cannot unregister the echotube:// protocol", it) }
     }
 
     /** Path of the installed launcher (set by jpackage), or null when run from Gradle. */

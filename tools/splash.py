@@ -21,7 +21,7 @@ img.alpha_composite(logo, ((W - 190) // 2, 70))
 font_dir = Path("/usr/share/fonts/opentype/inter")
 title = ImageFont.truetype(str(font_dir / "Inter-Bold.otf"), 64)
 small = ImageFont.truetype(str(font_dir / "Inter-Regular.otf"), 26)
-for text, font, y, fill in (("Echo", title, 286, (242, 244, 247)), ("Desktop", small, 364, (150, 156, 168))):
+for text, font, y, fill in (("Echo", title, 286, (242, 244, 247)), ("Tube", small, 364, (150, 156, 168))):
     w = d.textlength(text, font=font)
     d.text(((W - w) / 2, y), text, font=font, fill=fill)
 # Java picks splash@125pct / @150pct / @200pct on scaled screens, splash.png at 100 %.
