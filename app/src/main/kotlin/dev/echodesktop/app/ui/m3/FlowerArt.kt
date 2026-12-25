@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
+import dev.echodesktop.app.ui.components.nextBeat
 import dev.echodesktop.app.ui.components.LocalUiActive
 import dev.echodesktop.app.ui.components.VinylSpin
 import java.awt.RenderingHints
@@ -158,7 +158,7 @@ fun FlowerMark(modifier: Modifier = Modifier, playing: Boolean) {
     val active = LocalUiActive.current && !dev.echodesktop.app.energy.EnergySaver.active
     LaunchedEffect(playing, active) {
         while (playing && active) {
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            nextBeat()
             angle = VinylSpin.turned() * FlowerArt.SPEED % FlowerArt.PERIOD
         }
     }

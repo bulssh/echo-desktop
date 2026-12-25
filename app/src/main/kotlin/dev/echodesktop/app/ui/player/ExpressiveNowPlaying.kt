@@ -49,7 +49,7 @@ import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.Cover
-import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
+import dev.echodesktop.app.ui.components.nextBeat
 import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.LocalUiActive
@@ -177,7 +177,7 @@ internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean) {
     val small = size < 120.dp
     LaunchedEffect(playing, seen) {
         while (playing && seen && !small) {
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            nextBeat()
             angle = VinylSpin.turned() * TURN_SPEED % 360f
         }
     }

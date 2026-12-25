@@ -104,10 +104,11 @@ fun ExtensionFeedScreen(
     quickFirstShelf: Boolean = false,
     /** Instead of the title. */
     header: (@Composable () -> Unit)? = null,
+    arrange: ((List<Shelf>, Boolean) -> List<Shelf>)? = null,
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
     val scope = rememberCoroutineScope()
-    val state = remember(extension.id, title) { FeedState(scope) { extension.loader().getOrThrow() } }
+    val state = remember(extension.id, title) { FeedState(scope, arrange = arrange) { extension.loader().getOrThrow() } }
     LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = header ?: {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
@@ -123,6 +124,7 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
         extraHeader = { HistoryLink(actions) },
         // The history is in the top bar, and the open page says that this is the home page.
         header = if (Look.material3 && player != null) ({ ResumeHero(player) { actions.nowPlayingOpen.value = true } }) else null,
+        arrange = if (extension.id.contains("deezer", ignoreCase = true)) DeezerHome::arrange else null,
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
 
 /** "History" link at the top right of the home page. */

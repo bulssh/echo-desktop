@@ -48,6 +48,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerControllerTest {
@@ -84,10 +85,11 @@ class PlayerControllerTest {
     }
 
     private open class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
+        private val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
-            if (track.id == "broken") error("server down") else track.copy(
+            if (track.id == "broken" || track.id == "fails once" && failed.add(track.id)) error("server down") else track.copy(
                 streamables = listOf(Streamable.server("s-${track.id}", 0)),
                 duration = track.duration.takeIf { track.id != "length only in lists" },
             )
@@ -207,6 +209,32 @@ class PlayerControllerTest {
         // The "play" media key loads the track instead of only unpausing an empty engine.
         player.onRemoteCommand(RemoteCommand.Play)
         waitUntil { engine.loaded.size == 1 && !engine.state.value.isPaused }
+    }
+
+    @Test
+    fun `a restored track whose first load fails still plays from the saved position`() {
+        val file = File(dir, "queue.json")
+        fun session(block: suspend (PlayerController, FakeEngine) -> Unit) = runBlocking {
+            val job = SupervisorJob()
+            val engine = FakeEngine()
+            block(controller(engine, scope = CoroutineScope(job + Dispatchers.Default)).first, engine)
+            job.cancelAndJoin()
+        }
+        session { player, engine ->
+            player.play("music", listOf(Track("fails once", "A")))
+            waitUntil { engine.loaded.size == 1 && player.state.value.loadedTrack != null }
+            player.seekTo(61_000)
+            player.saveNow()
+        }
+        assertTrue(file.isFile)
+        session { player, engine ->
+            engine.state.value = engine.state.value.copy(isIdle = true, isPaused = true)
+            player.restore()
+            player.togglePlay()
+            waitUntil { engine.loaded.size == 1 }
+            assertEquals(61_000, engine.state.value.positionMs)
+            assertFalse(engine.state.value.isPaused)
+        }
     }
 
     @Test

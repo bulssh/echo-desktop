@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
+import dev.echodesktop.app.ui.components.nextBeat
 import dev.echodesktop.app.ui.components.LocalUiActive
 import kotlin.math.PI
 import kotlin.math.sin
@@ -38,7 +38,7 @@ fun rememberWave(playing: Boolean): Wave {
     val moving = playing && LocalUiActive.current && !dev.echodesktop.app.energy.EnergySaver.active
     LaunchedEffect(moving) {
         while (moving) {
-            kotlinx.coroutines.delay(DECOR_FRAME_MS)
+            nextBeat()
             shift.floatValue = (System.nanoTime() / 1_000_000 % WAVE_PERIOD_MS) / WAVE_PERIOD_MS.toFloat()
         }
     }

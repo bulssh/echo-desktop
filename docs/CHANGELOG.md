@@ -3,14 +3,20 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## À venir
+## 0.6.1 (en préparation)
 
 ### Modifié
 - **Style Material 3** : l'onde musicale et son réglage n'y sont plus. Le style Light les garde.
 - **Pochettes du style Material 3** : une forme par contenu. Carré arrondi pour un album, trèfle pour une playlist, biscuit pour une radio ou un mix. Le nom est centré dessous, et seuls les contenus présents sur l'ordinateur portent un repère. La première rangée de l'accueil suit la même règle.
 
+### Amélioré
+- **Accueil Deezer** : « Nouveautés pour toi » prend la place de « Flow, la bande-son de tes émotions », qui passe tout en bas.
+- **Animations** : elles avancent toutes au même rythme, ce qui redessine la fenêtre moins souvent pendant la lecture.
+
 ### Corrigé
 - **Style Material 3** : le coin arrondi des cartes ne coupe plus la première lettre du texte sous les pochettes.
+- **Reprise** : quand le premier chargement échoue après l'ouverture d'Echo, le titre reprend à la position enregistrée au lieu du début.
+- **Premier démarrage d'une version** : la préparation du démarrage rapide s'arrête quand Echo se ferme. Deux préparations pouvaient tourner en même temps.
 
 ## [0.6.0](releases/v0.6.0.md)
 

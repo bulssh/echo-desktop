@@ -25,6 +25,8 @@ class FeedState<T : Any>(
     private val scope: CoroutineScope,
     /** Told about each page received: whether it is the first one, its items and the delay (debug telemetry). */
     private val onPage: (first: Boolean, page: List<T>, ms: Long) -> Unit = { _, _, _ -> },
+    /** Puts the items received so far in the order to show; the flag tells whether there are more to come. */
+    private val arrange: ((items: List<T>, more: Boolean) -> List<T>)? = null,
     private val loadFeed: suspend () -> Feed<T>,
 ) {
     private val log = LoggerFactory.getLogger(FeedState::class.java)
@@ -45,6 +47,9 @@ class FeedState<T : Any>(
     private var feed: Feed<T>? = null
     private var paged: PagedData<T>? = null
     private var continuation: String? = null
+
+    /** In the order of the source, for [arrange]. */
+    private val received = mutableListOf<T>()
     private var job: Job? = null
 
     fun load() {
@@ -91,10 +96,17 @@ class FeedState<T : Any>(
     private suspend fun loadPage() {
         val p = paged ?: return
         val first = continuation == null
+        if (first) received.clear()
         val page = withContext(Dispatchers.IO) { p.loadPage(continuation) }
-        items += page.data
         continuation = page.continuation
         hasMore = page.continuation != null
+        if (arrange == null) {
+            items += page.data
+        } else {
+            received += page.data
+            val shown = arrange.invoke(received, hasMore)
+            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { items.clear(); items += shown }
+        }
         val ms = (System.nanoTime() - askedAt) / 1_000_000
         Telemetry.event("feed.page") {
             this["items"] = page.data.size; this["first"] = first; this["more"] = hasMore; this["tab"] = selectedTab?.title
