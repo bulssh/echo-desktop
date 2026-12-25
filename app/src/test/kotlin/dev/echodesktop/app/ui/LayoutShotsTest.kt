@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.echodesktop.app.ui.player.SidePanelTab
@@ -115,6 +117,10 @@ class LayoutShotsTest {
             Snapshot.withMutableSnapshot { navigator.root(screen) }
             EchoTheme(theme, true) { App(container, navigator, actions, themeStore, history) }
         }
+        overThePages(out, tracks, actions, themeStore, failures) { theme, screen ->
+            Snapshot.withMutableSnapshot { navigator.root(screen) }
+            EchoTheme(theme, true) { App(container, navigator, actions, themeStore, history) }
+        }
         val console = dev.echodesktop.core.telemetry.Telemetry.backend!!.console
         for (tab in dev.echodesktop.app.ui.screens.DiagnosticsTab.entries) {
             shot(out, "diagnostics-$tab", 1280, 800, failures) {
@@ -164,6 +170,31 @@ class LayoutShotsTest {
             }
         }
         store.setMode(ThemeMode.Glass)
+    }
+
+    /** Page of an album, page of an extension, and the dialogs. */
+    private fun overThePages(
+        out: File, tracks: List<Track>, actions: AppActions, store: ThemeStore, failures: MutableList<String>,
+        app: @Composable (ThemeSettings, Screen) -> Unit,
+    ) {
+        val id = dev.echodesktop.app.builtin.OfflineExtension.ID
+        val track = tracks.firstOrNull { it.album != null } ?: return
+        val album = Screen.Media(id, checkNotNull(track.album))
+        val dialogs = mapOf(
+            "None" to null, "CreatePlaylist" to DialogRequest.CreatePlaylist(id), "TrackAudio" to DialogRequest.TrackAudio(id, track),
+            "Confirm" to DialogRequest.Confirm("Delete playlist", "Delete \"Evening\"? This cannot be undone.") {},
+        )
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+            store.setMode(mode)
+            for ((name, dialog) in dialogs) {
+                actions.dialog.value = dialog
+                shot(out, "$mode-Album-$name", 1280, 800, failures) { app(store.settings.value, album) }
+            }
+            actions.dialog.value = null
+            shot(out, "$mode-ExtensionDetails", 1280, 800, failures) {
+                app(store.settings.value, Screen.ExtensionDetails(ExtensionType.MUSIC, id))
+            }
+        }
     }
 
     private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {

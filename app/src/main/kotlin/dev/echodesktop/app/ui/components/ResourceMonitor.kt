@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui.components
 
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.onTheme
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.Corners
 import androidx.compose.foundation.Canvas
@@ -70,12 +71,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-private val CpuColor = Color(0xFF7FB2FF)
-private val RamColor = Color(0xFFB794F6)
-private val NetColor = Color(0xFF5ED3E5)
-private val ReadColor = Color(0xFFF2B56B)
-private val WriteColor = Color(0xFFF07C7C)
-val EcoGreen = Color(0xFF4ADE80)
+private val CpuColor: Color @Composable get() = Color(0xFF7FB2FF).onTheme()
+private val RamColor: Color @Composable get() = Color(0xFFB794F6).onTheme()
+private val NetColor: Color @Composable get() = Color(0xFF5ED3E5).onTheme()
+private val ReadColor: Color @Composable get() = Color(0xFFF2B56B).onTheme()
+private val WriteColor: Color @Composable get() = Color(0xFFF07C7C).onTheme()
+val EcoGreen: Color @Composable get() = Color(0xFF4ADE80).onTheme()
 
 private fun locale(): Locale = I18n.locale
 private fun bytes(v: Long) = formatBytes(v, locale())

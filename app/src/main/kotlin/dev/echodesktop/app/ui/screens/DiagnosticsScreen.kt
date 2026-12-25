@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui.screens
 
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.TextSize
+import dev.echodesktop.app.ui.onTheme
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.app.ui.components.EchoSwitch
 import dev.echodesktop.app.ui.components.ChoiceChip
@@ -318,7 +319,7 @@ private fun Timeline(console: TelemetryConsole, session: String?, version: Int, 
             items(events.rows, key = { row -> row[events.columns.indexOf("session_id")] + "/" + row[events.columns.indexOf("seq")] }) { row ->
                 val id = row[events.columns.indexOf("seq")]
                 EventRow(events.columns, row, opened == id) { opened = if (opened == id) null else id }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
@@ -379,7 +380,7 @@ private fun Graphs(console: TelemetryConsole, session: String?, version: Int) {
     ) {
         // A desktop without a battery has no energy readings: those graphs are left out.
         items(METRICS.filter { it.column == "cpu_core_pct" || !series[it.column].isNullOrEmpty() }) { m ->
-            SeriesCard(tr(m.title), m.unit, series[m.column].orEmpty(), m.color)
+            SeriesCard(tr(m.title), m.unit, series[m.column].orEmpty(), m.color.onTheme())
         }
     }
 }

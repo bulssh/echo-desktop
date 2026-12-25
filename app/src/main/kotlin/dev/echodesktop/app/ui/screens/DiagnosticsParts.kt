@@ -165,7 +165,7 @@ internal fun DataTable(table: TelemetryTable, modifier: Modifier = Modifier) {
                 LazyColumn(Modifier.weight(1f)) {
                     itemsIndexed(table.rows) { _, row ->
                         Row { row.forEachIndexed { i, value -> Cell(value ?: "", widths[i], colors.onSurface) } }
-                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = colors.outlineVariant)
                     }
                 }
             }

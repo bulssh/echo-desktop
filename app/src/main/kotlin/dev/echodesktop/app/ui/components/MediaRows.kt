@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -118,6 +119,10 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     }
 }
 
+/** In a narrow window the album leaves its place to the title. */
+@Composable
+private fun hasRoomForAlbum() = LocalWindowInfo.current.containerDpSize.width >= 600.dp
+
 /** Column headers of a track table (#, title, album, duration). */
 @Composable
 fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
@@ -126,7 +131,7 @@ fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("#", Modifier.width(38.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.Center)
             Text(tr("Title"), Modifier.weight(1f).padding(start = 12.dp), color = muted, fontSize = TextSize.Small)
-            if (showAlbum) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = TextSize.Small)
+            if (showAlbum && hasRoomForAlbum()) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = TextSize.Small)
             Text(tr("Duration"), Modifier.width(56.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.End)
             Spacer(Modifier.width(44.dp))
         }
@@ -182,7 +187,7 @@ fun TrackRow(
                 if (LocalAvailability.current.isLocal(track)) {
                     Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = colors.onSurfaceVariant)
                 }
-                if (showAlbum) {
+                if (showAlbum && hasRoomForAlbum()) {
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                 }

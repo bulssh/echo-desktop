@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.i18n.tr
-import dev.echodesktop.app.ui.Tones
 
 /** What is on disk: downloaded track ids and the ids of downloaded albums / playlists. */
 data class Availability(val tracks: Set<String> = emptySet(), val collections: Set<String> = emptySet()) {
@@ -30,7 +29,7 @@ val LocalAvailability = compositionLocalOf { Availability() }
 /** "Local" (green check) or "Not downloaded" (cloud), under cards and in track rows. */
 @Composable
 fun AvailabilityLabel(local: Boolean, modifier: Modifier = Modifier) {
-    val tint = if (local) Tones.Green else MaterialTheme.colorScheme.onSurfaceVariant
+    val tint = if (local) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Icon(if (local) LineIcons.Check else LineIcons.Cloud, null, Modifier.size(12.dp), tint = tint)
         Text(if (local) tr("Local") else tr("Not downloaded"), fontSize = TextSize.Small, color = tint, maxLines = 1)

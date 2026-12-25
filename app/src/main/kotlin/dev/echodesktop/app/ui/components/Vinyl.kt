@@ -126,7 +126,7 @@ object VinylArt {
             val centre = Offset(size.width / 2, size.height / 2)
             rotate(angle, centre) {
                 drawCircle(Color(0xFF0E0F11), DISC * c, centre)
-                drawCircle(Color(0xFF4A4E57), DISC * c, centre, style = Stroke(0.03f * c))
+                drawCircle(Color(0xFF737985), DISC * c, centre, style = Stroke(0.05f * c))
                 grooves.forEach { drawCircle(Color(0xFF2A2C31), it * c, centre, style = Stroke(maxOf(0.5f, 0.012f * c))) }
                 drawArc(
                     Color(0xFFC8D2E1).copy(alpha = 0.16f), -60f, 35f, useCenter = true,

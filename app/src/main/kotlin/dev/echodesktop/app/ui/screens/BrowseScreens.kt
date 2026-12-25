@@ -216,7 +216,7 @@ private fun searchResults(query: String, extensionId: String, page: List<Shelf>,
 @Composable
 fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
