@@ -190,6 +190,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
+            shapedCover = remember(settingsVersion) { container.settings.app.getBoolean(dev.echodesktop.app.ui.screens.KEY_SHAPED_COVER) ?: true },
         )
         return
     }

@@ -37,6 +37,6 @@ object LyricsSearch {
             if (choice.lyrics.lyrics == null) loadLyrics(choice.lyrics) else choice.lyrics
         }.map { loaded ->
             loaded.lyrics?.toLines()?.takeIf { lines -> lines.any { it.text.isNotBlank() } }
-                ?.let { FoundLyrics(choice.source, LyricsTiming.checked(it, durationMs)) }
+                ?.let { FoundLyrics(choice.source, it, loaded.lyrics?.toWords()).checked(durationMs) }
         }
 }

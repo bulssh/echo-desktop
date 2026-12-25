@@ -363,7 +363,7 @@ class DownloadManager(
             if (sources.isEmpty()) { log.debug("No lyrics extension enabled: no lyrics saved for {}", audio.name); return }
             val found = LyricsFetcher.fetch(sources, context.extensionId, context.track, wantTimed = true)
             if (found == null) { log.info("No lyrics found for \"{}\"", context.track.title); return }
-            LrcFiles.write(audio, found.lines)
+            LrcFiles.write(audio, found.lines, found.words)
             log.info("Lyrics saved for \"{}\" from {} ({}, {} lines)", context.track.title, found.source,
                 if (found.timed) "synced" else "plain", found.lines.size)
         } catch (e: CancellationException) {

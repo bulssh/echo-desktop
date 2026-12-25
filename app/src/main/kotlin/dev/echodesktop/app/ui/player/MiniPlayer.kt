@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.isDark
@@ -74,7 +75,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** Size of the frameless mini player window. */
-val MiniPlayerSize = androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
+val MiniPlayerSize: androidx.compose.ui.unit.DpSize get() = if (Look.material3) androidx.compose.ui.unit.DpSize(360.dp, 128.dp) else androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
 
 /** Height of the live lyrics strip that opens above the mini player: three lyrics of two rows each, always whole. */
 val MiniLyricsHeight = 130.dp
@@ -84,10 +85,10 @@ fun miniPlayerSize(lyrics: Boolean) =
     if (lyrics) MiniPlayerSize.copy(height = MiniPlayerSize.height + MiniLyricsHeight) else MiniPlayerSize
 
 /** Opaque colour under the player strip, also given to the native window (white by default). */
-fun miniPaneColor(colors: ColorScheme): Color = if (colors.isDark) Tones.Background else Tones.LightBackground
+fun miniPaneColor(colors: ColorScheme): Color = if (Look.material3) colors.surfaceContainer else if (colors.isDark) Tones.Background else Tones.LightBackground
 
 /** Hairline around the strip, so that it stands out from the windows behind. */
-fun miniEdgeColor(colors: ColorScheme): Color = if (colors.isDark) Color(0xFF3A3D44) else Color(0xFFCDD1D7)
+fun miniEdgeColor(colors: ColorScheme): Color = if (Look.material3) colors.outlineVariant else if (colors.isDark) Color(0xFF3A3D44) else Color(0xFFCDD1D7)
 
 /**
  * Compact always-on-top player (desktop counterpart of Echo's home-screen widgets): a frameless
@@ -131,8 +132,19 @@ fun WindowScope.MiniPlayer(
     val edge = miniEdgeColor(colors)
     val pane = miniPaneColor(colors)
     // Without lyrics the window is opaque: every pixel is painted, even if it is a little larger than the strip.
-    Column(Modifier.fillMaxSize().then(if (lyrics == null) Modifier.background(pane) else Modifier)) {
-        if (lyrics != null) {
+    val joined = Look.material3 && lyrics != null
+    Column(
+        Modifier.fillMaxSize().then(if (joined) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
+            .then(if (lyrics == null || joined) Modifier.background(pane) else Modifier),
+    ) {
+        if (joined && lyrics != null) {
+            // Material 3: the lines are in a pane of the player, not over the desktop.
+            WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
+                Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 10.dp).clip(Corners.Card).background(colors.surface)) {
+                    MiniLyrics(player, lyrics, null, Modifier.fillMaxSize().padding(horizontal = 14.dp))
+                }
+            }
+        } else if (lyrics != null) {
             WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
                 MiniLyrics(player, lyrics, window, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
             }
@@ -140,7 +152,7 @@ fun WindowScope.MiniPlayer(
         MiniStrip(
             player, showsCover, notice, lyricsOpen = lyrics != null,
             onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose,
-            Modifier.then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
+            Modifier.then(if (lyrics != null && !joined) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
             draggable = { content -> WindowDraggableArea(Modifier.fillMaxSize()) { content() } },
             volumeButton = { MiniVolumeButton(volume, onVolume) },
         )
@@ -165,6 +177,9 @@ internal fun MiniStrip(
     val state by player.state.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
     val colors = MaterialTheme.colorScheme
+    if (Look.material3) {
+        return ExpressiveMiniStrip(player, notice, lyricsOpen, onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose, modifier, draggable, volumeButton)
+    }
     Box(
         Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier),
     ) {
@@ -289,8 +304,9 @@ private fun rememberLyricInk(window: java.awt.Window): LyricInk {
  * Lyrics without times cannot follow the voice: they say so, and are scrolled by hand.
  */
 @Composable
-private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window, modifier: Modifier) {
-    val ink = rememberLyricInk(window)
+private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window?, modifier: Modifier) {
+    // No window: the lines have a background of their own.
+    val ink = if (window != null) rememberLyricInk(window) else LyricInk(MaterialTheme.colorScheme.onSurface, Color.Transparent)
     val lines = lyrics.lines
     val timed = remember(lines) { lines?.any { it.startTime >= 0 } == true }
     var current by remember(lines) { androidx.compose.runtime.mutableIntStateOf(-1) }
@@ -305,7 +321,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
             dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = ink.text)
         }
         lines.isNullOrEmpty() -> Box(modifier, contentAlignment = Alignment.BottomStart) { Text(tr("No lyrics found"), style = small) }
-        else -> MiniLyricLines(lines, current, timed, ink, small, modifier)
+        else -> MiniLyricLines(lines, current, timed, ink, small, modifier, lyrics.words.takeIf { Look.material3 }, remember(player) { LyricClock(player) })
     }
 }
 
@@ -328,7 +344,10 @@ internal fun MiniLyricLines(
     ink: LyricInk,
     small: androidx.compose.ui.text.TextStyle,
     modifier: Modifier,
+    words: List<List<Lyrics.Item>>? = null,
+    clock: LyricClock? = null,
 ) {
+    val light = if (Look.material3) lyricLight() else null
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var placed by remember(lines) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(lines, current) {
@@ -353,7 +372,8 @@ internal fun MiniLyricLines(
             val style = androidx.compose.ui.text.TextStyle(
                 fontSize = 14.sp,
                 fontWeight = if (sung) FontWeight(700) else FontWeight(500),
-                color = ink.text, shadow = ink.shadow, lineHeight = 18.sp,
+                color = if (light == null) ink.text else if (sung) light.sung else MaterialTheme.colorScheme.onSurfaceVariant,
+                shadow = ink.shadow, lineHeight = 18.sp, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily,
             )
             Box(
                 // Same size for every line (a scale, not a font change), so heights never jump mid-scroll.
@@ -378,7 +398,11 @@ internal fun MiniLyricLines(
                         style = style.copy(fontWeight = FontWeight(700)), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(text, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                var layout by remember(text) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+                val byWord = if (sung && clock != null && light != null) {
+                    Modifier.wordLight(true, remember(line, words) { sungWords(line.text, words?.getOrNull(i).orEmpty()) }, { layout }, clock, light)
+                } else Modifier
+                Text(text, byWord, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it })
             }
         }
     }

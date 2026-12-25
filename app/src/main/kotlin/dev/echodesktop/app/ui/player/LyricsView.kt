@@ -87,8 +87,8 @@ import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrcFiles
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.lyrics.LyricsFetcher
-import dev.echodesktop.core.lyrics.LyricsTiming
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -177,7 +177,11 @@ private object LyricsMemory {
 }
 
 /** Lyrics of the current track as they load: [lines] stays null while [loading] or when none were found. */
-class TrackLyrics(val lines: List<Lyrics.Item>?, val loading: Boolean, val source: String?)
+class TrackLyrics(
+    val lines: List<Lyrics.Item>?, val loading: Boolean, val source: String?,
+    /** Times of the words of each line, when the source gives them. */
+    val words: List<List<Lyrics.Item>>? = null,
+)
 
 /**
  * Finds the lyrics of the track being played: the .lrc saved with a download or next to a local
@@ -198,6 +202,7 @@ fun rememberTrackLyrics(
     var lines by remember(track?.id) { mutableStateOf<List<Lyrics.Item>?>(null) }
     var loading by remember(track?.id) { mutableStateOf(true) }
     var source by remember(track?.id) { mutableStateOf<String?>(null) }
+    var words by remember(track?.id) { mutableStateOf<List<List<Lyrics.Item>>?>(null) }
     LaunchedEffect(track?.id, sources.map { it.id }, LyricsMemory.choices) {
         loading = true
         lines = null
@@ -205,7 +210,7 @@ fun rememberTrackLyrics(
         val start = System.nanoTime()
         // The queue item's id is the one downloads and playback match on (the loaded track may differ).
         val audio = withContext(Dispatchers.IO) { runCatching { localAudio(item.extensionId, item.track.id) }.getOrNull()?.takeIf { it.isFile } }
-        val saved = audio?.let { withContext(Dispatchers.IO) { LrcFiles.read(it) } }
+        val saved = audio?.let { withContext(Dispatchers.IO) { LrcFiles.load(it, tr("this computer")) } }
         // The search is matched on the duration: without one in the track, wait a moment for the player's.
         val duration = track.duration?.takeIf { it > 0 } ?: withTimeoutOrNull(DURATION_WAIT_MS) {
             player.state.first { !it.isLoading || it.error != null }
@@ -214,16 +219,17 @@ fun rememberTrackLyrics(
         val chosen = LyricsMemory.chosen(item.extensionId, item.track.id)
         val found = when {
             chosen != null -> chosen
-            saved != null -> FoundLyrics(tr("this computer"), LyricsTiming.checked(saved, duration))
+            saved != null -> saved.checked(duration)
             else -> LyricsMemory.getOrSearch(item.extensionId, item.track.id) {
                 LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true, durationMs = duration)
             }?.also { fetched ->
                 // A downloaded file without saved lyrics keeps them from now on: no more requests for it.
                 if (audio != null && keepLyricsFor(audio)) {
-                    withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, fetched.lines) } }
+                    withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, fetched.lines, fetched.words) } }
                 }
             }
         }
+        words = found?.words
         lines = found?.lines
         source = found?.source
         Telemetry.event("lyrics.result") {
@@ -236,7 +242,7 @@ fun rememberTrackLyrics(
         }
         loading = false
     }
-    return TrackLyrics(lines, loading, source)
+    return TrackLyrics(lines, loading, source, words)
 }
 
 @Composable
@@ -270,7 +276,7 @@ fun LyricsView(
                 // A downloaded file keeps the chosen lyrics, in place of the wrong ones.
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        localAudio(playing.extensionId, playing.track.id)?.takeIf { it.isFile && keepLyricsFor(it) }?.let { LrcFiles.write(it, found.lines) }
+                        localAudio(playing.extensionId, playing.track.id)?.takeIf { it.isFile && keepLyricsFor(it) }?.let { LrcFiles.write(it, found.lines, found.words) }
                     }
                 }
                 LyricsMemory.choose(playing.extensionId, playing.track.id, found)
@@ -279,7 +285,7 @@ fun LyricsView(
         )
     }
     if (openPicker != null) {
-        OpenLyrics(player, lines, loading, source, noteMissing = sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) })
+        OpenLyrics(player, lines, found.words, loading, source, noteMissing = sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) })
         return
     }
     Box(Modifier.fillMaxSize().clipToBounds()) {
@@ -301,7 +307,7 @@ fun LyricsView(
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
                 lines == null -> Text(tr("No lyrics found"), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> SyncedLyrics(player, lines, LyricsPlace.Panel, Modifier.weight(1f).fillMaxWidth())
+                else -> SyncedLyrics(player, lines, found.words, LyricsPlace.Panel, Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -330,7 +336,7 @@ fun LyricsView(
                             Spacer(Modifier.height(12.dp))
                             Box(Modifier.widthIn(max = coverSize + 80.dp)) { PlayerControls(player) }
                         }
-                        SyncedLyrics(player, shown, LyricsPlace.FullScreen, Modifier.weight(0.6f).fillMaxSize())
+                        SyncedLyrics(player, shown, found.words, LyricsPlace.FullScreen, Modifier.weight(0.6f).fillMaxSize())
                     }
                 }
                 RoundButton(LineIcons.Close, tr("Exit full screen (Esc)"), Modifier.align(Alignment.TopEnd).padding(12.dp), size = 40.dp) { fullScreen = false }
@@ -345,13 +351,13 @@ private fun sourceLabel(source: String?, lines: List<Lyrics.Item>?): String = so
 
 /** Lyrics of the full player: straight on its background, with their source underneath. */
 @Composable
-private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, loading: Boolean, source: String?, noteMissing: Boolean) {
+private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, words: List<List<Lyrics.Item>>?, loading: Boolean, source: String?, noteMissing: Boolean) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.align(Alignment.Center), tag = "lyrics", color = MaterialTheme.colorScheme.onSurface)
                 lines == null -> Text(tr("No lyrics found"), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> SyncedLyrics(player, lines, LyricsPlace.Open, Modifier.fillMaxSize())
+                else -> SyncedLyrics(player, lines, words, LyricsPlace.Open, Modifier.fillMaxSize())
             }
         }
         if (noteMissing) BetterLyricsNote(Modifier.padding(start = 8.dp))
@@ -382,7 +388,7 @@ private fun BetterLyricsNote(modifier: Modifier = Modifier) {
  * Nothing animates between line changes, and the view only recomposes when the sung line changes.
  */
 @Composable
-private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, place: LyricsPlace, modifier: Modifier) {
+private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, words: List<List<Lyrics.Item>>?, place: LyricsPlace, modifier: Modifier) {
     // The full player keeps the sung line in the upper part, so that more of the next ones show.
     val anchor = if (place == LyricsPlace.Open) OPEN_ANCHOR else 0.5f
     val timed = remember(lines) { lines.any { it.startTime >= 0 } }
@@ -391,6 +397,7 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, pla
         if (!timed) return@LaunchedEffect
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
     }
+    val clock = remember(player) { LyricClock(player) }
     val listState = rememberLazyListState()
     var follow by remember(lines) { mutableStateOf(true) }
     var userScrolls by remember { mutableIntStateOf(0) }
@@ -426,6 +433,13 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, pla
                 .then(if (fade != null) Modifier.onGloballyPositioned { fade.listTop = it.positionInWindow().y; fade.listHeight = it.size.height.toFloat() } else Modifier),
         ) {
             itemsIndexed(lines) { i, line ->
+                if (Look.material3) {
+                    val size = when (place) { LyricsPlace.Panel -> 17f; LyricsPlace.FullScreen -> 28f; LyricsPlace.Open -> openSize * 0.72f }
+                    return@itemsIndexed ExpressiveLyricLine(
+                        line.text, words?.getOrNull(i).orEmpty(), clock, if (timed && current >= 0) i - current else null, focus = follow, timed, size,
+                        Modifier.edgeFade(fade), if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
+                    )
+                }
                 LyricLine(
                     line.text,
                     fade = fade,

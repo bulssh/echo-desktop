@@ -17,9 +17,22 @@ fun Lyrics.Lyric.toLines(): List<Lyrics.Item> = when (this) {
     }
 }
 
+/** Times of the words of each line of [toLines], when the source gives them. */
+fun Lyrics.Lyric.toWords(): List<List<Lyrics.Item>>? = (this as? Lyrics.WordByWord)?.list?.filter { it.isNotEmpty() }
+
 /** Lyrics found for a track, with the name of the extension that gave them. */
-data class FoundLyrics(val source: String, val lines: List<Lyrics.Item>) {
+data class FoundLyrics(
+    val source: String, val lines: List<Lyrics.Item>,
+    /** Times of the words, line by line as in [lines]; null when only the lines have one. */
+    val words: List<List<Lyrics.Item>>? = null,
+) {
     val timed: Boolean get() = lines.any { it.startTime >= 0 }
+
+    /** Without the timings of another version of the song. */
+    fun checked(durationMs: Long?): FoundLyrics {
+        val kept = LyricsTiming.checked(lines, durationMs)
+        return if (kept === lines) this else copy(lines = kept, words = null)
+    }
 }
 
 /** Timings checked against the audio: lyrics of a longer version of a song run past its end. */
@@ -110,17 +123,51 @@ object LrcFiles {
     }
 
     /** Lyrics saved next to [audio], or null. Never throws. */
-    fun read(audio: File): List<Lyrics.Item>? = runCatching {
+    fun read(audio: File): List<Lyrics.Item>? = load(audio, "")?.lines
+
+    /** The same, with the times of the words when they were saved too, and [source] as their origin. */
+    fun load(audio: File, source: String): FoundLyrics? = runCatching {
         val file = sidecar(audio)
         if (!file.isFile || file.length() > MAX_BYTES) return null
-        parse(file.readText()).takeIf { lines -> lines.any { it.text.isNotBlank() } }
+        val text = file.readText()
+        parse(text).takeIf { lines -> lines.any { it.text.isNotBlank() } }?.let { FoundLyrics(source, it, parseWords(text, it)) }
     }.getOrNull()
 
+    /**
+     * The times of the words, one tag per line that has some: `[echowords:<line start>|<letters>,<start>,<end>|…]`.
+     * Other players skip a tag they do not know, where the usual `<mm:ss.xx>` marks would show up in the text of many.
+     */
+    fun formatWords(words: List<List<Lyrics.Item>>): String = words.filter { it.isNotEmpty() }.joinToString("") { line ->
+        line.joinToString("|", "[$WORDS${line.first().startTime / 10 * 10}|", "]\n") { "${it.text.length},${it.startTime},${it.endTime}" }
+    }
+
+    /** Words of [lines] from their tags; null when there is none, or when the text has changed since. */
+    fun parseWords(content: String, lines: List<Lyrics.Item>): List<List<Lyrics.Item>>? {
+        val tags = content.lineSequence().map { it.trim() }.filter { it.startsWith("[$WORDS") && it.endsWith("]") }.mapNotNull { tag ->
+            val parts = tag.removePrefix("[$WORDS").removeSuffix("]").split('|')
+            val start = parts.first().toLongOrNull() ?: return@mapNotNull null
+            start to parts.drop(1).map { w -> w.split(',').mapNotNull { it.toLongOrNull() }.takeIf { it.size == 3 } ?: return@mapNotNull null }
+        }.toMap()
+        if (tags.isEmpty()) return null
+        return lines.map { line ->
+            val times = tags[line.startTime] ?: return@map emptyList()
+            var at = 0
+            val found = times.map { (length, start, end) ->
+                val to = (at + length.toInt()).coerceIn(at, line.text.length)
+                Lyrics.Item(line.text.substring(at, to), start, end).also { at = to }
+            }
+            // The spaces at the ends of the line are not saved.
+            if (kotlin.math.abs(times.sumOf { it[0] } - line.text.length) <= 2) found else emptyList()
+        }.takeIf { all -> all.any { it.isNotEmpty() } }
+    }
+
+    private const val WORDS = "echowords:"
+
     /** Saves [lines] next to [audio]; written to a temporary file first so a crash never leaves half a file. */
-    fun write(audio: File, lines: List<Lyrics.Item>): File {
+    fun write(audio: File, lines: List<Lyrics.Item>, words: List<List<Lyrics.Item>>? = null): File {
         val target = sidecar(audio)
         val tmp = File(target.parentFile, target.name + ".part")
-        tmp.writeText(format(lines))
+        tmp.writeText(format(lines) + words?.let(::formatWords).orEmpty())
         if (!tmp.renameTo(target)) {
             target.delete()
             check(tmp.renameTo(target)) { "Cannot save ${target.name}" }
@@ -207,7 +254,7 @@ object LyricsFetcher {
                     else -> "another artist, kept if nothing better is found"
                 },
             )
-            val answer = Answer(FoundLyrics(ext.name, LyricsTiming.checked(lines, durationMs)), fits && sameArtist)
+            val answer = Answer(FoundLyrics(ext.name, lines, lyrics.lyrics?.toWords()).checked(durationMs), fits && sameArtist)
             if (answer.fits) return answer
             if (other == null) other = answer
         }

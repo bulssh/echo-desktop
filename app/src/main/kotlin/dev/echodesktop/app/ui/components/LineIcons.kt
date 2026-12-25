@@ -13,6 +13,13 @@ import androidx.compose.ui.unit.dp
  * Tinted like any other icon by [androidx.compose.material3.Icon].
  */
 object LineIcons {
+    /** First, since the icons below are built from it. The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" are for [dev.echodesktop.app.ui.m3.Signs]. */
+    private val symbols: Map<String, String> by lazy {
+        LineIcons::class.java.getResourceAsStream("/material3/symbols.txt")!!.bufferedReader().useLines { lines ->
+            lines.filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
+        }
+    }
+
     val Home = icon("home", "m3 10 9-7 9 7v10h-6v-6H9v6H3z")
     val Search = icon("search", circle(11f, 11f, 7f), "m16 16 4 4")
     val Refresh = icon("refresh", "M20 12a8 8 0 1 1-2.5-5.8L20 8.5M20 4v4.5h-4.5")
@@ -71,13 +78,6 @@ object LineIcons {
     /** Path data of a circle, for the icons drawn with circles. */
     private fun circle(cx: Float, cy: Float, r: Float) =
         "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
-
-    /** The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" are for [dev.echodesktop.app.ui.m3.Signs]. */
-    private val symbols: Map<String, String> by lazy {
-        LineIcons::class.java.getResourceAsStream("/material3/symbols.txt")!!.bufferedReader().useLines { lines ->
-            lines.filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
-        }
-    }
 
     fun symbol(name: String, autoMirror: Boolean = false): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror)
