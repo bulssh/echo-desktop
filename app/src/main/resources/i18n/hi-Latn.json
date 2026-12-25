@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Sign in karo, poora hone par window khud band ho jayegi.",
 "{} ran into an internal error": "{} mein ek internal error aaya",
 "Playback cache size": "Playback cache ka size",
-"Tracks already played are read again without being downloaded": "Pehle sune gaye tracks dobara download kiye bina chalte hain"
+"Tracks already played are read again without being downloaded": "Pehle sune gaye tracks dobara download kiye bina chalte hain",
+"Developer": "Developer",
+"Developer mode": "Developer mode",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Technical tools dikhata hai: diagnostics, resource monitor, logs. Chhupane par unki settings nahi badalti."
 }

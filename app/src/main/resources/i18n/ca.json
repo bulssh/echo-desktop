@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Inicieu la sessió, la finestra es tancarà sola en acabar.",
 "{} ran into an internal error": "S'ha produït un error intern a {}",
 "Playback cache size": "Mida de la memòria cau de reproducció",
-"Tracks already played are read again without being downloaded": "Les pistes ja escoltades es tornen a reproduir sense baixar-les de nou"
+"Tracks already played are read again without being downloaded": "Les pistes ja escoltades es tornen a reproduir sense baixar-les de nou",
+"Developer": "Desenvolupador",
+"Developer mode": "Mode de desenvolupador",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Mostra les eines tècniques: diagnòstic, monitor de recursos, registres. La seva configuració no canvia quan s'amaguen."
 }

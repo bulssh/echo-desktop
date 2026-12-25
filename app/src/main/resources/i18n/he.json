@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "היכנסו לחשבון, החלון ייסגר מעצמו בסיום.",
 "{} ran into an internal error": "אירעה שגיאה פנימית ב-{}",
 "Playback cache size": "גודל מטמון ההשמעה",
-"Tracks already played are read again without being downloaded": "רצועות שכבר הושמעו מושמעות שוב בלי להוריד אותן"
+"Tracks already played are read again without being downloaded": "רצועות שכבר הושמעו מושמעות שוב בלי להוריד אותן",
+"Developer": "מפתחים",
+"Developer mode": "מצב מפתחים",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "מציג את הכלים הטכניים: אבחון, מעקב משאבים, יומנים. ההגדרות שלהם אינן משתנות כשהם מוסתרים."
 }

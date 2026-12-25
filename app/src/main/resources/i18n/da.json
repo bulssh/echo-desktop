@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Log ind, vinduet lukker af sig selv, når det er klaret.",
 "{} ran into an internal error": "Der opstod en intern fejl i {}",
 "Playback cache size": "Størrelse på afspilningscache",
-"Tracks already played are read again without being downloaded": "Numre, der allerede er afspillet, afspilles igen uden at blive hentet"
+"Tracks already played are read again without being downloaded": "Numre, der allerede er afspillet, afspilles igen uden at blive hentet",
+"Developer": "Udvikler",
+"Developer mode": "Udviklertilstand",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Viser de tekniske værktøjer: diagnosticering, ressourceovervågning, logfiler. Deres indstillinger ændres ikke, når de skjules."
 }

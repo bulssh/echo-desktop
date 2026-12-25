@@ -54,6 +54,7 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.ui.ThemeMode
 import dev.echodesktop.app.ui.ThemeStore
+import dev.echodesktop.app.ui.UiPrefs
 import dev.echodesktop.app.ui.components.Labeled
 import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.core.playback.AudioEffects
@@ -160,24 +161,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS, it)
             }
-            Toggle(tr("Background gradient"), null, store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BG_GRADIENT) ?: true) {
-                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BG_GRADIENT, it)
+            Toggle(tr("Background gradient"), null, store.getBoolean(UiPrefs.KEY_BG_GRADIENT) ?: true) {
+                store.putBoolean(UiPrefs.KEY_BG_GRADIENT, it)
             }
-            Toggle(tr("Scroll bar"), null, store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR) ?: true) {
-                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_SCROLLBAR, it)
+            Toggle(tr("Scroll bar"), null, store.getBoolean(UiPrefs.KEY_SCROLLBAR) ?: true) {
+                store.putBoolean(UiPrefs.KEY_SCROLLBAR, it)
             }
-            Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER) ?: false) {
-                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_BIG_COVER, it)
+            Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(UiPrefs.KEY_BIG_COVER) ?: false) {
+                store.putBoolean(UiPrefs.KEY_BIG_COVER, it)
             }
             Toggle(tr("Interface colors from the cover"), tr("The accent color follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER, it)
-            }
-        }
-
-        Telemetry.backend?.console?.let { console ->
-            Section(tr("Telemetry")) {
-                TelemetrySwitch(console)
-                OutlinedButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
             }
         }
 
@@ -198,10 +192,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                             shape = MaterialTheme.shapes.small, label = { Text(label) })
                     }
                 }
-            }
-            Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
-                store.getBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
-                store.putBoolean(dev.echodesktop.app.ui.UiPrefs.KEY_RESOURCE_MONITOR, it)
             }
         }
 
@@ -369,8 +359,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                             .onFailure { container.events.errors.emit(it) }
                     }
                 }) { Text(tr("Import settings")) }
-                OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
-                OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
             }
             var kept by remember { mutableStateOf<Long?>(null) }
             LaunchedEffect(Unit) { kept = withContext(kotlinx.coroutines.Dispatchers.IO) { container.streamCache.usedBytes() } }
@@ -420,7 +408,26 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }) { Text(tr("Copy")) }
             }
             Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall)
-            Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall)
+        }
+
+        Section(tr("Developer")) {
+            val developer = UiPrefs.developerMode(store)
+            Toggle(tr("Developer mode"), tr("Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden."), developer) {
+                store.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, it)
+            }
+            if (developer) {
+                Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
+                    store.getBoolean(UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
+                    store.putBoolean(UiPrefs.KEY_RESOURCE_MONITOR, it)
+                }
+                Telemetry.backend?.console?.let { TelemetrySwitch(it) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (Telemetry.backend != null) OutlinedButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
+                    OutlinedButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
+                    OutlinedButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
+                }
+                Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

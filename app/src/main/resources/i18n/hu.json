@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Jelentkezzen be, az ablak a végén magától bezárul.",
 "{} ran into an internal error": "Belső hiba történt itt: {}",
 "Playback cache size": "Lejátszási gyorsítótár mérete",
-"Tracks already played are read again without being downloaded": "A már lejátszott számok újbóli letöltés nélkül szólalnak meg"
+"Tracks already played are read again without being downloaded": "A már lejátszott számok újbóli letöltés nélkül szólalnak meg",
+"Developer": "Fejlesztő",
+"Developer mode": "Fejlesztői mód",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Megjeleníti a technikai eszközöket: diagnosztika, erőforrás-figyelő, naplók. Beállításaik elrejtve sem változnak."
 }

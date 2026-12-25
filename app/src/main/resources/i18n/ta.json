@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "உள்நுழையவும், முடிந்ததும் சாளரம் தானாக மூடப்படும்.",
 "{} ran into an internal error": "{} இல் உள் பிழை ஏற்பட்டது",
 "Playback cache size": "இயக்கத் தற்காலிகச் சேமிப்பின் அளவு",
-"Tracks already played are read again without being downloaded": "ஏற்கனவே கேட்ட பாடல்கள் மீண்டும் பதிவிறக்காமல் இயங்கும்"
+"Tracks already played are read again without being downloaded": "ஏற்கனவே கேட்ட பாடல்கள் மீண்டும் பதிவிறக்காமல் இயங்கும்",
+"Developer": "உருவாக்குநர்",
+"Developer mode": "உருவாக்குநர் பயன்முறை",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "தொழில்நுட்பக் கருவிகளைக் காட்டும்: கண்டறிதல், வளக் கண்காணிப்பு, பதிவுகள். மறைத்தாலும் அவற்றின் அமைப்புகள் மாறாது."
 }

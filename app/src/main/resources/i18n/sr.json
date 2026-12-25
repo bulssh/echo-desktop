@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Пријавите се, прозор ће се сам затворити на крају.",
 "{} ran into an internal error": "Дошло је до унутрашње грешке у {}",
 "Playback cache size": "Величина кеша репродукције",
-"Tracks already played are read again without being downloaded": "Већ пуштане песме се поново пуштају без преузимања"
+"Tracks already played are read again without being downloaded": "Већ пуштане песме се поново пуштају без преузимања",
+"Developer": "Програмер",
+"Developer mode": "Програмерски режим",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Приказује техничке алатке: дијагностику, праћење ресурса, дневнике. Њихова подешавања се не мењају када су скривене."
 }

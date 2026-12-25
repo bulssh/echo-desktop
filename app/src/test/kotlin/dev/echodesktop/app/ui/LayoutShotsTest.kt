@@ -57,6 +57,8 @@ class LayoutShotsTest {
         AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
         val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
         AppTelemetry.connect(container)
+        // With the technical tools: the fullest interface.
+        container.settings.app.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, true)
         // Same image loader as the application (Main.kt).
         dev.echodesktop.app.ImageCache.install(File(paths.cache, "images"), container.settings.app)
         dev.echodesktop.app.builtin.LocalCovers.install(File(paths.cache, "local-covers"))

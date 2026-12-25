@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Hãy đăng nhập, cửa sổ sẽ tự đóng khi hoàn tất.",
 "{} ran into an internal error": "Đã xảy ra lỗi nội bộ trong {}",
 "Playback cache size": "Kích thước bộ nhớ đệm phát nhạc",
-"Tracks already played are read again without being downloaded": "Các bài đã nghe được phát lại mà không cần tải lại"
+"Tracks already played are read again without being downloaded": "Các bài đã nghe được phát lại mà không cần tải lại",
+"Developer": "Nhà phát triển",
+"Developer mode": "Chế độ nhà phát triển",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Hiện các công cụ kỹ thuật: chẩn đoán, theo dõi tài nguyên, nhật ký. Cài đặt của chúng không đổi khi bị ẩn."
 }

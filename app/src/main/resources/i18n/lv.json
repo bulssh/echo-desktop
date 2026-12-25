@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Piesakieties, logs pēc tam aizvērsies pats.",
 "{} ran into an internal error": "Iekšēja kļūda: {}",
 "Playback cache size": "Atskaņošanas kešatmiņas lielums",
-"Tracks already played are read again without being downloaded": "Jau atskaņotie ieraksti tiek atskaņoti bez atkārtotas lejupielādes"
+"Tracks already played are read again without being downloaded": "Jau atskaņotie ieraksti tiek atskaņoti bez atkārtotas lejupielādes",
+"Developer": "Izstrādātājs",
+"Developer mode": "Izstrādātāja režīms",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Rāda tehniskos rīkus: diagnostiku, resursu pārraugu, žurnālus. Paslēpjot to iestatījumi nemainās."
 }

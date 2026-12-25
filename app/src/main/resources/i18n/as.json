@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "ছাইন ইন কৰক, শেষ হ'লে ৱিণ্ড'খন নিজে বন্ধ হ'ব।",
 "{} ran into an internal error": "{}ত এটা আভ্যন্তৰীণ ত্ৰুটি হ'ল",
 "Playback cache size": "প্লেবেক কেশ্বৰ আকাৰ",
-"Tracks already played are read again without being downloaded": "আগতে বজোৱা গীত পুনৰ ডাউনল'ড নকৰাকৈ বজোৱা হয়"
+"Tracks already played are read again without being downloaded": "আগতে বজোৱা গীত পুনৰ ডাউনল'ড নকৰাকৈ বজোৱা হয়",
+"Developer": "ডেভেলপাৰ",
+"Developer mode": "ডেভেলপাৰ ম'ড",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "কাৰিকৰী সঁজুলি দেখুৱায়: ডায়েগন'ষ্টিক, সম্পদ মনিটৰ, লগ। লুকুৱালেও সিহঁতৰ ছেটিং সলনি নহয়।"
 }

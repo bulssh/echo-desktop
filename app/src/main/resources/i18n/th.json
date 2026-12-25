@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "ลงชื่อเข้าใช้ หน้าต่างจะปิดเองเมื่อเสร็จสิ้น",
 "{} ran into an internal error": "เกิดข้อผิดพลาดภายในใน {}",
 "Playback cache size": "ขนาดแคชการเล่น",
-"Tracks already played are read again without being downloaded": "เพลงที่เคยเล่นแล้วจะเล่นซ้ำโดยไม่ต้องดาวน์โหลดใหม่"
+"Tracks already played are read again without being downloaded": "เพลงที่เคยเล่นแล้วจะเล่นซ้ำโดยไม่ต้องดาวน์โหลดใหม่",
+"Developer": "นักพัฒนา",
+"Developer mode": "โหมดนักพัฒนา",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "แสดงเครื่องมือทางเทคนิค: การวินิจฉัย ตัวตรวจสอบทรัพยากร บันทึก การตั้งค่าจะไม่เปลี่ยนเมื่อซ่อนไว้"
 }

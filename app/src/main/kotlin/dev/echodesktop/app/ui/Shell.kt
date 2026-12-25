@@ -140,6 +140,7 @@ fun Sidebar(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     spinning: Boolean = false,
+    developerMode: Boolean = false,
     playlists: List<dev.brahmkshatriya.echo.common.models.Playlist> = emptyList(),
     onOpenPlaylist: (dev.brahmkshatriya.echo.common.models.Playlist) -> Unit = {},
     onNewPlaylist: (() -> Unit)? = null,
@@ -172,7 +173,7 @@ fun Sidebar(
         SectionLabel(tr("Application"), compact)
         NavEntry(navigator, Screen.Extensions, tr("Extensions"), LineIcons.Puzzle, compact)
         NavEntry(navigator, Screen.Settings, tr("Settings"), LineIcons.Settings, compact)
-        if (Telemetry.backend != null) NavEntry(navigator, Screen.Diagnostics, tr("Diagnostics"), LineIcons.Activity, compact)
+        if (developerMode && Telemetry.backend != null) NavEntry(navigator, Screen.Diagnostics, tr("Diagnostics"), LineIcons.Activity, compact)
         // Quick access to the playlists of the current source; the list scrolls on its own.
         Column(if (low) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (playlists.isNotEmpty() || onNewPlaylist != null) {

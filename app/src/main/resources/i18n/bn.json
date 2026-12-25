@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "সাইন ইন করুন, শেষ হলে উইন্ডোটি নিজেই বন্ধ হবে।",
 "{} ran into an internal error": "{}-এ একটি অভ্যন্তরীণ ত্রুটি হয়েছে",
 "Playback cache size": "প্লেব্যাক ক্যাশের আকার",
-"Tracks already played are read again without being downloaded": "আগে বাজানো ট্র্যাক আবার ডাউনলোড না করেই বাজে"
+"Tracks already played are read again without being downloaded": "আগে বাজানো ট্র্যাক আবার ডাউনলোড না করেই বাজে",
+"Developer": "ডেভেলপার",
+"Developer mode": "ডেভেলপার মোড",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "প্রযুক্তিগত টুল দেখায়: ডায়াগনস্টিকস, রিসোর্স মনিটর, লগ। লুকানো থাকলেও সেগুলোর সেটিংস একই থাকে।"
 }

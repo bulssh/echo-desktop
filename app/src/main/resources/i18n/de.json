@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Melden Sie sich an, das Fenster schließt sich danach von selbst.",
 "{} ran into an internal error": "Interner Fehler in {}",
 "Playback cache size": "Größe des Wiedergabecaches",
-"Tracks already played are read again without being downloaded": "Bereits gespielte Titel werden ohne erneutes Herunterladen abgespielt"
+"Tracks already played are read again without being downloaded": "Bereits gespielte Titel werden ohne erneutes Herunterladen abgespielt",
+"Developer": "Entwickler",
+"Developer mode": "Entwicklermodus",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zeigt die technischen Werkzeuge: Diagnose, Ressourcenmonitor, Protokolle. Ihre Einstellungen bleiben beim Ausblenden unverändert."
 }

@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "साइन इन करें, पूरा होने पर विंडो अपने आप बंद हो जाएगी।",
 "{} ran into an internal error": "{} में एक आंतरिक त्रुटि हुई",
 "Playback cache size": "प्लेबैक कैश का आकार",
-"Tracks already played are read again without being downloaded": "पहले सुने गए ट्रैक दोबारा डाउनलोड किए बिना चलते हैं"
+"Tracks already played are read again without being downloaded": "पहले सुने गए ट्रैक दोबारा डाउनलोड किए बिना चलते हैं",
+"Developer": "डेवलपर",
+"Developer mode": "डेवलपर मोड",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "तकनीकी टूल दिखाता है: डायग्नोस्टिक्स, संसाधन मॉनिटर, लॉग। छिपाने पर उनकी सेटिंग नहीं बदलती।"
 }

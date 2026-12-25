@@ -213,11 +213,12 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         val enginePaused = container.player?.engineState?.let { flow ->
             remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
         }
+        val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
         val sidebar: @Composable (Boolean, Modifier) -> Unit = { compact, sidebarModifier ->
             Sidebar(
                 navigator, current, musicList, onSelect = { container.extensions.select(it); drawerOpen = false },
                 modifier = sidebarModifier, compact = compact, spinning = playerState?.value?.current != null && enginePaused == false,
-                playlists = sidebarPlaylists,
+                playlists = sidebarPlaylists, developerMode = prefs.developerMode,
                 waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
                     {
                         dev.echodesktop.app.ui.components.Waveform(
@@ -260,7 +261,6 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 sidebar(compactSidebar, Modifier)
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
             // The top bar has no background of its own: the page (and its gradient) shows through it.
             Column(
                 Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background).let {

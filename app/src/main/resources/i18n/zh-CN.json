@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "请登录，完成后窗口会自动关闭。",
 "{} ran into an internal error": "{} 发生内部错误",
 "Playback cache size": "播放缓存大小",
-"Tracks already played are read again without being downloaded": "播放过的曲目再次播放时无需重新下载"
+"Tracks already played are read again without being downloaded": "播放过的曲目再次播放时无需重新下载",
+"Developer": "开发者",
+"Developer mode": "开发者模式",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "显示技术工具：诊断、资源监视器、日志。隐藏后其设置保持不变。"
 }

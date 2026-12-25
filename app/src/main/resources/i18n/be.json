@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Увайдзіце, акно закрыецца само, калі ўсё будзе гатова.",
 "{} ran into an internal error": "Унутраная памылка ў {}",
 "Playback cache size": "Памер кэша прайгравання",
-"Tracks already played are read again without being downloaded": "Ужо праслуханыя трэкі прайграваюцца без паўторнага спампоўвання"
+"Tracks already played are read again without being downloaded": "Ужо праслуханыя трэкі прайграваюцца без паўторнага спампоўвання",
+"Developer": "Распрацоўшчык",
+"Developer mode": "Рэжым распрацоўшчыка",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Паказвае тэхнічныя інструменты: дыягностыку, манітор рэсурсаў, журналы. Калі яны схаваныя, іх налады не мяняюцца."
 }

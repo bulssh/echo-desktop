@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Conectați-vă, fereastra se închide singură la final.",
 "{} ran into an internal error": "A apărut o eroare internă în {}",
 "Playback cache size": "Dimensiunea memoriei cache de redare",
-"Tracks already played are read again without being downloaded": "Piesele deja ascultate sunt redate din nou fără descărcare"
+"Tracks already played are read again without being downloaded": "Piesele deja ascultate sunt redate din nou fără descărcare",
+"Developer": "Dezvoltator",
+"Developer mode": "Mod dezvoltator",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Afișează instrumentele tehnice: diagnosticare, monitor de resurse, jurnale. Setările lor nu se schimbă când sunt ascunse."
 }

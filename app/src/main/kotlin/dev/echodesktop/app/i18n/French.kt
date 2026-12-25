@@ -602,4 +602,8 @@ internal val French: Map<String, String> = mapOf(
     "{} ran into an internal error" to "{} a rencontré une erreur interne",
     "Playback cache size" to "Taille du cache de lecture",
     "Tracks already played are read again without being downloaded" to "Les titres déjà écoutés sont relus sans être téléchargés à nouveau",
+    "Developer" to "Développeur",
+    "Developer mode" to "Mode développeur",
+    "Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden." to
+        "Affiche les outils techniques : diagnostics, moniteur de ressources, journaux. Leurs réglages ne changent pas quand ils sont cachés.",
 )

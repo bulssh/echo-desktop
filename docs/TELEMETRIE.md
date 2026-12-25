@@ -1,11 +1,11 @@
 # Télémétrie locale de debug
 
-Un enregistreur très détaillé, qui écrit sur l'ordinateur et n'envoie rien. Un interrupteur dans les Réglages l'active ou le coupe.
+Un enregistreur très détaillé, qui écrit sur l'ordinateur et n'envoie rien. Un interrupteur l'active ou le coupe : Réglages > Mode développeur.
 Il sert à trois choses : comprendre un bug, mesurer ce qu'une version coûte, et garder un historique d'écoute exploitable pour un futur Wrapped.
 
 ## Où le trouver dans l'application
 
-Barre latérale > **Diagnostics**, ou Réglages > Télémétrie > « Ouvrir les diagnostics ».
+Activer d'abord le **mode développeur**, tout en bas des Réglages. Ensuite : barre latérale > **Diagnostics**, ou « Ouvrir les diagnostics » sous l'interrupteur. Cacher ces outils ne coupe pas l'enregistrement.
 
 | Onglet | Contenu |
 |---|---|

@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "وارد شوید، پنجره پس از پایان خودبه‌خود بسته می‌شود.",
 "{} ran into an internal error": "خطای داخلی در {} رخ داد",
 "Playback cache size": "اندازهٔ حافظهٔ نهان پخش",
-"Tracks already played are read again without being downloaded": "قطعه‌هایی که قبلاً پخش شده‌اند بدون بارگیری دوباره پخش می‌شوند"
+"Tracks already played are read again without being downloaded": "قطعه‌هایی که قبلاً پخش شده‌اند بدون بارگیری دوباره پخش می‌شوند",
+"Developer": "توسعه‌دهنده",
+"Developer mode": "حالت توسعه‌دهنده",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "ابزارهای فنی را نشان می‌دهد: عیب‌یابی، پایش منابع، گزارش‌ها. تنظیمات آن‌ها هنگام پنهان بودن تغییر نمی‌کند."
 }

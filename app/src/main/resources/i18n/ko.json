@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "로그인하세요. 완료되면 창이 자동으로 닫힙니다.",
 "{} ran into an internal error": "{}에서 내부 오류가 발생했습니다",
 "Playback cache size": "재생 캐시 크기",
-"Tracks already played are read again without being downloaded": "이미 재생한 곡은 다시 다운로드하지 않고 재생됩니다"
+"Tracks already played are read again without being downloaded": "이미 재생한 곡은 다시 다운로드하지 않고 재생됩니다",
+"Developer": "개발자",
+"Developer mode": "개발자 모드",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "진단, 리소스 모니터, 로그 등 기술 도구를 표시합니다. 숨겨도 해당 설정은 바뀌지 않습니다."
 }

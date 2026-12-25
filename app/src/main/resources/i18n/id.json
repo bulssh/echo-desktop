@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Masuklah, jendela akan tertutup sendiri setelah selesai.",
 "{} ran into an internal error": "Terjadi kesalahan internal di {}",
 "Playback cache size": "Ukuran cache pemutaran",
-"Tracks already played are read again without being downloaded": "Lagu yang sudah diputar diputar lagi tanpa diunduh ulang"
+"Tracks already played are read again without being downloaded": "Lagu yang sudah diputar diputar lagi tanpa diunduh ulang",
+"Developer": "Pengembang",
+"Developer mode": "Mode pengembang",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Menampilkan alat teknis: diagnostik, pemantau sumber daya, log. Pengaturannya tidak berubah saat disembunyikan."
 }

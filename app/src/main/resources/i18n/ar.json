@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "سجّل الدخول، وستُغلق النافذة تلقائيًا عند الانتهاء.",
 "{} ran into an internal error": "حدث خطأ داخلي في {}",
 "Playback cache size": "حجم ذاكرة التشغيل المؤقتة",
-"Tracks already played are read again without being downloaded": "تُعاد المقاطع التي سبق تشغيلها دون تنزيلها من جديد"
+"Tracks already played are read again without being downloaded": "تُعاد المقاطع التي سبق تشغيلها دون تنزيلها من جديد",
+"Developer": "المطوّر",
+"Developer mode": "وضع المطوّر",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "يعرض الأدوات التقنية: التشخيص ومراقبة الموارد والسجلات. لا تتغير إعداداتها عند إخفائها."
 }

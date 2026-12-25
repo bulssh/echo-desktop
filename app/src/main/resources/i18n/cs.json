@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Přihlaste se, okno se po dokončení samo zavře.",
 "{} ran into an internal error": "V rozšíření {} došlo k vnitřní chybě",
 "Playback cache size": "Velikost mezipaměti přehrávání",
-"Tracks already played are read again without being downloaded": "Již přehrané skladby se znovu přehrají bez stahování"
+"Tracks already played are read again without being downloaded": "Již přehrané skladby se znovu přehrají bez stahování",
+"Developer": "Vývojář",
+"Developer mode": "Režim vývojáře",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zobrazí technické nástroje: diagnostiku, sledování prostředků, protokoly. Jejich nastavení se skrytím nemění."
 }

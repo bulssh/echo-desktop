@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "Mag-sign in, kusang magsasara ang window kapag tapos na.",
 "{} ran into an internal error": "Nagkaroon ng internal na error sa {}",
 "Playback cache size": "Laki ng cache ng pag-play",
-"Tracks already played are read again without being downloaded": "Ang mga track na napakinggan na ay muling pinapatugtog nang hindi dina-download"
+"Tracks already played are read again without being downloaded": "Ang mga track na napakinggan na ay muling pinapatugtog nang hindi dina-download",
+"Developer": "Developer",
+"Developer mode": "Developer mode",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Ipinapakita ang mga teknikal na tool: diagnostics, resource monitor, mga log. Hindi nagbabago ang mga setting nila kapag nakatago."
 }

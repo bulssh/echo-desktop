@@ -98,8 +98,8 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre, couleurs tirées de la pochette, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
 - **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Intégration** : touches multimédia, icône de barre des tâches animée, boutons sous sa miniature et sources au clic droit, liens `echo://`, lecture en arrière-plan dans la zone de notification.
-- **Économe** : démarrage accéléré, animations arrêtées quand la fenêtre est cachée, mode économie d'énergie, moniteur de ressources dans la barre du haut.
-- **Diagnostics locaux** : journal, mesures et historique d'écoute enregistrés sur l'ordinateur seulement, exportables en CSV ou JSONL, et désactivables dans les Réglages ([docs/TELEMETRIE.md](docs/TELEMETRIE.md)).
+- **Économe** : démarrage accéléré, animations arrêtées quand la fenêtre est cachée, mode économie d'énergie, moniteur de ressources (mode développeur).
+- **Diagnostics locaux** : journal, mesures et historique d'écoute enregistrés sur l'ordinateur seulement, exportables en CSV ou JSONL, et désactivables (Réglages > Mode développeur, [docs/TELEMETRIE.md](docs/TELEMETRIE.md)).
 
 Inventaire complet et statut de chaque fonctionnalité Android : [docs/FEATURES.md](docs/FEATURES.md).
 

@@ -568,5 +568,8 @@
 "Sign in, the window closes by itself when done.": "ログインしてください。完了するとウィンドウは自動的に閉じます。",
 "{} ran into an internal error": "{} で内部エラーが発生しました",
 "Playback cache size": "再生キャッシュのサイズ",
-"Tracks already played are read again without being downloaded": "一度再生した曲は、再ダウンロードせずに再生されます"
+"Tracks already played are read again without being downloaded": "一度再生した曲は、再ダウンロードせずに再生されます",
+"Developer": "開発者",
+"Developer mode": "開発者モード",
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "診断、リソースモニター、ログなどの技術ツールを表示します。非表示にしても設定は変わりません。"
 }
