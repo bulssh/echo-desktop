@@ -2,6 +2,14 @@
 
 Archive : une section par chantier, la plus récente en haut, avec les constats, les causes, les mesures et les pistes écartées. Les mentions « à faire » et « à vérifier » valent à la date de la section. L'état actuel et la suite sont dans [PROGRESS.md](PROGRESS.md).
 
+## Point d'étape : lot de la version 0.4.0
+
+- **Cache de lecture** (`StreamCache`, `StreamProxy`), comme sur Android. Un flux est découpé en morceaux de 1 Mo ; seuls ceux qui manquent sont demandés à la source, même après une avance dans le titre. La clé est le titre, le serveur et la qualité, pas l'adresse, qui expire. Le flux est oublié s'il ne se lit pas, ou si sa taille a changé à la source.
+- **Limites** : l'extension est toujours interrogée avant la lecture, donc le cache évite le téléchargement mais ne permet pas l'écoute hors connexion. Ni HLS/DASH, ni radio, ni vidéo, ni titre sans durée connue.
+- **Conséquence** : les flux gardés passent tous par le relais local et par OkHttp, y compris ceux que le moteur ouvrait lui-même. À surveiller avec chaque service.
+- **Barre des tâches** : `WindowsTaskbarProgress`, au plus deux mises à jour par seconde.
+- **Notification** de fin de série par l'icône de la zone de notification : rien si cette icône est désactivée.
+
 ## Point d'étape : défauts vus à l'écran sur la dev.141 et la dev.150
 
 - **Raccourcis de la fenêtre sans effet** (`Alt`+flèches, mais aussi `F5` et `Ctrl+K`). Compose garde pour toujours le gestionnaire de touches donné à la création de la fenêtre. Depuis que la fenêtre est créée pendant la préparation des services, ce gestionnaire ne les voyait jamais. `latestKeyHandler` lui fait lire l'état du moment. `WindowsKeysTest` appuie sur de vraies touches sous Windows.

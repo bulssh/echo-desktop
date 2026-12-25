@@ -17,6 +17,8 @@ Aucun défaut connu dans Echo. Reste une erreur de l'extension Deezer (`getArlBy
 
 Codé et couvert par les tests, pas encore vu à l'écran :
 
+- **Cache de lecture** : écouter un titre en entier, le relancer, voir la taille augmenter dans les Réglages ; avancer dans un titre ; sources Deezer, Spotify et YouTube Music.
+- **Téléchargements** : barre verte sur l'icône de la barre des tâches, notification à la fin avec Echo derrière une autre fenêtre ou fermé vers la zone de notification.
 - **Corrections de la prochaine version** : `Alt+←`, `Alt+→`, `F5`, `F11`, `Ctrl+K`, `Ctrl+→`, barre espace ; aucun avertissement JNA après un clic sous la miniature ; petite icône sur fond sombre ; fenêtre de connexion en français avec l'icône d'Echo ; derniers textes traduits, dont « Unknown artist ».
 - **Fenêtre** : clic droit sur l'icône de la barre des tâches, « Quitter » depuis la zone de notification, fenêtre étroite (tiroir, menu « plus »).
 - **Mini-lecteur** : masquer et afficher les paroles une vingtaine de fois, couleur des paroles en passant sur une fenêtre blanche, défilement à la main des paroles sans minutage.

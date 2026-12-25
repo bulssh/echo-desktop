@@ -12,6 +12,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Réglages audio propres à un titre**, basses adaptées à chaque titre (option), qualité selon la connexion.
 - **Musique locale** : nouveaux fichiers vus sans redémarrer, `F5`, fichiers déposés sur la fenêtre.
 - **Paroles** : choix à la main, et lecture hors ligne des paroles enregistrées avec un fichier.
+- **Cache de lecture** : un titre déjà écouté est relu sans être téléchargé à nouveau. Taille réglable, 250 Mo par défaut.
+- **Téléchargements** : progression sur l'icône de la barre des tâches, notification Windows à la fin si Echo n'est pas au premier plan.
+- **Minuterie de sommeil** de 120 minutes.
 - **Diagnostics locaux**, à couper dans les Réglages. Rien n'est envoyé.
 - Confirmation avant d'installer ou de retirer une extension, contrôle de l'espace disque, couleur personnalisée.
 
