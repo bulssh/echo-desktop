@@ -1,6 +1,6 @@
 # Compte rendu — Echo Desktop (portage Windows d'Echo)
 
-> État de la version 0.4.0. Le suivi détaillé est dans `PROGRESS.md`, les tests dans `TESTS.md`.
+> État de la version 0.4.0. L'état actuel est dans `PROGRESS.md`, le détail des chantiers dans `HISTORIQUE.md`, les tests dans `TESTS.md`.
 
 ## 1. Objectif en une phrase
 
@@ -33,7 +33,7 @@ flowchart LR
 
 | Besoin | Choix | Pourquoi |
 |---|---|---|
-| Langage / interface | **Kotlin/JVM 21 + Compose Desktop** | Même langage et même API d'extensions que l'original ; seule option qui exécute les extensions telles quelles |
+| Langage / interface | **Kotlin/JVM + Compose Desktop** (compilé avec le JDK 21, livré avec Java 25) | Même langage et même API d'extensions que l'original ; seule option qui exécute les extensions telles quelles |
 | Moteur audio | **libmpv** (une DLL) | HLS/DASH, en-têtes HTTP, égaliseur, vitesse, contrôles média Windows intégrés |
 | Connexion aux comptes | **Chromium intégré (JCEF)**, téléchargé au premier besoin | Les extensions ont besoin de lire cookies et en-têtes ; garde le `.msi` léger |
 | Secrets | **AES-GCM**, clé protégée par **DPAPI** Windows | Exigence « aucune donnée sensible en clair » |
@@ -45,7 +45,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph app["app — interface Compose"]
-        UI["Écrans, navigation, trackpad, thème, FR/EN"]
+        UI["Écrans, navigation, trackpad, thème, 45 langues"]
         Builtin["Extensions intégrées : Unified, Hors-ligne, Téléchargeur"]
     end
     subgraph core["core — logique"]
@@ -106,7 +106,7 @@ flowchart LR
 | 2. Robustesse | Secrets chiffrés, CI à chaque push | Erreurs de code tiers | Chaque appel d'extension est isolé et journalisé |
 | 3. Usage réel | Défauts d'écran invisibles en CI | Zooms différents d'un écran à l'autre, sortie Bluetooth | Tests avec de vraies fenêtres sous Windows |
 | 4. Casser l'application | Bugs corrigés, chacun avec son test | Flux coupé qui figeait la lecture | Reprise au bon octet |
-| 5. Livraison | `.msi` par utilisateur, testé par la CI | Démarrage lent | Archive de classes préparée à la construction |
+| 5. Livraison | `.msi` par utilisateur, testé par la CI | Démarrage lent | Archive de classes faite sur le PC après le premier lancement |
 
 ## 5. Ce qui est fait
 
@@ -188,7 +188,7 @@ Le détail (fuzzing, fichiers corrompus, chemins longs Unicode…) est dans `TES
 |---|---|
 | Relecture des 43 traductions ajoutées par des locuteurs natifs | Relecture |
 | Mise à jour depuis l'application | Décision, puis développement |
-| Rejouer les scénarios ⬜ de `TESTS.md` (musique locale, pavé tactile, téléchargement, reprise, liens `echo://`) | Test manuel |
+| Contrôles à l'écran listés dans `PROGRESS.md` | Test manuel |
 | Vérifier la vidéo à l'écran | Test manuel |
 
 ## 9. Installer et désinstaller

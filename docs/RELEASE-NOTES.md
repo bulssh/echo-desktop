@@ -1,6 +1,6 @@
 # Echo Desktop — notes de version
 
-Portage Windows de l'application Echo (usage personnel, dépôt privé).
+Portage Windows de l'application Echo (usage personnel, ne pas redistribuer l'installateur). Nouveautés : `docs/CHANGELOG.md`.
 
 ## Installation
 - Installateur MSI **par utilisateur** (aucun droit administrateur) ; raccourci dans le menu Démarrer.
