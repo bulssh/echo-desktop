@@ -565,5 +565,6 @@
 "Music folders": "음악 폴더",
 "Minimum duration (seconds)": "최소 길이(초)",
 "Shorter files are hidden": "더 짧은 파일은 숨겨집니다",
-"Sign in, the window closes by itself when done.": "로그인하세요. 완료되면 창이 자동으로 닫힙니다."
+"Sign in, the window closes by itself when done.": "로그인하세요. 완료되면 창이 자동으로 닫힙니다.",
+"{} ran into an internal error": "{}에서 내부 오류가 발생했습니다"
 }

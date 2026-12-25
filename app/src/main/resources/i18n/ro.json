@@ -565,5 +565,6 @@
 "Music folders": "Dosare cu muzică",
 "Minimum duration (seconds)": "Durata minimă (secunde)",
 "Shorter files are hidden": "Fișierele mai scurte sunt ascunse",
-"Sign in, the window closes by itself when done.": "Conectați-vă, fereastra se închide singură la final."
+"Sign in, the window closes by itself when done.": "Conectați-vă, fereastra se închide singură la final.",
+"{} ran into an internal error": "A apărut o eroare internă în {}"
 }

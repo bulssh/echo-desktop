@@ -565,5 +565,6 @@
 "Music folders": "Musikordner",
 "Minimum duration (seconds)": "Mindestdauer (Sekunden)",
 "Shorter files are hidden": "Kürzere Dateien werden ausgeblendet",
-"Sign in, the window closes by itself when done.": "Melden Sie sich an, das Fenster schließt sich danach von selbst."
+"Sign in, the window closes by itself when done.": "Melden Sie sich an, das Fenster schließt sich danach von selbst.",
+"{} ran into an internal error": "Interner Fehler in {}"
 }

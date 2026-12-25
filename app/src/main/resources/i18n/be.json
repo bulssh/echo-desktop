@@ -565,5 +565,6 @@
 "Music folders": "Папкі з музыкай",
 "Minimum duration (seconds)": "Мінімальная працягласць (секунды)",
 "Shorter files are hidden": "Карацейшыя файлы схаваныя",
-"Sign in, the window closes by itself when done.": "Увайдзіце, акно закрыецца само, калі ўсё будзе гатова."
+"Sign in, the window closes by itself when done.": "Увайдзіце, акно закрыецца само, калі ўсё будзе гатова.",
+"{} ran into an internal error": "Унутраная памылка ў {}"
 }

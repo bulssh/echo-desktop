@@ -565,5 +565,6 @@
 "Music folders": "Muziekmappen",
 "Minimum duration (seconds)": "Minimale duur (seconden)",
 "Shorter files are hidden": "Kortere bestanden worden verborgen",
-"Sign in, the window closes by itself when done.": "Log in, het venster sluit vanzelf als het klaar is."
+"Sign in, the window closes by itself when done.": "Log in, het venster sluit vanzelf als het klaar is.",
+"{} ran into an internal error": "Er is een interne fout opgetreden in {}"
 }

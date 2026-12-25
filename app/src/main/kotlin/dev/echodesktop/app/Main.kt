@@ -37,6 +37,7 @@ import dev.echodesktop.app.ui.ThemeStore
 import dev.echodesktop.app.ui.acceptFiles
 import dev.echodesktop.app.ui.components.isPlayPauseShortcut
 import dev.echodesktop.app.ui.components.rememberTypingGuard
+import dev.echodesktop.app.ui.latestKeyHandler
 import dev.echodesktop.app.ui.player.MiniPlayer
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
@@ -279,9 +280,9 @@ fun main(args: Array<String>) {
             title = AppInfo.NAME,
             icon = AppIcon.painter,
             // Before the focused element: a text field would take Alt+arrow as a move of its cursor.
-            onPreviewKeyEvent = { e ->
+            onPreviewKeyEvent = latestKeyHandler { e ->
                 val navigator = session?.navigator
-                if (e.type != KeyEventType.KeyDown || !e.isAltPressed || navigator == null) return@Window false
+                if (e.type != KeyEventType.KeyDown || !e.isAltPressed || navigator == null) return@latestKeyHandler false
                 Telemetry.from("keyboard") {
                     when (e.key) {
                         Key.DirectionLeft, Key.NumPadDirectionLeft -> { navigator.back(); true }
@@ -290,8 +291,8 @@ fun main(args: Array<String>) {
                     }
                 }
             },
-            onKeyEvent = { e ->
-                if (e.type != KeyEventType.KeyDown || container == null || session == null) return@Window false
+            onKeyEvent = latestKeyHandler { e ->
+                if (e.type != KeyEventType.KeyDown || container == null || session == null) return@latestKeyHandler false
                 val (navigator, actions) = session
                 val player = container.player
                 Telemetry.from("keyboard") { when {

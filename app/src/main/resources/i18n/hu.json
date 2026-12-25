@@ -565,5 +565,6 @@
 "Music folders": "Zenemappák",
 "Minimum duration (seconds)": "Legrövidebb időtartam (másodperc)",
 "Shorter files are hidden": "A rövidebb fájlok rejtve maradnak",
-"Sign in, the window closes by itself when done.": "Jelentkezzen be, az ablak a végén magától bezárul."
+"Sign in, the window closes by itself when done.": "Jelentkezzen be, az ablak a végén magától bezárul.",
+"{} ran into an internal error": "Belső hiba történt itt: {}"
 }

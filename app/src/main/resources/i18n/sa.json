@@ -565,5 +565,6 @@
 "Music folders": "सङ्गीतपुटानि",
 "Minimum duration (seconds)": "न्यूनतमा अवधिः (क्षणाः)",
 "Shorter files are hidden": "ततः लघुतराः सञ्चिकाः छाद्यन्ते",
-"Sign in, the window closes by itself when done.": "प्रविशतु, समाप्ते सति गवाक्षः स्वयं पिधीयते।"
+"Sign in, the window closes by itself when done.": "प्रविशतु, समाप्ते सति गवाक्षः स्वयं पिधीयते।",
+"{} ran into an internal error": "{} मध्ये आन्तरिकः दोषः अभवत्"
 }

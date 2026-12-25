@@ -565,5 +565,6 @@
 "Music folders": "音乐文件夹",
 "Minimum duration (seconds)": "最短时长（秒）",
 "Shorter files are hidden": "更短的文件将被隐藏",
-"Sign in, the window closes by itself when done.": "请登录，完成后窗口会自动关闭。"
+"Sign in, the window closes by itself when done.": "请登录，完成后窗口会自动关闭。",
+"{} ran into an internal error": "{} 发生内部错误"
 }

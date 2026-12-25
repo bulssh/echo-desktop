@@ -565,5 +565,6 @@
 "Music folders": "සංගීත ෆෝල්ඩර",
 "Minimum duration (seconds)": "අවම කාලය (තත්පර)",
 "Shorter files are hidden": "මීට වඩා කෙටි ගොනු සැඟවේ",
-"Sign in, the window closes by itself when done.": "පිවිසෙන්න, අවසන් වූ විට කවුළුව ඉබේම වැසෙයි."
+"Sign in, the window closes by itself when done.": "පිවිසෙන්න, අවසන් වූ විට කවුළුව ඉබේම වැසෙයි.",
+"{} ran into an internal error": "{} හි අභ්‍යන්තර දෝෂයක් ඇති විය"
 }

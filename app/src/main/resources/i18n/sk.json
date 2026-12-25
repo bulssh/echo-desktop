@@ -565,5 +565,6 @@
 "Music folders": "Priečinky s hudbou",
 "Minimum duration (seconds)": "Minimálne trvanie (sekundy)",
 "Shorter files are hidden": "Kratšie súbory sú skryté",
-"Sign in, the window closes by itself when done.": "Prihláste sa, okno sa po dokončení samo zatvorí."
+"Sign in, the window closes by itself when done.": "Prihláste sa, okno sa po dokončení samo zatvorí.",
+"{} ran into an internal error": "V rozšírení {} nastala vnútorná chyba"
 }

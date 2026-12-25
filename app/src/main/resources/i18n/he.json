@@ -565,5 +565,6 @@
 "Music folders": "תיקיות מוזיקה",
 "Minimum duration (seconds)": "משך מינימלי (שניות)",
 "Shorter files are hidden": "קבצים קצרים יותר מוסתרים",
-"Sign in, the window closes by itself when done.": "היכנסו לחשבון, החלון ייסגר מעצמו בסיום."
+"Sign in, the window closes by itself when done.": "היכנסו לחשבון, החלון ייסגר מעצמו בסיום.",
+"{} ran into an internal error": "אירעה שגיאה פנימית ב-{}"
 }

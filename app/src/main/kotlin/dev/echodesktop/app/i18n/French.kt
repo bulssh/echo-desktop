@@ -599,4 +599,5 @@ internal val French: Map<String, String> = mapOf(
     "Server answered HTTP {}" to "Le serveur a répondu HTTP {}",
     "Sign-in cancelled" to "Connexion annulée",
     "Sign in, the window closes by itself when done." to "Connectez-vous, la fenêtre se fermera toute seule.",
+    "{} ran into an internal error" to "{} a rencontré une erreur interne",
 )

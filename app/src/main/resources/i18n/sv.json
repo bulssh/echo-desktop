@@ -565,5 +565,6 @@
 "Music folders": "Musikmappar",
 "Minimum duration (seconds)": "Minsta längd (sekunder)",
 "Shorter files are hidden": "Kortare filer döljs",
-"Sign in, the window closes by itself when done.": "Logga in, fönstret stängs av sig självt när det är klart."
+"Sign in, the window closes by itself when done.": "Logga in, fönstret stängs av sig självt när det är klart.",
+"{} ran into an internal error": "Ett internt fel uppstod i {}"
 }

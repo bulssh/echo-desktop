@@ -565,5 +565,6 @@
 "Music folders": "Carpetes de música",
 "Minimum duration (seconds)": "Durada mínima (segons)",
 "Shorter files are hidden": "Els fitxers més curts s'amaguen",
-"Sign in, the window closes by itself when done.": "Inicieu la sessió, la finestra es tancarà sola en acabar."
+"Sign in, the window closes by itself when done.": "Inicieu la sessió, la finestra es tancarà sola en acabar.",
+"{} ran into an internal error": "S'ha produït un error intern a {}"
 }

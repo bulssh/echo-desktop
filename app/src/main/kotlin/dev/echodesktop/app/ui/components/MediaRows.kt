@@ -248,8 +248,16 @@ fun loginTarget(error: Throwable): dev.brahmkshatriya.echo.common.models.Metadat
 fun errorText(error: Throwable): String = when (error) {
     is dev.echodesktop.core.extensions.AppException.Unauthorized -> tr("Session expired in {}", error.extension.name)
     is dev.echodesktop.core.extensions.AppException.LoginRequired -> tr("Login required in {}", error.extension.name)
-    else -> error.message?.let(dev.echodesktop.app.i18n.I18n::message) ?: error.javaClass.simpleName
+    // Java's own wording ("Cannot invoke … because … is null") means nothing to a listener; the log keeps it.
+    is dev.echodesktop.core.extensions.AppException.Other ->
+        if (error.cause.isDefect) tr("{} ran into an internal error", error.extension.name) else plainText(error)
+    else -> plainText(error)
 }
+
+private fun plainText(error: Throwable) = error.message?.let(dev.echodesktop.app.i18n.I18n::message) ?: error.javaClass.simpleName
+
+private val Throwable.isDefect: Boolean
+    get() = this is NullPointerException || this is ClassCastException || this is IndexOutOfBoundsException || this is LinkageError
 
 fun friendlyTitle(error: Throwable): String = when {
     error is dev.echodesktop.core.extensions.AppException.Unauthorized -> "Session expired"

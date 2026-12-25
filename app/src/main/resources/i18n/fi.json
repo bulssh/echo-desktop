@@ -565,5 +565,6 @@
 "Music folders": "Musiikkikansiot",
 "Minimum duration (seconds)": "Vähimmäiskesto (sekuntia)",
 "Shorter files are hidden": "Lyhyemmät tiedostot piilotetaan",
-"Sign in, the window closes by itself when done.": "Kirjaudu sisään, ikkuna sulkeutuu itsestään, kun kaikki on valmista."
+"Sign in, the window closes by itself when done.": "Kirjaudu sisään, ikkuna sulkeutuu itsestään, kun kaikki on valmista.",
+"{} ran into an internal error": "Sisäinen virhe laajennuksessa {}"
 }

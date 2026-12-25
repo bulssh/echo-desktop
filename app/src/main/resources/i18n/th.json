@@ -565,5 +565,6 @@
 "Music folders": "โฟลเดอร์เพลง",
 "Minimum duration (seconds)": "ความยาวขั้นต่ำ (วินาที)",
 "Shorter files are hidden": "ไฟล์ที่สั้นกว่านี้จะถูกซ่อน",
-"Sign in, the window closes by itself when done.": "ลงชื่อเข้าใช้ หน้าต่างจะปิดเองเมื่อเสร็จสิ้น"
+"Sign in, the window closes by itself when done.": "ลงชื่อเข้าใช้ หน้าต่างจะปิดเองเมื่อเสร็จสิ้น",
+"{} ran into an internal error": "เกิดข้อผิดพลาดภายในใน {}"
 }

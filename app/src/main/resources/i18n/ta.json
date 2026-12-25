@@ -565,5 +565,6 @@
 "Music folders": "இசைக் கோப்புறைகள்",
 "Minimum duration (seconds)": "குறைந்தபட்ச நீளம் (விநாடிகள்)",
 "Shorter files are hidden": "இதைவிடக் குறுகிய கோப்புகள் மறைக்கப்படும்",
-"Sign in, the window closes by itself when done.": "உள்நுழையவும், முடிந்ததும் சாளரம் தானாக மூடப்படும்."
+"Sign in, the window closes by itself when done.": "உள்நுழையவும், முடிந்ததும் சாளரம் தானாக மூடப்படும்.",
+"{} ran into an internal error": "{} இல் உள் பிழை ஏற்பட்டது"
 }

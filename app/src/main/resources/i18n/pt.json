@@ -565,5 +565,6 @@
 "Music folders": "Pastas de música",
 "Minimum duration (seconds)": "Duração mínima (segundos)",
 "Shorter files are hidden": "Os ficheiros mais curtos ficam ocultos",
-"Sign in, the window closes by itself when done.": "Inicie sessão, a janela fecha-se sozinha no fim."
+"Sign in, the window closes by itself when done.": "Inicie sessão, a janela fecha-se sozinha no fim.",
+"{} ran into an internal error": "Ocorreu um erro interno em {}"
 }
