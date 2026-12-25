@@ -37,7 +37,6 @@ Codé et couvert par les tests, pas encore vu à l'écran :
 
 ## 4. Plus tard
 
-- Refaire les images du README (`docs/screenshots`) après le style unifié ; celle des paroles montre l'ancien grand lecteur.
 - Écran « Wrapped » à partir du registre d'écoute.
 - Relecture des traductions par des locuteurs natifs.
 

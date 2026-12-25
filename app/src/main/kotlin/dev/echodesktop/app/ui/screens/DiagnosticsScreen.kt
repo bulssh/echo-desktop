@@ -283,7 +283,7 @@ internal fun TelemetrySwitch(console: TelemetryConsole) {
 
 @Composable
 private fun Option(title: String, summary: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled) { onChange(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(dev.echodesktop.app.ui.Corners.Item).clickable(enabled) { onChange(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(title)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -329,7 +329,7 @@ private fun Timeline(console: TelemetryConsole, session: String?, version: Int, 
 private fun EventRow(columns: List<String>, row: List<String?>, open: Boolean, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     fun value(name: String) = row[columns.indexOf(name)]
-    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().clip(dev.echodesktop.app.ui.Corners.Item).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(value("local").orEmpty().drop(11).take(12), fontSize = TextSize.Small, fontFamily = FontFamily.Monospace, color = colors.onSurfaceVariant)
             Box(
