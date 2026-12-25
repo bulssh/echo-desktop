@@ -1,5 +1,6 @@
 package dev.echodesktop.core.playback
 
+import dev.echodesktop.core.util.withoutByteOrderMark
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -154,7 +155,7 @@ data class ParametricEq(
             val number = Regex("""[-+]?\d+(?:[.,]\d+)?""")
             fun value(line: String, key: String): Double? =
                 Regex("""(?i)\b$key\s+([-+]?\d+(?:[.,]\d+)?)""").find(line)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
-            text.lineSequence().take(500).map { it.trim() }.forEach { line ->
+            text.withoutByteOrderMark().lineSequence().take(500).map { it.trim() }.forEach { line ->
                 when {
                     line.startsWith("Preamp", ignoreCase = true) ->
                         number.find(line.substringAfter(':'))?.value?.replace(',', '.')?.toDoubleOrNull()?.let { preamp = it }

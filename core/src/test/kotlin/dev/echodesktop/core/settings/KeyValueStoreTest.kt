@@ -164,4 +164,15 @@ class KeyValueStoreTest {
         val s = store()
         assertFailsWith<IllegalArgumentException> { s.putString("k".repeat(600), "v") }
     }
+
+    @Test
+    fun `a file saved by Notepad with a byte order mark is read, not set aside`() {
+        val file = File(dir, "s.json").apply { writeText("\uFEFF{\"a\":\"kept\"}") }
+        val s = store()
+        assertEquals("kept", s.getString("a"))
+        assertFalse(File(dir, "s.json.corrupt").exists())
+        s.importJson("\uFEFF{\"a\":\"imported\"}")
+        assertEquals("imported", s.getString("a"))
+        assertTrue(file.readText().startsWith("{"))
+    }
 }

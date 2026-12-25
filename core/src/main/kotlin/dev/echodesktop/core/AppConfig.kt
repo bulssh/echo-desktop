@@ -1,5 +1,6 @@
 package dev.echodesktop.core
 
+import dev.echodesktop.core.util.withoutByteOrderMark
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -63,7 +64,7 @@ data class AppConfig(
         fun load(defaults: String?, override: File?): AppConfig {
             var tree: JsonObject = defaults?.let { parse(it, "bundled defaults") } ?: JsonObject(emptyMap())
             if (override != null && override.isFile) {
-                val text = if (override.length() <= MAX_FILE) runCatching { override.readText() }.getOrNull() else null
+                val text = if (override.length() <= MAX_FILE) runCatching { override.readText().withoutByteOrderMark() }.getOrNull() else null
                 val user = text?.let { parse(it, override.name) }
                 if (user != null) tree = merge(tree, user) else log.warn("Ignoring {}: invalid or too large", override.name)
             }

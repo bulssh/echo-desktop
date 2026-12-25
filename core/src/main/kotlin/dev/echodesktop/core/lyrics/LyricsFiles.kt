@@ -1,5 +1,6 @@
 package dev.echodesktop.core.lyrics
 
+import dev.echodesktop.core.util.withoutByteOrderMark
 import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.LyricsClient
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.pagedDataOfFirst
@@ -113,7 +114,7 @@ object LrcFiles {
     fun read(audio: File): List<Lyrics.Item>? = runCatching {
         val file = sidecar(audio)
         if (!file.isFile || file.length() > MAX_BYTES) return null
-        parse(file.readText()).takeIf { lines -> lines.any { it.text.isNotBlank() } }
+        parse(file.readText().withoutByteOrderMark()).takeIf { lines -> lines.any { it.text.isNotBlank() } }
     }.getOrNull()
 
     /** Saves [lines] next to [audio]; written to a temporary file first so a crash never leaves half a file. */

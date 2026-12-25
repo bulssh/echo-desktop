@@ -26,6 +26,12 @@ class AppConfigTest {
     }
 
     @Test
+    fun `a user file saved with a byte order mark is read`() {
+        val user = File(dir, "config.json").apply { writeText("\uFEFF{\"network\":{\"readTimeoutSeconds\":90}}") }
+        assertEquals(90, AppConfig.load(defaults, user).network.readTimeoutSeconds)
+    }
+
+    @Test
     fun `out of range and unsafe values are clamped`() {
         val user = File(dir, "config.json").apply {
             writeText("""{"network":{"connectTimeoutSeconds":-5},"updates":{"maxExtensionSizeMb":100000},"playback":{"bufferMb":1}}""")

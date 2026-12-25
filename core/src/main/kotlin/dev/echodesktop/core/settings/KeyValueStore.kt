@@ -3,6 +3,7 @@ package dev.echodesktop.core.settings
 import dev.brahmkshatriya.echo.common.settings.Settings
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.core.util.AtomicFiles
+import dev.echodesktop.core.util.withoutByteOrderMark
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +51,7 @@ class KeyValueStore(
         } ?: return LinkedHashMap()
         return try {
             val plain = cipher?.decrypt(bytes) ?: bytes
-            LinkedHashMap((json.parseToJsonElement(plain.decodeToString()) as JsonObject))
+            LinkedHashMap((json.parseToJsonElement(plain.decodeToString().withoutByteOrderMark()) as JsonObject))
         } catch (e: Exception) {
             val backup = File(file.parentFile, file.name + ".corrupt")
             log.error("Settings file {} is corrupted, moved to {}", file, backup, e)
@@ -107,7 +108,7 @@ class KeyValueStore(
 
     /** Replaces the content with [text] (validated JSON object). */
     fun importJson(text: String) {
-        val parsed = json.parseToJsonElement(text) as? JsonObject ?: throw IllegalArgumentException("not a JSON object")
+        val parsed = json.parseToJsonElement(text.withoutByteOrderMark()) as? JsonObject ?: throw IllegalArgumentException("not a JSON object")
         synchronized(lock) {
             values.clear()
             values.putAll(parsed)
