@@ -137,7 +137,7 @@ fun WindowScope.MiniPlayer(
         Modifier.fillMaxSize().then(if (joined) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
             .then(if (lyrics == null || joined) Modifier.background(pane) else Modifier),
     ) {
-        if (joined && lyrics != null) {
+        if (joined) {
             // Material 3: the lines are in a pane of the player, not over the desktop.
             WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
                 Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 10.dp).clip(Corners.Card).background(colors.surface)) {

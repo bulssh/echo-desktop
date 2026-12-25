@@ -6,6 +6,7 @@ import com.sun.jna.platform.win32.WinDef
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
 import java.awt.Color
 import java.awt.EventQueue
 import java.awt.Frame
@@ -78,6 +79,25 @@ class WindowsTaskbarTest {
         } finally {
             frame.dispose()
         }
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    fun `the shortcut of the program takes the icon of the look and gives it back`(@TempDir folder: File) {
+        val java = File(System.getProperty("java.home"), "bin/java.exe")
+        val icon = File(folder, "look.ico").apply { writeBytes(ByteArray(1)) }
+        val link = File(folder, "java.lnk")
+        val script = "\$s=(New-Object -ComObject WScript.Shell).CreateShortcut('$link');\$s.TargetPath='$java';\$s.Save()"
+        assertEquals(0, ProcessBuilder("powershell", "-NoProfile", "-Command", script).inheritIO().start().waitFor())
+        assertEquals(listOf(link), WindowsShortcuts.shortcutsIn(folder, "java"))
+        ShellCom.run {
+            assertEquals(false, WindowsShortcuts.apply(link, File(folder, "other.exe"), icon, use = true))
+            assertEquals(true, WindowsShortcuts.apply(link, java, icon, use = true))
+            assertEquals(icon.absolutePath.lowercase(), WindowsShortcuts.iconOf(link).lowercase())
+            assertEquals(false, WindowsShortcuts.apply(link, java, icon, use = true))
+            assertEquals(true, WindowsShortcuts.apply(link, java, icon, use = false))
+            assertEquals(java.absolutePath.lowercase(), WindowsShortcuts.iconOf(link).lowercase())
+        }.getOrThrow()
     }
 
     private companion object {

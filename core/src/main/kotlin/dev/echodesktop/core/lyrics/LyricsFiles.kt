@@ -138,7 +138,9 @@ object LrcFiles {
      * Other players skip a tag they do not know, where the usual `<mm:ss.xx>` marks would show up in the text of many.
      */
     fun formatWords(words: List<List<Lyrics.Item>>): String = words.filter { it.isNotEmpty() }.joinToString("") { line ->
-        line.joinToString("|", "[$WORDS${line.first().startTime / 10 * 10}|", "]\n") { "${it.text.length},${it.startTime},${it.endTime}" }
+        // The spaces before the line are not saved.
+        val letters = line.mapIndexed { i, word -> if (i == 0) word.text.trimStart().length else word.text.length }
+        line.withIndex().joinToString("|", "[$WORDS${line.first().startTime / 10 * 10}|", "]\n") { (i, word) -> "${letters[i]},${word.startTime},${word.endTime}" }
     }
 
     /** Words of [lines] from their tags; null when there is none, or when the text has changed since. */

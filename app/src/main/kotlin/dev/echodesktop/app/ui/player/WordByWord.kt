@@ -149,9 +149,11 @@ private fun DrawScope.drawWords(layout: TextLayoutResult, words: List<SungWord>,
                 else -> {
                     val soft = 0.18f
                     val p = progress * (1 + soft) - soft / 2
-                    val stops = arrayOf(0f to light.sung, (p - soft).coerceIn(0f, 1f) to light.sung, p.coerceIn(0f, 1f) to light.edge, (p + soft / 2).coerceIn(0f, 1f) to light.waiting, 1f to light.waiting)
-                    if (rightToLeft) Brush.horizontalGradient(*stops, startX = box.right, endX = box.left)
-                    else Brush.horizontalGradient(*stops, startX = box.left, endX = box.right)
+                    Brush.horizontalGradient(
+                        0f to light.sung, (p - soft).coerceIn(0f, 1f) to light.sung, p.coerceIn(0f, 1f) to light.edge,
+                        (p + soft / 2).coerceIn(0f, 1f) to light.waiting, 1f to light.waiting,
+                        startX = if (rightToLeft) box.right else box.left, endX = if (rightToLeft) box.left else box.right,
+                    )
                 }
             }
             val scale = 1f + 0.05f * raised

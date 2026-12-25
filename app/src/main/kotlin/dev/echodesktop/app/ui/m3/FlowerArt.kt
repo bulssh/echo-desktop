@@ -12,7 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
 import dev.echodesktop.app.ui.components.LocalUiActive
 import dev.echodesktop.app.ui.components.VinylSpin
@@ -20,6 +26,10 @@ import java.awt.RenderingHints
 import java.awt.geom.Ellipse2D
 import java.awt.geom.GeneralPath
 import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import javax.imageio.ImageIO
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -55,7 +65,9 @@ object FlowerArt {
     }
 
     @Composable
-    fun Draw(modifier: Modifier, angle: Float, playing: Float) = Canvas(modifier) {
+    fun Draw(modifier: Modifier, angle: Float, playing: Float) = Canvas(modifier) { flower(angle, playing) }
+
+    private fun DrawScope.flower(angle: Float, playing: Float) {
         val s = min(size.width, size.height)
         val c = s / 2
         for ((colour, scale) in layers) {
@@ -109,6 +121,31 @@ object FlowerArt {
         g.dispose()
         return out
     }
+
+    /** The still icon as one picture, for the window and the notification area. */
+    fun picture(size: Int = 256): ImageBitmap = ImageBitmap(size, size).also { image ->
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(size.toFloat(), size.toFloat())) {
+            flower(0f, 0f)
+        }
+    }
+
+    /** The still icon as a Windows icon file, for the shortcuts. */
+    fun iconFile(): ByteArray {
+        val pictures = (SIZES + 256).map { size -> size to ByteArrayOutputStream().also { ImageIO.write(frame(size, 0f, 0f), "png", it) }.toByteArray() }
+        val out = ByteBuffer.allocate(ICO_HEADER + pictures.sumOf { ICO_ENTRY + it.second.size }).order(ByteOrder.LITTLE_ENDIAN)
+        out.putShort(0).putShort(1).putShort(pictures.size.toShort())
+        var at = ICO_HEADER + ICO_ENTRY * pictures.size
+        for ((size, png) in pictures) {
+            // 256 is written as 0; then no palette, one plane, 32 bits.
+            out.put(size.toByte()).put(size.toByte()).putShort(0).putShort(1).putShort(32).putInt(png.size).putInt(at)
+            at += png.size
+        }
+        pictures.forEach { out.put(it.second) }
+        return out.array()
+    }
+
+    private const val ICO_HEADER = 6
+    private const val ICO_ENTRY = 16
 
     /** The still icon in the sizes Windows asks for. */
     fun icons(): List<BufferedImage> = SIZES.map { frame(it, 0f, 0f) }

@@ -22,7 +22,11 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
 import dev.echodesktop.app.ui.m3.AppStyle
+import dev.echodesktop.app.ui.m3.FlowerArt
 import dev.echodesktop.app.ui.m3.Look
+import dev.brahmkshatriya.echo.common.models.Lyrics
+import dev.echodesktop.core.lyrics.LrcFiles
+import java.awt.image.BufferedImage
 import dev.echodesktop.app.ui.screens.SettingsPage
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
@@ -168,12 +172,23 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
         shot(out, "menu-open", 1280, 800, failures, app)
         store.putBoolean("rail_expanded", false)
+        iconSheet(File(out, "M3-icon.png"))
         container.player?.togglePlay()
         Thread.sleep(700)
         Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
         shot(out, "playing", 1280, 800, failures, app)
         container.player?.pause()
         container.player?.seekTo(2_200)
+    }
+
+    /** The icon at each size, from the triangle to the note while the petals turn, as the taskbar shows it. */
+    private fun iconSheet(file: File) {
+        val sheet = BufferedImage(8 * 80, 2 * 80, BufferedImage.TYPE_INT_RGB)
+        val g = sheet.createGraphics()
+        FlowerArt.SIZES.forEachIndexed { i, size -> g.drawImage(FlowerArt.frame(size, 0f, 0f), i * 80 + 8, 8, null) }
+        for (i in 0 until 8) g.drawImage(FlowerArt.frame(64, i * 7f, i / 7f), i * 80 + 8, 88, null)
+        g.dispose()
+        javax.imageio.ImageIO.write(sheet, "png", file)
     }
 
     /** Light and plain dark themes, side panel and mini player. */
@@ -196,7 +211,7 @@ class LayoutShotsTest {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { QueuePanel(player, lyrics = {}, onClose = {}) }
                 }
             }
-            shot(out, "$mode-MiniPlayer", 340, 86, failures) {
+            shot(out, "$mode-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
                 EchoTheme(theme, true) { MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}) }
             }
         }
@@ -303,7 +318,7 @@ class LayoutShotsTest {
         val lyrics = listOf("A first line, already sung", "The lantern sways above the door", "And every boat comes home once more",
             "A much longer line that has to wrap onto two lines whatever the size of the window is", "Then a short one",
             "The tide goes out, the tide comes in", "Nothing is lost, let it begin", "One more line to fill the page", "And the last one")
-            .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) }.joinToString("\n")
+            .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) + if (material3) "\n" + wordTimes(line, i * 1_000L) else "" }.joinToString("\n")
         files.forEach { File(it.path.removeSuffix(".wav") + ".lrc").writeText(lyrics) }
         files.map { it.parentFile }.distinct().forEachIndexed { i, album ->
             val cover = java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB)
@@ -314,6 +329,13 @@ class LayoutShotsTest {
             javax.imageio.ImageIO.write(cover, "png", File(album, "cover.png"))
         }
         return files
+    }
+
+    /** The words of a [line] sung one after the other during its second. */
+    private fun wordTimes(line: String, start: Long): String {
+        val words = line.split(' ').let { all -> all.mapIndexed { i, word -> if (i < all.lastIndex) "$word " else word } }
+        val step = 1_000L / words.size
+        return LrcFiles.formatWords(listOf(words.mapIndexed { i, word -> Lyrics.Item(word, start + i * step, start + (i + 1) * step) })).trim()
     }
 
     private fun silentWav(seconds: Int = 12, rate: Int = 8_000): ByteArray {

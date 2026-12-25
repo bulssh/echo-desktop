@@ -146,7 +146,7 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) {
         val frame = JFrame(title)
         withContext(Dispatchers.Main) {
             frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-            frame.iconImages = dev.echodesktop.app.ui.components.VinylArt.icons()
+            frame.iconImages = if (dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerArt.icons() else dev.echodesktop.app.ui.components.VinylArt.icons()
             frame.layout = BorderLayout()
             if (show) frame.add(JLabel("  " + dev.echodesktop.app.i18n.tr("Sign in, the window closes by itself when done.")), BorderLayout.NORTH)
             frame.add(browser.uiComponent, BorderLayout.CENTER)

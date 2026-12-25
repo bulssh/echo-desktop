@@ -169,6 +169,8 @@ fun main(args: Array<String>) {
     // number would load the whole security library first).
     System.setProperty("echo.session", "%08x".format(kotlin.random.Random.nextInt()))
     SystemLook.skipAtStart()
+    // The icon and the window come before the settings: the look is read apart.
+    dev.echodesktop.app.ui.m3.Look.peek(File(paths.settings, "settings.json"))
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
@@ -199,6 +201,8 @@ fun main(args: Array<String>) {
             launcher?.let(ProtocolRegistration::register)
             dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
             StartupArchive.prepareLater()
+            runCatching { dev.echodesktop.app.ui.m3.TaskbarFlower.updateShortcuts(paths.settings) }
+                .onFailure { log.warn("The icon of the shortcuts was not updated", it) }
         }
     }, "services").start()
 
@@ -391,8 +395,12 @@ fun main(args: Array<String>) {
                 remember(flow) { flow.map { it.current != null }.distinctUntilChanged() }.collectAsState(flow.value.current != null).value
             } ?: false
             // The taskbar vinyl stays still in energy saver mode.
-            val spinning = hasCurrent && enginePaused == false && !dev.echodesktop.app.energy.EnergySaver.active
-            LaunchedEffect(spinning, windowVisible) {
+            val musicOn = hasCurrent && enginePaused == false
+            val spinning = musicOn && !dev.echodesktop.app.energy.EnergySaver.active
+            if (dev.echodesktop.app.ui.m3.Look.material3) LaunchedEffect(musicOn, spinning, windowVisible) {
+                dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
+                if (windowVisible) dev.echodesktop.app.ui.m3.TaskbarFlower.follow(window, musicOn, spinning)
+            } else LaunchedEffect(spinning, windowVisible) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
                 // Hidden in the tray: no taskbar button to animate, so no icon churn either.
                 if (!spinning || !windowVisible) return@LaunchedEffect
@@ -610,6 +618,7 @@ internal object SystemLook {
 internal object AppIcon {
     val painter: BitmapPainter? by lazy {
         runCatching {
+            if (dev.echodesktop.app.ui.m3.Look.material3) return@runCatching BitmapPainter(dev.echodesktop.app.ui.m3.FlowerArt.picture())
             AppInfo::class.java.getResourceAsStream("/echo.png")!!.use {
                 // Not with ImageIO, which looks for its plug-ins first.
                 BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap())
