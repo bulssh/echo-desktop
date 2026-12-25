@@ -54,7 +54,12 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Builds and owns every service of the application (manual dependency injection). */
-class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
+class AppContainer(
+    val paths: AppPaths,
+    cipher: SecretCipher,
+    /** mpv audio output driver; null lets mpv choose. Tests without a sound card ask for "null". */
+    audioOutput: String? = null,
+) : AutoCloseable {
     private val log = LoggerFactory.getLogger(AppContainer::class.java)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val events = AppEvents()
@@ -99,7 +104,7 @@ class AppContainer(val paths: AppPaths, cipher: SecretCipher) : AutoCloseable {
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
         MpvEngine(
-            File(paths.cache, "mpv"),
+            File(paths.cache, "mpv"), audioOutput = audioOutput,
             bufferMb = config.playback.bufferMb, networkTimeoutSeconds = config.playback.networkTimeoutSeconds,
         )
     } catch (e: Throwable) {
