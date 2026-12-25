@@ -573,5 +573,10 @@
 "Full screen": "Πλήρης οθόνη",
 "Up next": "Επόμενα",
 "Track details": "Στοιχεία κομματιού",
-"Genres": "Είδη"
+"Genres": "Είδη",
+"Style": "Στυλ",
+"Restart": "Επανεκκίνηση",
+"Changing the style restarts Echo": "Η αλλαγή στυλ επανεκκινεί το Echo",
+"The icon changes too. The queue and the position are kept.": "Αλλάζει και το εικονίδιο. Η ουρά και η θέση διατηρούνται.",
+"Shaped cover": "Εξώφυλλο με σχήμα"
 }

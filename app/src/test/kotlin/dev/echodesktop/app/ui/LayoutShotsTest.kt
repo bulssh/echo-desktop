@@ -21,6 +21,9 @@ import dev.echodesktop.app.ui.player.fullPlayerTab
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
+import dev.echodesktop.app.ui.m3.AppStyle
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.screens.SettingsPage
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
@@ -33,11 +36,13 @@ import java.nio.file.Files
  * Renders the real interface at many window sizes (very narrow, very low, small, ultra-wide…)
  * and saves one picture per screen and size, to check the layout without a Windows PC.
  * Run with `./gradlew :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=<folder>`;
- * skipped in the normal test run.
+ * skipped in the normal test run. `-Pecho.style=material3` draws the other look, which is read once per process.
  */
 @EnabledIfSystemProperty(named = "echo.layoutShots", matches = ".+")
 class LayoutShotsTest {
-    private val sizes = listOf(
+    private val material3 = Look.material3
+
+    private val sizes = if (material3) listOf(1280 to 800, 360 to 640, 800 to 560, 1920 to 1080, 600 to 345) else listOf(
         360 to 640, // very narrow
         480 to 360, // small
         640 to 420,
@@ -113,6 +118,9 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
+        if (material3) material3Pages(out, container, navigator, failures) {
+            EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+        }
         otherThemes(out, container, themeStore, failures) { theme, screen ->
             Snapshot.withMutableSnapshot { navigator.root(screen) }
             EchoTheme(theme, true) { App(container, navigator, actions, themeStore, history) }
@@ -130,7 +138,7 @@ class LayoutShotsTest {
             }
         }
         // Right to left (Arabic, Persian), long words (German), tall letters and joined ones (Sinhala, Sanskrit).
-        for ((language, w) in listOf("ar", "fa", "de", "si", "sa").flatMap { listOf(it to 1280, it to 480) }) {
+        for ((language, w) in (if (material3) listOf("ar", "de", "fr") else listOf("ar", "fa", "de", "si", "sa")).flatMap { listOf(it to 1280, it to 480) }) {
             val h = 800
             Snapshot.withMutableSnapshot { I18n.select(language) }
             for (screen in listOf(Screen.Home, Screen.Library, Screen.Settings)) {
@@ -143,6 +151,29 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { I18n.select("system") }
         container.close()
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
+    }
+
+    /** What only the Material 3 look has: pages of the settings, wide menu, side panel, another colour. */
+    private fun material3Pages(out: File, container: AppContainer, navigator: Navigator, failures: MutableList<String>, app: @Composable () -> Unit) {
+        val store = container.settings.app
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Settings) }
+        for (page in SettingsPage.entries) {
+            Snapshot.withMutableSnapshot { SettingsPage.current = page }
+            shot(out, "settings-$page", 1280, 1100, failures, app)
+        }
+        store.putString(Look.KEY, AppStyle.Light.key)
+        Snapshot.withMutableSnapshot { SettingsPage.current = SettingsPage.Appearance }
+        shot(out, "settings-restart", 1280, 800, failures, app)
+        store.putBoolean("rail_expanded", true)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
+        shot(out, "menu-open", 1280, 800, failures, app)
+        store.putBoolean("rail_expanded", false)
+        container.player?.togglePlay()
+        Thread.sleep(700)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+        shot(out, "playing", 1280, 800, failures, app)
+        container.player?.pause()
+        container.player?.seekTo(2_200)
     }
 
     /** Light and plain dark themes, side panel and mini player. */
@@ -211,7 +242,7 @@ class LayoutShotsTest {
                         scene.render(System.nanoTime() - start)
                     }
                 }
-                File(out, "$name.jpg").writeBytes(encode(image))
+                File(out, if (material3) "M3-$name.jpg" else "$name.jpg").writeBytes(encode(image))
                 onWindowThread { scene.close() }
             } catch (e: InterfaceFrozen) {
                 throw e // The window thread never comes back: the scene cannot be closed.

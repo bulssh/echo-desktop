@@ -573,5 +573,10 @@
 "Full screen": "전체 화면",
 "Up next": "다음 곡",
 "Track details": "곡 정보",
-"Genres": "장르"
+"Genres": "장르",
+"Style": "스타일",
+"Restart": "다시 시작",
+"Changing the style restarts Echo": "스타일을 바꾸면 Echo가 다시 시작됩니다",
+"The icon changes too. The queue and the position are kept.": "아이콘도 바뀝니다. 대기열과 재생 위치는 유지됩니다.",
+"Shaped cover": "모양 커버"
 }

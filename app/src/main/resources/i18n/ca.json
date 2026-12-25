@@ -573,5 +573,10 @@
 "Full screen": "Pantalla completa",
 "Up next": "A continuació",
 "Track details": "Detalls de la pista",
-"Genres": "Gèneres"
+"Genres": "Gèneres",
+"Style": "Estil",
+"Restart": "Reinicia",
+"Changing the style restarts Echo": "Canviar l'estil reinicia Echo",
+"The icon changes too. The queue and the position are kept.": "La icona també canvia. Es conserven la cua i la posició.",
+"Shaped cover": "Portada amb forma"
 }

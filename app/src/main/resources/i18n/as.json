@@ -573,5 +573,10 @@
 "Full screen": "পূৰ্ণ স্ক্ৰীন",
 "Up next": "ইয়াৰ পিছত",
 "Track details": "গীতৰ বিৱৰণ",
-"Genres": "ধৰণ"
+"Genres": "ধৰণ",
+"Style": "শৈলী",
+"Restart": "পুনৰ আৰম্ভ কৰক",
+"Changing the style restarts Echo": "শৈলী সলালে Echo পুনৰ আৰম্ভ হয়",
+"The icon changes too. The queue and the position are kept.": "আইকনো সলনি হয়। শাৰী আৰু স্থান একে থাকে।",
+"Shaped cover": "আকৃতিৰ কভাৰ"
 }

@@ -9,6 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -49,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.LocalAccent
 import dev.echodesktop.app.ui.hover
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.player.ThinSlider
 import dev.echodesktop.app.ui.rail
@@ -64,7 +70,8 @@ fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
     Button(
         onClick, modifier, enabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.hover, contentColor = colors.onSurface,
+            containerColor = if (Look.material3) colors.secondaryContainer else colors.hover,
+            contentColor = if (Look.material3) colors.onSecondaryContainer else colors.onSurface,
             disabledContainerColor = colors.pane, disabledContentColor = colors.onSurface.copy(alpha = 0.4f),
         ),
         contentPadding = PaddingValues(horizontal = 18.dp),
@@ -78,6 +85,7 @@ fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    if (Look.material3) return ConnectedChoice(selected, hovered, enabled, onClick, interaction, modifier, label)
     Box(
         modifier.heightIn(min = 36.dp).clip(Corners.Pill)
             .background(if (selected) colors.selected else if (hovered && enabled) colors.hover else Color.Transparent)
@@ -94,11 +102,48 @@ fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
     }
 }
 
+/** Material 3 choice: neighbours nearly touch; the current one takes the main colour and becomes round. */
+@Composable
+private fun ConnectedChoice(
+    selected: Boolean, hovered: Boolean, enabled: Boolean, onClick: () -> Unit, interaction: MutableInteractionSource, modifier: Modifier, label: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 6.dp else if (selected) 20.dp else 10.dp, Springs.fast())
+    val back by animateColorAsState(
+        if (selected) colors.primary else if (hovered && enabled) colors.secondaryContainer else colors.surfaceContainerHighest, Springs.effects(),
+    )
+    Box(
+        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(back).hoverable(interaction)
+            .selectable(selected, interaction, null, enabled = enabled, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(
+            LocalTextStyle provides MaterialTheme.typography.labelLarge,
+            LocalContentColor provides when {
+                !enabled -> colors.onSurface.copy(alpha = 0.38f)
+                selected -> colors.onPrimary
+                else -> colors.onSurface
+            },
+            content = label,
+        )
+    }
+}
+
+/** Space between the choices of one group. */
+val ChoiceGap: Dp get() = if (Look.material3) 3.dp else 8.dp
+
 /** On / off: the one control that shows the accent colour. */
 @Composable
 fun EchoSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val accent = LocalAccent.current
+    if (Look.material3) {
+        return Switch(checked, onCheckedChange, modifier, enabled = enabled, thumbContent = if (checked) {
+            { Icon(LineIcons.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+        } else null)
+    }
     Switch(
         checked, onCheckedChange, modifier, enabled = enabled,
         colors = SwitchDefaults.colors(

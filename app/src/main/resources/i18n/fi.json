@@ -573,5 +573,10 @@
 "Full screen": "Koko näyttö",
 "Up next": "Seuraavaksi",
 "Track details": "Kappaleen tiedot",
-"Genres": "Tyylilajit"
+"Genres": "Tyylilajit",
+"Style": "Tyyli",
+"Restart": "Käynnistä uudelleen",
+"Changing the style restarts Echo": "Tyylin vaihto käynnistää Echon uudelleen",
+"The icon changes too. The queue and the position are kept.": "Myös kuvake vaihtuu. Jono ja kohta säilyvät.",
+"Shaped cover": "Muotoiltu kansi"
 }

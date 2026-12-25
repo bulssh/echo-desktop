@@ -240,6 +240,16 @@ fun main(args: Array<String>) {
             instance.close()
             exitApplication()
         }
+        // The queue and the position are saved by the close; the new Echo can only start once this one has let go.
+        val restart = {
+            container?.close()
+            instance.close()
+            dev.echodesktop.platformwindows.ProtocolRegistration.launcher()?.let { exe ->
+                runCatching { ProcessBuilder(exe.path).start() }.onFailure { LoggerFactory.getLogger("EchoDesktop").error("Echo could not restart", it) }
+            }
+            exitApplication()
+        }
+        androidx.compose.runtime.SideEffect { session?.actions?.restart = restart }
         // The notification icon waits for the first frame: creating it holds the interface back.
         var shown by remember { mutableStateOf(background) }
         if (shown && keepInTray && container != null) {

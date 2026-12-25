@@ -2,7 +2,9 @@ package dev.echodesktop.app.ui.screens
 
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.LocalAccent
-import dev.echodesktop.app.ui.components.Pane
+import dev.echodesktop.app.ui.components.ChoiceGap
+import dev.echodesktop.app.ui.components.Loose
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.components.RangeSlider
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.app.ui.components.EchoSwitch
@@ -67,7 +69,7 @@ import java.io.File
 import dev.echodesktop.core.telemetry.Telemetry
 import kotlin.math.roundToInt
 
-private val ACCENTS = listOf(0xFFA7CBFF, 0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
+internal val ACCENTS = listOf(0xFFA7CBFF, 0xFF7C4DFF, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFFFC107, 0xFFFF5722, 0xFFE91E63, 0xFF9E9E9E)
 private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): String = when (q) {
     dev.echodesktop.core.playback.QualityPreference.Highest -> tr("Max (lossless if available)")
     dev.echodesktop.core.playback.QualityPreference.Lowest, dev.echodesktop.core.playback.QualityPreference.Medium -> tr("Minimum (data saver)")
@@ -95,7 +97,7 @@ private fun LanguagePicker(current: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagnostics: () -> Unit) {
+fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: () -> Unit = {}, onOpenDiagnostics: () -> Unit) {
     val scope = rememberCoroutineScope()
     val store = container.settings.app
     val changes by store.changes.collectAsState()
@@ -103,16 +105,15 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
     val effects by container.audio.effects.collectAsState()
     @Suppress("UNUSED_EXPRESSION") changes
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp).readableWidth(980.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium)
-
-        Section(tr("Appearance")) {
+    SettingsFrame {
+        Section(tr("Appearance"), SettingsPage.Appearance) {
+            StyleSetting(container, onRestart)
             Labeled(tr("Theme"), null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { m -> ChoiceChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) }) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+                    // Without a blurred cover, "Glass" and "Dark" are the same in Material 3.
+                    ThemeMode.entries.filter { !Look.material3 || it != ThemeMode.Glass }.forEach { m ->
+                        ChoiceChip(theme.mode == m || Look.material3 && m == ThemeMode.Dark && theme.mode == ThemeMode.Glass, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) })
+                    }
                 }
             }
             Labeled(tr("Language"), null) {
@@ -121,8 +122,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     dev.echodesktop.app.i18n.I18n.select(code)
                 }
             }
+            if (Look.material3) PaletteSetting(store, themeStore, theme) else {
             Labeled(tr("Accent color"), null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     ACCENTS.forEach { argb ->
                         val c = Color(argb)
                         Box(
@@ -134,7 +136,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }
             }
             Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
                     LeftToRight {
                         EchoField(
@@ -152,14 +154,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }
                 }
             }
+            }
             Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
-            Toggle(tr("Player colors from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
+            if (Look.material3) Toggle(tr("Shaped cover"), tr("Full-screen player (F11)"), store.getBoolean(KEY_SHAPED_COVER) ?: true) {
+                store.putBoolean(KEY_SHAPED_COVER, it)
+            } else Toggle(tr("Player colors from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
             Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS, it)
             }
-            Toggle(tr("Background gradient"), null, store.getBoolean(UiPrefs.KEY_BG_GRADIENT) ?: true) {
+            if (!Look.material3) Toggle(tr("Background gradient"), null, store.getBoolean(UiPrefs.KEY_BG_GRADIENT) ?: true) {
                 store.putBoolean(UiPrefs.KEY_BG_GRADIENT, it)
             }
             Toggle(tr("Scroll bar"), null, store.getBoolean(UiPrefs.KEY_SCROLLBAR) ?: true) {
@@ -168,17 +173,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(UiPrefs.KEY_BIG_COVER) ?: false) {
                 store.putBoolean(UiPrefs.KEY_BIG_COVER, it)
             }
-            Toggle(tr("Interface colors from the cover"), tr("The accent color follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
+            if (!Look.material3) Toggle(tr("Interface colors from the cover"), tr("The accent color follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER, it)
             }
         }
 
-        Section(tr("Energy and performance")) {
+        Section(tr("Energy and performance"), SettingsPage.Energy) {
             Labeled(
                 tr("Energy saver"),
                 tr("Still vinyl and taskbar icon, visualizer at 10 images per second, player refreshed less often, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val selected = dev.echodesktop.core.energy.EnergySetting.from(store.getString(dev.echodesktop.core.energy.EnergySetting.SETTINGS_KEY))
                     dev.echodesktop.core.energy.EnergySetting.entries.forEach { option ->
                         val label = when (option) {
@@ -192,9 +197,9 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
         }
 
-        Section(tr("Playback")) {
+        Section(tr("Playback"), SettingsPage.Playback) {
             Labeled(tr("Stream quality"), tr("Highest bitrate allowed when a source offers several; lossless only with Max")) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val selected = dev.echodesktop.core.playback.QualityPreference.from(store.getString(PlayerController.KEY_QUALITY))
                     dev.echodesktop.core.playback.QualityPreference.choices.forEach { q ->
                         ChoiceChip(selected == q, onClick = { store.putString(PlayerController.KEY_QUALITY, q.key) },
@@ -203,7 +208,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }
             }
             Labeled(tr("Quality on an unlimited connection"), tr("Used instead when Windows does not mark the connection as metered (a phone hotspot often is)")) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val stored = store.getString(PlayerController.KEY_UNMETERED_QUALITY)?.takeIf { it != "off" }
                     val selected = stored?.let { dev.echodesktop.core.playback.QualityPreference.from(it) }
                     ChoiceChip(selected == null, onClick = { store.putString(PlayerController.KEY_UNMETERED_QUALITY, "off") }, label = { Text(tr("Same quality")) })
@@ -244,7 +249,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
         }
 
-        Section(tr("Audio effects")) {
+        Section(tr("Audio effects"), SettingsPage.Effects) {
             Labeled(tr("Speed: {}", "%.2f×".format(effects.speed)), null) {
                 val setSpeed: (Float) -> Unit = { container.audio.setEffects(effects.copy(speed = (it * 20).roundToInt() / 20.0)) }
                 RangeSlider(effects.speed.toFloat(), setSpeed, 0.25f..3f, step = 0.05f, modifier = Modifier.width(260.dp), bigStep = 0.25f)
@@ -262,7 +267,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 effects.adaptiveBass,
             ) { container.audio.setEffects(effects.copy(adaptiveBass = it)) }
             Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
-            if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }
+            if (effects.equalizerEnabled) Loose { SimpleEqualizer(effects) { container.audio.setEffects(it) } }
             Toggle(
                 tr("Waveform visualizer"),
                 tr("Live waveform of the sound in the sidebar (uses a little more CPU)"),
@@ -272,16 +277,16 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 val look = remember(changes) { dev.echodesktop.app.ui.components.WaveLook.read(store) }
                 // Live preview driven by a synthetic beat, only while this page is shown.
                 val start = remember { System.nanoTime() }
-                dev.echodesktop.app.ui.components.Waveform(
+                Loose { dev.echodesktop.app.ui.components.Waveform(
                     level = {
                         val t = (System.nanoTime() - start) / 1e9
                         (0.55 + 0.3 * kotlin.math.sin(t * 7.3) * kotlin.math.sin(t * 1.1) + 0.15 * kotlin.math.sin(t * 23.0)).toFloat()
                     },
                     playing = true, color = LocalAccent.current,
                     modifier = Modifier.width(360.dp).height(48.dp), bars = 60, look = look,
-                )
+                ) }
                 Labeled(tr("Visualizer style"), null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                         dev.echodesktop.app.ui.components.WaveStyle.entries.forEach { st ->
                             ChoiceChip(look.style == st, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_STYLE, st.name) },
                                 label = { Text(tr(st.label)) })
@@ -289,7 +294,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }
                 }
                 Labeled(tr("Visualizer colors"), null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                         dev.echodesktop.app.ui.components.WaveColors.entries.forEach { wc ->
                             ChoiceChip(look.colors == wc, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_COLORS, wc.name) },
                                 label = { Text(tr(wc.label)) })
@@ -298,7 +303,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }
                 if (look.colors == dev.echodesktop.app.ui.components.WaveColors.Fixed) {
                     Labeled(tr("Fixed color"), null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                             dev.echodesktop.app.ui.components.WaveLook.SWATCHES.forEach { c ->
                                 Box(
                                     Modifier.size(28.dp).clip(CircleShape).background(c)
@@ -312,27 +317,27 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
         }
 
-        Section(tr("Advanced audio")) {
+        Section(tr("Advanced audio"), SettingsPage.Effects) {
             Toggle(
                 tr("Parametric equalizer (professional)"),
                 tr("Custom bands (bell, shelf, filters) with frequency, gain and Q; imports AutoEQ / Equalizer APO files"),
                 effects.parametric.enabled,
             ) { container.audio.setEffects(effects.copy(parametric = effects.parametric.copy(enabled = it))) }
             if (effects.parametric.enabled) {
-                ParametricEqualizer(effects.parametric, onChange = { container.audio.setEffects(effects.copy(parametric = it)) }) { msg ->
+                Loose { ParametricEqualizer(effects.parametric, onChange = { container.audio.setEffects(effects.copy(parametric = it)) }) { msg ->
                     scope.launch { container.events.messages.emit(Message(msg)) }
-                }
+                } }
             }
         }
 
-        Section(tr("Extensions")) {
+        Section(tr("Extensions"), SettingsPage.Data) {
             Toggle(tr("Check for extension updates"), tr("Checks each extension's update link regularly"), store.getBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ExtensionUpdates.KEY_AUTO, it)
             }
         }
 
-        Section(tr("Data")) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Section(tr("Data"), SettingsPage.Data) {
+            Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                 SecondaryButton(onClick = {
                     val d = FileDialog(null as Frame?, "Export settings", FileDialog.SAVE).apply { file = "echo-settings.json"; isVisible = true }
                     val f = d.files?.firstOrNull() ?: return@SecondaryButton
@@ -353,7 +358,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                             .onFailure { container.events.errors.emit(it) }
                     }
                 }) { Text(tr("Import settings")) }
-            }
+            } }
             var kept by remember { mutableStateOf<Long?>(null) }
             LaunchedEffect(Unit) {
                 while (true) {
@@ -365,7 +370,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 tr("Playback cache size"),
                 tr("Tracks already played are read again without being downloaded") + kept?.let { " · ${it / (1024 * 1024)} MB" }.orEmpty(),
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     fun apply(change: () -> Unit) {
                         scope.launch(kotlinx.coroutines.Dispatchers.IO) { change(); kept = container.streamCache.usedBytes() }
                     }
@@ -381,7 +386,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             }
             var used by remember { mutableStateOf(dev.echodesktop.app.ImageCache.usedBytes()) }
             Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · ${used / (1024 * 1024)} MB") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val current = dev.echodesktop.app.ImageCache.sizeMb(store)
                     dev.echodesktop.app.ImageCache.SIZES_MB.forEach { mb ->
                         ChoiceChip(current == mb, onClick = { store.putInt(dev.echodesktop.app.ImageCache.KEY_CACHE_SIZE, mb) }, label = { Text("$mb MB") })
@@ -394,22 +399,22 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }) { Text(tr("Clear cache")) }
                 }
             }
-            Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Loose { Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
-        Section(tr("About")) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Section(tr("About"), SettingsPage.About) {
+            Loose { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val about = "${AppInfo.NAME} ${AppInfo.VERSION} · ${System.getProperty("os.name")} ${System.getProperty("os.arch")} · Java ${System.getProperty("java.version")}"
                 Text(about)
                 SecondaryButton(onClick = {
                     java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(about), null)
                 }) { Text(tr("Copy")) }
-            }
-            Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall)
+            } }
+            Loose { Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall) }
         }
 
-        Section(tr("Developer")) {
+        Section(tr("Developer"), SettingsPage.About) {
             val developer = UiPrefs.developerMode(store)
             Toggle(tr("Developer mode"), tr("Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden."), developer) {
                 store.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, it)
@@ -419,13 +424,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     store.getBoolean(UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
                     store.putBoolean(UiPrefs.KEY_RESOURCE_MONITOR, it)
                 }
-                Telemetry.backend?.console?.let { TelemetrySwitch(it) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Telemetry.backend?.console?.let { Loose { TelemetrySwitch(it) } }
+                Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     if (Telemetry.backend != null) SecondaryButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
                     SecondaryButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
                     SecondaryButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
-                }
-                Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall)
+                } }
+                Loose { Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
@@ -433,27 +438,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
 
 private fun openFolder(dir: File) {
     runCatching { dir.mkdirs(); Desktop.getDesktop().open(dir) }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 10.dp))
-        Pane(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
-        }
-    }
-}
-
-@Composable
-private fun Toggle(title: String, summary: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(dev.echodesktop.app.ui.Corners.Item).clickable { onChange(!checked) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(title)
-            summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        EchoSwitch(checked, onCheckedChange = onChange)
-    }
 }
 
 /** How often the size of the playback cache is read again while the settings are open. */

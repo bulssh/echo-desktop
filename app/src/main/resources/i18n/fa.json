@@ -573,5 +573,10 @@
 "Full screen": "تمام‌صفحه",
 "Up next": "بعدی",
 "Track details": "جزئیات آهنگ",
-"Genres": "سبک‌ها"
+"Genres": "سبک‌ها",
+"Style": "سبک",
+"Restart": "راه‌اندازی دوباره",
+"Changing the style restarts Echo": "تغییر سبک، Echo را دوباره راه‌اندازی می‌کند",
+"The icon changes too. The queue and the position are kept.": "نماد هم تغییر می‌کند. صف و موقعیت حفظ می‌شوند.",
+"Shaped cover": "جلد شکل‌دار"
 }

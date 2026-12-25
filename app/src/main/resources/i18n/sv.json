@@ -573,5 +573,10 @@
 "Full screen": "Helskärm",
 "Up next": "Härnäst",
 "Track details": "Låtdetaljer",
-"Genres": "Genrer"
+"Genres": "Genrer",
+"Style": "Stil",
+"Restart": "Starta om",
+"Changing the style restarts Echo": "Echo startar om när stilen ändras",
+"The icon changes too. The queue and the position are kept.": "Ikonen ändras också. Kön och positionen behålls.",
+"Shaped cover": "Format omslag"
 }

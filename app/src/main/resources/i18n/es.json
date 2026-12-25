@@ -573,5 +573,10 @@
 "Full screen": "Pantalla completa",
 "Up next": "A continuación",
 "Track details": "Detalles de la canción",
-"Genres": "Géneros"
+"Genres": "Géneros",
+"Style": "Estilo",
+"Restart": "Reiniciar",
+"Changing the style restarts Echo": "Cambiar de estilo reinicia Echo",
+"The icon changes too. The queue and the position are kept.": "El icono también cambia. Se conservan la cola y la posición.",
+"Shaped cover": "Carátula con forma"
 }

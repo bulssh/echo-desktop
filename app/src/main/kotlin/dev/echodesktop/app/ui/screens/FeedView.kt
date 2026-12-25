@@ -1,5 +1,9 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.PageMargin
+import dev.echodesktop.app.ui.RowMargin
+import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.hover
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.Corners
@@ -104,7 +108,7 @@ fun FeedView(
             extraItems?.invoke(this)
             if (state.tabs.size > 1) {
                 item("tabs") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                         itemsIndexed(state.tabs) { _, tab ->
                             ChoiceChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) })
                         }
@@ -115,7 +119,7 @@ fun FeedView(
             if (buttons?.showPlayAndShuffle == true) {
                 item("play-buttons") {
                     val tracks = buttons.customTrackList ?: state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track }
-                    Row(Modifier.padding(horizontal = 32.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.padding(horizontal = PageMargin, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { actions.playTracks(extensionId, tracks, 0, null) }, enabled = tracks.isNotEmpty()) { Text(tr("Play")) }
                         SecondaryButton(onClick = { actions.playTracks(extensionId, tracks, 0, null, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text(tr("Shuffle")) }
                     }
@@ -133,16 +137,16 @@ fun FeedView(
                     is FeedEntry.Categories -> CategoryChips(entry.list, extensionId, actions)
                     is FeedEntry.TracksHeader -> Column {
                         SectionTitle(entry.shelf.title, onMore = entry.shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, entry.shelf.title, it)) } })
-                        TrackTableHeader(Modifier.padding(horizontal = 24.dp))
+                        TrackTableHeader(Modifier.padding(horizontal = RowMargin))
                     }
                     is FeedEntry.TracksToggle -> SecondaryButton(
-                        onClick = { expanded = if (entry.open) expanded - entry.index else expanded + entry.index }, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                        onClick = { expanded = if (entry.open) expanded - entry.index else expanded + entry.index }, modifier = Modifier.padding(horizontal = PageMargin, vertical = 8.dp),
                     ) { Text(if (entry.open) tr("Show less") else tr("Show all ({})", entry.size)) }
                     is FeedEntry.TrackLine -> {
                         val track = entry.shelf.list[entry.row]
                         val itemActions = remember(track) { actions.actionsFor(extensionId, track) }
                         TrackRow(track, entry.row, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, entry.shelf.list, entry.row, null) },
-                            actions = itemActions, modifier = Modifier.padding(horizontal = 24.dp))
+                            actions = itemActions, modifier = Modifier.padding(horizontal = RowMargin), last = entry.last)
                     }
                 }
             }
@@ -150,7 +154,7 @@ fun FeedView(
                 when {
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
-                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = 32.dp, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -173,11 +177,11 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
                         if (index >= 0) actions.playTracks(extensionId, siblingTracks, index, null)
                         else actions.playTracks(extensionId, listOf(media), 0, null)
                     },
-                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = 24.dp))
+                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = RowMargin), last = index == siblingTracks.lastIndex)
             } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
-                Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = 32.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = PageMargin, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(media.cover, 56.dp, circle = media is dev.brahmkshatriya.echo.common.models.Artist)
+                    Cover(media.cover, 56.dp, shape = if (media is dev.brahmkshatriya.echo.common.models.Artist) dev.echodesktop.app.ui.components.artistShape(media) else Corners.Item)
                     Column {
                         Text(media.title, fontWeight = FontWeight.Medium)
                         media.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -190,13 +194,13 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
             val rowState = rememberLazyListState()
             Column {
-                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
                     itemsIndexed(shelf.list) { _, item ->
                         MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
                             onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
                     }
                 }
-                HorizontalScrollbar(rememberScrollbarAdapter(rowState), Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp))
+                HorizontalScrollbar(rememberScrollbarAdapter(rowState), Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 6.dp))
             }
         }
         is Shelf.Lists.Categories -> Column {
@@ -210,7 +214,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             if (list.size > CATEGORY_PREVIEW) {
                 SecondaryButton(
                     onClick = { expanded = !expanded },
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = PageMargin, vertical = 8.dp),
                 ) { Text(if (expanded) tr("Show less") else tr("Show all ({})", list.size)) }
             }
         }
@@ -220,7 +224,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
 /** Categories side by side, on as many lines as needed, in line with the rest of the page. */
 @Composable
 private fun CategoryChips(list: List<Shelf.Category>, extensionId: String, actions: AppActions) {
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = PageMargin - 4.dp)) {
         list.forEach { category ->
             CategoryChip(category) { category.feed?.let { actions.navigator.open(Screen.FeedPage(extensionId, category.title, it)) } }
         }
@@ -241,7 +245,8 @@ private fun CategoryChip(category: Shelf.Category, onClick: () -> Unit) {
 private fun QuickTiles(shelf: Shelf.Lists.Items, extensionId: String, actions: AppActions) {
     Column {
         SectionTitle(shelf.title, onMore = shelf.more?.let { { actions.navigator.open(Screen.FeedPage(extensionId, shelf.title, it)) } })
-        BoxWithConstraints(Modifier.padding(horizontal = 32.dp)) {
+        if (Look.material3) return@Column WideCards(shelf.list, extensionId, actions)
+        BoxWithConstraints(Modifier.padding(horizontal = PageMargin)) {
             // Below this width a tile has no room left for its title.
             val columns = (maxWidth / 190.dp).toInt().coerceIn(1, 3)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -292,7 +297,7 @@ private sealed interface FeedEntry {
     data class Categories(val list: List<Shelf.Category>) : FeedEntry { override val contentType: Any get() = "categories" }
     data class Whole(val index: Int, val shelf: Shelf) : FeedEntry { override val contentType: Any get() = shelf::class }
     data class TracksHeader(val shelf: Shelf.Lists.Tracks) : FeedEntry { override val contentType: Any get() = "tracks-header" }
-    data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int) : FeedEntry { override val contentType: Any get() = "track-row" }
+    data class TrackLine(val shelf: Shelf.Lists.Tracks, val row: Int, val last: Boolean) : FeedEntry { override val contentType: Any get() = "track-row" }
     data class TracksToggle(val index: Int, val size: Int, val open: Boolean) : FeedEntry { override val contentType: Any get() = "tracks-toggle" }
 }
 
@@ -303,7 +308,8 @@ private fun feedEntries(shelves: List<Shelf>, expanded: Set<Int>, alreadyListed:
             add(FeedEntry.TracksHeader(shelf))
             val preview = if (shelf.type == Shelf.Lists.Type.Grid) 50 else 10
             val open = i in expanded
-            repeat(if (open) shelf.list.size else minOf(shelf.list.size, preview)) { add(FeedEntry.TrackLine(shelf, it)) }
+            val shown = if (open) shelf.list.size else minOf(shelf.list.size, preview)
+            repeat(shown) { add(FeedEntry.TrackLine(shelf, it, last = it == shown - 1)) }
             if (shelf.list.size > preview) add(FeedEntry.TracksToggle(i, shelf.list.size, open))
         } else if (shelf is Shelf.Category) {
             // Neighbours share a line that wraps, instead of one line each.

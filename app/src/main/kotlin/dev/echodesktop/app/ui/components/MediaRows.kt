@@ -1,5 +1,12 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.Shapes3
+import dev.echodesktop.app.ui.m3.Signs
+import dev.echodesktop.app.ui.rowShape
+import androidx.compose.ui.graphics.Shape
+import dev.echodesktop.app.ui.PageMargin
+import androidx.compose.foundation.layout.height
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.hover
 import dev.echodesktop.app.ui.selected
@@ -86,16 +93,17 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
+    val shape = if (item is Artist) artistShape(item) else Corners.Card
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
-            Modifier.width(width).clip(Corners.Item)
+            Modifier.width(width).clip(Corners.Card)
                 .hoverable(interaction)
                 .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
         ) {
             Box {
-                Cover(item.cover, width, circle = item is Artist, shape = Corners.Item)
+                Cover(item.cover, width, circle = item is Artist && !Look.material3, shape = shape)
                 if (hovered) {
-                    Box(Modifier.matchParentSize().clip(if (item is Artist) Corners.Pill else Corners.Item)
+                    Box(Modifier.matchParentSize().clip(shape)
                         .background(Color.Black.copy(alpha = 0.15f)))
                     if (onPlay != null) {
                         Box(
@@ -119,6 +127,13 @@ fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction
     }
 }
 
+/** Round picture of an artist; in the Material 3 look, always the same shape for the same artist. */
+fun artistShape(item: EchoMediaItem): Shape {
+    if (!Look.material3) return Corners.Pill
+    val shapes = listOf(Shapes3.Cookie9, Shapes3.Clover4, Shapes3.Cookie12, Shapes3.Sunny, Shapes3.Cookie7)
+    return shapes[Math.floorMod(item.title.hashCode(), shapes.size)]
+}
+
 /** In a narrow window the album leaves its place to the title. */
 @Composable
 private fun hasRoomForAlbum() = LocalWindowInfo.current.containerDpSize.width >= 600.dp
@@ -126,6 +141,7 @@ private fun hasRoomForAlbum() = LocalWindowInfo.current.containerDpSize.width >=
 /** Column headers of a track table (#, title, album, duration). */
 @Composable
 fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
+    if (Look.material3) return Spacer(modifier.height(8.dp))
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -151,30 +167,33 @@ fun TrackRow(
     showAlbum: Boolean = true,
     /** Off in a queue: no column for the number. */
     numbered: Boolean = true,
+    /** Ends of the list, rounder in the Material 3 look. */
+    first: Boolean = index == 0,
+    last: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     ContextMenuArea(items = { actions.menuItems() }) {
-        Column(modifier.fillMaxWidth()) {
+        Column(modifier.fillMaxWidth().then(if (Look.material3) Modifier.padding(bottom = 2.dp) else Modifier)) {
             Row(
-                Modifier.fillMaxWidth().clip(Corners.Item)
-                    .background(if (isCurrent) colors.selected else if (hovered) colors.hover else Color.Transparent)
+                Modifier.fillMaxWidth().clip(if (!Look.material3) Corners.Item else if (isCurrent) Corners.Card else rowShape(first, last))
+                    .background(if (isCurrent) colors.selected else if (hovered) colors.hover else if (Look.material3) colors.surfaceContainer else Color.Transparent)
                     .hoverable(interaction)
                     .combinedClickable(onClick = onClick)
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .padding(horizontal = if (Look.material3) 12.dp else 8.dp, vertical = if (Look.material3) 8.dp else 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (numbered) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
-                        isCurrent -> Icon(LineIcons.Volume, null, Modifier.size(15.dp), tint = colors.onSurface)
+                        isCurrent -> Icon(if (Look.material3) Signs.Playing else LineIcons.Volume, null, Modifier.size(if (Look.material3) 20.dp else 15.dp), tint = colors.onSurface)
                         index != null -> Text("${index + 1}", fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 }
                 Row(Modifier.weight(1f).padding(start = if (numbered) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(track.cover, 40.dp, shape = Corners.Item)
+                    Cover(track.cover, if (Look.material3) 44.dp else 40.dp, shape = Corners.Item)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
                             fontWeight = FontWeight.SemiBold)
@@ -185,7 +204,7 @@ fun TrackRow(
                     }
                 }
                 if (LocalAvailability.current.isLocal(track)) {
-                    Icon(LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(14.dp), tint = colors.onSurfaceVariant)
+                    Icon(if (Look.material3) Signs.Offline else LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(if (Look.material3) 20.dp else 14.dp), tint = colors.onSurfaceVariant)
                 }
                 if (showAlbum && hasRoomForAlbum()) {
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -275,7 +294,7 @@ fun friendlyTitle(error: Throwable): String = when {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(start = 32.dp, end = 24.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(start = PageMargin, end = 24.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onMore != null) {
             Row(

@@ -573,5 +573,10 @@
 "Full screen": "पूर्णपटः",
 "Up next": "अनन्तरम्",
 "Track details": "गीतस्य विवरणम्",
-"Genres": "प्रकाराः"
+"Genres": "प्रकाराः",
+"Style": "शैली",
+"Restart": "पुनः आरभताम्",
+"Changing the style restarts Echo": "शैलीपरिवर्तनेन Echo पुनः आरभते",
+"The icon changes too. The queue and the position are kept.": "चिह्नम् अपि परिवर्तते। पङ्क्तिः स्थानं च रक्ष्येते।",
+"Shaped cover": "आकारयुक्तम् आवरणम्"
 }

@@ -573,5 +573,10 @@
 "Full screen": "Full screen",
 "Up next": "Susunod",
 "Track details": "Mga detalye ng track",
-"Genres": "Mga genre"
+"Genres": "Mga genre",
+"Style": "Estilo",
+"Restart": "I-restart",
+"Changing the style restarts Echo": "Magre-restart ang Echo kapag pinalitan ang estilo",
+"The icon changes too. The queue and the position are kept.": "Magbabago rin ang icon. Mananatili ang queue at ang posisyon.",
+"Shaped cover": "Cover na may hugis"
 }

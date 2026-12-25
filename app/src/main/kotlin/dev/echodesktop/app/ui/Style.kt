@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -33,10 +34,19 @@ object TextSize {
     val Small = 12.sp
 }
 
+/** Space at the left and right of a page. */
+val PageMargin: Dp get() = if (Look.material3) 24.dp else 32.dp
+
+/** Space beside the rows of a list, whose text is then in line with the titles. */
+val RowMargin: Dp get() = if (Look.material3) 16.dp else 24.dp
+
 /** The only three shapes of the interface. */
 object Corners {
     /** Covers, rows, tiles. */
     val Item: Shape get() = if (Look.material3) Rounded16 else Rounded10
+
+    /** Cards: covers in rows and grids. */
+    val Card: Shape get() = if (Look.material3) Rounded24 else Item
 
     /** Panes, dialogs, menus. */
     val Pane: CornerBasedShape get() = if (Look.material3) Rounded28 else Rounded16
@@ -46,7 +56,15 @@ object Corners {
 
     private val Rounded10 = RoundedCornerShape(10.dp)
     private val Rounded16 = RoundedCornerShape(16.dp)
+    private val Rounded24 = RoundedCornerShape(24.dp)
     private val Rounded28 = RoundedCornerShape(28.dp)
+}
+
+/** Row of a list in the Material 3 look: rows nearly touch, only the ends of the list are round. */
+fun rowShape(first: Boolean, last: Boolean): Shape {
+    val top = if (first) 24.dp else 6.dp
+    val bottom = if (last) 24.dp else 6.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
 }
 
 /** Accent colour chosen in the settings: switches, brand mark and waveform only. */

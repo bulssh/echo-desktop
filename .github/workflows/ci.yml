@@ -51,8 +51,12 @@ jobs:
           retention-days: 7
 
   layout-shots:
-    name: Layout at every window size
+    name: Layout at every window size (${{ matrix.style }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [light, material3]
     timeout-minutes: 15 # Normally 5; a blocked run would otherwise last 6 hours.
     steps:
       - uses: actions/checkout@v4
@@ -86,8 +90,9 @@ jobs:
           done
           exit 1
       - name: Render the interface at many window sizes
-        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
+        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots -Pecho.style=${{ matrix.style }}
       - name: Pictures of the README (docs/screenshots)
+        if: matrix.style == 'light'
         continue-on-error: true
         run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
@@ -102,7 +107,7 @@ jobs:
         continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
         if: always()
         with:
-          name: layout-shots
+          name: layout-shots-${{ matrix.style }}
           path: build/layout-shots/
           retention-days: 7
 

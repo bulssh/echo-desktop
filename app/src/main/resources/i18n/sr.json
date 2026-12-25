@@ -573,5 +573,10 @@
 "Full screen": "Цео екран",
 "Up next": "Следеће",
 "Track details": "Подаци о нумери",
-"Genres": "Жанрови"
+"Genres": "Жанрови",
+"Style": "Стил",
+"Restart": "Покрени поново",
+"Changing the style restarts Echo": "Промена стила поново покреће Echo",
+"The icon changes too. The queue and the position are kept.": "Мења се и икона. Ред и позиција остају сачувани.",
+"Shaped cover": "Омот у облику"
 }

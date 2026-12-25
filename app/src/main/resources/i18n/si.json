@@ -573,5 +573,10 @@
 "Full screen": "පූර්ණ තිරය",
 "Up next": "මීළඟට",
 "Track details": "ගීතයේ විස්තර",
-"Genres": "ප්‍රභේද"
+"Genres": "ප්‍රභේද",
+"Style": "විලාසය",
+"Restart": "නැවත අරඹන්න",
+"Changing the style restarts Echo": "විලාසය වෙනස් කිරීමෙන් Echo නැවත ආරම්භ වේ",
+"The icon changes too. The queue and the position are kept.": "අයිකනයද වෙනස් වේ. පෝලිම සහ ස්ථානය එලෙසම පවතී.",
+"Shaped cover": "හැඩැති කවරය"
 }

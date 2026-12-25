@@ -573,5 +573,10 @@
 "Full screen": "מסך מלא",
 "Up next": "הבאים בתור",
 "Track details": "פרטי השיר",
-"Genres": "ז'אנרים"
+"Genres": "ז'אנרים",
+"Style": "סגנון",
+"Restart": "הפעלה מחדש",
+"Changing the style restarts Echo": "שינוי הסגנון מפעיל מחדש את Echo",
+"The icon changes too. The queue and the position are kept.": "גם הסמל משתנה. התור והמיקום נשמרים.",
+"Shaped cover": "עטיפה בצורה מיוחדת"
 }

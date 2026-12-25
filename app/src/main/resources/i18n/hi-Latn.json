@@ -573,5 +573,10 @@
 "Full screen": "Full screen",
 "Up next": "Iske baad",
 "Track details": "Track ki jaankari",
-"Genres": "Genres"
+"Genres": "Genres",
+"Style": "Style",
+"Restart": "Restart karein",
+"Changing the style restarts Echo": "Style badalne par Echo restart hota hai",
+"The icon changes too. The queue and the position are kept.": "Icon bhi badalta hai. Queue aur position wahi rehte hain.",
+"Shaped cover": "Shape wala cover"
 }

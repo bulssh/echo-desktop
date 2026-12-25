@@ -573,5 +573,10 @@
 "Full screen": "पूरी स्क्रीन",
 "Up next": "इसके बाद",
 "Track details": "गाने की जानकारी",
-"Genres": "शैलियाँ"
+"Genres": "शैलियाँ",
+"Style": "शैली",
+"Restart": "रीस्टार्ट करें",
+"Changing the style restarts Echo": "शैली बदलने पर Echo रीस्टार्ट होता है",
+"The icon changes too. The queue and the position are kept.": "आइकन भी बदलता है। कतार और स्थिति बनी रहती है।",
+"Shaped cover": "आकार वाला कवर"
 }

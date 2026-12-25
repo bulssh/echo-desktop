@@ -72,7 +72,7 @@ object LineIcons {
     private fun circle(cx: Float, cy: Float, r: Float) =
         "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
-    /** The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" only exist there. */
+    /** The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" are for [dev.echodesktop.app.ui.m3.Signs]. */
     private val symbols: Map<String, String> by lazy {
         LineIcons::class.java.getResourceAsStream("/material3/symbols.txt")!!.bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }

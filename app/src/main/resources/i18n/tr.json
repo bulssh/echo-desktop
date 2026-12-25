@@ -573,5 +573,10 @@
 "Full screen": "Tam ekran",
 "Up next": "Sıradaki",
 "Track details": "Parça ayrıntıları",
-"Genres": "Türler"
+"Genres": "Türler",
+"Style": "Stil",
+"Restart": "Yeniden başlat",
+"Changing the style restarts Echo": "Stili değiştirmek Echo'yu yeniden başlatır",
+"The icon changes too. The queue and the position are kept.": "Simge de değişir. Sıra ve konum korunur.",
+"Shaped cover": "Şekilli kapak"
 }

@@ -573,5 +573,10 @@
 "Full screen": "全屏",
 "Up next": "接下来播放",
 "Track details": "曲目详情",
-"Genres": "流派"
+"Genres": "流派",
+"Style": "样式",
+"Restart": "重启",
+"Changing the style restarts Echo": "更改样式会重启 Echo",
+"The icon changes too. The queue and the position are kept.": "图标也会改变。播放队列和位置会保留。",
+"Shaped cover": "异形封面"
 }

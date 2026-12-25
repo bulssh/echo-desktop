@@ -573,5 +573,10 @@
 "Full screen": "เต็มหน้าจอ",
 "Up next": "ถัดไป",
 "Track details": "รายละเอียดเพลง",
-"Genres": "แนวเพลง"
+"Genres": "แนวเพลง",
+"Style": "สไตล์",
+"Restart": "เริ่มใหม่",
+"Changing the style restarts Echo": "การเปลี่ยนสไตล์จะเริ่ม Echo ใหม่",
+"The icon changes too. The queue and the position are kept.": "ไอคอนก็เปลี่ยนด้วย คิวและตำแหน่งยังอยู่เหมือนเดิม",
+"Shaped cover": "ภาพปกแบบมีรูปทรง"
 }

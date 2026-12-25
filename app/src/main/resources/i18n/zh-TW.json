@@ -573,5 +573,10 @@
 "Full screen": "全螢幕",
 "Up next": "接下來播放",
 "Track details": "曲目詳情",
-"Genres": "曲風"
+"Genres": "曲風",
+"Style": "樣式",
+"Restart": "重新啟動",
+"Changing the style restarts Echo": "變更樣式會重新啟動 Echo",
+"The icon changes too. The queue and the position are kept.": "圖示也會改變。播放佇列和位置會保留。",
+"Shaped cover": "造型封面"
 }

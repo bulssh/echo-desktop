@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.echodesktop.app.ui.components.RangeSlider
 import dev.echodesktop.app.i18n.tr
 
@@ -118,7 +121,7 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
  */
 @Composable
 fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(segment(Modifier.fillMaxWidth())) {
         val text = @Composable { modifier: Modifier ->
             Column(modifier) {
                 Text(title, fontWeight = FontWeight.Medium)
@@ -137,5 +140,23 @@ fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
                 androidx.compose.foundation.layout.Box(Modifier.widthIn(max = available * 0.62f)) { content() }
             }
         }
+    }
+}
+
+/** True inside a group of settings of the Material 3 look, where each row has its own background. */
+val LocalSegments = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** [base], as one row of such a group. */
+@Composable
+fun segment(base: Modifier): Modifier =
+    if (!LocalSegments.current) base
+    else base.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 20.dp, vertical = 14.dp)
+
+/** Content of a group that is neither a switch nor a labelled setting: one row of its own. */
+@Composable
+fun Loose(content: @Composable () -> Unit) {
+    if (!LocalSegments.current) return content()
+    androidx.compose.foundation.layout.Box(segment(Modifier.fillMaxWidth())) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalSegments provides false, content = content)
     }
 }
