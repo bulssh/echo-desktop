@@ -361,7 +361,12 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }) { Text(tr("Import settings")) }
             }
             var kept by remember { mutableStateOf<Long?>(null) }
-            LaunchedEffect(Unit) { kept = withContext(kotlinx.coroutines.Dispatchers.IO) { container.streamCache.usedBytes() } }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    kept = withContext(kotlinx.coroutines.Dispatchers.IO) { container.streamCache.usedBytes() }
+                    kotlinx.coroutines.delay(CACHE_SIZE_REFRESH_MS)
+                }
+            }
             Labeled(
                 tr("Playback cache size"),
                 tr("Tracks already played are read again without being downloaded") + kept?.let { " · ${it / (1024 * 1024)} MB" }.orEmpty(),
@@ -459,3 +464,6 @@ private fun Toggle(title: String, summary: String?, checked: Boolean, onChange: 
         Switch(checked, onCheckedChange = onChange)
     }
 }
+
+/** How often the size of the playback cache is read again while the settings are open. */
+private const val CACHE_SIZE_REFRESH_MS = 3_000L
