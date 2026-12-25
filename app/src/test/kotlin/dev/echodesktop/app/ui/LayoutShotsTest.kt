@@ -59,7 +59,7 @@ class LayoutShotsTest {
         val paths = AppPaths(File(root, "data"), music).create()
         val files = sampleLibrary(music)
         AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
-        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
+        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")), audioOutput = "null")
         AppTelemetry.connect(container)
         // With the technical tools: the fullest interface.
         container.settings.app.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, true)

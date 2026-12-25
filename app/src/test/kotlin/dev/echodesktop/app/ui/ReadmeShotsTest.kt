@@ -77,7 +77,7 @@ class ReadmeShotsTest {
         val paths = AppPaths(File(root, "data"), music).create()
         val files = albums.flatMapIndexed { i, album -> writeAlbum(music, album, i) }
         AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
-        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")))
+        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")), audioOutput = "null")
         AppTelemetry.connect(container)
         container.settings.app.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, "fr")
         I18n.select("fr")
