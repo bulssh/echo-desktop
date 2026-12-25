@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import javax.swing.SwingUtilities
 
 /** Presses Alt and an arrow for real, as a keyboard does (extended key) and as some tools do. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class WindowsKeysTest {
     @Test
     @EnabledOnOs(OS.WINDOWS)
