@@ -1,8 +1,7 @@
 # Revenir à une version précédente
 
-Chaque modification est un petit commit, et chaque push sur `main` publie un installateur
-(`EchoDesktop-<version>-dev.<n>-x64.msi`) dans une préversion de l'onglet **Releases**.
-On peut donc revenir à n'importe quelle brique qui marchait.
+L'onglet **Releases** garde la dernière version et quelques versions de référence, avec leurs notes.
+Les modifications sont de petits commits : une brique peut aussi être retirée seule dans le code.
 
 ## Versions de référence
 
@@ -13,7 +12,7 @@ On peut donc revenir à n'importe quelle brique qui marchait.
 | v0.4.0-dev.82 | Avant les playlists locales et les boutons de la barre des tâches |
 | v0.4.0-dev.42 | Contrôlée à l'écran ; première version avec les diagnostics |
 
-**À ne pas installer : dev.99, dev.101, dev.103 et dev.105.** Leur cache de démarrage fait durer l'ouverture 14 à 16 s. Corrigé dans la dev.111.
+Les autres préversions de la 0.4.0 ont été retirées. Un installateur dev.99, dev.101, dev.103 ou dev.105 encore présent sur un ordinateur ne doit pas être installé : l'ouverture y dure 14 à 16 s.
 
 ## Sur le PC (2 minutes)
 

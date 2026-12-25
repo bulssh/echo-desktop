@@ -202,13 +202,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A release is made by a v* tag, or by a push while docs/releases/v<app.version>.md exists
+          # A release is made by a v* tag, or by a push on main while docs/releases/v<app.version>.md exists
           # and no release of that version exists yet (tags cannot always be pushed).
           version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
           tag=""
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tag="$GITHUB_REF_NAME"
-          elif [[ "$GITHUB_EVENT_NAME" == push && -f "docs/releases/v$version.md" ]] \
+          elif [[ "$GITHUB_REF" == refs/heads/main && -f "docs/releases/v$version.md" ]] \
             && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             tag="v$version"
           fi
@@ -296,27 +296,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait_for_tests.sh
-      # Release assets, not workflow artifacts: those share a small storage quota that installers
-      # fill in a few builds, and freed space only counts hours later.
-      - name: Publish development build
-        if: steps.release.outputs.tag == '' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(grep '^app.version=' gradle.properties | cut -d= -f2)
-          tag="v$version-dev.$GITHUB_RUN_NUMBER"
-          {
-            echo "Development build of main at $GITHUB_SHA."; echo
-            echo '```'; git log -1 --format=%s; cat dist/SHA256SUMS.txt; echo '```'
-          } > "$RUNNER_TEMP/dev-notes.md"
-          # A re-run of the same build replaces its files.
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --clobber
-          else
-            gh release create "$tag" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
-              --prerelease --latest=false --title "Echo Desktop $tag" --notes-file "$RUNNER_TEMP/dev-notes.md"
-          fi
+      # Few releases, each with its notes: a push without a new docs/releases/v<version>.md is
+      # built and checked, and publishes nothing.
       - name: Publish GitHub release
         if: steps.release.outputs.tag != ''
         shell: bash
@@ -325,8 +306,8 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           notes="docs/releases/$TAG.md"
-          [[ -f "$notes" ]] || notes=docs/RELEASE-NOTES.md
-          { cat "$notes"; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
+          [[ -s "$notes" ]] || { echo "::error::$notes is missing: no release without notes"; exit 1; }
+          { cat "$notes"; echo; sed -n '/^## Installation/,$p' docs/RELEASE-NOTES.md; echo; echo "## SHA-256"; echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" dist/*.msi dist/*.eapk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
             --title "Echo Desktop $TAG" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Telemetry cost

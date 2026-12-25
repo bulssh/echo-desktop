@@ -49,7 +49,7 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
 
 | Quoi | Où |
 |---|---|
-| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | [Releases](../../releases) du dépôt ; chaque push sur `main` y ajoute une préversion `v<version>-dev.<n>` |
+| Installateur Windows (`EchoDesktop-<version>-x64.msi`) | [Releases](../../releases) du dépôt, avec les changements de chaque version |
 | Empreintes SHA-256 | `SHA256SUMS.txt`, à côté du `.msi` |
 | Extension Plex (facultative) | `echo-plex-extension.eapk`, à côté du `.msi` (jamais incluse dans l'installateur) |
 | Nouveautés de chaque version | [docs/CHANGELOG.md](docs/CHANGELOG.md) |

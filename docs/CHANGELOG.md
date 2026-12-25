@@ -2,7 +2,7 @@
 
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 
-## 0.4.0 (en préparation, préversions `v0.4.0-dev.<n>`)
+## 0.4.0 (en préparation)
 
 ### Ajouté
 - **Playlists et J'aime** pour la musique locale ; playlists mélangeant plusieurs services, « Enregistrer » et téléchargements dans Unified.
