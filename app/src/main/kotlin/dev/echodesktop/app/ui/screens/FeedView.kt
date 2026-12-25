@@ -108,7 +108,7 @@ fun FeedView(
             extraItems?.invoke(this)
             if (state.tabs.size > 1) {
                 item("tabs") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+                    LazyRow(Modifier.padding(bottom = if (Look.material3) 12.dp else 0.dp), contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                         itemsIndexed(state.tabs) { _, tab ->
                             ChoiceChip(selected = tab == state.selectedTab, onClick = { state.selectTab(tab) }, label = { Text(tab.title) })
                         }

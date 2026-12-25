@@ -89,6 +89,8 @@ import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrcFiles
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.lyrics.LyricsFetcher
+import dev.echodesktop.core.lyrics.WordTimes
+import dev.echodesktop.app.WordServices
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -172,6 +174,17 @@ private object LyricsMemory {
         }
     }
 
+    private val improved: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Lyrics with the times of the words, looked for once per track. */
+    suspend fun improve(extensionId: String, trackId: String, search: suspend () -> FoundLyrics?): FoundLyrics? {
+        val key = "$extensionId\u0000$trackId"
+        return searches.computeIfAbsent(key) { Mutex() }.withLock {
+            if (key in improved) return get(extensionId, trackId)?.takeIf { it.words != null }
+            search()?.also { put(extensionId, trackId, it) }.also { improved += key }
+        }
+    }
+
     @Synchronized fun get(extensionId: String, trackId: String): FoundLyrics? = map["$extensionId\u0000$trackId"]
     @Synchronized fun put(extensionId: String, trackId: String, found: FoundLyrics) { map["$extensionId\u0000$trackId"] = found }
 }
@@ -179,7 +192,7 @@ private object LyricsMemory {
 /** Lyrics of the current track as they load: [lines] stays null while [loading] or when none were found. */
 class TrackLyrics(
     val lines: List<Lyrics.Item>?, val loading: Boolean, val source: String?,
-    /** Times of the words of each line, when the source gives them. */
+    /** Times of the words of each line: those of the source, or likely ones ([WordTimes]). Material 3 look only. */
     val words: List<List<Lyrics.Item>>? = null,
 )
 
@@ -241,8 +254,19 @@ fun rememberTrackLyrics(
             durationMs = (System.nanoTime() - start) / 1_000_000
         }
         loading = false
+        // The lines are on screen: the times of the words may follow, from someone else. Never for lyrics that are
+        // on this computer or that were chosen by hand.
+        if (!Look.material3 || found == null || saved != null || chosen != null) return@LaunchedEffect
+        val better = LyricsMemory.improve(item.extensionId, item.track.id) {
+            LyricsFetcher.withWords(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration)
+        } ?: return@LaunchedEffect
+        if (audio != null && keepLyricsFor(audio)) withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, better.lines, better.words) } }
+        words = better.words
+        lines = better.lines
+        source = better.source
     }
-    return TrackLyrics(lines, loading, source, words)
+    val shownWords = remember(lines, words) { if (Look.material3) lines?.let { WordTimes.complete(it, words) } else null }
+    return TrackLyrics(lines, loading, source, shownWords)
 }
 
 @Composable

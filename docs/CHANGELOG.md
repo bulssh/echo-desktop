@@ -9,7 +9,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Deux styles au choix** dans Réglages > Apparence : « Light », l'interface habituelle, inchangée, et « Material 3 », une interface entièrement différente. Le changement s'applique au redémarrage d'Echo, proposé sur place ; la file et la position sont gardées.
 - **Style Material 3** : menu latéral extensible, bloc « Reprendre » à l'accueil, barre de lecture à onde, réglages rangés par catégories, grand lecteur avec pochette découpée, boutons qui changent de forme.
 - **Icône propre au style Material 3** : une fleur dont les pétales tournent pendant la lecture et dont le triangle devient une note. Elle s'applique à la fenêtre, à la barre des tâches et aux raccourcis d'Echo.
-- **Paroles mot par mot** (style Material 3) quand la source donne le minutage des mots ; sinon la ligne entière s'éclaire. Ce minutage est aussi enregistré avec les nouveaux téléchargements.
+- **Paroles mot par mot** (style Material 3) : avec le vrai minutage des mots quand une extension de paroles, Better Lyrics ou la base ouverte LRCLIB le donne, sinon avec un minutage calculé à partir de celui de la ligne, selon les syllabes et le rythme de la chanson. Le vrai minutage est enregistré avec les nouveaux téléchargements ; un fichier qui a déjà ses paroles n'interroge aucun serveur.
 
 ## [0.5.0](releases/v0.5.0.md)
 

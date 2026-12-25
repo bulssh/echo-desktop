@@ -172,7 +172,7 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
         shot(out, "menu-open", 1280, 800, failures, app)
         store.putBoolean("rail_expanded", false)
-        iconSheet(File(out, "M3-icon.png"))
+        iconSheet(File(out, "M3-icon.jpg"))
         container.player?.togglePlay()
         Thread.sleep(700)
         Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
@@ -188,7 +188,7 @@ class LayoutShotsTest {
         FlowerArt.SIZES.forEachIndexed { i, size -> g.drawImage(FlowerArt.frame(size, 0f, 0f), i * 80 + 8, 8, null) }
         for (i in 0 until 8) g.drawImage(FlowerArt.frame(64, i * 7f, i / 7f), i * 80 + 8, 88, null)
         g.dispose()
-        javax.imageio.ImageIO.write(sheet, "png", file)
+        javax.imageio.ImageIO.write(sheet, "jpg", file)
     }
 
     /** Light and plain dark themes, side panel and mini player. */

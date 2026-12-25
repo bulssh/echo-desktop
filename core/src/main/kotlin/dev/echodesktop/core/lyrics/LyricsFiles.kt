@@ -178,6 +178,12 @@ object LrcFiles {
     }
 }
 
+/** A service asked for the times of the words when the lyrics extensions only have those of the lines. */
+interface WordSource {
+    val name: String
+    suspend fun find(track: Track, durationMs: Long?): FoundLyrics?
+}
+
 object LyricsFetcher {
     private val log = org.slf4j.LoggerFactory.getLogger(LyricsFetcher::class.java)
 
@@ -217,6 +223,53 @@ object LyricsFetcher {
         }
         return fallback?.found
     }
+
+    /**
+     * Lyrics of [track] with the times of the words, when [found] only has those of the lines: from the
+     * [services], then from the other [sources]. Null when nobody has them, or only for another version of the song.
+     */
+    suspend fun withWords(
+        found: FoundLyrics, sources: List<Extension<*>>, services: List<WordSource>, extensionId: String, track: Track,
+        durationMs: Long? = track.duration,
+    ): FoundLyrics? {
+        if (!found.timed || found.words != null) return null
+        fun FoundLyrics?.suits() = this?.words != null && sameVersion(found.lines, lines)
+        for (service in services) {
+            val answer = try {
+                service.find(track, durationMs)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.info("No word times from {}: {}", service.name, e.toString())
+                null
+            }
+            answer?.checked(durationMs)?.takeIf { it.suits() && commonLines(found.lines, it.lines).isNotEmpty() }?.let { log.info("Word times from {}", service.name); return it }
+        }
+        for (ext in sources) {
+            if (ext.name == found.source) continue
+            search(ext, extensionId, track, durationMs)?.takeIf { it.fits }?.found?.takeIf { it.suits() }?.let { return it }
+        }
+        return null
+    }
+
+    /** False when the lines that both have are sung at other moments. */
+    internal fun sameVersion(a: List<Lyrics.Item>, b: List<Lyrics.Item>): Boolean {
+        val gaps = commonLines(a, b)
+        return gaps.size < MIN_COMMON_LINES || gaps[gaps.size / 2] <= MAX_GAP_MS
+    }
+
+    /** For each line of [a] that [b] has too, how far apart they are sung, from the closest. */
+    private fun commonLines(a: List<Lyrics.Item>, b: List<Lyrics.Item>): List<Long> {
+        fun key(line: Lyrics.Item) = line.text.lowercase().filter { it.isLetterOrDigit() }
+        val times = b.filter { it.startTime >= 0 }.groupBy(::key)
+        return a.mapNotNull { line ->
+            val key = key(line).takeIf { it.length > 3 } ?: return@mapNotNull null
+            times[key]?.minOf { kotlin.math.abs(it.startTime - line.startTime) }
+        }.sorted()
+    }
+
+    private const val MIN_COMMON_LINES = 3
+    private const val MAX_GAP_MS = 1_500L
 
     private class Answer(val found: FoundLyrics, val fits: Boolean)
 

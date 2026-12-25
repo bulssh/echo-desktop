@@ -1,0 +1,76 @@
+package dev.echodesktop.core.lyrics
+
+import dev.brahmkshatriya.echo.common.models.Artist
+import dev.brahmkshatriya.echo.common.models.Track
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LyricsfileTest {
+    private val file = """
+        version: '1.0'
+        metadata:
+          title: Song
+          duration_ms: 200000
+        lines:
+        - text: It's a line
+          start_ms: 12000
+          end_ms: 15500
+          words:
+          - text: 'It''s '
+            start_ms: 12000
+            end_ms: 12800
+          - text: "a "
+            start_ms: 12800
+          - text: line
+            start_ms: 14000
+            end_ms: 15500
+        - text: without words
+          start_ms: 16000
+          end_ms: 18000
+        plain: |
+          It's a line
+          - text: not a line
+    """.trimIndent()
+
+    @Test
+    fun `words are read with their times`() {
+        val lines = Lyricsfile.parse(file)!!
+        assertEquals(listOf("It's ", "a ", "line"), lines[0].map { it.text })
+        assertEquals(listOf(12_800L, 14_000L, 15_500L), lines[0].map { it.endTime })
+        assertEquals("without words", lines[1].single().text)
+        assertEquals(2, lines.size)
+    }
+
+    @Test
+    fun `the list may be indented, and the words come first`() {
+        val lines = Lyricsfile.parse("lines:\n  - words:\n      - start_ms: 10\n        end_ms: 20\n        text: \"a: \\\"b\\\"\"\n    start_ms: 10\n    text: x\n")!!
+        assertEquals("a: \"b\"", lines.single().single().text)
+        assertEquals(20, lines.single().single().endTime)
+    }
+
+    @Test
+    fun `a file without word times, or that is something else, gives nothing`() {
+        assertNull(Lyricsfile.parse("lines:\n- text: a\n  start_ms: 1\n"))
+        assertNull(Lyricsfile.parse("<html>"))
+        assertNull(Lyricsfile.parse("lines:\n- text: a\n  start_ms: 1\n  words:\n  - text: |-\n      a\n    start_ms: 1\n"))
+    }
+
+    @Test
+    fun `LRCLIB is asked for the song and its length only`() = runBlocking {
+        var asked = ""
+        val track = Track("private-id", "Été & co", artists = listOf(Artist("a", "Ann")))
+        fun answer(sync: Boolean) = buildJsonObject { put("hasWordSync", JsonPrimitive(sync)); put("lyricsfile", JsonPrimitive(file)) }.toString()
+        val found = LrclibWords { asked = it; answer(true) }.find(track, 200_400)!!
+        assertEquals("https://lrclib.net/api/get?track_name=%C3%89t%C3%A9+%26+co&artist_name=Ann&duration=200", asked)
+        assertEquals(listOf("It's a line", "without words"), found.lines.map { it.text })
+        assertTrue(found.timed)
+        assertNull(LrclibWords { answer(false) }.find(track, 200_400))
+        assertNull(LrclibWords { null }.find(track, 200_400))
+        assertNull(LrclibWords { error("not asked") }.find(Track("x", "No artist"), 200_400))
+    }
+}
