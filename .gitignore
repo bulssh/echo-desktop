@@ -5,6 +5,8 @@ out/
 target/
 .kotlin/
 *.class
+__pycache__/
+*.pyc
 *.log
 
 # IDE / OS
