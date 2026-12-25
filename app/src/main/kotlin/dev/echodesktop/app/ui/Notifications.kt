@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.material3.IconButton
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
@@ -118,9 +121,14 @@ fun NotificationBell() {
 private fun NoticeRow(n: Notice) {
     val colors = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
+    val card = if (Look.material3) Modifier.padding(horizontal = 12.dp, vertical = 4.dp).clip(Corners.Card).background(colors.surfaceContainerHighest) else Modifier
+    Column(card.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = if (Look.material3) 12.dp else 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 8.dp)) {
+            if (Look.material3) Box(
+                Modifier.size(36.dp).clip(Shapes3.Cookie9).background(if (n.error) colors.errorContainer else colors.primaryContainer), contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(20.dp), tint = if (n.error) colors.onErrorContainer else colors.onPrimaryContainer)
+            } else Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
             Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(n.time.format(clock), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
         }
@@ -128,7 +136,7 @@ private fun NoticeRow(n: Notice) {
             SelectionContainer {
                 Text(
                     n.detail, fontSize = TextSize.Detail, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 23.dp, top = 3.dp),
+                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (Look.material3) 48.dp else 23.dp, top = 3.dp),
                 )
             }
         }
@@ -138,6 +146,28 @@ private fun NoticeRow(n: Notice) {
                 n.action?.let { (label, run) -> TextButton(onClick = run) { Text(label) } }
             }
         }
+    }
+}
+
+/** Brief message on a light bar, whatever the theme. */
+@Composable
+private fun ExpressiveToast(n: Notice) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.width(380.dp).shadow(8.dp, Corners.Item).clip(Corners.Item).background(colors.inverseSurface).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (n.error) Icon(LineIcons.Alert, null, Modifier.size(20.dp), tint = colors.inverseOnSurface)
+        Column(Modifier.weight(1f)) {
+            Text(n.title, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (n.detail.isNotBlank()) {
+                Text(n.detail.lineSequence().first(), style = MaterialTheme.typography.bodySmall, color = colors.inverseOnSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        n.action?.let { (label, run) ->
+            TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label, color = colors.inversePrimary) }
+        }
+        IconButton(onClick = { NotificationCenter.toast = null }, Modifier.size(36.dp)) { Icon(LineIcons.Close, tr("Close"), Modifier.size(20.dp), tint = colors.inverseOnSurface) }
     }
 }
 
@@ -154,6 +184,7 @@ fun NotificationToast(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     AnimatedVisibility(toast != null, modifier, enter = slideInHorizontally { it / 3 } + fadeIn(), exit = fadeOut()) {
         val n = toast ?: return@AnimatedVisibility
+        if (Look.material3) return@AnimatedVisibility ExpressiveToast(n)
         Row(
             Modifier.width(360.dp).shadow(12.dp, Corners.Pane).clip(Corners.Pane)
                 .background(colors.surfaceContainerHigh)

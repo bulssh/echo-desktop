@@ -175,6 +175,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 |---|---|---|---|---|
 | H1 | `theme` | Clair / sombre / système | Identique (suit le thème Windows) | 🟨 |
 | H2 | `custom_theme`, `color` | Couleur d'accent personnalisée | Identique : palette, code couleur ou couleur de Windows | 🟨 |
+| H2b | `app_style` (ajout Desktop) | Style Light ou Material 3, avec son icône | — ; appliqué au redémarrage | 🟨 |
 | H3 | `amoled` | Noir pur | Identique | 🟨 |
 | H4 | `navbar_gradient`, `bg_gradient` | Dégradés | `bg_gradient` porté ; `navbar_gradient` sans objet (pas de barre du bas) | 🟨 |
 | H5 | `dynamic_player` | Couleurs dynamiques | Identique | 🟨 |

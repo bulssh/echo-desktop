@@ -1,5 +1,9 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.ui.input.key.type
@@ -80,7 +84,7 @@ fun DialogHost(container: AppContainer, actions: AppActions) {
         is DialogRequest.Confirm -> AlertDialog(
             onDismissRequest = close,
             title = { Text(r.title) }, text = { Text(r.text) },
-            confirmButton = { TextButton(onClick = { close(); r.action() }) { Text(tr("OK")) } },
+            confirmButton = { ConfirmButton(onClick = { close(); r.action() }) { Text(tr("OK")) } },
             dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
         )
         is DialogRequest.InstallExtension -> InstallExtensionDialog(r, close)
@@ -112,7 +116,7 @@ private fun InstallExtensionDialog(r: DialogRequest.InstallExtension, close: () 
                 Text(tr("Extensions run code on your computer: only install files you trust."))
             }
         },
-        confirmButton = { TextButton(onClick = { r.answer.complete(true); close() }) { Text(tr(if (r.installed == null) "Install" else "Replace")) } },
+        confirmButton = { ConfirmButton(onClick = { r.answer.complete(true); close() }) { Text(tr(if (r.installed == null) "Install" else "Replace")) } },
         dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
 }
@@ -147,7 +151,8 @@ private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, 
                         }
                         list.forEach { q ->
                             Row(
-                                Modifier.fillMaxWidth().clickable { chosen = q.quality },
+                                Modifier.fillMaxWidth().then(if (Look.material3) choice(q == list.first(), q == list.last(), chosen == q.quality) else Modifier)
+                                    .clickable { chosen = q.quality },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 androidx.compose.material3.RadioButton(chosen == q.quality, onClick = { chosen = q.quality })
@@ -159,7 +164,7 @@ private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, 
             }
         },
         confirmButton = {
-            TextButton(enabled = options != null, onClick = { close(); actions.startDownload(r.extensionId, r.item, chosen) }) {
+            ConfirmButton(enabled = options != null, onClick = { close(); actions.startDownload(r.extensionId, r.item, chosen) }) {
                 Text(tr("Download"))
             }
         },
@@ -231,7 +236,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { close(); if (added > 0) r.onDone() }) { Text(tr("Done")) } },
+        confirmButton = { ConfirmButton(onClick = { close(); if (added > 0) r.onDone() }) { Text(tr("Done")) } },
     )
 }
 
@@ -276,7 +281,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
             }
         },
         confirmButton = {
-            TextButton(enabled = selected.isNotEmpty() && !busy, onClick = {
+            ConfirmButton(enabled = selected.isNotEmpty() && !busy, onClick = {
                 busy = true
                 scope.launch {
                     val tracks = actions.loadTracks(r.extensionId, r.item).orEmpty()
@@ -336,7 +341,7 @@ private fun PlaylistMetadataDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = title.isNotBlank(), onClick = {
+            ConfirmButton(enabled = title.isNotBlank(), onClick = {
                 scope.launch {
                     val desc = description.ifBlank { null }
                     val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
@@ -396,4 +401,12 @@ private object PlaylistCover {
         check(javax.imageio.ImageIO.write(rgb, "jpg", out)) { "Cannot encode the image" }
         return out
     }
+}
+
+/** One choice of a dialog in the Material 3 look: the rows nearly touch, the chosen one is round and filled. */
+@Composable
+private fun choice(first: Boolean, last: Boolean, chosen: Boolean): Modifier {
+    val colors = androidx.compose.material3.MaterialTheme.colorScheme
+    return Modifier.clip(if (chosen) Corners.Card else rowShape(first, last))
+        .background(if (chosen) colors.primaryContainer else colors.surfaceContainerHighest).padding(horizontal = 4.dp, vertical = 4.dp)
 }

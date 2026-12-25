@@ -6,6 +6,10 @@
 - Ne pas réécrire l'historique de `main`.
 - Regrouper les corrections : chaque push de code sur `main` construit et contrôle un installateur. Un push qui ne touche que `docs/` ou le README n'en construit pas (sauf `docs/TELEMETRIE.md` et `docs/releases/`).
 
+## Les deux styles
+- Light et Material 3 partagent les écrans et la logique. Ce qui diffère est derrière `Look.material3`, lu une fois au démarrage ; les composants propres à Material 3 sont dans `ui/m3/` et les fichiers `Expressive*.kt`.
+- Une modification de Material 3 ne change pas une seule image du style Light. La CI dessine les deux : « Layout at every window size (light) » et « (material3) ».
+
 ## Commits
 - Petits et indépendants, au format Conventional Commits : `type(portée): résumé`.
 - Types : `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `ci`, `build`, `chore`.

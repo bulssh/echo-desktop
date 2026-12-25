@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -218,6 +219,11 @@ fun EchoField(state: TextFieldState, label: @Composable () -> Unit, maxLength: I
 /** Entry of a `DropdownMenu`, in the weight of the running text. */
 @Composable
 fun MenuText(text: String, fontWeight: FontWeight = FontWeight.Normal) = Text(text, fontSize = TextSize.Body, fontWeight = fontWeight)
+
+/** Main answer of a dialog: a filled button in the Material 3 look. */
+@Composable
+fun ConfirmButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
+    if (Look.material3) Button(onClick, enabled = enabled, content = content) else TextButton(onClick, enabled = enabled, content = content)
 
 /** Box around related content. */
 @Composable
