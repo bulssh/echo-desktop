@@ -273,7 +273,7 @@
 "History": "ইতিহাস",
 "Import (AutoEQ / APO)": "ইমপ'ৰ্ট কৰক (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "এটা AutoEQ / Equalizer APO ফাইল ইমপ'ৰ্ট কৰক",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "ছাইডবাৰ আৰু পূৰ্ণ স্ক্ৰীন প্লেয়াৰত শব্দৰ লাইভ তৰংগ (অলপ বেছি CPU ব্যৱহাৰ কৰে)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "ছাইডবাৰত শব্দৰ লাইভ তৰংগ (অলপ বেছি CPU ব্যৱহাৰ কৰে)",
 "Local": "স্থানীয়",
 "Max (lossless if available)": "সৰ্বাধিক (উপলব্ধ হ'লে লছলেছ)",
 "Minimum (data saver)": "সৰ্বনিম্ন (ডেটা ৰাহি)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "আগতে বজোৱা গীত পুনৰ ডাউনল'ড নকৰাকৈ বজোৱা হয়",
 "Developer": "ডেভেলপাৰ",
 "Developer mode": "ডেভেলপাৰ ম'ড",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "কাৰিকৰী সঁজুলি দেখুৱায়: ডায়েগন'ষ্টিক, সম্পদ মনিটৰ, লগ। লুকুৱালেও সিহঁতৰ ছেটিং সলনি নহয়।"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "কাৰিকৰী সঁজুলি দেখুৱায়: ডায়েগন'ষ্টিক, সম্পদ মনিটৰ, লগ। লুকুৱালেও সিহঁতৰ ছেটিং সলনি নহয়।",
+"Full screen": "পূৰ্ণ স্ক্ৰীন",
+"Up next": "ইয়াৰ পিছত",
+"Track details": "গীতৰ বিৱৰণ",
+"Genres": "ধৰণ"
 }

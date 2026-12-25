@@ -273,7 +273,7 @@
 "History": "Előzmények",
 "Import (AutoEQ / APO)": "Importálás (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO fájl importálása",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "A hang élő hullámformája az oldalsávban és a teljes képernyős lejátszóban (kicsit több CPU-t használ)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "A hang élő hullámformája az oldalsávban (kicsit több CPU-t használ)",
 "Local": "Helyi",
 "Max (lossless if available)": "Max (veszteségmentes, ha elérhető)",
 "Minimum (data saver)": "Minimum (adattakarékos)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "A már lejátszott számok újbóli letöltés nélkül szólalnak meg",
 "Developer": "Fejlesztő",
 "Developer mode": "Fejlesztői mód",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Megjeleníti a technikai eszközöket: diagnosztika, erőforrás-figyelő, naplók. Beállításaik elrejtve sem változnak."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Megjeleníti a technikai eszközöket: diagnosztika, erőforrás-figyelő, naplók. Beállításaik elrejtve sem változnak.",
+"Full screen": "Teljes képernyő",
+"Up next": "Következik",
+"Track details": "A szám adatai",
+"Genres": "Műfajok"
 }

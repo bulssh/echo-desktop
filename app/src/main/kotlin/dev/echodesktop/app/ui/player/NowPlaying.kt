@@ -1,174 +1,335 @@
 package dev.echodesktop.app.ui.player
 
-import dev.echodesktop.app.ui.components.LeftToRight
-import androidx.compose.foundation.layout.size
-import dev.echodesktop.app.i18n.tr
-
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
-import kotlin.math.abs
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.ThemeMode
 import dev.echodesktop.app.ui.ThemeSettings
+import dev.echodesktop.app.ui.Tones
 import dev.echodesktop.app.ui.colorScheme
+import dev.echodesktop.app.ui.components.BlurredBackdrop
+import dev.echodesktop.app.ui.components.BlurredCovers
 import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.LeftToRight
+import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.components.Spinner
+import dev.echodesktop.app.ui.components.Tooltip
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.RepeatMode
-import dev.echodesktop.app.ui.components.sliderKeys
-import dev.echodesktop.app.ui.components.Tooltip
+import kotlin.math.abs
 
-/** Full-window player: large cover, blurred background, controls, queue and lyrics. */
+/** Tab shown on the right of the full player; kept while Echo runs, so that it opens as it was left. */
+internal var fullPlayerTab by mutableStateOf(SidePanelTab.Lyrics)
+
+/**
+ * Full-window player: one background coloured by the cover, the cover and the controls on the
+ * left, the lyrics (or the queue, or the details) on the right, straight on that background.
+ */
 @Composable
 fun NowPlaying(
     player: PlayerController,
     theme: ThemeSettings,
+    /** Background in the colours of the cover; off, it stays dark with a hint of them. */
     dynamicColors: Boolean,
     systemDark: Boolean,
-    /** Queue, lyrics and details; its close button calls the lambda it is given. */
-    sidePanel: @Composable (onClose: () -> Unit) -> Unit,
+    /** Lyrics without a background of their own; the state opens the choice of other lyrics. */
+    lyrics: @Composable (picker: MutableState<Boolean>) -> Unit,
+    fullScreen: Boolean,
+    onFullScreen: (Boolean) -> Unit,
     onClose: () -> Unit,
     onOpenArtist: () -> Unit,
     showVideo: Boolean = false,
-    visualizer: Boolean = false,
-    waveLook: dev.echodesktop.app.ui.components.WaveLook = dev.echodesktop.app.ui.components.WaveLook(),
 ) {
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
     val track = state.loadedTrack ?: item.track
-    var accent by remember { mutableStateOf<Color?>(null) }
-    LaunchedEffect(track.cover) { accent = if (dynamicColors) Palette.dominant(track.cover) else null }
-    val scheme = colorScheme(theme.copy(accent = accent ?: theme.accent), systemDark)
-    MaterialTheme(colorScheme = scheme) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Box(Modifier.fillMaxSize()) {
-                dev.echodesktop.app.ui.components.BlurredBackdrop(track.cover, Modifier.fillMaxSize(), alpha = 0.35f)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))))
+    val picker = remember(track.id) { mutableStateOf(false) }
+    MaterialTheme(colorScheme = playerScheme(theme, systemDark)) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            Box(Modifier.fillMaxSize().background(Tones.Background)) {
+                PlayerBackdrop(track.cover, dynamicColors)
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                // Narrow windows: the queue / lyrics panel opens over the player instead of taking half of it.
-                val panelInline = maxWidth >= PANEL_INLINE_WIDTH
-                var panelOpen by remember { mutableStateOf(false) }
-                val margin = if (maxWidth < 600.dp) 12.dp else 24.dp
-                val panelWidth = 380.dp.coerceAtMost(maxWidth)
-                Row(Modifier.fillMaxSize()) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(margin)) {
-                        // Low windows: the cover shrinks, then gives way, and the upper part scrolls;
-                        // the playback controls stay pinned at the bottom, always reachable.
-                        val size = min(maxWidth, maxHeight - 340.dp)
-                        val showCover = size >= 96.dp
-                        val waveWidth = if (showCover) size else maxWidth
-                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            Row(Modifier.fillMaxWidth()) {
-                                IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, tr("Close the player (Esc)")) }
-                                val from = if (state.trackMix) "TrackMix" else item.context?.title
-                                Box(Modifier.weight(1f).align(Alignment.CenterVertically)) {
-                                    from?.let { title ->
-                                        Text(tr("Playing from {}", title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                                if (!panelInline) {
-                                    IconButton(onClick = { panelOpen = true }) {
-                                        Icon(dev.echodesktop.app.ui.components.LineIcons.Lyrics, tr("Queue, lyrics and details"), Modifier.size(20.dp))
-                                    }
-                                }
-                            }
-                            if (showCover) {
-                                if (showVideo && state.hasVideo) {
-                                    VideoSurface(player, Modifier.size(size))
-                                } else {
-                                    CoverCarousel(player, track.cover, size)
-                                }
-                            }
-                            Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2,
-                                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                            Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.clickable(onClick = onOpenArtist))
-                            if (visualizer) {
-                                val engineState by player.engineState.collectAsState()
-                                dev.echodesktop.app.ui.components.Waveform(
-                                    player::level, playing = !engineState.isPaused, color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.width(waveWidth).height(44.dp), look = waveLook, cover = track.cover,
-                                )
+                    val layout = playerLayout(maxWidth, maxHeight)
+                    Column(Modifier.fillMaxSize()) {
+                        PlayerHeader(
+                            from = if (state.trackMix) "TrackMix" else item.context?.title,
+                            narrow = maxWidth < HEADER_NARROW_WIDTH,
+                            onPickLyrics = { picker.value = true },
+                            fullScreen, onFullScreen, onClose,
+                        )
+                        val cover = @Composable {
+                            if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(layout.cover))
+                            else CoverCarousel(player, track.cover, layout.cover)
+                        }
+                        val panel = @Composable {
+                            when (fullPlayerTab) {
+                                SidePanelTab.Queue -> QueueList(player, glass = true)
+                                SidePanelTab.Lyrics -> lyrics(picker)
+                                SidePanelTab.Info -> TrackDetails(player, glass = true)
                             }
                         }
-                            TransportControls(player, wide = true)
+                        if (layout.columns) {
+                            Row(Modifier.weight(1f).padding(start = layout.margin, end = layout.margin, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(layout.margin)) {
+                                Column(Modifier.weight(5f).fillMaxHeight(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (layout.stacked) {
+                                        cover()
+                                        Spacer(Modifier.height(20.dp))
+                                        TrackNames(track, centred = true, onOpenArtist)
+                                    } else {
+                                        CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
+                                    }
+                                    Spacer(Modifier.height(if (layout.stacked) 14.dp else 4.dp))
+                                    Box(Modifier.width(maxOf(layout.cover, MIN_CONTROLS_WIDTH))) { PlayerControls(player) }
+                                }
+                                Box(Modifier.weight(7f).fillMaxHeight()) { panel() }
+                            }
+                        } else {
+                            Column(Modifier.weight(1f).padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
+                                CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
+                                Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) { panel() }
+                                PlayerControls(player)
+                            }
                         }
                     }
-                    if (panelInline) Box(Modifier.width(380.dp).fillMaxHeight()) { sidePanel(onClose) }
-                }
-                if (!panelInline && panelOpen) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = null, indication = null) { panelOpen = false })
-                    Box(Modifier.align(Alignment.TopEnd).width(panelWidth).fillMaxHeight().shadow(18.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f))) {
-                        sidePanel { panelOpen = false }
-                    }
-                }
                 }
             }
         }
     }
 }
 
-/** From this width the queue / lyrics panel sits beside the full player. */
-private val PANEL_INLINE_WIDTH = 900.dp
+/** Sizes of the full player for a window: two columns when it is wide, one otherwise. */
+internal data class PlayerLayout(
+    val columns: Boolean,
+    /** Large cover above the names; otherwise a small one beside them. */
+    val stacked: Boolean,
+    val cover: Dp,
+    val margin: Dp,
+)
+
+internal fun playerLayout(width: Dp, height: Dp): PlayerLayout {
+    val columns = width >= COLUMNS_WIDTH
+    val margin = (width * 0.065f).coerceAtMost(120.dp)
+    // What the header, the names and the controls need around the cover.
+    val room = height - 250.dp
+    val column = (width - margin * 3) * (5f / 12f)
+    val large = minOf(height * 0.46f, room, column).coerceAtMost(520.dp)
+    val stacked = columns && large >= 140.dp
+    val cover = when {
+        stacked -> large
+        height < 460.dp -> 48.dp
+        else -> 72.dp
+    }
+    return PlayerLayout(columns, stacked, cover, margin)
+}
+
+/** From this width the lyrics sit beside the cover. */
+private val COLUMNS_WIDTH = 860.dp
+
+/** Below this width the header only keeps its buttons. */
+private val HEADER_NARROW_WIDTH = 620.dp
+
+/** The controls stay usable under a small cover. */
+private val MIN_CONTROLS_WIDTH = 280.dp
+
+/** White on see-through white, whatever the theme of the application: the background is always dark enough for it. */
+@Composable
+private fun playerScheme(theme: ThemeSettings, systemDark: Boolean) =
+    colorScheme(theme.copy(mode = ThemeMode.Dark), systemDark).copy(
+        primary = Color.White,
+        onPrimary = Tones.Background,
+        secondary = Color.White,
+        secondaryContainer = Color.White.copy(alpha = 0.26f),
+        onSecondaryContainer = Color.White,
+        onSurface = Color.White,
+        onSurfaceVariant = Color.White.copy(alpha = 0.8f),
+        onBackground = Color.White,
+        outline = Color.White.copy(alpha = 0.32f),
+        outlineVariant = Color.White.copy(alpha = 0.2f),
+    )
+
+/** Extra darkening for a cover of this average [luminance], so that white text stays readable on a pale one. */
+internal fun extraShade(luminance: Float): Float = ((luminance - 0.22f) * 0.7f).coerceIn(0f, 0.32f)
+
+@Composable
+private fun PlayerBackdrop(cover: ImageHolder?, dynamicColors: Boolean) {
+    var luminance by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(cover) { luminance = BlurredCovers.luminance(cover) ?: 0f }
+    BlurredBackdrop(cover, Modifier.fillMaxSize(), alpha = if (dynamicColors) 1f else 0.3f, saturation = if (dynamicColors) 1.25f else 1f)
+    val shade = extraShade(luminance)
+    val brush = remember(shade) {
+        Brush.linearGradient(listOf(0.34f, 0.52f, 0.8f).map { Color(0xFF0C0C10).copy(alpha = (it + shade).coerceAtMost(0.86f)) })
+    }
+    Box(Modifier.fillMaxSize().background(brush))
+}
+
+/** Close button, tabs in the centre, lyrics search and full screen. */
+@Composable
+private fun PlayerHeader(
+    from: String?,
+    narrow: Boolean,
+    onPickLyrics: () -> Unit,
+    fullScreen: Boolean,
+    onFullScreen: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        val close = @Composable { GlassButton(LineIcons.Down, tr("Close the player (Esc)"), onClick = onClose) }
+        val right = @Composable {
+            if (fullPlayerTab == SidePanelTab.Lyrics) GlassButton(LineIcons.Search, tr("Choose other lyrics"), onClick = onPickLyrics)
+            GlassButton(
+                if (fullScreen) LineIcons.ExitFullScreen else LineIcons.FullScreen,
+                tr(if (fullScreen) "Exit full screen (Esc)" else "Full screen"), onClick = { onFullScreen(!fullScreen) },
+            )
+        }
+        if (narrow) {
+            close()
+            // Long words of some languages: the tabs scroll rather than push the buttons out.
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PlayerTabs(12.dp, Modifier.horizontalScroll(rememberScrollState())) }
+            right()
+        } else {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                close()
+                from?.let {
+                    Text(tr("Playing from {}", it), Modifier.padding(horizontal = 8.dp), fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            PlayerTabs(18.dp)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { right() }
+        }
+    }
+}
+
+@Composable
+private fun PlayerTabs(padding: Dp, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        SidePanelTab.entries.forEach { tab ->
+            val selected = tab == fullPlayerTab
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            Box(
+                Modifier.height(40.dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (selected) 0.2f else if (hovered) 0.1f else 0f))
+                    .hoverable(interaction)
+                    .selectable(selected, role = Role.Tab) { fullPlayerTab = tab }
+                    .padding(horizontal = padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tr(tab.name), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = if (selected) 1f else 0.82f), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Round button on the coloured background: no shape until the pointer is over it. */
+@Composable
+private fun GlassButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    iconSize: Dp = 20.dp,
+    enabled: Boolean = true,
+    /** Off for a mode that is not in use (shuffle, repeat). */
+    lit: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(modifier) { Tooltip(label) {
+        Box(
+            Modifier.size(size).clip(CircleShape)
+                .background(Color.White.copy(alpha = if (hovered && enabled) 0.12f else 0f))
+                .hoverable(interaction)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, Modifier.size(iconSize), tint = Color.White.copy(alpha = if (!enabled) 0.35f else if (lit || hovered) 1f else 0.6f))
+        }
+    } }
+}
+
+@Composable
+private fun CoverAndNames(cover: @Composable () -> Unit, names: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        cover()
+        Box(Modifier.weight(1f)) { names() }
+    }
+}
+
+@Composable
+private fun TrackNames(track: Track, centred: Boolean, onOpenArtist: () -> Unit) {
+    val align = if (centred) TextAlign.Center else TextAlign.Start
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
+        Text(track.title, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, textAlign = align,
+            maxLines = if (centred) 2 else 1, overflow = TextOverflow.Ellipsis)
+        val names = listOfNotNull(track.artists.joinToString(", ") { it.name }.ifBlank { null }, track.album?.title).joinToString(" — ")
+        if (names.isNotEmpty()) {
+            Text(names, Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onOpenArtist), fontSize = 14.sp, lineHeight = 20.sp,
+                color = Color.White.copy(alpha = 0.82f), textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
 
 /** Canvas whose native window is lent to the media engine while it exists. */
 private class VideoCanvas(private val player: PlayerController) : java.awt.Canvas() {
@@ -210,7 +371,7 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
     var zoom by remember(cover) { mutableFloatStateOf(1f) }
     val shown by animateFloatAsState(swipe * 6f)
     Box(
-        Modifier
+        Modifier.shadow(if (size > 100.dp) 18.dp else 4.dp, RoundedCornerShape(10.dp))
             .onPointerEvent(PointerEventType.Scroll) { e ->
                 val c = e.changes.firstOrNull() ?: return@onPointerEvent
                 val dx = c.scrollDelta.x
@@ -237,73 +398,71 @@ private fun CoverCarousel(player: PlayerController, cover: ImageHolder?, size: a
                 scaleY = zoom
             },
     ) {
-        Cover(cover, size, shape = androidx.compose.foundation.shape.RoundedCornerShape(4))
+        Cover(cover, size, shape = RoundedCornerShape(10.dp))
     }
 }
 
-/** Seek bar and playback buttons shared by the full player and the mini player. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Position and playback buttons of the full player and of the full-screen lyrics, white on their background. */
 @Composable
-fun TransportControls(player: PlayerController, wide: Boolean) {
+internal fun PlayerControls(player: PlayerController) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
     val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
     var seeking by remember { mutableStateOf<Float?>(null) }
+    val position = seeking?.let { (it * duration).toLong() } ?: state.positionMs(engine)
     LeftToRight {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Slider(
-                value = seeking ?: if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                onValueChange = { seeking = it },
-                onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
-                enabled = duration > 0,
-                modifier = Modifier.sliderKeys(
-                    value = if (duration > 0) (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    range = 0f..1f,
-                    step = if (duration > 0) 5_000f / duration else 0.05f,
-                    onChange = { player.seekTo((it * duration).toLong()) },
-                    bigStep = if (duration > 0) 30_000f / duration else 0.25f,
-                    enabled = duration > 0, snap = false, ownFocus = false,
-                ),
-            )
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatDuration(state.positionMs(engine)), style = MaterialTheme.typography.labelSmall)
-                Box(Modifier.weight(1f))
-                Text(if (state.isLive) tr("Live") else formatDuration(duration), style = MaterialTheme.typography.labelSmall)
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Time(formatDuration(position), TextAlign.Start)
+                ThinSlider(
+                    value = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onValueChange = { seeking = it },
+                    modifier = Modifier.weight(1f),
+                    onValueChangeFinished = { seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null },
+                    enabled = duration > 0,
+                    // Arrows: 5 s, Shift/Page: 30 s.
+                    keyStep = if (duration > 0) 5_000f / duration else 0.05f,
+                    keyBigStep = if (duration > 0) 30_000f / duration else 0.25f,
+                    keySnap = false,
+                    fill = Color.White,
+                    rail = Color.White.copy(alpha = 0.3f),
+                )
+                Time(if (state.isLive) tr("Live") else "-" + formatDuration((duration - position).coerceAtLeast(0)), TextAlign.End)
             }
-            // Wraps onto two lines rather than cutting buttons off in narrow windows.
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 2.dp, Alignment.CenterHorizontally),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (wide) TextButton(onClick = { player.setShuffle(!state.shuffle) }) {
-                    Text(tr("Shuffle"), color = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Tooltip(tr("Previous")) { IconButton(onClick = { player.previous() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous")) } }
-                FilledIconButton(onClick = { player.togglePlay() }) {
-                    when {
-                        state.isLoading || engine.isBuffering -> dev.echodesktop.app.ui.components.Spinner(tag = "now playing", size = 20.dp, strokeWidth = 2.dp)
-                        engine.isPaused -> Icon(Icons.Default.PlayArrow, "Play")
-                        else -> Text("❚❚", fontWeight = FontWeight.Bold)
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                GlassButton(LineIcons.Shuffle, tr("Shuffle"), Modifier.align(Alignment.CenterStart), lit = state.shuffle) { player.setShuffle(!state.shuffle) }
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    GlassButton(LineIcons.Rewind, tr("Previous"), iconSize = 24.dp) { player.previous() }
+                    if (state.isLoading || engine.isBuffering) {
+                        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { Spinner(tag = "now playing", size = 24.dp, strokeWidth = 2.dp, color = Color.White) }
+                    } else {
+                        GlassButton(
+                            if (engine.isPaused) LineIcons.Play else LineIcons.Pause, tr(if (engine.isPaused) "Play" else "Pause"),
+                            size = 52.dp, iconSize = 34.dp,
+                        ) { player.togglePlay() }
                     }
+                    GlassButton(LineIcons.Forward, tr("Next"), iconSize = 24.dp, enabled = state.canNext) { player.next() }
                 }
-                Tooltip(tr("Next")) { IconButton(onClick = { player.next() }, enabled = state.canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next")) } }
-                if (wide) Tooltip(repeatLabel(state.repeat)) {
-                    TextButton(onClick = {
-                        player.setRepeat(state.repeat.toggled())
-                    }) {
-                        Icon(Icons.Default.Refresh, repeatLabel(state.repeat), tint = if (state.repeat == RepeatMode.Off) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
-                        if (state.repeat == RepeatMode.One) Text("1")
+                Row(Modifier.align(Alignment.CenterEnd)) {
+                    Box {
+                        GlassButton(LineIcons.Repeat, repeatLabel(state.repeat), lit = state.repeat != RepeatMode.Off) { player.setRepeat(state.repeat.toggled()) }
+                        if (state.repeat == RepeatMode.One) {
+                            Text("1", Modifier.align(Alignment.TopEnd).padding(end = 6.dp), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
                     }
-                }
-                if (state.liked != null) Tooltip(tr("Like")) {
-                    IconButton(onClick = { player.toggleLike() }) {
-                        Icon(if (state.liked == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder, tr("Like"))
+                    if (state.liked != null) {
+                        GlassButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like")) { player.toggleLike() }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Time(text: String, align: TextAlign) {
+    Text(text, Modifier.width(46.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), textAlign = align, maxLines = 1)
 }
 
 /** Extracts an accent colour from cover art (average of saturated pixels). */

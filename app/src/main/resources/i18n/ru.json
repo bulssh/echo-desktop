@@ -273,7 +273,7 @@
 "History": "История",
 "Import (AutoEQ / APO)": "Импорт (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Импортировать файл AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Форма волны звука в реальном времени на боковой панели и в полноэкранном плеере (немного больше нагружает процессор)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Форма волны звука в реальном времени на боковой панели (немного больше нагружает процессор)",
 "Local": "Локально",
 "Max (lossless if available)": "Макс. (без потерь, если доступно)",
 "Minimum (data saver)": "Минимум (экономия трафика)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Уже прослушанные треки воспроизводятся без повторной загрузки",
 "Developer": "Разработчик",
 "Developer mode": "Режим разработчика",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Показывает технические инструменты: диагностику, монитор ресурсов, журналы. При скрытии их настройки не меняются."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Показывает технические инструменты: диагностику, монитор ресурсов, журналы. При скрытии их настройки не меняются.",
+"Full screen": "Полный экран",
+"Up next": "Далее",
+"Track details": "Сведения о треке",
+"Genres": "Жанры"
 }

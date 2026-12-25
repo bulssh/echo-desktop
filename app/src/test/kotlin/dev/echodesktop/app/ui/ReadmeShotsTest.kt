@@ -95,7 +95,7 @@ class ReadmeShotsTest {
         val actions = AppActions(container, navigator)
         val theme = ThemeStore(container.settings.app)
         val history = SearchHistory(container.settings.app)
-        fun shot(name: String, click: Offset? = null, scroll: Float = 0f) {
+        fun shot(name: String, scroll: Float = 0f) {
             player.seekTo(LYRICS_START_MS + 3 * LYRICS_GAP_MS)
             val scene = ImageComposeScene(WIDTH * SCALE, HEIGHT * SCALE, Density(SCALE.toFloat())) {
                 EchoTheme(theme.settings.value, true) { App(container, navigator, actions, theme, history) }
@@ -108,11 +108,6 @@ class ReadmeShotsTest {
                     return image
                 }
                 frames(FRAMES)
-                click?.let {
-                    val at = it * SCALE.toFloat()
-                    listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release).forEach { type -> scene.sendPointerEvent(type, at); frames(1) }
-                    scene.sendPointerEvent(PointerEventType.Move, Offset(2f, 2f))
-                }
                 if (scroll != 0f) scene.sendPointerEvent(PointerEventType.Scroll, Offset(WIDTH * SCALE / 2f, HEIGHT * SCALE / 2f), Offset(0f, scroll))
                 val image = frames(FRAMES)
                 File(out, "$name.jpg").writeBytes(requireNotNull(image.encodeToData(EncodedImageFormat.JPEG, 88)).bytes)
@@ -132,7 +127,7 @@ class ReadmeShotsTest {
         shot("Theme-clair")
         theme.setMode(ThemeMode.Glass)
         actions.nowPlayingOpen.value = true
-        shot("Paroles", click = LYRICS_TAB)
+        shot("Paroles")
         container.close()
     }
 
@@ -257,6 +252,5 @@ class ReadmeShotsTest {
         const val LYRICS_GAP_MS = 5_000L
 
         /** "Paroles" tab of the panel beside the full-window player, in a 1280 dp wide window. */
-        val LYRICS_TAB = Offset(1008f, 32f)
     }
 }

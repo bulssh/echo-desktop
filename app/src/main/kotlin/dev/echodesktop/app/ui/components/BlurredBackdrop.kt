@@ -8,9 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.ContentScale
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.echodesktop.app.ui.player.SharedHttp
@@ -26,11 +30,14 @@ import java.awt.image.BufferedImage
  * over the whole window was recomputed on every repaint (scroll jank, battery drain).
  */
 @Composable
-fun BlurredBackdrop(image: ImageHolder?, modifier: Modifier = Modifier, alpha: Float = 1f) {
+fun BlurredBackdrop(image: ImageHolder?, modifier: Modifier = Modifier, alpha: Float = 1f, saturation: Float = 1f) {
     var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(image) { bitmap = BlurredCovers.get(image) }
+    val filter = remember(saturation) {
+        if (saturation == 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+    }
     bitmap?.let {
-        Image(it, null, modifier, contentScale = ContentScale.Crop, alpha = alpha, filterQuality = FilterQuality.Medium)
+        Image(it, null, modifier, contentScale = ContentScale.Crop, alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.Medium)
     }
 }
 
@@ -40,6 +47,17 @@ object BlurredCovers {
     private const val MAX_IMAGE = 8L * 1024 * 1024
     private val cache = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 16
+    }
+
+    /** Average luminance of a cover, 0 (black) to 1 (white); null without a cover. */
+    suspend fun luminance(image: ImageHolder?): Float? {
+        val blurred = get(image) ?: return null
+        return withContext(Dispatchers.Default) {
+            val pixels = blurred.toPixelMap()
+            var sum = 0f
+            for (y in 0 until pixels.height) for (x in 0 until pixels.width) sum += pixels[x, y].luminance()
+            sum / (pixels.width * pixels.height)
+        }
     }
 
     suspend fun get(image: ImageHolder?): ImageBitmap? {

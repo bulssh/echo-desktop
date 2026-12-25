@@ -273,7 +273,7 @@
 "History": "Istoric",
 "Import (AutoEQ / APO)": "Importă (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importă un fișier AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Forma de undă a sunetului în timp real în bara laterală și în playerul pe tot ecranul (folosește puțin mai mult procesorul)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Forma de undă a sunetului în timp real în bara laterală (folosește puțin mai mult procesorul)",
 "Local": "Local",
 "Max (lossless if available)": "Max (fără pierderi, dacă există)",
 "Minimum (data saver)": "Minim (economie de date)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Piesele deja ascultate sunt redate din nou fără descărcare",
 "Developer": "Dezvoltator",
 "Developer mode": "Mod dezvoltator",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Afișează instrumentele tehnice: diagnosticare, monitor de resurse, jurnale. Setările lor nu se schimbă când sunt ascunse."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Afișează instrumentele tehnice: diagnosticare, monitor de resurse, jurnale. Setările lor nu se schimbă când sunt ascunse.",
+"Full screen": "Ecran complet",
+"Up next": "Urmează",
+"Track details": "Detalii despre piesă",
+"Genres": "Genuri"
 }

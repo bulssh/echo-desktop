@@ -47,6 +47,8 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
 
     /** Full-window player and always-on-top mini player. */
     val nowPlayingOpen = MutableStateFlow(false)
+    /** Whole screen, without the title bar; only while the full-window player is open. */
+    val fullScreen = MutableStateFlow(false)
     val miniPlayerOpen = MutableStateFlow(false)
 
     init {

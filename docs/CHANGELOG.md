@@ -6,9 +6,11 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ## 0.4.1 (en préparation)
 
 ### Ajouté
+- **Grand lecteur en plein écran** : bouton en haut à droite, `Échap` pour en sortir.
 - **Mode développeur**, tout en bas des Réglages, désactivé par défaut : diagnostics, moniteur de ressources et journaux n'apparaissent qu'une fois activé. Leurs réglages ne changent pas.
 
 ### Amélioré
+- **Grand lecteur** redessiné : un seul fond aux couleurs de la pochette, commandes compactes à gauche, grandes paroles à droite, onglets File, Paroles et Infos en haut. L'onde sonore reste dans la barre latérale.
 - **Mini-lecteur** : le bouton qui rouvre la fenêtre principale affiche l'accueil. Un double-clic sur la pochette ou le titre ouvre toujours le grand lecteur.
 
 ## [0.4.0](releases/v0.4.0.md)

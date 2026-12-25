@@ -273,7 +273,7 @@
 "History": "इतिहास",
 "Import (AutoEQ / APO)": "इंपोर्ट करें (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO फ़ाइल इंपोर्ट करें",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "साइडबार और पूरी स्क्रीन वाले प्लेयर में आवाज़ की लाइव तरंग (थोड़ा ज़्यादा CPU लेती है)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "साइडबार में आवाज़ की लाइव तरंग (थोड़ा ज़्यादा CPU लेती है)",
 "Local": "स्थानीय",
 "Max (lossless if available)": "अधिकतम (उपलब्ध हो तो लॉसलेस)",
 "Minimum (data saver)": "न्यूनतम (डेटा बचाता है)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "पहले सुने गए ट्रैक दोबारा डाउनलोड किए बिना चलते हैं",
 "Developer": "डेवलपर",
 "Developer mode": "डेवलपर मोड",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "तकनीकी टूल दिखाता है: डायग्नोस्टिक्स, संसाधन मॉनिटर, लॉग। छिपाने पर उनकी सेटिंग नहीं बदलती।"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "तकनीकी टूल दिखाता है: डायग्नोस्टिक्स, संसाधन मॉनिटर, लॉग। छिपाने पर उनकी सेटिंग नहीं बदलती।",
+"Full screen": "पूरी स्क्रीन",
+"Up next": "इसके बाद",
+"Track details": "गाने की जानकारी",
+"Genres": "शैलियाँ"
 }

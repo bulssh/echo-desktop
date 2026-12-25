@@ -273,7 +273,7 @@
 "History": "Historie",
 "Import (AutoEQ / APO)": "Importovat (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importovat soubor AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Živý průběh zvuku v postranním panelu a v přehrávači na celou obrazovku (trochu více zatíží procesor)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Živý průběh zvuku v postranním panelu (trochu více zatíží procesor)",
 "Local": "Místní",
 "Max (lossless if available)": "Max (bezztrátově, je-li dostupné)",
 "Minimum (data saver)": "Minimum (úspora dat)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Již přehrané skladby se znovu přehrají bez stahování",
 "Developer": "Vývojář",
 "Developer mode": "Režim vývojáře",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zobrazí technické nástroje: diagnostiku, sledování prostředků, protokoly. Jejich nastavení se skrytím nemění."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zobrazí technické nástroje: diagnostiku, sledování prostředků, protokoly. Jejich nastavení se skrytím nemění.",
+"Full screen": "Celá obrazovka",
+"Up next": "Další v pořadí",
+"Track details": "Podrobnosti o skladbě",
+"Genres": "Žánry"
 }

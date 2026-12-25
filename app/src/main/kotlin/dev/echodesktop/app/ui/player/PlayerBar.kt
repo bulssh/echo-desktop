@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -428,6 +429,8 @@ fun ThinSlider(
     keyStep: Float = 0.05f,
     keyBigStep: Float = keyStep * 5,
     keySnap: Boolean = true,
+    fill: Color = MaterialTheme.colorScheme.secondary,
+    rail: Color = MaterialTheme.colorScheme.outline,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -435,8 +438,7 @@ fun ThinSlider(
     var dragging by remember { mutableStateOf(false) }
     val latestChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
     val latestFinish by androidx.compose.runtime.rememberUpdatedState(onValueChangeFinished)
-    val fill = if (enabled) colors.secondary else colors.onSurfaceVariant
-    val rail = colors.outline
+    val line = if (enabled) fill else colors.onSurfaceVariant
     androidx.compose.foundation.Canvas(
         modifier
             .sliderKeys(value, 0f..1f, keyStep, { latestChange(it) }, { latestFinish?.invoke() }, keyBigStep, enabled, keySnap)
@@ -457,16 +459,16 @@ fun ThinSlider(
             },
     ) {
         // Whole pixels for the line, so it stays crisp at 100 %, 125 % and 150 % scaling.
-        val line = kotlin.math.max(2f, kotlin.math.round(3.dp.toPx()))
+        val thickness = kotlin.math.max(2f, kotlin.math.round(3.dp.toPx()))
         val cy = kotlin.math.round(size.height / 2)
-        val top = cy - line / 2
+        val top = cy - thickness / 2
         val f = value.coerceIn(0f, 1f)
         val radius = (if (hovered || dragging) 7.dp else 6.dp).toPx()
         val x = (radius + f * (size.width - 2 * radius))
-        val corner = androidx.compose.ui.geometry.CornerRadius(line / 2, line / 2)
-        drawRoundRect(rail, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(size.width, line), corner)
-        drawRoundRect(fill, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(x, line), corner)
-        if (enabled) drawCircle(fill, radius, androidx.compose.ui.geometry.Offset(x, cy))
+        val corner = androidx.compose.ui.geometry.CornerRadius(thickness / 2, thickness / 2)
+        drawRoundRect(rail, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(size.width, thickness), corner)
+        drawRoundRect(line, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(x, thickness), corner)
+        if (enabled) drawCircle(line, radius, androidx.compose.ui.geometry.Offset(x, cy))
     }
 }
 

@@ -273,7 +273,7 @@
 "History": "Historia",
 "Import (AutoEQ / APO)": "Tuo (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Tuo AutoEQ- tai Equalizer APO -tiedosto",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Äänen reaaliaikainen aaltomuoto sivupalkissa ja koko näytön soittimessa (käyttää hieman enemmän suoritinta)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Äänen reaaliaikainen aaltomuoto sivupalkissa (käyttää hieman enemmän suoritinta)",
 "Local": "Paikallinen",
 "Max (lossless if available)": "Suurin (häviötön, jos saatavilla)",
 "Minimum (data saver)": "Pienin (säästää dataa)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Jo toistetut kappaleet toistetaan uudelleen lataamatta niitä",
 "Developer": "Kehittäjä",
 "Developer mode": "Kehittäjätila",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Näyttää tekniset työkalut: diagnostiikan, resurssien valvonnan ja lokit. Niiden asetukset eivät muutu, kun ne piilotetaan."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Näyttää tekniset työkalut: diagnostiikan, resurssien valvonnan ja lokit. Niiden asetukset eivät muutu, kun ne piilotetaan.",
+"Full screen": "Koko näyttö",
+"Up next": "Seuraavaksi",
+"Track details": "Kappaleen tiedot",
+"Genres": "Tyylilajit"
 }

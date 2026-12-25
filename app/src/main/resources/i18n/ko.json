@@ -273,7 +273,7 @@
 "History": "기록",
 "Import (AutoEQ / APO)": "가져오기 (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO 파일 가져오기",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "사이드바와 전체 화면 플레이어에 실시간 음파를 표시합니다 (CPU를 조금 더 사용)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "사이드바에 실시간 음파를 표시합니다 (CPU를 조금 더 사용)",
 "Local": "로컬",
 "Max (lossless if available)": "최대 (가능하면 무손실)",
 "Minimum (data saver)": "최소 (데이터 절약)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "이미 재생한 곡은 다시 다운로드하지 않고 재생됩니다",
 "Developer": "개발자",
 "Developer mode": "개발자 모드",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "진단, 리소스 모니터, 로그 등 기술 도구를 표시합니다. 숨겨도 해당 설정은 바뀌지 않습니다."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "진단, 리소스 모니터, 로그 등 기술 도구를 표시합니다. 숨겨도 해당 설정은 바뀌지 않습니다.",
+"Full screen": "전체 화면",
+"Up next": "다음 곡",
+"Track details": "곡 정보",
+"Genres": "장르"
 }

@@ -273,7 +273,7 @@
 "History": "Sejarah",
 "Import (AutoEQ / APO)": "Import (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Import fail AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Bentuk gelombang langsung bunyi dalam bar sisi dan pemain skrin penuh (menggunakan lebih sedikit CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Bentuk gelombang langsung bunyi dalam bar sisi (menggunakan lebih sedikit CPU)",
 "Local": "Setempat",
 "Max (lossless if available)": "Maksimum (tanpa hilang jika tersedia)",
 "Minimum (data saver)": "Minimum (jimat data)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Lagu yang pernah dimainkan dimainkan semula tanpa dimuat turun",
 "Developer": "Pembangun",
 "Developer mode": "Mod pembangun",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Memaparkan alat teknikal: diagnostik, pemantau sumber, log. Tetapannya tidak berubah apabila disembunyikan."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Memaparkan alat teknikal: diagnostik, pemantau sumber, log. Tetapannya tidak berubah apabila disembunyikan.",
+"Full screen": "Skrin penuh",
+"Up next": "Seterusnya",
+"Track details": "Butiran lagu",
+"Genres": "Genre"
 }

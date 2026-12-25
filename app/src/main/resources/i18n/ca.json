@@ -273,7 +273,7 @@
 "History": "Historial",
 "Import (AutoEQ / APO)": "Importa (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importa un fitxer AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Forma d'ona del so en directe a la barra lateral i al reproductor a pantalla completa (fa servir una mica més de CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Forma d'ona del so en directe a la barra lateral (fa servir una mica més de CPU)",
 "Local": "Local",
 "Max (lossless if available)": "Màxima (sense pèrdua si està disponible)",
 "Minimum (data saver)": "Mínima (estalvi de dades)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Les pistes ja escoltades es tornen a reproduir sense baixar-les de nou",
 "Developer": "Desenvolupador",
 "Developer mode": "Mode de desenvolupador",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Mostra les eines tècniques: diagnòstic, monitor de recursos, registres. La seva configuració no canvia quan s'amaguen."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Mostra les eines tècniques: diagnòstic, monitor de recursos, registres. La seva configuració no canvia quan s'amaguen.",
+"Full screen": "Pantalla completa",
+"Up next": "A continuació",
+"Track details": "Detalls de la pista",
+"Genres": "Gèneres"
 }

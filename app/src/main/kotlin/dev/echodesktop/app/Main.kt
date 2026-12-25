@@ -306,6 +306,7 @@ fun main(args: Array<String>) {
                 val (navigator, actions) = session
                 val player = container.player
                 Telemetry.from("keyboard") { when {
+                    e.key == Key.Escape && actions.fullScreen.value -> { actions.fullScreen.value = false; true }
                     e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
                     e.key == Key.Back || e.key == Key.Escape -> navigator.back()
                     e.key == Key.F5 -> { actions.refresh(); true }
@@ -337,6 +338,20 @@ fun main(args: Array<String>) {
             remember { StartupTimer.step("window content", "window_content") }
             val (navigator, actions, themeStore, history) = session
             val theme by themeStore.settings.collectAsState()
+            // Whole screen for the full-window player only: closing it brings the window back as it was.
+            val playerOpen by actions.nowPlayingOpen.collectAsState()
+            val fullScreen by actions.fullScreen.collectAsState()
+            LaunchedEffect(playerOpen) { if (!playerOpen) actions.fullScreen.value = false }
+            var placementBefore by remember { mutableStateOf(windowState.placement) }
+            LaunchedEffect(fullScreen) {
+                val whole = androidx.compose.ui.window.WindowPlacement.Fullscreen
+                if (fullScreen && windowState.placement != whole) {
+                    placementBefore = windowState.placement
+                    windowState.placement = whole
+                } else if (!fullScreen && windowState.placement == whole) {
+                    windowState.placement = placementBefore
+                }
+            }
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos { }
                 StartupTimer.step("first frame", "first_frame")

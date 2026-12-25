@@ -273,7 +273,7 @@
 "History": "Geçmiş",
 "Import (AutoEQ / APO)": "İçe aktar (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO dosyası içe aktar",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Kenar çubuğunda ve tam ekran oynatıcıda sesin canlı dalga biçimi (biraz daha fazla işlemci kullanır)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Kenar çubuğunda sesin canlı dalga biçimi (biraz daha fazla işlemci kullanır)",
 "Local": "Yerel",
 "Max (lossless if available)": "Maks. (varsa kayıpsız)",
 "Minimum (data saver)": "En az (veri tasarrufu)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Daha önce çalınan parçalar yeniden indirilmeden çalınır",
 "Developer": "Geliştirici",
 "Developer mode": "Geliştirici modu",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Teknik araçları gösterir: tanılama, kaynak izleyici, günlükler. Gizlendiklerinde ayarları değişmez."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Teknik araçları gösterir: tanılama, kaynak izleyici, günlükler. Gizlendiklerinde ayarları değişmez.",
+"Full screen": "Tam ekran",
+"Up next": "Sıradaki",
+"Track details": "Parça ayrıntıları",
+"Genres": "Türler"
 }

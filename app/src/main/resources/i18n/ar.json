@@ -273,7 +273,7 @@
 "History": "السجل",
 "Import (AutoEQ / APO)": "استيراد (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "استيراد ملف AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "موجة الصوت الحية في الشريط الجانبي والمشغّل بملء الشاشة (تستخدم المعالج أكثر قليلًا)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "موجة الصوت الحية في الشريط الجانبي (تستخدم المعالج أكثر قليلًا)",
 "Local": "محلي",
 "Max (lossless if available)": "الحد الأقصى (دون فقدان إن توفر)",
 "Minimum (data saver)": "الحد الأدنى (توفير البيانات)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "تُعاد المقاطع التي سبق تشغيلها دون تنزيلها من جديد",
 "Developer": "المطوّر",
 "Developer mode": "وضع المطوّر",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "يعرض الأدوات التقنية: التشخيص ومراقبة الموارد والسجلات. لا تتغير إعداداتها عند إخفائها."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "يعرض الأدوات التقنية: التشخيص ومراقبة الموارد والسجلات. لا تتغير إعداداتها عند إخفائها.",
+"Full screen": "ملء الشاشة",
+"Up next": "التالي",
+"Track details": "تفاصيل المقطع",
+"Genres": "الأنواع"
 }

@@ -273,7 +273,7 @@
 "History": "تاریخچه",
 "Import (AutoEQ / APO)": "درون‌برد (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "درون‌برد فایل AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "شکل موج زندهٔ صدا در نوار کناری و پخش‌کنندهٔ تمام‌صفحه (کمی بیشتر از پردازنده استفاده می‌کند)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "شکل موج زندهٔ صدا در نوار کناری (کمی بیشتر از پردازنده استفاده می‌کند)",
 "Local": "محلی",
 "Max (lossless if available)": "بیشینه (بی‌اتلاف در صورت وجود)",
 "Minimum (data saver)": "کمینه (صرفه‌جویی در داده)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "قطعه‌هایی که قبلاً پخش شده‌اند بدون بارگیری دوباره پخش می‌شوند",
 "Developer": "توسعه‌دهنده",
 "Developer mode": "حالت توسعه‌دهنده",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "ابزارهای فنی را نشان می‌دهد: عیب‌یابی، پایش منابع، گزارش‌ها. تنظیمات آن‌ها هنگام پنهان بودن تغییر نمی‌کند."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "ابزارهای فنی را نشان می‌دهد: عیب‌یابی، پایش منابع، گزارش‌ها. تنظیمات آن‌ها هنگام پنهان بودن تغییر نمی‌کند.",
+"Full screen": "تمام‌صفحه",
+"Up next": "بعدی",
+"Track details": "جزئیات آهنگ",
+"Genres": "سبک‌ها"
 }

@@ -273,7 +273,7 @@
 "History": "Verlauf",
 "Import (AutoEQ / APO)": "Importieren (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ-/Equalizer-APO-Datei importieren",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Live-Wellenform des Klangs in der Seitenleiste und im Vollbild-Player (braucht etwas mehr CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Live-Wellenform des Klangs in der Seitenleiste (braucht etwas mehr CPU)",
 "Local": "Lokal",
 "Max (lossless if available)": "Max (verlustfrei, falls verfügbar)",
 "Minimum (data saver)": "Minimum (Datensparen)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Bereits gespielte Titel werden ohne erneutes Herunterladen abgespielt",
 "Developer": "Entwickler",
 "Developer mode": "Entwicklermodus",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zeigt die technischen Werkzeuge: Diagnose, Ressourcenmonitor, Protokolle. Ihre Einstellungen bleiben beim Ausblenden unverändert."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Zeigt die technischen Werkzeuge: Diagnose, Ressourcenmonitor, Protokolle. Ihre Einstellungen bleiben beim Ausblenden unverändert.",
+"Full screen": "Vollbild",
+"Up next": "Als Nächstes",
+"Track details": "Titeldetails",
+"Genres": "Genres"
 }

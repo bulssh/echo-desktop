@@ -178,12 +178,12 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     if (nowPlaying && container.player != null) {
         NowPlaying(
             container.player, theme, dynamicPlayer, androidx.compose.foundation.isSystemInDarkTheme(),
-            sidePanel = { close -> QueuePanel(container.player, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = close) },
+            lyrics = { picker -> LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics, picker) },
+            fullScreen = actions.fullScreen.collectAsState().value,
+            onFullScreen = { actions.fullScreen.value = it },
             onClose = { actions.nowPlayingOpen.value = false },
             onOpenArtist = openArtist,
             showVideo = remember(settingsVersion) { container.settings.app.getBoolean(KEY_SHOW_VIDEO) ?: false },
-            visualizer = effects.visualizer,
-            waveLook = waveLook,
         )
         return
     }

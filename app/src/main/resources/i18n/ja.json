@@ -273,7 +273,7 @@
 "History": "履歴",
 "Import (AutoEQ / APO)": "インポート (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO ファイルをインポート",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "サイドバーと全画面プレーヤーに音の波形をリアルタイム表示します（CPU 使用量が少し増えます）",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "サイドバーに音の波形をリアルタイム表示します（CPU 使用量が少し増えます）",
 "Local": "ローカル",
 "Max (lossless if available)": "最高（可能ならロスレス）",
 "Minimum (data saver)": "最低（データ節約）",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "一度再生した曲は、再ダウンロードせずに再生されます",
 "Developer": "開発者",
 "Developer mode": "開発者モード",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "診断、リソースモニター、ログなどの技術ツールを表示します。非表示にしても設定は変わりません。"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "診断、リソースモニター、ログなどの技術ツールを表示します。非表示にしても設定は変わりません。",
+"Full screen": "全画面",
+"Up next": "次に再生",
+"Track details": "曲の詳細",
+"Genres": "ジャンル"
 }

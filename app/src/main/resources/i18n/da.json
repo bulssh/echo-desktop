@@ -273,7 +273,7 @@
 "History": "Historik",
 "Import (AutoEQ / APO)": "Importér (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importér en AutoEQ-/Equalizer APO-fil",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Lydens bølgeform i realtid i sidepanelet og afspilleren i fuld skærm (bruger lidt mere CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Lydens bølgeform i realtid i sidepanelet (bruger lidt mere CPU)",
 "Local": "Lokalt",
 "Max (lossless if available)": "Maks. (tabsfri, hvis tilgængelig)",
 "Minimum (data saver)": "Minimum (databesparelse)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Numre, der allerede er afspillet, afspilles igen uden at blive hentet",
 "Developer": "Udvikler",
 "Developer mode": "Udviklertilstand",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Viser de tekniske værktøjer: diagnosticering, ressourceovervågning, logfiler. Deres indstillinger ændres ikke, når de skjules."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Viser de tekniske værktøjer: diagnosticering, ressourceovervågning, logfiler. Deres indstillinger ændres ikke, når de skjules.",
+"Full screen": "Fuld skærm",
+"Up next": "Næste",
+"Track details": "Detaljer om nummeret",
+"Genres": "Genrer"
 }

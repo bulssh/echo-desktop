@@ -273,7 +273,7 @@
 "History": "Historyja",
 "Import (AutoEQ / APO)": "Impartavać (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Impartavać fajł AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Žyvaja chvala huku ŭ bakavoj paneli i poŭnaekrannym prajhravalniku (krychu bolš nahružaje pracesar)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Žyvaja chvala huku ŭ bakavoj paneli (krychu bolš nahružaje pracesar)",
 "Local": "Łakalna",
 "Max (lossless if available)": "Maksimum (biez strat, kali josć)",
 "Minimum (data saver)": "Minimum (ekanomija trafiku)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Užo prasłuchanyja treki prajhravajucca biez paŭtornaha spampoŭvannia",
 "Developer": "Raspracoŭščyk",
 "Developer mode": "Režym raspracoŭščyka",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Pakazvaje techničnyja instrumienty: dyjahnostyku, manitor resursaŭ, žurnały. Kali jany schavanyja, ich nałady nie mianiajucca."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Pakazvaje techničnyja instrumienty: dyjahnostyku, manitor resursaŭ, žurnały. Kali jany schavanyja, ich nałady nie mianiajucca.",
+"Full screen": "Poŭny ekran",
+"Up next": "Dalej",
+"Track details": "Zviestki pra trek",
+"Genres": "Žanry"
 }

@@ -271,7 +271,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
             if (effects.equalizerEnabled) SimpleEqualizer(effects) { container.audio.setEffects(it) }
             Toggle(
                 tr("Waveform visualizer"),
-                tr("Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)"),
+                tr("Live waveform of the sound in the sidebar (uses a little more CPU)"),
                 effects.visualizer,
             ) { container.audio.setEffects(effects.copy(visualizer = it)) }
             if (effects.visualizer) {

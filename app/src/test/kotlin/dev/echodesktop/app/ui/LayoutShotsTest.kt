@@ -9,6 +9,8 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
+import dev.echodesktop.app.ui.player.SidePanelTab
+import dev.echodesktop.app.ui.player.fullPlayerTab
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
@@ -41,6 +43,9 @@ class LayoutShotsTest {
         700 to 1400, // portrait
         600 to 345, // below the minimum (window snapping tools can go there)
     )
+
+    /** Sizes at which the queue and the details of the full player are drawn too. */
+    private val tabSizes = setOf(1280 to 800, 480 to 360)
 
     private val screens = listOf(
         Screen.Home, Screen.Search, Screen.Library, Screen.Offline, Screen.Downloads,
@@ -90,7 +95,13 @@ class LayoutShotsTest {
                 shot(out, "${w}x$h-NowPlaying", w, h, failures) {
                     EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
                 }
-                Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
+                if (w to h in tabSizes) for (tab in listOf(SidePanelTab.Queue, SidePanelTab.Info)) {
+                    Snapshot.withMutableSnapshot { fullPlayerTab = tab }
+                    shot(out, "${w}x$h-NowPlaying-$tab", w, h, failures) {
+                        EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+                    }
+                }
+                Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
         val console = dev.echodesktop.core.telemetry.Telemetry.backend!!.console
@@ -172,10 +183,19 @@ class LayoutShotsTest {
             "Quartet/Studio/01 Take.wav",
         )
         val files = names.map { File(music, it).apply { parentFile.mkdirs(); writeBytes(silentWav()) } }
+        // Lyrics of the first track, synced: the sung line, the next ones and a long one.
+        File(files.first().path.removeSuffix(".wav") + ".lrc").writeText(
+            listOf("A first line, already sung", "The lantern sways above the door", "And every boat comes home once more",
+                "A much longer line that has to wrap onto two lines whatever the size of the window is", "Then a short one",
+                "The tide goes out, the tide comes in", "Nothing is lost, let it begin", "One more line to fill the page", "And the last one")
+                .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) }.joinToString("\n"),
+        )
         files.map { it.parentFile }.distinct().forEachIndexed { i, album ->
             val cover = java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB)
-            val color = java.awt.Color.HSBtoRGB(i / 6f, 0.6f, 0.8f)
-            for (y in 0 until 64) for (x in 0 until 64) cover.setRGB(x, y, color)
+            // Two colours per cover: the background of the full player shows both.
+            val top = java.awt.Color.HSBtoRGB(i / 6f, 0.6f, 0.8f)
+            val bottom = java.awt.Color.HSBtoRGB(i / 6f + 0.45f, 0.7f, 0.5f)
+            for (y in 0 until 64) for (x in 0 until 64) cover.setRGB(x, y, if (x + y < 64) top else bottom)
             javax.imageio.ImageIO.write(cover, "png", File(album, "cover.png"))
         }
         return files

@@ -273,7 +273,7 @@
 "History": "Ιστορικό",
 "Import (AutoEQ / APO)": "Εισαγωγή (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Εισαγωγή αρχείου AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Ζωντανή κυματομορφή του ήχου στην πλαϊνή στήλη και στην πλήρη οθόνη (χρησιμοποιεί λίγο περισσότερη CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Ζωντανή κυματομορφή του ήχου στην πλαϊνή στήλη (χρησιμοποιεί λίγο περισσότερη CPU)",
 "Local": "Τοπικά",
 "Max (lossless if available)": "Μέγιστο (χωρίς απώλειες αν υπάρχει)",
 "Minimum (data saver)": "Ελάχιστο (εξοικονόμηση δεδομένων)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Τα κομμάτια που έχουν ήδη παιχτεί παίζουν ξανά χωρίς νέα λήψη",
 "Developer": "Προγραμματιστής",
 "Developer mode": "Λειτουργία προγραμματιστή",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Εμφανίζει τα τεχνικά εργαλεία: διαγνωστικά, παρακολούθηση πόρων, αρχεία καταγραφής. Οι ρυθμίσεις τους δεν αλλάζουν όταν είναι κρυφά."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Εμφανίζει τα τεχνικά εργαλεία: διαγνωστικά, παρακολούθηση πόρων, αρχεία καταγραφής. Οι ρυθμίσεις τους δεν αλλάζουν όταν είναι κρυφά.",
+"Full screen": "Πλήρης οθόνη",
+"Up next": "Επόμενα",
+"Track details": "Στοιχεία κομματιού",
+"Genres": "Είδη"
 }

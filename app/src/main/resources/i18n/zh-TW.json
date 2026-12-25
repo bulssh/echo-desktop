@@ -273,7 +273,7 @@
 "History": "歷史記錄",
 "Import (AutoEQ / APO)": "匯入 (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "匯入 AutoEQ / Equalizer APO 檔案",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "在側邊欄和全螢幕播放器中實時顯示聲音波形（CPU 佔用略高）",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "在側邊欄中實時顯示聲音波形（CPU 佔用略高）",
 "Local": "本地",
 "Max (lossless if available)": "最高（有則使用無損）",
 "Minimum (data saver)": "最低（節省數據）",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "播放過的曲目再次播放時不需重新下載",
 "Developer": "開發人員",
 "Developer mode": "開發人員模式",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "顯示技術工具：診斷、資源監視器、記錄。隱藏後其設定保持不變。"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "顯示技術工具：診斷、資源監視器、記錄。隱藏後其設定保持不變。",
+"Full screen": "全螢幕",
+"Up next": "接下來播放",
+"Track details": "曲目詳情",
+"Genres": "曲風"
 }

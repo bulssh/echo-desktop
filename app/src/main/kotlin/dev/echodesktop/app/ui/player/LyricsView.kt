@@ -39,6 +39,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -107,9 +108,22 @@ import kotlin.math.abs
 fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
     lines.indexOfLast { it.startTime in 0..positionMs }
 
-/** How a lyric line looks at [distance] lines from the one being sung (null: plain or browsed lyrics). */
+/** How a lyric line looks at some distance from the one being sung. */
 data class LineLook(val alpha: Float, val blurDp: Float, val scale: Float)
 
+/** Lines of the full player: none is blurred, the next ones fade away and the sung ones step back. */
+fun openLineLook(distance: Int?, focus: Boolean): LineLook = when {
+    distance == null -> LineLook(0.85f, 0f, 1f)
+    distance == 0 -> LineLook(1f, 0f, 1f)
+    !focus -> LineLook(0.6f, 0f, 1f)
+    distance < 0 -> LineLook(if (distance == -1) 0.34f else 0.2f, 0f, 1f)
+    else -> LineLook((0.62f - 0.11f * (distance - 1)).coerceAtLeast(0.1f), 0f, 1f)
+}
+
+/** Where lyrics are shown: the side panel, the full-screen lyrics or, in the open, the full player. */
+private enum class LyricsPlace { Panel, FullScreen, Open }
+
+/** Look at [distance] lines from the sung one (null: plain or browsed lyrics), in the side panel and the full-screen lyrics. */
 fun lineLook(distance: Int?, focus: Boolean): LineLook = when {
     distance == null -> LineLook(0.85f, 0f, 1f)
     distance == 0 -> LineLook(1f, 0f, 1f)
@@ -235,6 +249,8 @@ fun LyricsView(
     /** Audio file on this computer for a track (downloaded or local), whose saved .lrc lyrics work offline. */
     localAudio: (extensionId: String, trackId: String) -> java.io.File? = { _, _ -> null },
     keepLyricsFor: (java.io.File) -> Boolean = { false },
+    /** Given by the full player, which shows the lyrics on its own background and opens the search itself. */
+    openPicker: MutableState<Boolean>? = null,
 ) {
     val state by player.state.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
@@ -247,7 +263,8 @@ fun LyricsView(
     val loading = found.loading
     val source = found.source
     var fullScreen by remember { mutableStateOf(false) }
-    var picking by remember(track?.id) { mutableStateOf(false) }
+    val ownPicker = remember(track?.id) { mutableStateOf(false) }
+    var picking by openPicker ?: ownPicker
     val playing = state.current
     if (picking && track != null && playing != null) {
         LyricsPicker(
@@ -264,6 +281,10 @@ fun LyricsView(
             onClose = { picking = false },
         )
     }
+    if (openPicker != null) {
+        OpenLyrics(player, lines, loading, source, noteMissing = sources.none { it.isEnabled && LyricsFetcher.isBetterLyrics(it) })
+        return
+    }
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(track?.cover) { tint = Palette.dominant(track?.cover) }
 
@@ -272,7 +293,7 @@ fun LyricsView(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    source?.let { tr(if (lines?.any { l -> l.startTime >= 0 } == false) "Lyrics from {} (not synced)" else "Lyrics from {}", it) } ?: "",
+                    sourceLabel(source, lines),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -291,7 +312,7 @@ fun LyricsView(
             when {
                 loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.padding(24.dp), tag = "lyrics")
                 lines == null -> Text(tr("No lyrics found"), Modifier.padding(16.dp), color = Color.White.copy(alpha = 0.75f))
-                else -> SyncedLyrics(player, lines, large = false, Modifier.weight(1f).fillMaxWidth())
+                else -> SyncedLyrics(player, lines, LyricsPlace.Panel, Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -318,15 +339,40 @@ fun LyricsView(
                             Text(track.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(track.artists.joinToString(", ") { it.name }, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(12.dp))
-                            Box(Modifier.widthIn(max = coverSize + 80.dp)) { TransportControls(player, wide = false) }
+                            Box(Modifier.widthIn(max = coverSize + 80.dp)) { PlayerControls(player) }
                         }
-                        SyncedLyrics(player, shown, large = true, Modifier.weight(0.6f).fillMaxSize())
+                        SyncedLyrics(player, shown, LyricsPlace.FullScreen, Modifier.weight(0.6f).fillMaxSize())
                     }
                 }
                 IconButton(onClick = { fullScreen = false }, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
                     Icon(LineIcons.Close, tr("Exit full screen (Esc)"), tint = Color.White)
                 }
             }
+        }
+    }
+}
+
+private fun sourceLabel(source: String?, lines: List<Lyrics.Item>?): String = source?.let {
+    tr(if (lines?.any { l -> l.startTime >= 0 } == false) "Lyrics from {} (not synced)" else "Lyrics from {}", it)
+}.orEmpty()
+
+/** Lyrics of the full player: straight on its background, with their source underneath. */
+@Composable
+private fun OpenLyrics(player: PlayerController, lines: List<Lyrics.Item>?, loading: Boolean, source: String?, noteMissing: Boolean) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                loading -> dev.echodesktop.app.ui.components.Spinner(Modifier.align(Alignment.Center), tag = "lyrics", color = Color.White)
+                lines == null -> Text(tr("No lyrics found"), Modifier.align(Alignment.Center), color = Color.White.copy(alpha = 0.8f))
+                else -> SyncedLyrics(player, lines, LyricsPlace.Open, Modifier.fillMaxSize())
+            }
+        }
+        if (noteMissing) BetterLyricsNote(Modifier.padding(start = 8.dp))
+        else if (source != null) {
+            Text(
+                sourceLabel(source, lines), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -363,7 +409,9 @@ private fun LyricsBackdrop(cover: ImageHolder?, tint: Color?, modifier: Modifier
  * Nothing animates between line changes, and the view only recomposes when the sung line changes.
  */
 @Composable
-private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, large: Boolean, modifier: Modifier) {
+private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, place: LyricsPlace, modifier: Modifier) {
+    // The full player keeps the sung line in the upper part, so that more of the next ones show.
+    val anchor = if (place == LyricsPlace.Open) OPEN_ANCHOR else 0.5f
     val timed = remember(lines) { lines.any { it.startTime >= 0 } }
     var current by remember(lines) { mutableIntStateOf(-1) }
     LaunchedEffect(lines, timed) {
@@ -389,16 +437,18 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, lar
     var firstPlacement by remember(lines) { mutableStateOf(true) }
     LaunchedEffect(current, follow) {
         if (!follow || current < 0) return@LaunchedEffect
-        listState.centerOn(current, animate = !firstPlacement)
+        listState.centerOn(current, animate = !firstPlacement, anchor = anchor)
         firstPlacement = false
     }
 
     val fade = remember { if (dev.echodesktop.app.ui.components.PerfFlags.lyricsFade) EdgeFade() else null }
     BoxWithConstraints(modifier) {
-        val edge = maxHeight / 2
+        val above = maxHeight * anchor
+        val below = maxHeight - above
+        val openSize = (maxWidth.value * 0.058f).coerceIn(24f, 44f)
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(top = if (timed) edge else 8.dp, bottom = if (timed) edge else 24.dp),
+            contentPadding = PaddingValues(top = if (timed) above else 8.dp, bottom = if (timed) below else 24.dp),
             modifier = Modifier.fillMaxSize().nestedScroll(userScroll)
                 .then(if (fade != null) Modifier.onGloballyPositioned { fade.listTop = it.positionInWindow().y; fade.listHeight = it.size.height.toFloat() } else Modifier),
         ) {
@@ -408,7 +458,8 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, lar
                     fade = fade,
                     distance = if (timed && current >= 0) i - current else null,
                     focus = follow,
-                    large = large,
+                    place = place,
+                    openSize = openSize,
                     onClick = if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
                 )
             }
@@ -427,8 +478,9 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, lar
 }
 
 @Composable
-private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Boolean, large: Boolean, onClick: (() -> Unit)?) {
-    val look = lineLook(distance, focus)
+private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Boolean, place: LyricsPlace, openSize: Float, onClick: (() -> Unit)?) {
+    val large = place != LyricsPlace.Panel
+    val look = if (place == LyricsPlace.Open) openLineLook(distance, focus) else lineLook(distance, focus)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val spec = tween<Float>(450, easing = FastOutSlowInEasing)
@@ -452,8 +504,8 @@ private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Bool
             }
             .cachedWhiteBlur(blur.dp, text, alpha = { alpha }),
         style = LocalTextStyle.current.merge(
-            fontSize = if (large) 34.sp else 22.sp,
-            lineHeight = if (large) 42.sp else 28.sp,
+            fontSize = when (place) { LyricsPlace.Panel -> 22.sp; LyricsPlace.FullScreen -> 34.sp; LyricsPlace.Open -> openSize.sp },
+            lineHeight = when (place) { LyricsPlace.Panel -> 28.sp; LyricsPlace.FullScreen -> 42.sp; LyricsPlace.Open -> (openSize * 1.22f).sp },
             fontWeight = FontWeight.Bold,
         ),
         color = { Color.White.copy(alpha = if (sharp()) alpha else 1f) },
@@ -465,6 +517,9 @@ private class EdgeFade {
     var listTop by mutableFloatStateOf(0f)
     var listHeight by mutableFloatStateOf(0f)
 }
+
+/** Height of the sung line in the full player, from the top of the lyrics. */
+private const val OPEN_ANCHOR = 0.34f
 
 /** Share of the list height, at the top and at the bottom, over which lines fade out. */
 private const val FADE_EDGE = 0.12f
@@ -499,17 +554,18 @@ private fun Modifier.edgeFade(fade: EdgeFade?): Modifier {
         }
 }
 
-/** Scrolls so that item [index] sits in the middle of the viewport. */
-internal suspend fun LazyListState.centerOn(index: Int, animate: Boolean, durationMs: Int = 700) {
+/** Scrolls so that item [index] is centred at [anchor] of the viewport height (0.5: in the middle). */
+internal suspend fun LazyListState.centerOn(index: Int, animate: Boolean, durationMs: Int = 700, anchor: Float = 0.5f) {
+    fun target() = layoutInfo.viewportStartOffset + (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset) * anchor
     var info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
     if (info == null) {
         scrollToItem(index)
         info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-        val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+        val center = target()
         scrollBy(info.offset + info.size / 2f - center)
         return
     }
-    val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+    val center = target()
     val delta = info.offset + info.size / 2f - center
     if (animate) animateScrollBy(delta, tween(durationMs, easing = FastOutSlowInEasing)) else scrollBy(delta)
 }

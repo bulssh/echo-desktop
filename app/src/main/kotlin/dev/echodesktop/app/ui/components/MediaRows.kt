@@ -144,6 +144,8 @@ fun TrackRow(
     actions: List<ItemAction>,
     modifier: Modifier = Modifier,
     showAlbum: Boolean = true,
+    /** Over a coloured background: see-through highlights (the current track included) and no line between rows. */
+    glass: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -152,8 +154,13 @@ fun TrackRow(
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
-                    .background(if (hovered) colors.surfaceContainer else Color.Transparent)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(if (glass) 10.dp else 4.dp))
+                    .background(when {
+                        glass && isCurrent -> Color.White.copy(alpha = 0.14f)
+                        glass && hovered -> Color.White.copy(alpha = 0.1f)
+                        hovered -> colors.surfaceContainer
+                        else -> Color.Transparent
+                    })
                     .hoverable(interaction)
                     .combinedClickable(onClick = onClick)
                     .padding(horizontal = 8.dp, vertical = 7.dp),
@@ -200,7 +207,7 @@ fun TrackRow(
                     }
                 }
             }
-            HorizontalDivider(color = colors.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 8.dp))
+            if (!glass) HorizontalDivider(color = colors.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }

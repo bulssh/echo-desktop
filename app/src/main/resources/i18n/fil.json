@@ -273,7 +273,7 @@
 "History": "History",
 "Import (AutoEQ / APO)": "I-import (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Mag-import ng AutoEQ / Equalizer APO file",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Live na waveform ng tunog sa sidebar at sa full-screen na player (bahagyang mas maraming CPU ang gamit)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Live na waveform ng tunog sa sidebar (bahagyang mas maraming CPU ang gamit)",
 "Local": "Lokal",
 "Max (lossless if available)": "Max (lossless kung available)",
 "Minimum (data saver)": "Minimum (tipid sa data)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Ang mga track na napakinggan na ay muling pinapatugtog nang hindi dina-download",
 "Developer": "Developer",
 "Developer mode": "Developer mode",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Ipinapakita ang mga teknikal na tool: diagnostics, resource monitor, mga log. Hindi nagbabago ang mga setting nila kapag nakatago."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Ipinapakita ang mga teknikal na tool: diagnostics, resource monitor, mga log. Hindi nagbabago ang mga setting nila kapag nakatago.",
+"Full screen": "Full screen",
+"Up next": "Susunod",
+"Track details": "Mga detalye ng track",
+"Genres": "Mga genre"
 }

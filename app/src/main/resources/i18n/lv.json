@@ -273,7 +273,7 @@
 "History": "Vēsture",
 "Import (AutoEQ / APO)": "Importēt (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importēt AutoEQ / Equalizer APO failu",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Skaņas viļņa forma tiešraidē sānjoslā un pilnekrāna atskaņotājā (izmanto nedaudz vairāk procesora)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Skaņas viļņa forma tiešraidē sānjoslā (izmanto nedaudz vairāk procesora)",
 "Local": "Lokāls",
 "Max (lossless if available)": "Maksimālā (bez zudumiem, ja pieejama)",
 "Minimum (data saver)": "Minimālā (datu taupīšana)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Jau atskaņotie ieraksti tiek atskaņoti bez atkārtotas lejupielādes",
 "Developer": "Izstrādātājs",
 "Developer mode": "Izstrādātāja režīms",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Rāda tehniskos rīkus: diagnostiku, resursu pārraugu, žurnālus. Paslēpjot to iestatījumi nemainās."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Rāda tehniskos rīkus: diagnostiku, resursu pārraugu, žurnālus. Paslēpjot to iestatījumi nemainās.",
+"Full screen": "Pilnekrāns",
+"Up next": "Tālāk",
+"Track details": "Dziesmas informācija",
+"Genres": "Žanri"
 }

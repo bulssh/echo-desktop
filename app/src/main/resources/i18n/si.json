@@ -273,7 +273,7 @@
 "History": "ඉතිහාසය",
 "Import (AutoEQ / APO)": "ආයාත කරන්න (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO ගොනුවක් ආයාත කරන්න",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "පැති තීරුවේ සහ පූර්ණ තිර වාදකයේ හඬේ සජීවී තරංග ආකෘතිය (CPU මඳක් වැඩිපුර භාවිත කරයි)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "පැති තීරුවේ හඬේ සජීවී තරංග ආකෘතිය (CPU මඳක් වැඩිපුර භාවිත කරයි)",
 "Local": "ස්ථානීය",
 "Max (lossless if available)": "උපරිම (ඇත්නම් හානි රහිත)",
 "Minimum (data saver)": "අවම (දත්ත ඉතිරිය)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "දැනටමත් වාදනය කළ ගීත නැවත බාගැනීමකින් තොරව වාදනය වේ",
 "Developer": "සංවර්ධක",
 "Developer mode": "සංවර්ධක ප්‍රකාරය",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "තාක්ෂණික මෙවලම් පෙන්වයි: රෝග විනිශ්චය, සම්පත් නිරීක්ෂකය, ලොග. සැඟවූ විට ඒවායේ සැකසුම් වෙනස් නොවේ."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "තාක්ෂණික මෙවලම් පෙන්වයි: රෝග විනිශ්චය, සම්පත් නිරීක්ෂකය, ලොග. සැඟවූ විට ඒවායේ සැකසුම් වෙනස් නොවේ.",
+"Full screen": "පූර්ණ තිරය",
+"Up next": "මීළඟට",
+"Track details": "ගීතයේ විස්තර",
+"Genres": "ප්‍රභේද"
 }

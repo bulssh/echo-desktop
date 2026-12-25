@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.ItemAction
+import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.TrackRow
 import dev.echodesktop.core.playback.PlayerController
 
@@ -52,7 +53,6 @@ enum class SidePanelTab { Queue, Lyrics, Info }
 
 @Composable
 fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
-    val state by player.state.collectAsState()
     var tab by remember { mutableStateOf(SidePanelTab.Queue) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Column {
@@ -63,75 +63,124 @@ fun QueuePanel(player: PlayerController, lyrics: @Composable () -> Unit, onClose
                 }
             }
             when (tab) {
-                SidePanelTab.Queue -> {
-                    val listState = rememberLazyListState()
-                    LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
-                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
-                    }
-                    LazyColumn(state = listState) {
-                        itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
-                            // Drag the handle to reorder: the row follows the pointer and lands where it is dropped.
-                            var offset by remember(item.uid) { mutableStateOf(0f) }
-                            var rowHeight by remember { mutableStateOf(1) }
-                            val dragging = offset != 0f
-                            Row(
-                                Modifier.onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
-                                    .zIndex(if (dragging) 1f else 0f)
-                                    .graphicsLayer { translationY = offset },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.Default.Menu, tr("Drag to reorder"),
-                                    Modifier.padding(start = 4.dp)
-                                        .pointerHoverIcon(PointerIcon.Hand)
-                                        .pointerInput(item.uid, state.items.size) {
-                                            detectDragGestures(
-                                                onDragEnd = {
-                                                    val target = (i + (offset / rowHeight).roundToInt()).coerceIn(0, state.items.lastIndex)
-                                                    offset = 0f
-                                                    if (target != i) player.move(i, target)
-                                                },
-                                                onDragCancel = { offset = 0f },
-                                            ) { change, amount -> change.consume(); offset += amount.y }
-                                        },
-                                )
-                                TrackRow(item.track, null, i == state.index, onClick = { player.jumpTo(i) },
-                                    actions = listOf(
-                                        ItemAction(tr("Remove")) { player.remove(i) },
-                                        ItemAction(tr("Move up")) { player.move(i, i - 1) },
-                                        ItemAction(tr("Move down")) { player.move(i, i + 1) },
-                                    ), modifier = Modifier.weight(1f), showAlbum = false)
-                                IconButton(onClick = { player.remove(i) }) { Icon(Icons.Default.Close, tr("Remove")) }
-                            }
-                        }
-                    }
-                }
+                SidePanelTab.Queue -> QueueList(player)
                 SidePanelTab.Lyrics -> lyrics()
-                SidePanelTab.Info -> {
-                    val track = state.loadedTrack ?: state.current?.track
-                    if (track == null) Text(tr("Nothing is playing"), Modifier.padding(16.dp)) else Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Cover(track.cover, 320.dp)
-                        Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(track.artists.joinToString(", ") { it.name })
-                        track.album?.let { Text(tr("Album: {}", it.title)) }
-                        if (track.genres.isNotEmpty()) Text(tr("Genres: {}", track.genres.joinToString()))
-                        track.isrc?.let { Text("ISRC: $it") }
-                        track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        val servers = track.servers
-                        if (servers.size > 1) {
-                            Text(tr("Source / quality"), fontWeight = FontWeight.SemiBold)
-                            servers.forEachIndexed { i, s ->
-                                FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
-                            }
-                        }
-                        Chapters(player)
-                        SleepTimer(player)
-                    }
+                SidePanelTab.Info -> TrackDetails(player)
+            }
+        }
+    }
+}
+
+/** The queue: click to play, drag the handle to reorder. [glass]: over the coloured background of the full player. */
+@Composable
+internal fun QueueList(player: PlayerController, glass: Boolean = false) {
+    val state by player.state.collectAsState()
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
+    Column {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (glass) Text(tr("Up next"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f).padding(start = if (glass) 12.dp else 0.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
+        }
+        LazyColumn(state = listState) {
+            itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
+                // Drag the handle to reorder: the row follows the pointer and lands where it is dropped.
+                var offset by remember(item.uid) { mutableStateOf(0f) }
+                var rowHeight by remember { mutableStateOf(1) }
+                val dragging = offset != 0f
+                val handle = @Composable {
+                    Icon(
+                        LineIcons.Grip, tr("Drag to reorder"),
+                        Modifier.padding(horizontal = 8.dp).size(20.dp)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .pointerInput(item.uid, state.items.size) {
+                                detectDragGestures(
+                                    onDragEnd = {
+                                        val target = (i + (offset / rowHeight).roundToInt()).coerceIn(0, state.items.lastIndex)
+                                        offset = 0f
+                                        if (target != i) player.move(i, target)
+                                    },
+                                    onDragCancel = { offset = 0f },
+                                ) { change, amount -> change.consume(); offset += amount.y }
+                            },
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    Modifier.onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer { translationY = offset },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!glass) handle()
+                    TrackRow(
+                        item.track, null, i == state.index, onClick = { player.jumpTo(i) },
+                        actions = listOf(
+                            ItemAction(tr("Remove")) { player.remove(i) },
+                            ItemAction(tr("Move up")) { player.move(i, i - 1) },
+                            ItemAction(tr("Move down")) { player.move(i, i + 1) },
+                        ), modifier = Modifier.weight(1f), showAlbum = false, glass = glass,
+                    )
+                    // The full player keeps "Remove" in the menu of the row.
+                    if (glass) handle() else IconButton(onClick = { player.remove(i) }) { Icon(Icons.Default.Close, tr("Remove")) }
                 }
             }
         }
+    }
+}
+
+/** Details of the current track, its qualities, its chapters and the sleep timer. */
+@Composable
+internal fun TrackDetails(player: PlayerController, glass: Boolean = false) {
+    val state by player.state.collectAsState()
+    val track = state.loadedTrack ?: state.current?.track
+    if (track == null) {
+        Text(tr("Nothing is playing"), Modifier.padding(16.dp))
+        return
+    }
+    Column(
+        Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(if (glass) 12.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (glass) {
+            Text(tr("Track details"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Detail(tr("Album"), track.album?.title)
+            Detail(tr("Artist"), track.artists.joinToString(", ") { it.name })
+            Detail(tr("Genres"), track.genres.joinToString())
+            Detail(tr("Source / quality"), state.streamLabel)
+            Detail("ISRC", track.isrc)
+        } else {
+            Cover(track.cover, 320.dp)
+            Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(track.artists.joinToString(", ") { it.name })
+            track.album?.let { Text(tr("Album: {}", it.title)) }
+            if (track.genres.isNotEmpty()) Text(tr("Genres: {}", track.genres.joinToString()))
+            track.isrc?.let { Text("ISRC: $it") }
+        }
+        track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val servers = track.servers
+        if (servers.size > 1) {
+            Text(tr("Source / quality"), fontWeight = FontWeight.SemiBold)
+            servers.forEachIndexed { i, s ->
+                FilterChip(selected = i == state.serverIndex, onClick = { player.changeServer(i) }, label = { Text(s.title ?: "Quality ${s.quality}") })
+            }
+        }
+        Chapters(player)
+        SleepTimer(player)
+    }
+}
+
+/** One line of the details: label on the left, value on the right; nothing when there is no value. */
+@Composable
+private fun Detail(label: String, value: String?) {
+    if (value.isNullOrBlank()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, Modifier.width(120.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f))
     }
 }
 

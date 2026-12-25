@@ -273,7 +273,7 @@
 "History": "इतिहासः",
 "Import (AutoEQ / APO)": "आयातयतु (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO सञ्चिकाम् आयातयतु",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "पार्श्वपट्टे पूर्णपटवादके च ध्वनेः साक्षात् तरङ्गरूपम् (किञ्चित् अधिकं CPU उपयुङ्क्ते)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "पार्श्वपट्टे ध्वनेः साक्षात् तरङ्गरूपम् (किञ्चित् अधिकं CPU उपयुङ्क्ते)",
 "Local": "स्थानीयम्",
 "Max (lossless if available)": "अधिकतमम् (यदि लभ्यते तर्हि अक्षयम्)",
 "Minimum (data saver)": "न्यूनतमम् (दत्तांशरक्षणम्)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "पूर्वं श्रुतानि गीतानि पुनः अवतरणं विना वाद्यन्ते",
 "Developer": "विकासकः",
 "Developer mode": "विकासकविधा",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "तान्त्रिकसाधनानि दर्शयति: निदानम्, संसाधननिरीक्षकः, अभिलेखाः। गोपने तेषां विन्यासाः न परिवर्तन्ते।"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "तान्त्रिकसाधनानि दर्शयति: निदानम्, संसाधननिरीक्षकः, अभिलेखाः। गोपने तेषां विन्यासाः न परिवर्तन्ते।",
+"Full screen": "पूर्णपटः",
+"Up next": "अनन्तरम्",
+"Track details": "गीतस्य विवरणम्",
+"Genres": "प्रकाराः"
 }

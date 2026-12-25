@@ -273,7 +273,7 @@
 "History": "Lịch sử",
 "Import (AutoEQ / APO)": "Nhập (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Nhập tệp AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Dạng sóng âm thanh trực tiếp ở thanh bên và trình phát toàn màn hình (dùng CPU nhiều hơn một chút)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Dạng sóng âm thanh trực tiếp ở thanh bên (dùng CPU nhiều hơn một chút)",
 "Local": "Trên máy",
 "Max (lossless if available)": "Tối đa (không mất dữ liệu nếu có)",
 "Minimum (data saver)": "Tối thiểu (tiết kiệm dữ liệu)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Các bài đã nghe được phát lại mà không cần tải lại",
 "Developer": "Nhà phát triển",
 "Developer mode": "Chế độ nhà phát triển",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Hiện các công cụ kỹ thuật: chẩn đoán, theo dõi tài nguyên, nhật ký. Cài đặt của chúng không đổi khi bị ẩn."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Hiện các công cụ kỹ thuật: chẩn đoán, theo dõi tài nguyên, nhật ký. Cài đặt của chúng không đổi khi bị ẩn.",
+"Full screen": "Toàn màn hình",
+"Up next": "Tiếp theo",
+"Track details": "Chi tiết bài hát",
+"Genres": "Thể loại"
 }

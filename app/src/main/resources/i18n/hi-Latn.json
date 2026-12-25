@@ -273,7 +273,7 @@
 "History": "History",
 "Import (AutoEQ / APO)": "Import karo (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO file import karo",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Sidebar aur full-screen player mein awaaz ka live waveform (thoda zyada CPU leta hai)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Sidebar mein awaaz ka live waveform (thoda zyada CPU leta hai)",
 "Local": "Local",
 "Max (lossless if available)": "Max (lossless agar uplabdh ho)",
 "Minimum (data saver)": "Minimum (data bachao)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Pehle sune gaye tracks dobara download kiye bina chalte hain",
 "Developer": "Developer",
 "Developer mode": "Developer mode",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Technical tools dikhata hai: diagnostics, resource monitor, logs. Chhupane par unki settings nahi badalti."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Technical tools dikhata hai: diagnostics, resource monitor, logs. Chhupane par unki settings nahi badalti.",
+"Full screen": "Full screen",
+"Up next": "Iske baad",
+"Track details": "Track ki jaankari",
+"Genres": "Genres"
 }

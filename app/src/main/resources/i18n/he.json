@@ -273,7 +273,7 @@
 "History": "היסטוריה",
 "Import (AutoEQ / APO)": "ייבוא (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "ייבוא קובץ AutoEQ / Equalizer APO",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "צורת הגל של הצליל בזמן אמת בסרגל הצד ובנגן במסך מלא (משתמש במעט יותר CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "צורת הגל של הצליל בזמן אמת בסרגל הצד (משתמש במעט יותר CPU)",
 "Local": "מקומי",
 "Max (lossless if available)": "מרבי (ללא אובדן אם זמין)",
 "Minimum (data saver)": "מזערי (חוסך נתונים)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "רצועות שכבר הושמעו מושמעות שוב בלי להוריד אותן",
 "Developer": "מפתחים",
 "Developer mode": "מצב מפתחים",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "מציג את הכלים הטכניים: אבחון, מעקב משאבים, יומנים. ההגדרות שלהם אינן משתנות כשהם מוסתרים."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "מציג את הכלים הטכניים: אבחון, מעקב משאבים, יומנים. ההגדרות שלהם אינן משתנות כשהם מוסתרים.",
+"Full screen": "מסך מלא",
+"Up next": "הבאים בתור",
+"Track details": "פרטי השיר",
+"Genres": "ז'אנרים"
 }

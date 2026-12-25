@@ -273,7 +273,7 @@
 "History": "Geschiedenis",
 "Import (AutoEQ / APO)": "Importeren (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Een AutoEQ-/Equalizer APO-bestand importeren",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Live golfvorm van het geluid in de zijbalk en de speler op volledig scherm (gebruikt iets meer CPU)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Live golfvorm van het geluid in de zijbalk (gebruikt iets meer CPU)",
 "Local": "Lokaal",
 "Max (lossless if available)": "Max (verliesvrij indien beschikbaar)",
 "Minimum (data saver)": "Minimum (databesparing)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Al afgespeelde nummers worden zonder nieuwe download afgespeeld",
 "Developer": "Ontwikkelaar",
 "Developer mode": "Ontwikkelaarsmodus",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Toont de technische hulpmiddelen: diagnose, bronnenmonitor, logboeken. Hun instellingen veranderen niet als ze verborgen zijn."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Toont de technische hulpmiddelen: diagnose, bronnenmonitor, logboeken. Hun instellingen veranderen niet als ze verborgen zijn.",
+"Full screen": "Volledig scherm",
+"Up next": "Hierna",
+"Track details": "Details van het nummer",
+"Genres": "Genres"
 }

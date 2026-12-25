@@ -273,7 +273,7 @@
 "History": "Historik",
 "Import (AutoEQ / APO)": "Importera (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "Importera en AutoEQ-/Equalizer APO-fil",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "Ljudets vågform i realtid i sidofältet och helskärmsspelaren (använder lite mer processor)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "Ljudets vågform i realtid i sidofältet (använder lite mer processor)",
 "Local": "Lokalt",
 "Max (lossless if available)": "Max (förlustfritt om det finns)",
 "Minimum (data saver)": "Minimum (datasparande)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "Låtar som redan spelats spelas igen utan ny nedladdning",
 "Developer": "Utvecklare",
 "Developer mode": "Utvecklarläge",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Visar de tekniska verktygen: diagnostik, resursövervakning, loggar. Deras inställningar ändras inte när de döljs."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "Visar de tekniska verktygen: diagnostik, resursövervakning, loggar. Deras inställningar ändras inte när de döljs.",
+"Full screen": "Helskärm",
+"Up next": "Härnäst",
+"Track details": "Låtdetaljer",
+"Genres": "Genrer"
 }

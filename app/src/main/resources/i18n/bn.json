@@ -273,7 +273,7 @@
 "History": "ইতিহাস",
 "Import (AutoEQ / APO)": "ইমপোর্ট করুন (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "একটি AutoEQ / Equalizer APO ফাইল ইমপোর্ট করুন",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "সাইডবার ও পূর্ণ স্ক্রিন প্লেয়ারে শব্দের লাইভ তরঙ্গ (সামান্য বেশি CPU ব্যবহার করে)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "সাইডবারে শব্দের লাইভ তরঙ্গ (সামান্য বেশি CPU ব্যবহার করে)",
 "Local": "স্থানীয়",
 "Max (lossless if available)": "সর্বোচ্চ (থাকলে লসলেস)",
 "Minimum (data saver)": "সর্বনিম্ন (ডেটা সাশ্রয়)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "আগে বাজানো ট্র্যাক আবার ডাউনলোড না করেই বাজে",
 "Developer": "ডেভেলপার",
 "Developer mode": "ডেভেলপার মোড",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "প্রযুক্তিগত টুল দেখায়: ডায়াগনস্টিকস, রিসোর্স মনিটর, লগ। লুকানো থাকলেও সেগুলোর সেটিংস একই থাকে।"
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "প্রযুক্তিগত টুল দেখায়: ডায়াগনস্টিকস, রিসোর্স মনিটর, লগ। লুকানো থাকলেও সেগুলোর সেটিংস একই থাকে।",
+"Full screen": "পূর্ণ স্ক্রিন",
+"Up next": "এরপর",
+"Track details": "গানের বিবরণ",
+"Genres": "ধরন"
 }

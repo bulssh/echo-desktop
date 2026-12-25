@@ -273,7 +273,7 @@
 "History": "வரலாறு",
 "Import (AutoEQ / APO)": "இறக்குமதி செய் (AutoEQ / APO)",
 "Import an AutoEQ / Equalizer APO file": "AutoEQ / Equalizer APO கோப்பை இறக்குமதி செய்",
-"Live waveform of the sound in the sidebar and the full-screen player (uses a little more CPU)": "பக்கப்பட்டியிலும் முழுத்திரை பிளேயரிலும் ஒலியின் நேரடி அலைவடிவம் (சற்று அதிக CPU பயன்படுத்தும்)",
+"Live waveform of the sound in the sidebar (uses a little more CPU)": "பக்கப்பட்டியில் ஒலியின் நேரடி அலைவடிவம் (சற்று அதிக CPU பயன்படுத்தும்)",
 "Local": "உள்ளூர்",
 "Max (lossless if available)": "அதிகபட்சம் (கிடைத்தால் இழப்பற்றது)",
 "Minimum (data saver)": "குறைந்தபட்சம் (தரவைச் சேமிக்கும்)",
@@ -571,5 +571,9 @@
 "Tracks already played are read again without being downloaded": "ஏற்கனவே கேட்ட பாடல்கள் மீண்டும் பதிவிறக்காமல் இயங்கும்",
 "Developer": "உருவாக்குநர்",
 "Developer mode": "உருவாக்குநர் பயன்முறை",
-"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "தொழில்நுட்பக் கருவிகளைக் காட்டும்: கண்டறிதல், வளக் கண்காணிப்பு, பதிவுகள். மறைத்தாலும் அவற்றின் அமைப்புகள் மாறாது."
+"Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden.": "தொழில்நுட்பக் கருவிகளைக் காட்டும்: கண்டறிதல், வளக் கண்காணிப்பு, பதிவுகள். மறைத்தாலும் அவற்றின் அமைப்புகள் மாறாது.",
+"Full screen": "முழுத்திரை",
+"Up next": "அடுத்து",
+"Track details": "பாடல் விவரங்கள்",
+"Genres": "வகைகள்"
 }
