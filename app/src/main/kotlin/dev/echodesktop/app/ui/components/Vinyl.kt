@@ -158,19 +158,22 @@ object VinylSpin {
         if (playing && since == null) {
             since = now
         } else if (!playing && since != null) {
-            base = angleAt(now)
+            base = turned(now)
             since = null
         }
     }
 
+    fun angleAt(now: Long = System.nanoTime()): Float = turned(now) % 360f
+
+    /** Degrees turned since Echo started. */
     @Synchronized
-    fun angleAt(now: Long = System.nanoTime()): Float =
-        (base + (since?.let { (now - it) / 1e9f * VinylArt.DEGREES_PER_SECOND } ?: 0f)) % 360f
+    fun turned(now: Long = System.nanoTime()): Float = base + (since?.let { (now - it) / 1e9f * VinylArt.DEGREES_PER_SECOND } ?: 0f)
 }
 
 /** Sidebar logo: a vinyl that turns at 33⅓ rpm while music plays and stops where it is on pause. */
 @Composable
 fun VinylMark(modifier: Modifier = Modifier, spinning: Boolean, accent: Color = dev.echodesktop.app.ui.LocalAccent.current) {
+    if (dev.echodesktop.app.ui.m3.Look.material3) return dev.echodesktop.app.ui.m3.FlowerMark(modifier, spinning)
     var angle by remember { mutableFloatStateOf(VinylSpin.angleAt()) }
     // Stopped in energy saver mode, as when the window is minimized or in the tray.
     val active = LocalUiActive.current && !dev.echodesktop.app.energy.EnergySaver.active

@@ -72,8 +72,19 @@ object LineIcons {
     private fun circle(cx: Float, cy: Float, r: Float) =
         "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
+    /** The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" only exist there. */
+    private val symbols: Map<String, String> by lazy {
+        LineIcons::class.java.getResourceAsStream("/material3/symbols.txt")!!.bufferedReader().useLines { lines ->
+            lines.filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
+        }
+    }
+
+    fun symbol(name: String, autoMirror: Boolean = false): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror)
+            .apply { addPath(PathParser().parsePathString(symbols.getValue(name)).toNodes(), fill = SolidColor(Color.Black)) }.build()
+
     private fun icon(name: String, vararg paths: String, filled: Boolean = false, autoMirror: Boolean = false): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).apply {
+        if (dev.echodesktop.app.ui.m3.Look.material3 && name in symbols) symbol(name, autoMirror) else ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).apply {
             paths.forEach { d ->
                 addPath(
                     PathParser().parsePathString(d).toNodes(),

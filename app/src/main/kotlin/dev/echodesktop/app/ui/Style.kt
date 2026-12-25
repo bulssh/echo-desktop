@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -11,17 +12,19 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import dev.echodesktop.app.ui.m3.Look
 
 /** The only text sizes of the interface. */
 object TextSize {
     /** Title of a page. */
-    val Page = 30.sp
+    val Page: TextUnit get() = if (Look.material3) 45.sp else 30.sp
 
     /** Title of a section, of a dialog. */
-    val Section = 20.sp
+    val Section: TextUnit get() = if (Look.material3) 22.sp else 20.sp
 
     /** Titles, buttons and running text. */
-    val Body = 14.sp
+    val Body: TextUnit get() = if (Look.material3) 15.sp else 14.sp
 
     /** Artist, duration, explanations. */
     val Detail = 13.sp
@@ -33,13 +36,17 @@ object TextSize {
 /** The only three shapes of the interface. */
 object Corners {
     /** Covers, rows, tiles. */
-    val Item: Shape = RoundedCornerShape(10.dp)
+    val Item: Shape get() = if (Look.material3) Rounded16 else Rounded10
 
     /** Panes, dialogs, menus. */
-    val Pane = RoundedCornerShape(16.dp)
+    val Pane: CornerBasedShape get() = if (Look.material3) Rounded28 else Rounded16
 
     /** Buttons, fields, tabs, chips. */
     val Pill = RoundedCornerShape(50)
+
+    private val Rounded10 = RoundedCornerShape(10.dp)
+    private val Rounded16 = RoundedCornerShape(16.dp)
+    private val Rounded28 = RoundedCornerShape(28.dp)
 }
 
 /** Accent colour chosen in the settings: switches, brand mark and waveform only. */
@@ -51,16 +58,16 @@ val ColorScheme.isDark: Boolean get() = onSurface.luminance() > 0.5f
 private fun ColorScheme.wash(onDark: Float, onLight: Float): Color = onSurface.copy(alpha = if (isDark) onDark else onLight)
 
 /** Boxes, tiles, player bar: a light wash over the coloured background, without border. */
-val ColorScheme.pane: Color get() = wash(0.08f, 0.06f)
+val ColorScheme.pane: Color get() = if (Look.material3) surfaceContainer else wash(0.08f, 0.06f)
 
 /** Under the pointer; also the resting colour of secondary buttons and fields. */
-val ColorScheme.hover: Color get() = wash(0.12f, 0.09f)
+val ColorScheme.hover: Color get() = if (Look.material3) surfaceContainerHighest else wash(0.12f, 0.09f)
 
 /** Current page, tab, row or choice. */
-val ColorScheme.selected: Color get() = wash(0.16f, 0.12f)
+val ColorScheme.selected: Color get() = if (Look.material3) secondaryContainer else wash(0.16f, 0.12f)
 
 /** Unfilled part of sliders and switches. */
-val ColorScheme.rail: Color get() = wash(0.3f, 0.25f)
+val ColorScheme.rail: Color get() = if (Look.material3) secondaryContainer else wash(0.3f, 0.25f)
 
 /** This light colour, chosen for a dark background, darkened in the light theme to stay readable. */
 @Composable

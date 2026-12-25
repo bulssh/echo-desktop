@@ -29,7 +29,14 @@ import androidx.compose.ui.Modifier
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.echodesktop.app.ui.components.BlurredBackdrop
 import dev.echodesktop.app.ui.components.BlurredCovers
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import dev.echodesktop.app.ui.m3.EchoBlue
+import dev.echodesktop.app.ui.m3.Look
+import dev.echodesktop.app.ui.m3.Material3Typography
+import dev.echodesktop.app.ui.m3.material3Colors
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -78,6 +85,7 @@ object Tones {
  */
 fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     val dark = settings.isDark(systemDark)
+    if (Look.material3) return material3Colors(settings.accent.takeIf { it != ThemeSettings.DEFAULT_ACCENT } ?: EchoBlue, dark, settings.amoled)
     val text = if (dark) Color.White else Tones.Ink
     val inverse = if (dark) Tones.Ink else Color.White
     val muted = if (dark) Color.White.copy(alpha = 0.8f) else Color(0xFF4A4F57)
@@ -149,7 +157,7 @@ private val AppTypography = Typography().let { t ->
     )
 }
 
-private val AppShapes = Shapes(
+private val AppShapes get() = Shapes(
     // Menus.
     extraSmall = Corners.Pane,
     small = RoundedCornerShape(10.dp),
@@ -161,17 +169,24 @@ private val AppShapes = Shapes(
 
 @Composable
 fun EchoTheme(settings: ThemeSettings, systemDark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colorScheme(settings, systemDark), typography = AppTypography, shapes = AppShapes) {
+    LookTheme(remember(settings, systemDark) { colorScheme(settings, systemDark) }) {
         // Right-click menus in the app's colours, with icons, instead of the default white box.
         val menu = androidx.compose.runtime.remember { dev.echodesktop.app.ui.components.EchoContextMenu() }
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalAccent provides if (settings.isDark(systemDark)) settings.accent else lerp(settings.accent, Color.Black, 0.45f),
+            LocalAccent provides if (Look.material3) MaterialTheme.colorScheme.primary else if (settings.isDark(systemDark)) settings.accent else lerp(settings.accent, Color.Black, 0.45f),
             androidx.compose.foundation.LocalContextMenuRepresentation provides menu,
             androidx.compose.ui.platform.LocalLayoutDirection provides
                 if (dev.echodesktop.app.i18n.I18n.isRightToLeft) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
             content = content,
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LookTheme(colors: ColorScheme, content: @Composable () -> Unit) {
+    if (Look.material3) MaterialExpressiveTheme(colors, MotionScheme.expressive(), AppShapes, Material3Typography, content)
+    else MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes, content = content)
 }
 
 /** Persists the theme choices in the application settings. */
@@ -223,6 +238,7 @@ internal fun extraVeil(luminance: Float, dark: Boolean): Float =
  */
 @Composable
 fun CoverBackdrop(cover: ImageHolder?, gradient: Boolean = true) {
+    if (Look.material3) return Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer))
     val dark = MaterialTheme.colorScheme.isDark
     val tone = if (dark) Color(0xFF0C0C10) else Color(0xFFFAFAFC)
     var luminance by remember { mutableFloatStateOf(0.3f) }
