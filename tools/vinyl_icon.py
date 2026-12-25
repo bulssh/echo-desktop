@@ -42,11 +42,25 @@ def draw() -> Image.Image:
     return img
 
 
+def draw_small() -> Image.Image:
+    """For 64 px and less (title bar, taskbar, tray): a light rim and a filled label show on black."""
+    img = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    circle(d, 0.98, fill=(176, 184, 198, 255))
+    circle(d, 0.86, fill=(14, 15, 17, 255))
+    c = BIG / 2
+    for start in (300, 120):
+        d.pieslice((c - 0.86 * c, c - 0.86 * c, c + 0.86 * c, c + 0.86 * c), start, start + 35, fill=(70, 74, 82, 255))
+    circle(d, 0.42, fill=(167, 203, 255, 255))
+    circle(d, 0.12, fill=(14, 15, 17, 255))
+    return img
+
+
 def main() -> None:
-    art = draw()
-    art.resize((256, 256), Image.LANCZOS).save(ROOT / "app/src/main/resources/echo.png")
-    sizes = [(s, s) for s in (16, 24, 32, 48, 64, 128, 256)]
-    art.resize((256, 256), Image.LANCZOS).save(ROOT / "app/icons/echo.ico", sizes=sizes)
+    small = draw_small()
+    small.resize((256, 256), Image.LANCZOS).save(ROOT / "app/src/main/resources/echo.png")
+    images = [(small if s <= 64 else draw()).resize((s, s), Image.LANCZOS) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
+    images[-1].save(ROOT / "app/icons/echo.ico", sizes=[i.size for i in images], append_images=images[:-1])
 
 
 if __name__ == "__main__":

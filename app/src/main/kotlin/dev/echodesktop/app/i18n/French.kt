@@ -598,4 +598,5 @@ internal val French: Map<String, String> = mapOf(
     "Enter an https link or a repository code (letters, digits, - and _)" to "Saisissez un lien https ou un code de dépôt (lettres, chiffres, - et _)",
     "Server answered HTTP {}" to "Le serveur a répondu HTTP {}",
     "Sign-in cancelled" to "Connexion annulée",
+    "Sign in, the window closes by itself when done." to "Connectez-vous, la fenêtre se fermera toute seule.",
 )

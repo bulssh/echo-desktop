@@ -564,5 +564,6 @@
 "Lowest": "最低",
 "Music folders": "音楽フォルダー",
 "Minimum duration (seconds)": "最短の長さ (秒)",
-"Shorter files are hidden": "これより短いファイルは表示されません"
+"Shorter files are hidden": "これより短いファイルは表示されません",
+"Sign in, the window closes by itself when done.": "ログインしてください。完了するとウィンドウは自動的に閉じます。"
 }

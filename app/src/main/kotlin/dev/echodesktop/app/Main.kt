@@ -542,11 +542,10 @@ internal object StartupTimer {
 private object TaskbarVinyl {
     const val STEP = 15f
     const val TICK_MS = 75L
-    private val sizes = listOf(16, 20, 24, 32, 40, 48, 64)
     @Volatile private var cache: List<List<java.awt.Image>>? = null
 
     suspend fun frames(): List<List<java.awt.Image>> = cache ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        (0 until (360 / STEP).toInt()).map { i -> sizes.map { dev.echodesktop.app.ui.components.VinylArt.frame(it, i * STEP) } }
+        (0 until (360 / STEP).toInt()).map { i -> dev.echodesktop.app.ui.components.VinylArt.SIZES.map { dev.echodesktop.app.ui.components.VinylArt.frame(it, i * STEP) } }
     }.also { cache = it }
 }
 

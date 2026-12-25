@@ -30,6 +30,8 @@ object VinylArt {
     const val DEGREES_PER_SECOND = 200f
     private const val DISC = 0.96f
     private const val LABEL = 0.34f
+    /** Largest size, in pixels, drawn with [drawSmall]. */
+    private const val SMALL = 64
     private const val HOLE = 0.07f
     private const val ACCENT_ARC = 0.25f
     private val grooves = generateSequence(0.42f) { it + 0.06f }.takeWhile { it < 0.91f }.toList()
@@ -39,6 +41,8 @@ object VinylArt {
     private val groove = java.awt.Color(36, 38, 43)
     private val label = java.awt.Color(20, 21, 24)
     private val labelRim = java.awt.Color(66, 70, 78)
+    private val smallRim = java.awt.Color(176, 184, 198)
+    private val smallSheen = java.awt.Color(70, 74, 82)
     private val hole = java.awt.Color(241, 242, 244)
 
     /**
@@ -47,7 +51,8 @@ object VinylArt {
      * at 16–48 px instead of turning into jagged pixels.
      */
     fun frame(size: Int, angle: Float, accent: Int = 0xFFA7CBFF.toInt()): BufferedImage {
-        var img = draw(size * 4, angle, java.awt.Color(accent, true))
+        val colour = java.awt.Color(accent, true)
+        var img = if (size <= SMALL) drawSmall(size * 4, angle, colour) else draw(size * 4, angle, colour)
         while (img.width > size) img = halve(img, maxOf(size, img.width / 2))
         return img
     }
@@ -80,6 +85,24 @@ object VinylArt {
         return img
     }
 
+    /** On a black title bar the disc itself disappears: a light rim and a filled label are left to see. */
+    private fun drawSmall(px: Int, angle: Float, accent: java.awt.Color): BufferedImage {
+        val img = BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB)
+        val g = img.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        val c = px / 2.0
+        fun fill(r: Double, colour: java.awt.Color) { g.color = colour; g.fill(Ellipse2D.Double(c - r * c, c - r * c, 2 * r * c, 2 * r * c)) }
+        g.rotate(Math.toRadians(angle.toDouble()), c, c)
+        fill(0.98, smallRim)
+        fill(0.86, disc)
+        g.color = smallSheen
+        for (start in listOf(25.0, 205.0)) g.fill(Arc2D.Double(c - 0.86 * c, c - 0.86 * c, 1.72 * c, 1.72 * c, start, 35.0, Arc2D.PIE))
+        fill(0.42, accent)
+        fill(0.12, disc)
+        g.dispose()
+        return img
+    }
+
     private fun halve(src: BufferedImage, to: Int): BufferedImage {
         val out = BufferedImage(to, to, BufferedImage.TYPE_INT_ARGB)
         val g = out.createGraphics()
@@ -89,6 +112,11 @@ object VinylArt {
         g.dispose()
         return out
     }
+
+    /** The still icon in the sizes Windows asks for. */
+    fun icons(): List<BufferedImage> = SIZES.map { frame(it, 0f) }
+
+    val SIZES = listOf(16, 20, 24, 32, 40, 48, 64)
 
     /** Compose version, for the sidebar. */
     @Composable

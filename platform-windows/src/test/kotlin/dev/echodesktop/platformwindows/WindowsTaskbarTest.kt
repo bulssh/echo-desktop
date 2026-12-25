@@ -1,11 +1,18 @@
 package dev.echodesktop.platformwindows
 
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.awt.Color
+import java.awt.EventQueue
+import java.awt.Frame
 import java.awt.Rectangle
 import java.io.File
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 
@@ -34,6 +41,31 @@ class WindowsTaskbarTest {
         val java = File(System.getProperty("java.home"), "bin/java.exe")
         ShellCom.run { WindowsJumpList.write(java, listOf(WindowsJumpList.Entry("Été", "echo://music/test")), TEST_APP) }.getOrThrow()
         ShellCom.run { WindowsJumpList.write(java, emptyList(), TEST_APP) }.getOrThrow()
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    fun `a click reaches the player and nothing else`() {
+        val clicks = LinkedBlockingQueue<Int>()
+        val failures = LinkedBlockingQueue<Throwable>()
+        val handler = Native.getCallbackExceptionHandler()
+        Native.setCallbackExceptionHandler { _, e -> failures.add(e) }
+        val frame = Frame("Taskbar test")
+        try {
+            EventQueue.invokeAndWait { frame.setSize(300, 200); frame.isVisible = true }
+            WindowsThumbButtons(frame, clicks::add).use {
+                val command = (WindowsThumbButtons.CLICKED shl 16) or (WindowsThumbButtons.FIRST_ID + 2)
+                User32.INSTANCE.SendMessage(
+                    WinDef.HWND(Native.getWindowPointer(frame)), WindowsThumbButtons.WM_COMMAND,
+                    WinDef.WPARAM(command.toLong()), WinDef.LPARAM(0),
+                )
+                assertEquals(2, clicks.poll(10, TimeUnit.SECONDS))
+                assertEquals(null, failures.poll(1, TimeUnit.SECONDS))
+            }
+        } finally {
+            Native.setCallbackExceptionHandler(handler)
+            frame.dispose()
+        }
     }
 
     private companion object {

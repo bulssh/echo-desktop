@@ -59,11 +59,14 @@ class WindowsThumbButtons(window: Window, private val onClick: (Int) -> Unit) : 
     // Kept in a field: Windows calls it as long as the window lives.
     private val proc = WindowProc { target, message, w, l ->
         val command = Pointer.nativeValue(w).toInt()
-        when {
-            message == buttonCreated -> submit { added = false; apply() }
-            message == WM_COMMAND && command ushr 16 == CLICKED -> onClick((command and 0xFFFF) - FIRST_ID)
+        if (message == WM_COMMAND && command ushr 16 == CLICKED) {
+            onClick((command and 0xFFFF) - FIRST_ID)
+            // Never passed on: Java takes every command for one of its menu items and reads memory that is not there.
+            null
+        } else {
+            if (message == buttonCreated) submit { added = false; apply() }
+            user32.CallWindowProc(previous, target, message, w, l)
         }
-        user32.CallWindowProc(previous, target, message, w, l)
     }
 
     init {
@@ -111,9 +114,9 @@ class WindowsThumbButtons(window: Window, private val onClick: (Int) -> Unit) : 
     internal companion object {
         private val log = LoggerFactory.getLogger(WindowsThumbButtons::class.java)
         private const val WINDOW_PROC = -4
-        private const val WM_COMMAND = 0x111
-        private const val CLICKED = 0x1800
-        private const val FIRST_ID = 0x4500
+        const val WM_COMMAND = 0x111
+        const val CLICKED = 0x1800
+        const val FIRST_ID = 0x4500
         private const val ICON_VERSION = 0x30000
         private const val ICON_SIZE = 32
         private const val TASKBAR_CLASS = "{56FDF344-FD6D-11D0-958A-006097C9A090}"
