@@ -99,7 +99,7 @@ internal fun ExpressivePlayerBar(
                     horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
                 ) {
                     if (!compact) BarButton(Signs.Equalizer, tr("Audio effects"), size = 44.dp, iconSize = 22.dp, active = effectsOpen.takeIf { it }, onClick = onEffects)
-                    if (!narrow && !state.isStation) BarButton(Signs.Lyrics, tr("Lyrics"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Lyrics).takeIf { it }) { onPanel(SidePanelTab.Lyrics) }
+                    if (!narrow && !state.noLyrics) BarButton(Signs.Lyrics, tr("Lyrics"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Lyrics).takeIf { it }) { onPanel(SidePanelTab.Lyrics) }
                     BarButton(Signs.Queue, tr("Queue"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Queue).takeIf { it }) { onPanel(SidePanelTab.Queue) }
                     if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player"), size = 44.dp, iconSize = 22.dp, onClick = onMiniPlayer)
                     MoreMenu(

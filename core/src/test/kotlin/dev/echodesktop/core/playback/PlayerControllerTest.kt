@@ -4,6 +4,7 @@ import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.ImageHolder.Companion.toImageHolder
 import dev.brahmkshatriya.echo.common.models.ImageHolder.Companion.toResourceUriImageHolder
@@ -198,6 +199,17 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("bare", "Bare")))
         waitUntil { player.state.value.current?.track?.id == "bare" && player.state.value.soundSource != null }
         assertEquals(false, player.state.value.isStation)
+    }
+
+    @Test
+    fun `a video of YouTube Music has no lyrics, a song has`() {
+        fun state(cover: String, album: Album? = null) =
+            PlayerUiState(items = listOf(QueueItem("music", Track("t", "Paper Boats", cover = cover.toImageHolder(), album = album))), index = 0, soundSource = "x")
+        val still = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+        assertTrue(state(still).noLyrics)
+        assertEquals(false, state(still, Album("b", "Harbour")).noLyrics)
+        assertEquals(false, state("https://yt3.googleusercontent.com/abc=w180-h180").noLyrics)
+        assertEquals(false, PlayerUiState().noLyrics)
     }
 
     @Test

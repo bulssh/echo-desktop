@@ -482,9 +482,9 @@ fun main(args: Array<String>) {
                 raiseMain++
                 actions.miniPlayerOpen.value = false
             }
-            val station = remember { container.player.state.map { it.isStation }.distinctUntilChanged() }.collectAsState(container.player.state.value.isStation).value
-            // The strip closes during a radio station and comes back, if it was open, with the next song.
-            val wantedStrip = { !container.player.state.value.isStation && (container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
+            val noLyrics = remember { container.player.state.map { it.noLyrics }.distinctUntilChanged() }.collectAsState(container.player.state.value.noLyrics).value
+            // The strip closes during a radio station or a video and comes back, if it was open, with the next song.
+            val wantedStrip = { !container.player.state.value.noLyrics && (container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
             val miniWindows = remember {
                 val lyrics = wantedStrip()
                 val size = dev.echodesktop.app.ui.player.miniPlayerSize(lyrics)
@@ -494,7 +494,7 @@ fun main(args: Array<String>) {
                     ),
                 )
             }
-            LaunchedEffect(station) { miniWindows.show(wantedStrip()) }
+            LaunchedEffect(noLyrics) { miniWindows.show(wantedStrip()) }
             val miniLyrics = miniWindows.current.lyrics
             androidx.compose.runtime.DisposableEffect(miniLyrics) {
                 Telemetry.feature("mini_player_lyrics", miniLyrics)

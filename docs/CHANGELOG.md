@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Modifié
+- **Vidéos YouTube Music sans paroles** : une vidéo n'a souvent pas le même montage que la chanson, et aucune source ne donne de paroles calées dessus. Comme pour les radios, Echo n'y propose plus l'onglet ni le bouton « Paroles ». Rien ne change pour les chansons de YouTube Music ni pour les autres sources.
+
 ## [0.11.0](releases/v0.11.0.md)
 
 ### Ajouté

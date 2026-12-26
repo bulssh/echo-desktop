@@ -67,7 +67,7 @@ internal fun ExpressiveMiniStrip(
                                 track?.title ?: tr("Nothing playing"), Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
                                 style = MaterialTheme.typography.titleSmall, lineHeight = 20.sp, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
-                            if (!state.isStation) BarButton(Signs.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"), active = lyricsOpen.takeIf { it }, size = 24.dp, iconSize = 15.dp, onClick = onToggleLyrics)
+                            if (!state.noLyrics) BarButton(Signs.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"), active = lyricsOpen.takeIf { it }, size = 24.dp, iconSize = 15.dp, onClick = onToggleLyrics)
                             BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 24.dp, iconSize = 15.dp, onClick = onShowMainWindow)
                             BarButton(LineIcons.Close, tr("Close"), size = 24.dp, iconSize = 15.dp, onClick = onClose)
                         }

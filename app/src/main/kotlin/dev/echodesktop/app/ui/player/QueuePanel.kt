@@ -59,23 +59,23 @@ import dev.echodesktop.core.playback.QueueItem
 enum class SidePanelTab {
     Queue, Lyrics, Info;
 
-    /** The tab to show: a [station] has no lyrics, its queue takes their place. The tab that was chosen comes back with the next song. */
-    fun shownFor(station: Boolean): SidePanelTab = if (station && this == Lyrics) Queue else this
+    /** The tab to show: with [noLyrics] (a station, a video), the queue takes their place. The tab that was chosen comes back with the next song. */
+    fun shownFor(noLyrics: Boolean): SidePanelTab = if (noLyrics && this == Lyrics) Queue else this
 
     companion object {
-        fun offered(station: Boolean): List<SidePanelTab> = if (station) entries - Lyrics else entries
+        fun offered(noLyrics: Boolean): List<SidePanelTab> = if (noLyrics) entries - Lyrics else entries
     }
 }
 
 @Composable
 fun QueuePanel(player: PlayerController, tab: SidePanelTab = SidePanelTab.Queue, onTab: (SidePanelTab) -> Unit = {}, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
-    val station = player.state.collectAsState().value.isStation
-    val shown = tab.shownFor(station)
+    val noLyrics = player.state.collectAsState().value.noLyrics
+    val shown = tab.shownFor(noLyrics)
     Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Long words of some languages: the tabs scroll rather than push the close button out.
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) ChoiceGap else 2.dp)) {
-                SidePanelTab.offered(station).forEach { t -> ChoiceChip(selected = shown == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
+                SidePanelTab.offered(noLyrics).forEach { t -> ChoiceChip(selected = shown == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
             }
             RoundButton(LineIcons.Close, tr("Close"), iconSize = 18.dp, onClick = onClose)
         }

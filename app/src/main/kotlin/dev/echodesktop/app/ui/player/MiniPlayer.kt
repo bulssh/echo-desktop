@@ -195,7 +195,7 @@ internal fun MiniStrip(
                             fontSize = TextSize.Body, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
                             modifier = Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
                         )
-                        if (!state.isStation) BarButton(
+                        if (!state.noLyrics) BarButton(
                             LineIcons.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"),
                             size = 20.dp, iconSize = 12.dp, onClick = onToggleLyrics,
                         )

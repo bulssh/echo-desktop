@@ -119,7 +119,7 @@ fun NowPlaying(
                     PlayerHeader(
                         from = if (state.trackMix) "TrackMix" else item.context?.title,
                         narrow = narrowHeader,
-                        station = state.isStation,
+                        noLyrics = state.noLyrics,
                         onPickLyrics = { picker.value = true },
                         fullScreen, onFullScreen, onClose,
                     )
@@ -128,7 +128,7 @@ fun NowPlaying(
                         else CoverCarousel(player, track.shownCover(), layout.cover)
                     }
                     val panel = @Composable {
-                        when (fullPlayerTab.shownFor(state.isStation)) {
+                        when (fullPlayerTab.shownFor(state.noLyrics)) {
                             SidePanelTab.Queue -> QueueList(player)
                             SidePanelTab.Lyrics -> lyrics(picker)
                             SidePanelTab.Info -> TrackDetails(player)
@@ -227,7 +227,7 @@ internal fun PlayerBackdrop(cover: ImageHolder?, dynamicColors: Boolean) {
 private fun PlayerHeader(
     from: String?,
     narrow: Boolean,
-    station: Boolean,
+    noLyrics: Boolean,
     onPickLyrics: () -> Unit,
     fullScreen: Boolean,
     onFullScreen: (Boolean) -> Unit,
@@ -236,7 +236,7 @@ private fun PlayerHeader(
     Row(Modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         val close = @Composable { GlassButton(LineIcons.Down, tr("Close the player (Esc)"), onClick = onClose) }
         val right = @Composable {
-            if (fullPlayerTab.shownFor(station) == SidePanelTab.Lyrics) GlassButton(LineIcons.Search, tr("Choose other lyrics"), onClick = onPickLyrics)
+            if (fullPlayerTab.shownFor(noLyrics) == SidePanelTab.Lyrics) GlassButton(LineIcons.Search, tr("Choose other lyrics"), onClick = onPickLyrics)
             GlassButton(
                 if (fullScreen) LineIcons.ExitFullScreen else LineIcons.FullScreen,
                 tr(if (fullScreen) "Exit full screen (Esc)" else "Full screen"), onClick = { onFullScreen(!fullScreen) },
@@ -245,7 +245,7 @@ private fun PlayerHeader(
         if (narrow) {
             close()
             // Long words of some languages: the tabs scroll rather than push the buttons out.
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PlayerTabs(station, 12.dp, Modifier.horizontalScroll(rememberScrollState())) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PlayerTabs(noLyrics, 12.dp, Modifier.horizontalScroll(rememberScrollState())) }
             right()
         } else {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -255,17 +255,17 @@ private fun PlayerHeader(
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            PlayerTabs(station, 18.dp)
+            PlayerTabs(noLyrics, 18.dp)
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { right() }
         }
     }
 }
 
 @Composable
-private fun PlayerTabs(station: Boolean, padding: Dp, modifier: Modifier = Modifier) {
+private fun PlayerTabs(noLyrics: Boolean, padding: Dp, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        SidePanelTab.offered(station).forEach { tab ->
-            val selected = tab == fullPlayerTab.shownFor(station)
+        SidePanelTab.offered(noLyrics).forEach { tab ->
+            val selected = tab == fullPlayerTab.shownFor(noLyrics)
             val interaction = remember { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             Box(

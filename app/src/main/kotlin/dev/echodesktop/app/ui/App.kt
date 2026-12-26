@@ -129,7 +129,7 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     val effectsShortcut = remember(navigator) { EffectsShortcut(navigator) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
-    val shownTab = panelTab.shownFor(playerState?.value?.isStation == true)
+    val shownTab = panelTab.shownFor(playerState?.value?.noLyrics == true)
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {
