@@ -59,7 +59,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ExpressivePlayerBar(
     player: PlayerController, volume: Int, onVolume: (Int) -> Unit,
-    panel: SidePanelTab?, onPanel: (SidePanelTab) -> Unit, onEffects: () -> Unit,
+    panel: SidePanelTab?, onPanel: (SidePanelTab) -> Unit, effectsOpen: Boolean, onEffects: () -> Unit,
     onOpenArtist: () -> Unit, onOpenNowPlaying: () -> Unit, onMiniPlayer: () -> Unit,
     onDownload: (() -> Unit)?, downloaded: Boolean,
 ) {
@@ -98,7 +98,7 @@ internal fun ExpressivePlayerBar(
                     if (narrow) Modifier else Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
                 ) {
-                    if (!compact) BarButton(Signs.Equalizer, tr("Audio effects"), size = 44.dp, iconSize = 22.dp, onClick = onEffects)
+                    if (!compact) BarButton(Signs.Equalizer, tr("Audio effects"), size = 44.dp, iconSize = 22.dp, active = effectsOpen.takeIf { it }, onClick = onEffects)
                     if (!narrow) BarButton(Signs.Lyrics, tr("Lyrics"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Lyrics).takeIf { it }) { onPanel(SidePanelTab.Lyrics) }
                     BarButton(Signs.Queue, tr("Queue"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Queue).takeIf { it }) { onPanel(SidePanelTab.Queue) }
                     if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player"), size = 44.dp, iconSize = 22.dp, onClick = onMiniPlayer)

@@ -86,10 +86,12 @@ fun PlayerBar(
     /** Tab of the side panel on screen, null when it is closed. */
     panel: SidePanelTab? = null,
     onPanel: (SidePanelTab) -> Unit = {},
+    /** The audio effects are on screen. */
+    effectsOpen: Boolean = false,
     onEffects: () -> Unit = {},
 ) {
     if (Look.material3) {
-        return ExpressivePlayerBar(player, volume, onVolume, panel, onPanel, onEffects, onOpenArtist, onOpenNowPlaying, onMiniPlayer, onDownload, downloaded)
+        return ExpressivePlayerBar(player, volume, onVolume, panel, onPanel, effectsOpen, onEffects, onOpenArtist, onOpenNowPlaying, onMiniPlayer, onDownload, downloaded)
     }
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()

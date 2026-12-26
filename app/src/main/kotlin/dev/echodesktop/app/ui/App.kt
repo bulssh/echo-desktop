@@ -76,7 +76,6 @@ import androidx.compose.ui.draw.clip
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.player.SidePanelTab
-import dev.echodesktop.app.ui.screens.SettingsPage
 import kotlin.math.abs
 
 const val KEY_DYNAMIC_PLAYER = "dynamic_player"
@@ -117,6 +116,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val effects by container.audio.effects.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
     var panelTab by remember { mutableStateOf(SidePanelTab.Queue) }
+    val effects = remember(navigator) { EffectsShortcut(navigator) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
     val currentTrackId = playerState?.value?.current?.track?.id
@@ -214,7 +214,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     downloaded = currentTrackId != null && availability.isLocal(currentTrackId, false),
                     panel = panelTab.takeIf { showQueue },
                     onPanel = { tab -> showQueue = !(showQueue && panelTab == tab); panelTab = tab },
-                    onEffects = { SettingsPage.current = SettingsPage.Effects; navigator.root(Screen.Settings) },
+                    effectsOpen = effects.isOpen, onEffects = effects::toggle,
                 )
             }
         },
