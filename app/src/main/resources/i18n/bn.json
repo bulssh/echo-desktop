@@ -578,5 +578,7 @@
 "Restart": "আবার চালু করুন",
 "Changing the style restarts Echo": "স্টাইল বদলালে Echo আবার চালু হয়",
 "The icon changes too. The queue and the position are kept.": "আইকনও বদলায়। সারি ও অবস্থান একই থাকে।",
-"Shaped cover": "নকশা করা কভার"
+"Shaped cover": "নকশা করা কভার",
+"Choose the style of Echo": "Echo-এর শৈলী বেছে নিন",
+"Ignore": "উপেক্ষা করুন"
 }

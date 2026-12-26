@@ -138,6 +138,8 @@ internal val French: Map<String, String> = mapOf(
     "Restore the queue on startup" to "Restaurer la file au démarrage",
     "Style" to "Style",
     "Restart" to "Redémarrer",
+    "Choose the style of Echo" to "Choisissez le style d'Echo",
+    "Ignore" to "Ignorer",
     "Changing the style restarts Echo" to "Changer de style redémarre Echo",
     "The icon changes too. The queue and the position are kept." to "L'icône change aussi. La file et la position sont gardées.",
     "Shaped cover" to "Pochette en forme",

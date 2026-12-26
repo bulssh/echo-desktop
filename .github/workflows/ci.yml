@@ -296,7 +296,7 @@ jobs:
           Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
           Select-String -Path $log.FullName -Pattern 'archive|first frame' | ForEach-Object { Write-Host $_.Line }
           if (-not (Test-Path "$folder\app.jsa")) { throw "no start-up archive" }
-          $env:JAVA_TOOL_OPTIONS = '-Xlog:class+load:file=classes.log'
+          $env:JAVA_TOOL_OPTIONS = '-Decho.style=light -Xlog:class+load:file=classes.log'
           $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
           $env:JAVA_TOOL_OPTIONS = ''
           if (-not (Select-String -Path classes.log -Pattern 'dev\.echodesktop\.app\.MainKt source: shared objects file' -Quiet)) { throw "start-up archive refused" }

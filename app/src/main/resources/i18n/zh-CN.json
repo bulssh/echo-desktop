@@ -578,5 +578,7 @@
 "Restart": "重启",
 "Changing the style restarts Echo": "更改样式会重启 Echo",
 "The icon changes too. The queue and the position are kept.": "图标也会改变。播放队列和位置会保留。",
-"Shaped cover": "异形封面"
+"Shaped cover": "异形封面",
+"Choose the style of Echo": "选择 Echo 的样式",
+"Ignore": "忽略"
 }

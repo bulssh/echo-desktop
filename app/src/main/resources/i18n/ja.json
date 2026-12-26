@@ -578,5 +578,7 @@
 "Restart": "再起動",
 "Changing the style restarts Echo": "スタイルを変更すると Echo が再起動します",
 "The icon changes too. The queue and the position are kept.": "アイコンも変わります。キューと再生位置は保持されます。",
-"Shaped cover": "形付きのジャケット"
+"Shaped cover": "形付きのジャケット",
+"Choose the style of Echo": "Echo のスタイルを選択",
+"Ignore": "無視"
 }

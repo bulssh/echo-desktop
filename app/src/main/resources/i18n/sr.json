@@ -578,5 +578,7 @@
 "Restart": "Покрени поново",
 "Changing the style restarts Echo": "Промена стила поново покреће Echo",
 "The icon changes too. The queue and the position are kept.": "Мења се и икона. Ред и позиција остају сачувани.",
-"Shaped cover": "Омот у облику"
+"Shaped cover": "Омот у облику",
+"Choose the style of Echo": "Изаберите стил за Echo",
+"Ignore": "Занемари"
 }

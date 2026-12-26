@@ -578,5 +578,7 @@
 "Restart": "Käynnistä uudelleen",
 "Changing the style restarts Echo": "Tyylin vaihto käynnistää Echon uudelleen",
 "The icon changes too. The queue and the position are kept.": "Myös kuvake vaihtuu. Jono ja kohta säilyvät.",
-"Shaped cover": "Muotoiltu kansi"
+"Shaped cover": "Muotoiltu kansi",
+"Choose the style of Echo": "Valitse Echon tyyli",
+"Ignore": "Ohita"
 }

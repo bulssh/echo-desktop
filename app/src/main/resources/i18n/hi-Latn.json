@@ -578,5 +578,7 @@
 "Restart": "Restart karein",
 "Changing the style restarts Echo": "Style badalne par Echo restart hota hai",
 "The icon changes too. The queue and the position are kept.": "Icon bhi badalta hai. Queue aur position wahi rehte hain.",
-"Shaped cover": "Shape wala cover"
+"Shaped cover": "Shape wala cover",
+"Choose the style of Echo": "Echo ki shaili chunein",
+"Ignore": "Nazarandaz karein"
 }

@@ -578,5 +578,7 @@
 "Restart": "إعادة التشغيل",
 "Changing the style restarts Echo": "يؤدي تغيير النمط إلى إعادة تشغيل Echo",
 "The icon changes too. The queue and the position are kept.": "تتغير الأيقونة أيضًا. تبقى قائمة الانتظار والموضع كما هما.",
-"Shaped cover": "غلاف بشكل زخرفي"
+"Shaped cover": "غلاف بشكل زخرفي",
+"Choose the style of Echo": "اختر نمط Echo",
+"Ignore": "تجاهل"
 }

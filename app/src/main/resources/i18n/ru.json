@@ -578,5 +578,7 @@
 "Restart": "Перезапустить",
 "Changing the style restarts Echo": "Смена стиля перезапускает Echo",
 "The icon changes too. The queue and the position are kept.": "Значок тоже меняется. Очередь и позиция сохраняются.",
-"Shaped cover": "Фигурная обложка"
+"Shaped cover": "Фигурная обложка",
+"Choose the style of Echo": "Выберите стиль Echo",
+"Ignore": "Игнорировать"
 }

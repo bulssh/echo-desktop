@@ -107,6 +107,19 @@ class AppContainer(
         events = events,
         webViewClientFactory = dev.echodesktop.core.extensions.WebViewClientFactory { metadata -> web.clientFor(metadata.name) },
     )
+
+    init {
+        dev.echodesktop.app.ui.components.PlaylistCovers.install(File(paths.cache, "playlist-covers")) { id, playlist -> firstTracks(id, playlist) }
+    }
+
+    private suspend fun firstTracks(extensionId: String, playlist: dev.brahmkshatriya.echo.common.models.Playlist): List<dev.brahmkshatriya.echo.common.models.Track> {
+        val extension = extensions.music.value.find { it.id == extensionId } ?: return emptyList()
+        return extension.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistClient, List<dev.brahmkshatriya.echo.common.models.Track>> {
+            val feed = loadTracks(loadPlaylist(playlist))
+            feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data
+        }.getOrThrow()
+    }
+
     val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
     val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache)
 

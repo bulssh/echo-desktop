@@ -140,7 +140,8 @@ class StreamCacheTest {
         StreamProxy(cache = cache).use { proxy ->
             for ((i, key) in listOf("a", "b", "c").withIndex()) {
                 get(proxy.register(server.request(), key))
-                dir.walk().filter { it.name == "info" && it.lastModified() > 1_000_000_000_000 }.forEach { it.setLastModified(1_000_000L * (i + 1)) }
+                // Not walk(): the cache may be removing a folder at the same time.
+                dir.listFiles().orEmpty().map { File(it, "info") }.filter { it.lastModified() > 1_000_000_000_000 }.forEach { it.setLastModified(1_000_000L * (i + 1)) }
             }
             // Room is made once the last byte is sent: the player does not wait for it.
             val deadline = System.nanoTime() + 5_000_000_000

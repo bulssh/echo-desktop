@@ -578,5 +578,7 @@
 "Restart": "Khởi động lại",
 "Changing the style restarts Echo": "Đổi kiểu giao diện sẽ khởi động lại Echo",
 "The icon changes too. The queue and the position are kept.": "Biểu tượng cũng thay đổi. Danh sách chờ và vị trí được giữ nguyên.",
-"Shaped cover": "Ảnh bìa tạo hình"
+"Shaped cover": "Ảnh bìa tạo hình",
+"Choose the style of Echo": "Chọn kiểu giao diện của Echo",
+"Ignore": "Bỏ qua"
 }

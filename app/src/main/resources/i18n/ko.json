@@ -578,5 +578,7 @@
 "Restart": "다시 시작",
 "Changing the style restarts Echo": "스타일을 바꾸면 Echo가 다시 시작됩니다",
 "The icon changes too. The queue and the position are kept.": "아이콘도 바뀝니다. 대기열과 재생 위치는 유지됩니다.",
-"Shaped cover": "모양 커버"
+"Shaped cover": "모양 커버",
+"Choose the style of Echo": "Echo 스타일 선택",
+"Ignore": "무시"
 }

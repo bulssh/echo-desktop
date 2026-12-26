@@ -578,5 +578,7 @@
 "Restart": "Újraindítás",
 "Changing the style restarts Echo": "A stílus módosítása újraindítja az Echót",
 "The icon changes too. The queue and the position are kept.": "Az ikon is megváltozik. A sor és a pozíció megmarad.",
-"Shaped cover": "Formázott borító"
+"Shaped cover": "Formázott borító",
+"Choose the style of Echo": "Válassza ki az Echo stílusát",
+"Ignore": "Mellőzés"
 }

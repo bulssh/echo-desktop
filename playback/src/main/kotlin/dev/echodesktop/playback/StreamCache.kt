@@ -21,7 +21,7 @@ class StreamCache(private val dir: File, private val maxBytes: () -> Long) {
 
     val isEnabled: Boolean get() = maxBytes() > 0
 
-    fun usedBytes(): Long = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+    fun usedBytes(): Long = dir.listFiles().orEmpty().sumOf { it.listFiles().orEmpty().sumOf(File::length) }
 
     @Synchronized
     fun clear() {

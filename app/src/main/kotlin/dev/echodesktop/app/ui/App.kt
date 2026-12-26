@@ -348,6 +348,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 }
             }
         }
+        StyleOffer(container.settings.app, { actions.restart() }, Modifier.align(Alignment.TopCenter).padding(top = 66.dp))
         NotificationToast(Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 20.dp))
         if ((sidebarDrawer || Look.material3 && !canExpand) && drawerOpen) {
             // Drawer over the page; a click beside it (or opening a page) closes it.

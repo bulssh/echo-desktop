@@ -578,5 +578,7 @@
 "Restart": "Start på nytt",
 "Changing the style restarts Echo": "Echo starter på nytt når stilen endres",
 "The icon changes too. The queue and the position are kept.": "Ikonet endres også. Køen og posisjonen beholdes.",
-"Shaped cover": "Formet omslag"
+"Shaped cover": "Formet omslag",
+"Choose the style of Echo": "Velg stilen til Echo",
+"Ignore": "Ignorer"
 }

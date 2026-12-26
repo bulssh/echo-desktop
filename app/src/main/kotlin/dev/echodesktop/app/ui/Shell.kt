@@ -196,7 +196,7 @@ fun Sidebar(
             playlists.forEach { p ->
                 // Right click (or the Menu key) opens the playlist's actions.
                 androidx.compose.foundation.ContextMenuArea(items = { playlistMenu(p).menuItems() }) {
-                    PlaylistEntry(p, compact) { onOpenPlaylist(p) }
+                    PlaylistEntry(current?.id, p, compact) { onOpenPlaylist(p) }
                 }
             }
         }
@@ -480,7 +480,7 @@ fun AccountBadge(container: dev.echodesktop.app.AppContainer, current: MusicExte
 }
 
 @Composable
-internal fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playlist, compact: Boolean, onClick: () -> Unit) {
+internal fun PlaylistEntry(extensionId: String?, playlist: dev.brahmkshatriya.echo.common.models.Playlist, compact: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
@@ -492,7 +492,8 @@ internal fun PlaylistEntry(playlist: dev.brahmkshatriya.echo.common.models.Playl
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Box(Modifier.size(34.dp).clip(Corners.Item).background(colors.pane), contentAlignment = Alignment.Center) {
-            if (playlist.cover != null) Cover(playlist.cover, 34.dp, shape = Corners.Item)
+            val cover = dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extensionId, playlist, small = true)
+            if (cover != null) Cover(cover, 34.dp, shape = Corners.Item)
             else Icon(LineIcons.Music, if (compact) playlist.title else null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
         }
         if (!compact) {

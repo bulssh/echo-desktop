@@ -173,7 +173,7 @@ fun main(args: Array<String>) {
     System.setProperty("echo.session", "%08x".format(kotlin.random.Random.nextInt()))
     SystemLook.skipAtStart()
     // The icon and the window come before the settings: the look is read apart.
-    dev.echodesktop.app.ui.m3.Look.peek(File(paths.settings, "settings.json"))
+    File(paths.settings, "settings.json").let { if (it.exists()) dev.echodesktop.app.ui.m3.Look.peek(it) else dev.echodesktop.app.ui.m3.Look.firstLaunch() }
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
@@ -607,9 +607,12 @@ private object TaskbarVinyl {
  */
 internal object SystemLook {
     private const val SKIKO_SWITCH = "skiko.rendering.laf.global"
+    private const val PICTURE_CACHE = "skiko.gpu.resourceCacheLimit"
 
     fun skipAtStart() {
         if (System.getProperty(SKIKO_SWITCH) == null) System.setProperty(SKIKO_SWITCH, "false")
+        // Shapes that change while they move each leave a picture in this cache; at its usual size, 256 MB, they fill it.
+        if (System.getProperty(PICTURE_CACHE) == null) System.setProperty(PICTURE_CACHE, "${96L shl 20}")
     }
 
     fun use() {

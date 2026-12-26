@@ -578,5 +578,7 @@
 "Restart": "पुनः आरभताम्",
 "Changing the style restarts Echo": "शैलीपरिवर्तनेन Echo पुनः आरभते",
 "The icon changes too. The queue and the position are kept.": "चिह्नम् अपि परिवर्तते। पङ्क्तिः स्थानं च रक्ष्येते।",
-"Shaped cover": "आकारयुक्तम् आवरणम्"
+"Shaped cover": "आकारयुक्तम् आवरणम्",
+"Choose the style of Echo": "Echo इत्यस्य शैलीं चिनुत",
+"Ignore": "उपेक्षताम्"
 }

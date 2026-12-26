@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import coil3.PlatformContext
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
@@ -41,16 +42,7 @@ fun Cover(
         is ImageHolder.NetworkRequestImageHolder -> {
             val context = LocalPlatformContext.current
             // Built once per image: a fresh request on every recomposition made rows re-resolve while scrolling.
-            val request = remember(image, context) {
-                ImageRequest.Builder(context)
-                    .data(image.request.url)
-                    .apply {
-                        if (image.request.headers.isNotEmpty()) {
-                            httpHeaders(NetworkHeaders.Builder().apply { image.request.headers.forEach { (k, v) -> set(k, v) } }.build())
-                        }
-                    }
-                    .build()
-            }
+            val request = remember(image, context) { image.toRequest(context).build() }
             AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
         }
         is ImageHolder.ResourceUriImageHolder ->
@@ -65,6 +57,11 @@ fun Cover(
         }
     }
 }
+
+internal fun ImageHolder.NetworkRequestImageHolder.toRequest(context: PlatformContext): ImageRequest.Builder =
+    ImageRequest.Builder(context).data(request.url).apply {
+        if (request.headers.isNotEmpty()) httpHeaders(NetworkHeaders.Builder().apply { request.headers.forEach { (k, v) -> set(k, v) } }.build())
+    }
 
 fun parseHex(hex: String): Color = runCatching {
     val v = hex.removePrefix("#").toLong(16)

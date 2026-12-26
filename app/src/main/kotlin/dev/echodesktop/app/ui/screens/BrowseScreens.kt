@@ -308,7 +308,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
         Column {
             Row(Modifier.padding(start = PageMargin, end = PageMargin, top = if (Look.material3) 24.dp else 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 32.dp else 24.dp), verticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Bottom) {
-                Cover(loaded.cover, 
+                Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extension.id, loaded),
                     if (Look.material3 && LocalWindowInfo.current.containerDpSize.width < 720.dp) 120.dp
                     else if (dev.echodesktop.app.ui.LocalUiPrefs.current.bigCover) 280.dp else if (Look.material3) 232.dp else 196.dp,
                     circle = loaded is Artist && !Look.material3, shape = if (Look.material3) pageCoverShape(loaded) else Corners.Item)

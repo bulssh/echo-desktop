@@ -121,7 +121,7 @@ internal fun NavigationColumn(
                         if (onNewPlaylist != null) RoundButton(LineIcons.Plus, tr("New playlist"), onClick = onNewPlaylist)
                     }
                     playlists.forEach { p ->
-                        ContextMenuArea(items = { playlistMenu(p).menuItems() }) { PlaylistEntry(p, false) { onOpenPlaylist(p) } }
+                        ContextMenuArea(items = { playlistMenu(p).menuItems() }) { PlaylistEntry(current?.id, p, false) { onOpenPlaylist(p) } }
                     }
                 }
             }

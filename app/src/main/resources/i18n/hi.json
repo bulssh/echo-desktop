@@ -578,5 +578,7 @@
 "Restart": "रीस्टार्ट करें",
 "Changing the style restarts Echo": "शैली बदलने पर Echo रीस्टार्ट होता है",
 "The icon changes too. The queue and the position are kept.": "आइकन भी बदलता है। कतार और स्थिति बनी रहती है।",
-"Shaped cover": "आकार वाला कवर"
+"Shaped cover": "आकार वाला कवर",
+"Choose the style of Echo": "Echo की शैली चुनें",
+"Ignore": "अनदेखा करें"
 }

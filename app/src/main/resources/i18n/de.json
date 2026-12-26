@@ -578,5 +578,7 @@
 "Restart": "Neu starten",
 "Changing the style restarts Echo": "Beim Ändern des Stils startet Echo neu",
 "The icon changes too. The queue and the position are kept.": "Auch das Symbol ändert sich. Warteschlange und Position bleiben erhalten.",
-"Shaped cover": "Geformtes Cover"
+"Shaped cover": "Geformtes Cover",
+"Choose the style of Echo": "Stil von Echo wählen",
+"Ignore": "Ignorieren"
 }

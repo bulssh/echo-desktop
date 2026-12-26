@@ -578,5 +578,7 @@
 "Restart": "Genstart",
 "Changing the style restarts Echo": "Echo genstarter, når stilen ændres",
 "The icon changes too. The queue and the position are kept.": "Ikonet ændres også. Køen og positionen bevares.",
-"Shaped cover": "Formet cover"
+"Shaped cover": "Formet cover",
+"Choose the style of Echo": "Vælg stilen for Echo",
+"Ignore": "Ignorer"
 }

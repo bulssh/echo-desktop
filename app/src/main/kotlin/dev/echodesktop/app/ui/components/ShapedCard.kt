@@ -56,7 +56,7 @@ internal fun kindShape(item: EchoMediaItem, square: Shape = Corners.Card): Shape
 /** Card of a row or a grid: shaped cover, then its name in the middle. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp, onPlay: (() -> Unit)?) {
+internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp, onPlay: (() -> Unit)?, extensionId: String? = null) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
@@ -71,7 +71,7 @@ internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<
             Box {
                 // The picture grows inside its shape, which stays still.
                 Box(Modifier.size(width).clip(shape).indication(interaction, ripple())) {
-                    Cover(item.cover, width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape)
+                    Cover(PlaylistCovers.coverOf(extensionId, item), width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape)
                 }
                 if (hovered && onPlay != null) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
                     MorphIconButton(LineIcons.Play, tr("Play"), 48.dp, square = true, container = colors.primary, content = colors.onPrimary, onClick = onPlay)

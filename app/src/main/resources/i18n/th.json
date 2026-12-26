@@ -578,5 +578,7 @@
 "Restart": "เริ่มใหม่",
 "Changing the style restarts Echo": "การเปลี่ยนสไตล์จะเริ่ม Echo ใหม่",
 "The icon changes too. The queue and the position are kept.": "ไอคอนก็เปลี่ยนด้วย คิวและตำแหน่งยังอยู่เหมือนเดิม",
-"Shaped cover": "ภาพปกแบบมีรูปทรง"
+"Shaped cover": "ภาพปกแบบมีรูปทรง",
+"Choose the style of Echo": "เลือกสไตล์ของ Echo",
+"Ignore": "ละเว้น"
 }

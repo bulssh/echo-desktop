@@ -181,7 +181,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
                 Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = PageMargin, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(media.cover, 56.dp, shape = if (Look.material3) dev.echodesktop.app.ui.components.kindShape(media, Corners.Item)
+                    Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extensionId, media), 56.dp, shape = if (Look.material3) dev.echodesktop.app.ui.components.kindShape(media, Corners.Item)
                         else if (media is dev.brahmkshatriya.echo.common.models.Artist) Corners.Pill else Corners.Item)
                     Column {
                         Text(media.title, fontWeight = FontWeight.Medium)
@@ -197,7 +197,7 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             Column {
                 LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
                     itemsIndexed(shelf.list) { _, item ->
-                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
+                        MediaCard(item, extensionId = extensionId, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
                             onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
                     }
                 }
@@ -276,7 +276,7 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
             .clickable { actions.open(extensionId, item) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(item.cover, 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
+        Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extensionId, item), 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
         Text(item.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
         Box(

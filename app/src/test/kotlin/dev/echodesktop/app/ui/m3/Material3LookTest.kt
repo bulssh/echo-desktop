@@ -40,6 +40,22 @@ class Material3LookTest {
     }
 
     @Test
+    @DisabledIfSystemProperty(named = "echo.style", matches = ".+")
+    fun `a new installation opens in Material 3 and offers the choice, an existing one keeps its look`() {
+        fun store(name: String) = dev.echodesktop.core.settings.KeyValueStore(File(dir, name))
+        val new = store("new.json")
+        Look.firstLaunch()
+        assertEquals(AppStyle.Material3, Look.style)
+        Look.load(new)
+        assertEquals(AppStyle.Material3, Look.style)
+        assertEquals(true, new.getBoolean(Look.KEY_OFFER))
+        val old = store("old.json")
+        Look.load(old)
+        assertEquals(AppStyle.Light, Look.style)
+        assertEquals(null, old.getBoolean(Look.KEY_OFFER))
+    }
+
+    @Test
     fun `the icon file holds one readable picture per size`() {
         val file = ByteBuffer.wrap(FlowerArt.iconFile()).order(ByteOrder.LITTLE_ENDIAN)
         assertEquals(listOf<Short>(0, 1), listOf(file.getShort(0), file.getShort(2)))

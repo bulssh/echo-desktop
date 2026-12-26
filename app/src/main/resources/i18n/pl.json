@@ -578,5 +578,7 @@
 "Restart": "Uruchom ponownie",
 "Changing the style restarts Echo": "Zmiana stylu uruchamia Echo ponownie",
 "The icon changes too. The queue and the position are kept.": "Zmienia się też ikona. Kolejka i pozycja zostają zachowane.",
-"Shaped cover": "Okładka w kształcie"
+"Shaped cover": "Okładka w kształcie",
+"Choose the style of Echo": "Wybierz styl Echo",
+"Ignore": "Ignoruj"
 }
