@@ -21,6 +21,7 @@ import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.downloads.DownloadEnvironment
 import dev.echodesktop.core.downloads.DownloadManager
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.extensions.ExtensionManager
 import dev.echodesktop.core.playback.AudioEngine
@@ -142,10 +143,10 @@ class AppContainer(
 
     private suspend fun firstTracks(extensionId: String, playlist: dev.brahmkshatriya.echo.common.models.Playlist): List<dev.brahmkshatriya.echo.common.models.Track> {
         val extension = extensions.music.value.find { it.id == extensionId } ?: return emptyList()
-        return extension.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistClient, List<dev.brahmkshatriya.echo.common.models.Track>> {
+        return extension.getIf<dev.brahmkshatriya.echo.common.clients.PlaylistClient, List<dev.brahmkshatriya.echo.common.models.Track>> {
             val feed = loadTracks(loadPlaylist(playlist))
             feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data
-        }.getOrThrow()
+        }.getOrThrow().orEmpty() // Radio Browser shows lists, but opens none.
     }
 
     val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
