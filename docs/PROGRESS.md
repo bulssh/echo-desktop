@@ -7,7 +7,7 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 | Version de référence | v0.4.1, installée et contrôlée à l'écran |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 1,2 s à chaud avec la v0.5.0 (médiane de 3) |
-| En cours | v0.10.2 (radios sans paroles, pochettes manquantes cherchées sur toutes les sources, paroles des vidéos YouTube Music, lettres des paroles mot par mot), à installer et à contrôler à l'écran |
+| En cours | v0.11.0 (titre en cours à la radio et titres entendus, défilement des paroles allégé sur un écran rapide, pochettes manquantes), à installer et à contrôler à l'écran |
 
 ## 1. Défauts à corriger
 

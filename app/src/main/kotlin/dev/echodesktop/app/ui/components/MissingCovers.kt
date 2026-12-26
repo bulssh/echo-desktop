@@ -18,7 +18,10 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.playback.mix.TrackFeatures
 import dev.echodesktop.core.util.AtomicFiles
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -54,6 +57,10 @@ object MissingCovers {
     private val found = mutableStateMapOf<String, ImageHolder>()
     private val seen = ConcurrentHashMap.newKeySet<String>()
 
+    /** Searches go on when the item leaves the screen: a cover seen for a moment would never get its replacement. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val asked = ConcurrentHashMap.newKeySet<String>()
+
     /** Items without a cover anywhere, by [key]. */
     private val nowhere = mutableStateMapOf<String, Unit>()
 
@@ -72,7 +79,7 @@ object MissingCovers {
         val url = item?.cover?.url() ?: return item?.cover
         if (item !is Track && item !is Album || url !in missing) return item.cover
         val key = remember(item.id, item.title) { key(item) }
-        LaunchedEffect(key) { look(key, item) }
+        LaunchedEffect(key) { if (asked.add(key)) scope.launch { look(key, item) } }
         return found[key] ?: item.cover.takeIf { key !in nowhere }
     }
 
@@ -119,7 +126,7 @@ object MissingCovers {
         log.info("Another cover on {}: {} results, {} of them the same, {}", service.id, results.size, same.size, if (url == null) "none" else "found")
         url
     } catch (e: CancellationException) {
-        throw e // Scrolled away: another time.
+        throw e
     } catch (e: Exception) {
         log.warn("Cannot look for another cover on {}: {}", service.id, e.toString())
         null
@@ -160,7 +167,7 @@ object MissingCovers {
             val url = chain.request.data as? String
             val result = chain.proceed()
             if (url != null && result is SuccessResult && comesFromService(url) && checked.add(url)) {
-                withContext(Dispatchers.Default) { if (isGreyDisc(result.image.toBitmap())) missing[url] = Unit }
+                withContext(Dispatchers.Default) { if (isGreyDisc(result.image.toBitmap())) { log.info("A cover is missing on {}", EXTENSION); missing[url] = Unit } }
             }
             return result
         }

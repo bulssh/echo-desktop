@@ -3,7 +3,7 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## Prochaine version
+## [0.11.0](releases/v0.11.0.md)
 
 ### Ajouté
 - **Titre en cours à la radio** : quand une station annonce ce qu'elle passe, le lecteur, le grand lecteur, le mini lecteur et les commandes multimédias de Windows montrent le titre et l'artiste, suivis du nom de la station. La pochette est cherchée sur Deezer, ou sur un autre service installé. Un texte qui ne se découpe pas en artiste et titre est montré tel quel ; une publicité ou le nom de la station est ignoré.
@@ -11,6 +11,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Amélioré
 - **Paroles sur un écran rapide** : au-delà de 90 Hz, le défilement des paroles n'utilise plus toutes les images de l'écran, environ 80 par seconde au lieu de 240. Il redessinait toute la fenêtre à chaque fois. Rien ne change à 60 Hz.
+
+### Corrigé
+- **Pochettes manquantes** : la recherche continue quand le titre quitte l'écran. Une pochette aperçue un instant n'était jamais remplacée.
 
 ## [0.10.2](releases/v0.10.2.md)
 
