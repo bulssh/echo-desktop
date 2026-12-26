@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## Prochaine version
+
+### Corrigé
+- **Pochettes manquantes** : la recherche d'une autre pochette sur Deezer lit maintenant les bons onglets de résultats. Même correction pour la recherche de titres à ajouter à une playlist.
+
 ## [0.10.1](releases/v0.10.1.md)
 
 ### Corrigé
