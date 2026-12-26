@@ -119,6 +119,7 @@ class ReadmeShotsTest {
         }
         fun open(screen: Screen) = Snapshot.withMutableSnapshot { navigator.root(screen) }
 
+        if (Look.material3) shot("Accueil") // The logo opens once, at launch: the next picture shows it at rest.
         shot("Accueil")
         open(Screen.Media(OfflineExtension.ID, checkNotNull(tracks.first().album)))
         shot("Album")

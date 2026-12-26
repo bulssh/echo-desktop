@@ -14,28 +14,49 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
 
 ## Aperçu
 
-<p align="center">
-  <a href="docs/screenshots/Accueil.jpg">
-    <img src="docs/screenshots/Accueil.jpg" alt="Page d'accueil d'Echo Desktop" width="100%">
-  </a>
-  <br>
-  <strong>L'accueil — vos sources, votre bibliothèque et la lecture en cours</strong>
-</p>
+Echo Desktop a deux styles, à choisir dans les Réglages. Une nouvelle installation s'ouvre en Material 3 et propose le choix.
+
+### Material 3
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Grand lecteur avec paroles synchronisées" width="100%"></a><br>
-      <strong>Grand lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, le fond est la pochette floutée</sub>
+      <a href="docs/screenshots/Material3-Accueil.jpg"><img src="docs/screenshots/Material3-Accueil.jpg" alt="Page d'accueil dans le style Material 3" width="100%"></a><br>
+      <strong>Accueil</strong><br><sub>Reprise de la lecture en un clic, pochettes aux formes variées</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Album.jpg"><img src="docs/screenshots/Album.jpg" alt="Page d'un album" width="100%"></a><br>
-      <strong>Album</strong><br><sub>Lecture, aléatoire, radio et tri des titres</sub>
+      <a href="docs/screenshots/Material3-Paroles.jpg"><img src="docs/screenshots/Material3-Paroles.jpg" alt="Grand lecteur et paroles dans le style Material 3" width="100%"></a><br>
+      <strong>Grand lecteur et paroles</strong><br><sub>Les mots s'allument au fil du chant</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Theme-clair.jpg"><img src="docs/screenshots/Theme-clair.jpg" alt="Interface en thème clair" width="100%"></a><br>
+      <a href="docs/screenshots/Material3-Album.jpg"><img src="docs/screenshots/Material3-Album.jpg" alt="Page d'un album dans le style Material 3" width="100%"></a><br>
+      <strong>Album</strong><br><sub>Lecture, aléatoire, radio et tri des titres</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Material3-Theme-clair.jpg"><img src="docs/screenshots/Material3-Theme-clair.jpg" alt="Style Material 3 en thème clair" width="100%"></a><br>
+      <strong>Thème clair</strong><br><sub>Le même style, en clair</sub>
+    </td>
+  </tr>
+</table>
+
+### Light
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Accueil.jpg"><img src="docs/screenshots/Accueil.jpg" alt="Page d'accueil dans le style Light" width="100%"></a><br>
+      <strong>Accueil</strong><br><sub>Sources, bibliothèque et lecture en cours</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Grand lecteur avec paroles synchronisées dans le style Light" width="100%"></a><br>
+      <strong>Grand lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, le fond est la pochette floutée</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/Theme-clair.jpg"><img src="docs/screenshots/Theme-clair.jpg" alt="Style Light en thème clair" width="100%"></a><br>
       <strong>Thèmes</strong><br><sub>Clair (ici), Sombre, Sombre pur et Verre</sub>
     </td>
     <td align="center" width="50%">
@@ -87,7 +108,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Extensions Echo** : les `.eapk` Android sont convertis pour le PC au chargement et isolés les uns des autres. Dépôts d'extensions par code court (par exemple `extension`), mises à jour automatiques.
 - **Lecture** : moteur mpv, file d'attente à glisser-déposer, répétition, aléatoire, radio en fin de file, reprise de la file au démarrage.
 - **TrackMix** : mix sans fin à partir du titre en cours, nourri par les extensions, les fichiers locaux et l'historique ([docs/TRACKMIX.md](docs/TRACKMIX.md)).
-- **Paroles synchronisées** : ligne chantée centrée, clic sur une ligne pour y sauter, plein écran. Les paroles enregistrées avec un fichier fonctionnent hors ligne.
+- **Paroles synchronisées** : ligne chantée centrée, mots allumés au fil du chant, notes animées pendant les passages instrumentaux, clic sur une ligne pour y sauter, plein écran. Pour les titres téléchargés et locaux, Echo écoute la voix sur l'ordinateur pour placer chaque mot ([docs/PAROLES.md](docs/PAROLES.md)). Les paroles enregistrées avec un fichier fonctionnent hors ligne.
 - **Téléchargements** : choix de la qualité parmi celles que le titre propose, actions groupées, bibliothèque hors ligne séparée.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
 
@@ -97,7 +118,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Visualiseur** : 18 formes et 16 modes de couleur, avec aperçu en direct.
 
 ### Au quotidien sous Windows
-- **Deux styles** : Light, l'interface des captures, ou Material 3, à choisir dans les Réglages.
+- **Deux styles** : Material 3, avec un logo en forme de fleur qui prend la couleur du lecteur, ou Light, avec un vinyle. Le choix se fait dans les Réglages.
 - **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre (par défaut), fond flouté aux couleurs de la pochette (uni avec le thème Sombre), couleur d'accent au choix pour les interrupteurs et l'onde sonore, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
 - **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Intégration** : touches multimédia, icône de barre des tâches animée, boutons sous sa miniature et sources au clic droit, liens `echo://`, lecture en arrière-plan dans la zone de notification.
@@ -163,7 +184,8 @@ La CI (GitHub Actions) exécute à chaque push : compilation, tests et analyse s
 Elles sont rendues par [`ReadmeShotsTest`](app/src/test/kotlin/dev/echodesktop/app/ui/ReadmeShotsTest.kt), à partir d'une bibliothèque générée par le test (libmpv et une sortie audio sont nécessaires) :
 
 ```powershell
-.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots"
+.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots" "-Pecho.style=light"
+.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots" "-Pecho.style=material3"
 ```
 
 La bannière et l'aperçu des liens partagés sont des pages HTML de [`docs/images/`](docs/images), qui reprennent ces captures. Après les avoir changées, refaire les deux images depuis la racine du dépôt (Node.js et la police Noto Sans sont nécessaires) :
