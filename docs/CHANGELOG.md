@@ -3,7 +3,7 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## Prochaine version
+## [0.10.2](releases/v0.10.2.md)
 
 ### Modifié
 - **Radios sans paroles** : pendant une station, Echo ne propose plus l'onglet ni le bouton « Paroles », dans les deux styles, et n'en cherche plus. Le panneau et le grand lecteur montrent la file d'attente ; le mini lecteur referme ses paroles. Tout revient au titre suivant, comme on l'avait laissé.
