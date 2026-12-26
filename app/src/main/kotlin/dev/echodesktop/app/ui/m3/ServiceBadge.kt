@@ -61,7 +61,7 @@ private object ServiceSigns {
     val play by lazy {
         sign("service-play") {
             addPath(dot(12f, 12f, 8.9f), stroke = ink, strokeLineWidth = 2.4f)
-            addPath(nodes("M10 9.3c0-.9 1-1.4 1.7-.9l4 2.7c.6.4.6 1.3 0 1.7l-4 2.7c-.7.5-1.7 0-1.7-.9z"), fill = ink)
+            addPath(nodes("M9.4 9.35c0-.9 1-1.4 1.7-.9l4 2.7c.6.4.6 1.3 0 1.7l-4 2.7c-.7.5-1.7 0-1.7-.9z"), fill = ink)
         }
     }
     val joined by lazy {
@@ -76,6 +76,14 @@ private object ServiceSigns {
 private const val TURN = 22f
 private const val FRONT = 0.82f
 private val OnVivid = Color(0xFF15110A)
+
+/** Part of the badge that the sign takes, in whole pixels that leave the same margin on both sides: half a pixel shows at this size. */
+@Composable
+private fun signSize(badge: Dp, part: Float): Dp = with(LocalDensity.current) {
+    val whole = badge.roundToPx()
+    val sign = (whole * part).toInt()
+    (if ((whole - sign) % 2 == 0) sign else sign + 1).toDp()
+}
 
 /** A deep shape with a pale sign in dark themes; in light ones, a vivid shape over a second one that shows behind it. */
 @Composable
@@ -97,7 +105,7 @@ internal fun ServiceBadge(name: String, id: String, size: Dp, modifier: Modifier
         contentAlignment = Alignment.Center,
     ) {
         val sign = style.sign
-        if (sign != null) Icon(sign, null, Modifier.size(size * if (dark) 0.62f else 0.54f), tint = ink)
+        if (sign != null) Icon(sign, null, Modifier.size(signSize(size, if (dark) 0.62f else 0.54f)), tint = ink)
         else Text(name.trim().take(1).uppercase(), color = ink, fontWeight = FontWeight.ExtraBold, fontSize = with(LocalDensity.current) { (size * 0.42f).toSp() })
     }
 }

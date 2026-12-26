@@ -305,6 +305,7 @@ class LayoutShotsTest {
         for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
             store.setMode(mode)
             val theme = store.settings.value
+            if (material3) shot(out, "$mode-neutral", 1280, 800, failures) { app(theme.copy(accent = dev.echodesktop.app.ui.player.Palette.Neutral), Screen.Home) }
             shot(out, "$mode-SidePanel", 340, 700, failures) {
                 EchoTheme(theme, true) {
                     CoverBackdrop(player.state.value.current?.track?.cover)

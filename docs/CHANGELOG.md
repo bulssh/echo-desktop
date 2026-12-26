@@ -8,6 +8,8 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Corrigé
 - **Pochettes manquantes** : pour certains albums, souvent d'anciennes éditions, Deezer envoie un disque gris à la place de la pochette. Echo cherche alors sur Deezer le même titre, du même artiste, dans un autre album, et montre sa pochette. Elle est aussi écrite dans les nouveaux téléchargements.
 - **Radios** : plus de point isolé devant la qualité du flux quand la station n'a pas d'artiste.
+- **Couleur de la pochette** : elle est maintenant lue aussi pour les fichiers locaux et téléchargés, dans les deux styles ; le lecteur gardait la couleur du thème. Dans le style Material 3, une pochette en noir, blanc ou gris donne des couleurs neutres au lieu du bleu.
+- **Icône YouTube Music du style Material 3** : le signe est centré.
 
 ## [0.9.0](releases/v0.9.0.md)
 
