@@ -11,6 +11,7 @@ import dev.echodesktop.app.i18n.I18n
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.ExtensionType
@@ -249,7 +250,12 @@ class LayoutShotsTest {
                 }
             }
             shot(out, "$mode-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
-                EchoTheme(theme, true) { MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}) }
+                EchoTheme(theme, true) {
+                    // Stretches the strip as the area that moves the real window does.
+                    MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
+                    })
+                }
             }
         }
         store.setMode(ThemeMode.Glass)

@@ -8,6 +8,10 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Modifié
 - **Pochettes du style Material 3** : dans les rangées de titres et d'albums, comme « Mixes inspirés par » et « Nouveautés pour toi », chaque place a sa propre forme. Au survol, celle d'un album s'ouvre pour montrer plus de l'image.
 - **Icônes des sources du style Material 3** : dans le menu latéral et la liste des sources, un signe redessiné remplace le logo du service, avec une forme et une teinte pour chacun.
+- **Mini-lecteur du style Material 3** : les paroles flottent sur le bureau, sans fond, comme dans le style Light.
+
+### Corrigé
+- **Mini-lecteur du style Material 3** : la ligne de lecture ne passe plus sur la pochette et les boutons.
 
 ## [0.7.0](releases/v0.7.0.md)
 
