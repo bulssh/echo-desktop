@@ -172,6 +172,8 @@ class PlayerController(
     private var consecutiveErrors = 0
     private var lastErrorMessage: String? = null
     private var retriedUid: String? = null
+    private var retries = 0
+    @Volatile private var loadedAt = 0L
     /** Queue item playing from its downloaded copy, and the one whose copy failed (streamed instead). */
     private var localUid: String? = null
     private var avoidLocalUid: String? = null
@@ -655,6 +657,7 @@ class PlayerController(
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engineItem = item
                 liveUrl = source.url.takeIf { source.isLive }
+                loadedAt = System.nanoTime()
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
                 val mode = when {
                     source.isLive -> "live"
@@ -712,16 +715,27 @@ class PlayerController(
         handleError(item, error.message ?: error.javaClass.simpleName, error)
     }
 
-    /** One retry per item, then skip; stop after [MAX_CONSECUTIVE_ERRORS] identical errors. */
+    /**
+     * How many times a failed item is tried again. An address refused at once (YouTube does so to a good part of those it gives)
+     * is worth asking for several times, since each try gets another one.
+     */
+    private fun retriesFor(error: Throwable?): Int {
+        val refusedAtOnce = error == null && !_state.value.isLive && System.nanoTime() - loadedAt < REFUSED_AT_ONCE_NS
+        return if (refusedAtOnce) MAX_ADDRESSES - 1 else 1
+    }
+
+    /** Retried as [retriesFor] says, then skipped; stop after [MAX_CONSECUTIVE_ERRORS] identical errors. */
     private suspend fun handleError(item: QueueItem, message: String, error: Throwable?) {
         val stage = if (error == null) "playback" else "resolve"
-        if (retriedUid != item.uid && error !is SourceResolver.UnsupportedStreamException) {
+        if (retriedUid != item.uid) retries = 0
+        if (retries < retriesFor(error) && error !is SourceResolver.UnsupportedStreamException) {
             // First failure: retried silently (a stream link that expired while Echo was closed, or
             // a load cut short by quick next/previous clicks, plays fine on the retry). The user is
             // only told when the retry fails too.
             log.info("Retrying {} after: {}", item.track.title, message)
             probe.error(item, stage, message, error, "retry")
             retriedUid = item.uid
+            retries++
             // It was found but does not play: what was kept of it on disk may be damaged.
             if (error == null) registry.forget()
             if (localUid == item.uid) {
@@ -732,6 +746,7 @@ class PlayerController(
             // Reloaded where it stopped, and still paused if it was (a stream cut short during a pause).
             // Nothing reached the engine when the address itself was refused: it does not know what was asked.
             val play = if (error != null) playAsked else !engine.state.value.isPaused
+            if (retries > 1) delay(RETRY_PAUSE_MS * (retries - 1))
             mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(stoppedAt(item), play, "retry") }
             return
         }
@@ -1024,6 +1039,10 @@ class PlayerController(
         /** No service sends music below this, in bits per second. */
         private const val LOWEST_BITRATE = 8_000L
         private const val MAX_CONSECUTIVE_ERRORS = 3
+        private const val MAX_ADDRESSES = 4
+        private const val REFUSED_AT_ONCE_NS = 3_000_000_000L
+        private const val RETRY_PAUSE_MS = 500L
+
         /** An end more than this before the track's duration is a stream cut short. */
         private const val EARLY_END_MS = 10_000L
         private const val TICK_MS = 1_000L

@@ -108,6 +108,7 @@ class StreamProxy(
         val call = http.newCall(upstreamRequest(request, request.headers + ("Range" to "bytes=0-0")))
         call.timeout().timeout(LENGTH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         call.execute().use { answer ->
+            logRefusal(answer)
             val total = answer.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
             (answer.code == 206 && total != null && total > 0).also { if (it) answer.body.bytes() }
         }
@@ -275,6 +276,7 @@ class StreamProxy(
         is FollowRoute -> null
         is HttpRoute -> {
             val answer = http.newCall(upstreamRequest(route.request, route.request.headers + ("Range" to "bytes=$start-"))).execute()
+            logRefusal(answer)
             val total = when (answer.code) {
                 206 -> answer.header("Content-Range")?.takeIf { it.startsWith("bytes $start-") }?.substringAfterLast('/')?.toLongOrNull()
                 200 -> answer.body.contentLength().takeIf { start == 0L && answer.header("Accept-Ranges").equals("bytes", ignoreCase = true) }
@@ -433,6 +435,7 @@ class StreamProxy(
         request.header(ICY_REQUEST)?.let { headers[ICY_REQUEST] = it }
         if (clientRange != null) headers["Range"] = clientRange
         http.newCall(upstreamRequest(upstream, headers)).execute().use { first ->
+            logRefusal(first)
             val forwarded = linkedMapOf<String, String>()
             listOf("Content-Type", "Content-Range", "Accept-Ranges").forEach { name -> first.header(name)?.let { forwarded[name] = it } }
             first.headers.forEach { (name, value) -> if (name.startsWith("icy-", ignoreCase = true)) forwarded[name] = value }
@@ -477,6 +480,20 @@ class StreamProxy(
         return Request.Builder().url(request.url).headers(headers.toHeaders())
             .method(request.method.name, if (request.method == NetworkRequest.Method.GET) null else body)
             .build()
+    }
+
+    /** Why a stream does not play. The address itself is not written: it opens the stream to anyone, and holds the IP address. */
+    private fun logRefusal(answer: okhttp3.Response) {
+        if (answer.code < 400 || answer.code == 416) return
+        val url = answer.request.url
+        // What YouTube says of its streams: format, player it was given to, end of validity.
+        val details = listOf("itag", "c", "expire").mapNotNull { name -> url.queryParameter(name)?.let { "$name=$it" } }
+        log.warn("{} refuses a stream: HTTP {} {}, address {}", url.host, answer.code, details, Integer.toHexString(url.hashCode()))
+        Telemetry.event("network.stream_refused") {
+            this["host"] = url.host
+            this["status"] = answer.code
+            this["details"] = details.joinToString(" ")
+        }
     }
 
     /** Read failure on the source side, with the number of bytes already sent to the engine. */

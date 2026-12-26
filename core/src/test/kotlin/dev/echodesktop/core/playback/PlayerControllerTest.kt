@@ -614,14 +614,15 @@ class PlayerControllerTest {
         val engine = FakeEngine()
         val (player, _) = controller(engine)
         player.play("music", listOf(Track("a", "A")))
-        waitUntil { engine.loaded.size == 1 }
-        engine.send(EngineEvent.Error("loading failed"))
-        waitUntil { engine.loaded.size == 2 }
-        waitUntil { player.state.value.loadedTrack != null }
-        engine.send(EngineEvent.Error("loading failed"))
+        // An address refused at once is asked for again several times: each try gets another one.
+        for (tries in 1..4) {
+            waitUntil { engine.loaded.size == tries && !player.state.value.isLoading }
+            assertEquals(null, player.state.value.error)
+            engine.send(EngineEvent.Error("loading failed"))
+        }
         waitUntil { player.state.value.error == "loading failed" }
         assertEquals(false, player.state.value.isLoading)
-        assertEquals(2, engine.loaded.size)
+        assertEquals(4, engine.loaded.size)
     }
 
     @Test
