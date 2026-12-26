@@ -3,6 +3,13 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## [0.12.3](releases/v0.12.3.md)
+
+### Corrigé
+- **Titre illisible** : un flux en morceaux dans un format inconnu (vu avec SoundCloud) provoquait une erreur par morceau, et les dernières étaient attribuées au titre suivant, ce qui faisait sauter le lecteur de l'un à l'autre. Il ne compte plus que pour une erreur, sans effet sur la suite de la file.
+- **Autre flux du même titre** : quand un flux est dans un format inconnu, Echo essaie les autres flux proposés par le service avant d'afficher l'erreur.
+- **Radios à plusieurs adresses** : une station qui donne une liste d'adresses n'est en erreur que si aucune ne répond.
+
 ## [0.12.2](releases/v0.12.2.md)
 
 ### Corrigé
