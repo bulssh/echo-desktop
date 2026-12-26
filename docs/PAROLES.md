@@ -1,0 +1,50 @@
+# Paroles mot par mot
+
+Style Material 3. D'où viennent les temps des mots, dans l'ordre :
+
+| Morceau | Source des temps |
+|---|---|
+| Fichier avec des paroles déjà minutées au mot (`.lrc` d'Echo) | le fichier |
+| Morceau en ligne | Better Lyrics, puis LRCLIB, sinon estimation |
+| Fichier téléchargé ou local, sans temps des mots | **écoute de la voix sur l'ordinateur**, sans aucun serveur |
+| Écoute impossible (écriture non latine, plus de 15 min, modèles absents, économie d'énergie) | estimation d'après les syllabes (`WordTimes`) |
+
+## Écoute de la voix
+
+```mermaid
+flowchart LR
+  F[Fichier audio] -->|libmpv| P[Son 44,1 kHz]
+  P -->|Spleeter| V[Voix seule]
+  V -->|modèle de sons| S[Sons probables<br>toutes les 35 ms]
+  T[Lignes et leurs temps] -->|orthographe → sons| A
+  S --> A[Calage des mots]
+  A --> C[Temps gardés dans<br>cache/word-times]
+```
+
+- Le texte est connu : rien n'est transcrit. Il s'agit de trouver quand chaque mot est chanté, entre le début de sa ligne et celui de la suivante.
+- Des paroles toutes en avance ou toutes en retard sont d'abord recalées ensemble.
+- Où la voix est peu claire, la durée probable de chaque mot décide.
+- Une fois par morceau et par texte, sur un seul fil de priorité minimale. Le morceau suivant de la file est préparé 30 s après le début du morceau en cours.
+- Le son décodé est un fichier temporaire (environ 10 Mo par minute), effacé aussitôt.
+
+## Mesures
+
+79 chansons de [JamendoLyrics](https://github.com/f90/jamendolyrics) (anglais, français, espagnol, allemand), annotées à la main au mot près. Les temps des lignes sont donnés, ceux des mots sont à trouver. Écart sur le début des mots, premier mot de la ligne exclu :
+
+| Méthode | Écart médian | Écart moyen | Plus de 0,5 s | Temps passé à 2 mots ou plus du bon |
+|---|---|---|---|---|
+| Estimation (0.6.0) | 219 ms | 380 ms | 23,1 % | 12,7 % |
+| Écoute sans isoler la voix | 67 ms | 271 ms | 14,3 % | 8,2 % |
+| **Écoute de la voix isolée (code d'Echo)** | **33 ms** | **92 ms** | **2,9 %** | **1,6 %** |
+| La même, temps des lignes faux de ±0,3 s au hasard | 34 ms | 103 ms | 3,5 % | 2,0 % |
+
+Les réglages du calage ont été choisis sur la moitié de ces chansons. L'italien est prévu mais n'a pas été mesuré. Coût : 7 à 14 s d'un cœur de processeur par chanson sur la machine de mesure.
+
+## Modèles
+
+| Fichier | Origine | Licence | Taille |
+|---|---|---|---|
+| `vocals.int8.onnx` | [Spleeter](https://github.com/deezer/spleeter) (Deezer), converti par [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) ; pris à la construction, somme SHA-256 vérifiée | MIT | 26 Mo |
+| `sounds.int8.onnx` | [LyricsAlignment-Multilingual](https://github.com/jhuang448/LyricsAlignment-Multilingual) (J. Huang, E. Benetos, S. Ewert), converti par `tools/voice_model.py` | MIT | 5 Mo |
+
+Changer un modèle ou le calage demande d'augmenter `VERSION` dans `HeardWords.kt` : les temps déjà gardés sont alors recalculés.

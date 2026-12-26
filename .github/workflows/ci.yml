@@ -205,6 +205,23 @@ jobs:
           # Slowed playback needs Rubber Band and its fine engine in this build.
           grep -qa librubberband app/resources/windows-x64/libmpv-2.dll
           grep -qa finer app/resources/windows-x64/libmpv-2.dll
+      - name: Fetch the voice model and ONNX Runtime
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Spleeter (Deezer, MIT licence) in ONNX form; the other model is in the repository (docs/PAROLES.md).
+          ARCHIVE: sherpa-onnx-spleeter-2stems-int8
+          ARCHIVE_SHA256: c5dc8edfa08cc9a6d82670fcca15cfe671e446385e1a28c9da8c1816d238ea17
+        run: |
+          set -euo pipefail
+          gh release download source-separation-models --repo k2-fsa/sherpa-onnx --pattern "$ARCHIVE.tar.bz2" --dir "$RUNNER_TEMP/voice"
+          echo "$ARCHIVE_SHA256 *$RUNNER_TEMP/voice/$ARCHIVE.tar.bz2" | sha256sum -c -
+          (cd "$RUNNER_TEMP/voice" && 7z x -y "$ARCHIVE.tar.bz2" > /dev/null && 7z e -y "$ARCHIVE.tar" "$ARCHIVE/vocals.int8.onnx" > /dev/null)
+          cp "$RUNNER_TEMP/voice/vocals.int8.onnx" app/resources/common/voice/
+          ./gradlew --no-daemon :voice:onnxForWindows
+          ls -l app/resources/common/voice app/resources/windows-x64
+          # With the real models, on the system of the installer.
+          ECHO_ONNX_DIR="$(cygpath -w "$PWD/app/resources/windows-x64")" ECHO_VOICE_MODELS="$(cygpath -w "$PWD/app/resources/common/voice")" ./gradlew --no-daemon :voice:test
       - name: Release or development build?
         id: release
         shell: bash

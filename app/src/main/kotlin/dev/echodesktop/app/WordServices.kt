@@ -3,6 +3,7 @@ package dev.echodesktop.app
 import dev.echodesktop.core.lyrics.BetterLyricsWords
 import dev.echodesktop.core.lyrics.LrclibWords
 import dev.echodesktop.core.lyrics.WordSource
+import dev.echodesktop.voice.HeardWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
@@ -18,6 +19,9 @@ object WordServices {
 
     @Volatile var all: List<WordSource> = emptyList()
         private set
+
+    /** Songs of this computer are listened to instead: nothing is asked. */
+    @Volatile var heard: HeardWords? = null
 
     fun install(http: OkHttpClient) {
         val client = http.newBuilder().callTimeout(TIMEOUT_S, TimeUnit.SECONDS).build()

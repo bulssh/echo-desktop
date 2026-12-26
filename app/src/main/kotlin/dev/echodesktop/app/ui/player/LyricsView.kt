@@ -91,6 +91,7 @@ import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.lyrics.LyricsFetcher
 import dev.echodesktop.core.lyrics.WordTimes
 import dev.echodesktop.app.WordServices
+import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -138,6 +139,9 @@ internal const val LEAD_MS = 150L
 
 /** How long lyrics wait for the player to know the duration of a track that comes without one. */
 private const val DURATION_WAIT_MS = 4_000L
+
+/** The song that plays is listened to first, and a song skipped at once costs nothing. */
+private const val NEXT_SONG_AFTER_MS = 30_000L
 
 /** Auto-scroll comes back this long after the user last scrolled by hand. */
 private const val RESUME_AFTER_MS = 3500L
@@ -255,15 +259,34 @@ fun rememberTrackLyrics(
         }
         loading = false
         // The lines are on screen: the times of the words may follow, from someone else. Never for lyrics that are
-        // on this computer or that were chosen by hand.
-        if (!Look.material3 || found == null || saved != null || chosen != null) return@LaunchedEffect
+        // on this computer or that were chosen by hand: the song itself is listened to.
+        if (!Look.material3 || found == null) return@LaunchedEffect
+        suspend fun hear(lyrics: FoundLyrics) {
+            if (audio == null || lyrics.words != null) return
+            // About ten seconds of work, once for each song: not on a computer that saves its energy.
+            val heard = WordServices.heard?.find(audio, lyrics, duration, onlyKept = EnergySaver.active) ?: return
+            words = heard.words
+            lines = heard.lines
+        }
+        if (saved != null || chosen != null) { hear(found); return@LaunchedEffect }
         val better = LyricsMemory.improve(item.extensionId, item.track.id) {
             LyricsFetcher.withWords(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration)
-        } ?: return@LaunchedEffect
+        } ?: run { hear(found); return@LaunchedEffect }
         if (audio != null && keepLyricsFor(audio)) withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, better.lines, better.words) } }
         words = better.words
         lines = better.lines
         source = better.source
+    }
+    // The next song is listened to in advance, so that its words are right from the first one.
+    val next = state.items.getOrNull(state.index + 1)
+    LaunchedEffect(track?.id, next?.uid) {
+        val heard = WordServices.heard?.takeIf { Look.material3 } ?: return@LaunchedEffect
+        if (next == null) return@LaunchedEffect
+        delay(NEXT_SONG_AFTER_MS)
+        if (EnergySaver.active) return@LaunchedEffect
+        val file = withContext(Dispatchers.IO) { runCatching { localAudio(next.extensionId, next.track.id) }.getOrNull()?.takeIf { it.isFile } } ?: return@LaunchedEffect
+        val text = withContext(Dispatchers.IO) { LrcFiles.load(file, "") }?.checked(next.track.duration) ?: return@LaunchedEffect
+        if (text.words == null) heard.find(file, text, next.track.duration)
     }
     val shownWords = remember(lines, words) { if (Look.material3) lines?.let { WordTimes.complete(it, words) } else null }
     return TrackLyrics(lines, loading, source, shownWords)

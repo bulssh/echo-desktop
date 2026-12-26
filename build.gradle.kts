@@ -49,10 +49,12 @@ tasks.register("dependencyList") {
     doLast {
         val coords = sortedSetOf<String>()
         subprojects.forEach { p ->
-            val configuration = p.configurations.findByName("runtimeClasspath") ?: return@forEach
-            configuration.incoming.resolutionResult.allComponents.forEach { c ->
-                val id = c.moduleVersion ?: return@forEach
-                if (id.group.isNotEmpty() && id.group != "dev.echodesktop") coords += "${id.group}:${id.name}:${id.version}"
+            // "onnx": repacked without its libraries for other systems, see voice/build.gradle.kts.
+            listOf("runtimeClasspath", "onnx").mapNotNull(p.configurations::findByName).forEach { configuration ->
+                configuration.incoming.resolutionResult.allComponents.forEach { c ->
+                    val id = c.moduleVersion ?: return@forEach
+                    if (id.group.isNotEmpty() && id.group != "dev.echodesktop") coords += "${id.group}:${id.name}:${id.version}"
+                }
             }
         }
         output.get().asFile.writeText(coords.joinToString("\n", postfix = "\n"))

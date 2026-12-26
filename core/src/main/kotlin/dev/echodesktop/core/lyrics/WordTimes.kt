@@ -24,7 +24,7 @@ object WordTimes {
     private class Chunk(val text: String, val weight: Float, val pause: Float)
 
     /** Time between a line and the next one, or its own end when it comes before. */
-    private fun span(line: Lyrics.Item, next: Lyrics.Item?): Long {
+    internal fun span(line: Lyrics.Item, next: Lyrics.Item?): Long {
         val ends = listOfNotNull(next?.startTime, line.endTime).filter { it > line.startTime }
         return (ends.minOrNull() ?: (line.startTime + UNKNOWN_SPAN_MS)) - line.startTime
     }
