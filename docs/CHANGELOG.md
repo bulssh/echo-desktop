@@ -7,6 +7,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **Pochettes manquantes** : la recherche d'une autre pochette sur Deezer lit maintenant les bons onglets de résultats. Même correction pour la recherche de titres à ajouter à une playlist.
+- **Paroles mot par mot** : plus de morceaux de lettres isolés pendant que la lumière avance. Le bas d'un « g » ou d'un « y » garde la couleur de son mot, et un mot soulevé n'emporte plus de bouts des mots voisins.
 
 ## [0.10.1](releases/v0.10.1.md)
 
