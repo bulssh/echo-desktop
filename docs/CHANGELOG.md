@@ -3,9 +3,10 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## 0.8.0 (en préparation)
+## [0.8.0](releases/v0.8.0.md)
 
 ### Ajouté
+- **Passages instrumentaux dans les paroles** : quand la voix s'arrête, la ligne chantée s'estompe et des notes de musique animées prennent sa place. Elles s'allument une à une jusqu'à la reprise du chant. Une simple respiration entre deux lignes ne change rien. Vaut pour les deux styles, dans le panneau, le grand lecteur et le mini lecteur, dès que les paroles sont synchronisées.
 - **Pochettes des playlists** : une playlist sans vraie image, que le service représente par une couleur unie et son nom, est montrée avec les pochettes de ses titres. « Coups de cœur » garde la sienne, et rien n'est modifié sur le service.
 - **Première ouverture** : une nouvelle installation s'ouvre avec le style Material 3 et propose, dans un petit avis en haut, de choisir l'autre style ou d'ignorer. Une installation existante garde son style.
 
