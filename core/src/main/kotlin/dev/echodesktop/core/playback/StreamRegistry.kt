@@ -11,6 +11,9 @@ interface StreamRegistry {
     /** [key] names the content for good, unlike its address, which often expires; null for a stream not to keep. */
     fun register(provider: Streamable.InputProvider, key: String? = null): String
     fun register(request: NetworkRequest, key: String? = null): String
+
+    /** Asks the source whether [request] leads to a file with an end, which can be kept, and not to a radio. Blocks for a moment. */
+    fun hasEnd(request: NetworkRequest): Boolean = false
     fun clear()
 
     /** The current stream does not play: what was kept of it is not to be trusted. */
@@ -25,11 +28,15 @@ object SourceResolver {
         server: Streamable.Media.Server,
         preference: QualityPreference,
         registry: StreamRegistry,
-        /** Names the stream for the disk cache; null when it has no end (radio). */
+        /** Names the stream for the disk cache; null for one not to keep. */
         cacheKey: String? = null,
+        /** False when the extension does not give the length of the track: a song, or a radio. The source is then asked. */
+        lengthKnown: Boolean = true,
     ): EngineSource {
         val sources = server.sources
-        fun key(source: Streamable.Source) = cacheKey?.takeIf { registry.keepsStreams && !source.isLive && !source.isVideo }
+        fun hasEnd(source: Streamable.Source) = lengthKnown ||
+            (source is Streamable.Source.Http && source.type == Streamable.SourceType.Progressive && isRemote(source.request.url) && registry.hasEnd(source.request))
+        fun key(source: Streamable.Source) = cacheKey?.takeIf { registry.keepsStreams && !source.isLive && !source.isVideo && hasEnd(source) }
             ?.let { "$it|${sources.indexOf(source)}|${source.title}|${source.quality}" }
         if (sources.isEmpty()) throw UnsupportedStreamException("No source available for this track")
         val playable = sources.filterNot { it is Streamable.Source.Http && it.decryption != null }
@@ -98,7 +105,9 @@ object SourceResolver {
     /** Only remote http(s) and local files are accepted from extensions. */
     fun validateUrl(url: String) {
         val lower = url.lowercase()
-        val ok = lower.startsWith("https://") || lower.startsWith("http://") || lower.startsWith("file:")
+        val ok = isRemote(url) || lower.startsWith("file:")
         if (!ok || url.any { it == '\n' || it == '\r' }) throw UnsupportedStreamException("Unsupported stream address")
     }
+
+    private fun isRemote(url: String) = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 }

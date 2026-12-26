@@ -21,6 +21,7 @@ import java.net.Socket
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Loopback HTTP server that lets the media engine read streams it cannot open by itself:
@@ -101,6 +102,19 @@ class StreamProxy(
     override val keepsStreams: Boolean get() = cache?.isEnabled == true
     override fun register(provider: Streamable.InputProvider, key: String?): String = add(RawRoute(provider, key))
     override fun register(request: NetworkRequest, key: String?): String = add(HttpRoute(request, key))
+
+    /** One byte is asked for: the answer tells the length of a file. The connection then serves for the stream itself. */
+    override fun hasEnd(request: NetworkRequest): Boolean = try {
+        val call = http.newCall(upstreamRequest(request, request.headers + ("Range" to "bytes=0-0")))
+        call.timeout().timeout(LENGTH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        call.execute().use { answer ->
+            val total = answer.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+            (answer.code == 206 && total != null && total > 0).also { if (it) answer.body.bytes() }
+        }
+    } catch (e: IOException) {
+        log.debug("The length of a stream is unknown: {}", e.message)
+        false
+    }
 
     override fun clear() = routes.clear()
 
@@ -511,6 +525,7 @@ class StreamProxy(
         const val MAX_ROUTES = 256
         const val MAX_HEAD = 16 * 1024
         const val HEAD_TIMEOUT_MS = 10_000
+        const val LENGTH_TIMEOUT_MS = 3_000L
         const val FOLLOW_CHECK_MS = 100L
 
         /** The first piece comes soon after the music starts, or never. */

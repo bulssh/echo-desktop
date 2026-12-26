@@ -107,6 +107,7 @@ class PlayerControllerTest {
         override val keepsStreams = true
         override fun register(provider: Streamable.InputProvider, key: String?) = "http://127.0.0.1/p"
         override fun register(request: NetworkRequest, key: String?) = request.url.also { key?.let(keptKeys::add) }
+        override fun hasEnd(request: NetworkRequest) = "a video" in request.url
         override fun clear() {}
     }
 
@@ -154,6 +155,10 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("radio", "No length anywhere")))
         waitUntil { engine.loaded.size == 2 }
         assertEquals(1, keptKeys.size)
+        // The extension gives no length, but the source does.
+        player.play("music", listOf(Track("a video", "No length in the results of a search")))
+        waitUntil { engine.loaded.size == 3 }
+        assertEquals(2, keptKeys.size)
     }
 
     @Test

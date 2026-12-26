@@ -34,10 +34,11 @@ class StreamCacheTest {
                 asked += request.headers["Range"]
                 val data = content()
                 val start = if (ranges) request.headers["Range"]?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0 else 0
-                val body = okio.Buffer().write(data, start, data.size - start)
+                val end = if (ranges) request.headers["Range"]?.substringAfter('-')?.toIntOrNull() ?: (data.size - 1) else data.size - 1
+                val body = okio.Buffer().write(data, start, end + 1 - start)
                 return MockResponse.Builder().code(if (ranges) 206 else 200).body(body)
                     .apply {
-                        if (ranges) addHeader("Content-Range", "bytes $start-${data.size - 1}/${data.size}")
+                        if (ranges) addHeader("Content-Range", "bytes $start-$end/${data.size}")
                         if (cutAfter != null && asked.size == 1) {
                             throttleBody(cutAfter.toLong(), 1, java.util.concurrent.TimeUnit.SECONDS).onResponseBody(mockwebserver3.SocketEffect.CloseSocket())
                         }
@@ -82,6 +83,21 @@ class StreamCacheTest {
             assertContentEquals(song, get(url).second)
             assertContentEquals(song, get(url).second)
             assertEquals(listOf<String?>("bytes=2000000-", "bytes=0-"), asked)
+        }
+    }
+
+    @Test
+    fun `a file has an end, a radio or a refused address has none`() {
+        StreamProxy(cache = cache).use { proxy ->
+            server().use { assertTrue(proxy.hasEnd(it.request())) }
+            assertEquals(listOf<String?>("bytes=0-0"), asked)
+            server(ranges = false).use { assertFalse(proxy.hasEnd(it.request())) }
+            MockWebServer().use { refusing ->
+                refusing.enqueue(MockResponse(code = 403))
+                refusing.start()
+                assertFalse(proxy.hasEnd(refusing.request()))
+            }
+            assertFalse(proxy.hasEnd(NetworkRequest("http://127.0.0.1:1/nobody")))
         }
     }
 

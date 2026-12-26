@@ -38,7 +38,7 @@ flowchart LR
 
 ## Au fil de la chanson
 
-- `StreamProxy.follow` donne à un second lecteur les morceaux que le lecteur vient de garder dans le cache de lecture, et le fait attendre les suivants : aucune requête de plus.
+- `StreamProxy.follow` donne à un second lecteur les morceaux que le lecteur vient de garder dans le cache de lecture, et le fait attendre les suivants : aucune requête de plus. Quand l'extension ne donne pas la durée du titre (résultats de recherche YouTube Music), `StreamProxy.hasEnd` demande un octet au serveur : un fichier annonce sa longueur, une radio non.
 - `VoiceListener` traite 12 s de musique à la fois, en 1 s environ. Les premiers mots arrivent donc après quelques secondes et le calcul prend vite de l'avance sur la musique.
 - Précision mesurée avec ce découpage : la même qu'avec le titre entier (écart médian de 32 ms, 1 % des mots à plus d'une seconde).
 - Un titre repris au milieu n'a pas tous ses morceaux : il reste estimé jusqu'à une écoute depuis le début.
