@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.pane
@@ -173,7 +174,7 @@ internal fun MiniStrip(
     Box(
         Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier),
     ) {
-        if (showsCover) CoverBackdrop(track?.cover)
+        if (showsCover) CoverBackdrop(track?.shownCover())
         draggable {
             Row(
                 Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 11.dp),
@@ -185,7 +186,7 @@ internal fun MiniStrip(
                         Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.cover, 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item)
+                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item)
                 }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

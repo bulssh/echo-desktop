@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -142,7 +143,7 @@ private fun TrackLine(track: Track?, state: PlayerUiState, cover: Dp, onOpen: ()
                 Icon(LineIcons.Music, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
             }
         } else {
-            Cover(track.cover, cover, Modifier.clickable(onClick = onOpen), shape = shape)
+            Cover(track.shownCover(), cover, Modifier.clickable(onClick = onOpen), shape = shape)
         }
         AnimatedContent(
             track, Modifier.weight(1f, fill = false), contentKey = { it?.id },
@@ -159,8 +160,9 @@ private fun TrackLine(track: Track?, state: PlayerUiState, cover: Dp, onOpen: ()
                     Text(I18n.message(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.error)
                 } else {
                     val by = shown?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening")
-                    val quality = state.streamLabel?.takeIf { shown != null && cover > 50.dp }?.let { " · $it" }.orEmpty()
-                    Text(by + quality, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                    // A radio has no artist.
+                    val quality = state.streamLabel?.takeIf { shown != null && cover > 50.dp }
+                    Text(listOfNotNull(by.takeIf { it.isNotBlank() }, quality).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                         modifier = Modifier.clickable(enabled = shown != null, onClick = onOpenArtist))
                 }
             }

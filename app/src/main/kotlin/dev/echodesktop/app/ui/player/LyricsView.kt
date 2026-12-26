@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.selected
 import dev.echodesktop.app.ui.components.cachedTextBlur
 import dev.echodesktop.app.ui.components.RoundButton
@@ -387,7 +388,7 @@ fun LyricsView(
                     if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { fullScreen = false; true } else false
                 },
             ) {
-                PlayerBackdrop(track.cover, dynamicColors = true)
+                PlayerBackdrop(track.shownCover(), dynamicColors = true)
                 BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
                     val coverSize = (maxHeight * 0.42f).coerceIn(140.dp, 380.dp)
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
@@ -396,7 +397,7 @@ fun LyricsView(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Cover(track.cover, coverSize)
+                            Cover(track.shownCover(), coverSize)
                             Spacer(Modifier.height(20.dp))
                             Text(track.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(track.artists.joinToString(", ") { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

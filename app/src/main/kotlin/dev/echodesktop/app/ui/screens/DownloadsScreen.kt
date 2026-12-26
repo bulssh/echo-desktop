@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.pane
@@ -217,7 +218,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
                                 .padding(start = 30.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Cover(task.context.track.cover, 36.dp, shape = Corners.Item)
+                            Cover(task.context.track.shownCover(), 36.dp, shape = Corners.Item)
                             Column(Modifier.weight(1f)) {
                                 Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                                 Text(task.context.track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -241,7 +242,7 @@ private fun DownloadRow(container: AppContainer, task: DownloadTask, checked: Bo
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Checkbox(checked, onCheckedChange = onCheck)
-        Cover(task.context.track.cover, 44.dp, shape = Corners.Item)
+        Cover(task.context.track.shownCover(), 44.dp, shape = Corners.Item)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
             Text(statusText(task), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,

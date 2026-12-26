@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.components.MenuText
 import androidx.compose.ui.unit.Dp
 import dev.echodesktop.app.ui.hover
@@ -124,7 +125,7 @@ fun PlayerBar(
                         Icon(LineIcons.Music, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.cover, 42.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item)
+                    Cover(track.shownCover(), 42.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item)
                 }
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {
                     Text(track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
@@ -170,7 +171,7 @@ fun PlayerBar(
                             fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 } else {
-                Cover(track.cover, 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item)
+                Cover(track.shownCover(), 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item)
                 Column(Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold,

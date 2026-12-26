@@ -110,6 +110,22 @@ class AppContainer(
 
     init {
         dev.echodesktop.app.ui.components.PlaylistCovers.install(File(paths.cache, "playlist-covers")) { id, playlist -> firstTracks(id, playlist) }
+        dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::searchForCovers)
+    }
+
+    /** First results of the service whose covers can be missing. */
+    private suspend fun searchForCovers(query: String): List<EchoMediaItem> {
+        val extension = extensions.music.value.find { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION && it.isEnabled } ?: return emptyList()
+        return extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
+            loadSearchFeed(query).getPagedData(null).pagedData.loadPage(null).data.flatMap { shelf ->
+                when (shelf) {
+                    is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Tracks -> shelf.list
+                    is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Items -> shelf.list
+                    is dev.brahmkshatriya.echo.common.models.Shelf.Item -> listOf(shelf.media)
+                    else -> emptyList()
+                }
+            }
+        }.getOrThrow()
     }
 
     private suspend fun firstTracks(extensionId: String, playlist: dev.brahmkshatriya.echo.common.models.Playlist): List<dev.brahmkshatriya.echo.common.models.Track> {

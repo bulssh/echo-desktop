@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.screens.LibraryTabs
 import androidx.compose.ui.graphics.Brush
 import dev.echodesktop.core.telemetry.Telemetry
@@ -197,7 +198,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val shownTrack = playerState?.value?.let { it.loadedTrack ?: it.current?.track }
     val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
     Box(Modifier.fillMaxSize()) {
-    WindowBackdrop(theme, shownTrack?.cover, prefs.backgroundGradient)
+    WindowBackdrop(theme, shownTrack?.shownCover(), prefs.backgroundGradient)
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,

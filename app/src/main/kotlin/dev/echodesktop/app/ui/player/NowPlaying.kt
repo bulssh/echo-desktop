@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.Corners
@@ -109,7 +110,7 @@ fun NowPlaying(
     val picker = remember(track.id) { mutableStateOf(false) }
     OverCover {
         Box(Modifier.fillMaxSize().background(Tones.Background)) {
-            PlayerBackdrop(track.cover, dynamicColors)
+            PlayerBackdrop(track.shownCover(), dynamicColors)
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val layout = playerLayout(maxWidth, maxHeight)
                 val narrowHeader = maxWidth < HEADER_NARROW_WIDTH
@@ -122,7 +123,7 @@ fun NowPlaying(
                     )
                     val cover = @Composable {
                         if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(layout.cover))
-                        else CoverCarousel(player, track.cover, layout.cover)
+                        else CoverCarousel(player, track.shownCover(), layout.cover)
                     }
                     val panel = @Composable {
                         when (fullPlayerTab) {

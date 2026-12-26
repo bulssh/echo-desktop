@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,7 +87,7 @@ internal fun ExpressiveNowPlaying(
                 Header(width < 620.dp, { picker.value = true }, fullScreen, onFullScreen, onClose)
                 val cover = @Composable { size: Dp ->
                     if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(size))
-                    else CoverCarousel(player, track.cover, size) { MorphingCover(track.cover, size, playing = !engine.isPaused && shapedCover) }
+                    else CoverCarousel(player, track.shownCover(), size) { MorphingCover(track.shownCover(), size, playing = !engine.isPaused && shapedCover) }
                 }
                 val panel = @Composable {
                     Box(Modifier.fillMaxSize().clip(PageShape).background(colors.surface).padding(horizontal = if (columns) 24.dp else 8.dp, vertical = 16.dp)) {

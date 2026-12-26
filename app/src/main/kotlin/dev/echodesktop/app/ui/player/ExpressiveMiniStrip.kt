@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ internal fun ExpressiveMiniStrip(
                             Icon(LineIcons.Music, null, Modifier.size(28.dp), tint = colors.onSurfaceVariant)
                         }
                     } else {
-                        Box(Modifier.onDoubleClick(action = onOpenNowPlaying)) { MorphingCover(track.cover, 80.dp, playing = !engine.isPaused) }
+                        Box(Modifier.onDoubleClick(action = onOpenNowPlaying)) { MorphingCover(track.shownCover(), 80.dp, playing = !engine.isPaused) }
                     }
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

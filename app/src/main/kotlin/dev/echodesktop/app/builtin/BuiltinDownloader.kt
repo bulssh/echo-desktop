@@ -105,7 +105,7 @@ class BuiltinDownloader(
             t.releaseDate?.let { tag.setField(FieldKey.YEAR, it.year.toString()) }
             t.genres.firstOrNull()?.let { tag.setField(FieldKey.GENRE, it) }
             // The cover goes into the file, so the Offline library and other players show it, offline too.
-            coverBytes(t.cover ?: t.album?.cover)?.let { bytes ->
+            coverBytes(dev.echodesktop.app.ui.components.MissingCovers.replacement(t) ?: t.cover ?: t.album?.cover)?.let { bytes ->
                 runCatching {
                     tag.deleteArtworkField()
                     tag.setField(org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply {

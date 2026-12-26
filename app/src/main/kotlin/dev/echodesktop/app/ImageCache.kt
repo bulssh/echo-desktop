@@ -34,6 +34,7 @@ object ImageCache {
                 .diskCache { cache }
                 .components {
                     add(dev.echodesktop.app.builtin.LocalCovers.CoilInterceptor)
+                    add(dev.echodesktop.app.ui.components.MissingCovers.Watcher)
                     if (Telemetry.backend != null) {
                         val client = lazy { okhttp3.OkHttpClient.Builder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("cover")).build() }
                         add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client.value }))
