@@ -3,7 +3,7 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## Prochaine version
+## [0.10.0](releases/v0.10.0.md)
 
 ### Ajouté
 - **Favoris des radios** : Echo garde lui-même les favoris des sources qui n'ont pas de « J'aime », comme Radio Browser. Un cœur sur chaque station et dans le lecteur l'ajoute ou la retire. Les favoris sont en tête de l'accueil, dans la Bibliothèque et, avec le style Material 3, dans le menu latéral déplié : un clic lance la station, « suivant » passe à la favorite suivante.
@@ -14,6 +14,8 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Radios** : plus de point isolé devant la qualité du flux quand la station n'a pas d'artiste.
 - **Couleur de la pochette** : elle est maintenant lue aussi pour les fichiers locaux et téléchargés, dans les deux styles ; le lecteur gardait la couleur du thème. Dans le style Material 3, une pochette en noir, blanc ou gris donne des couleurs neutres au lieu du bleu.
 - **Icône YouTube Music du style Material 3** : le signe est centré.
+- **Paroles sans aucun temps** : elles se calent aussi sur un clip qui ajoute une introduction ou une coupure, et sur des voix rappées. Le texte d'une autre chanson est encore mieux reconnu.
+- **Paroles après un passage musical** : le premier mot de la ligne suivante attend que le chant reprenne, au lieu de s'allumer lentement pendant la musique. La note reste affichée jusque-là.
 
 ## [0.9.0](releases/v0.9.0.md)
 

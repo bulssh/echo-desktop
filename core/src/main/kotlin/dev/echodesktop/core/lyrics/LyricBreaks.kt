@@ -30,7 +30,8 @@ object LyricBreaks {
             marked = null
             unsure = false
         }
-        lines.forEachIndexed { i, line ->
+        lines.forEachIndexed { i, given ->
+            val line = given.copy(startTime = voiceStart(given, lines.getOrNull(i + 1), words?.getOrNull(i).orEmpty()))
             if (isBreak(line)) {
                 marked = marked ?: line.startTime
                 return@forEachIndexed
@@ -47,6 +48,13 @@ object LyricBreaks {
         return Song(shown, shownWords)
     }
 
+    /** Many lines are given as soon as the one before is over, long before they are sung. */
+    private fun voiceStart(line: Lyrics.Item, next: Lyrics.Item?, known: List<Lyrics.Item>): Long {
+        val sung = known.firstOrNull()?.startTime ?: return line.startTime
+        if (line.startTime < 0 || sung - line.startTime < EARLY_MS || (next != null && next.startTime in 0..sung)) return line.startTime
+        return sung
+    }
+
     private fun voiceEnd(line: Lyrics.Item, next: Lyrics.Item?, known: List<Lyrics.Item>, estimated: List<Lyrics.Item>): Long {
         if (known.isNotEmpty()) return known.maxOf { it.endTime } + KNOWN_REST_MS
         // Most sources repeat the start of the next line as the end of this one: that says nothing.
@@ -57,6 +65,9 @@ object LyricBreaks {
     /** A breath between two lines is not a break. */
     private const val SHORTEST_MS = 4_000L
     private const val KNOWN_REST_MS = 400L
+
+    /** A line given this long before its first word waits for it. */
+    private const val EARLY_MS = 700L
     /** The last word may be held far longer than its syllables let guess. */
     private const val ESTIMATED_REST_MS = 1_500L
     private val SILENCE = Regex("""[\s♩♪♫♬🎵🎶…]*|[\[(]\s*(instrumental|music|musique)\s*[])]""", RegexOption.IGNORE_CASE)

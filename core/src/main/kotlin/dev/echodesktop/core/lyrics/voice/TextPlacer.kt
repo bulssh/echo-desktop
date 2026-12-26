@@ -39,6 +39,9 @@ class TextPlacer(lines: List<String>, language: SungLanguage) {
 
     private val sizes = IntArray(rests.size - 1) { r -> phones.getValue(lineOf[rests[r] + 1]) }
 
+    /** Number of sounds in the whole text. */
+    val sounds: Int get() = sizes.sum()
+
     /** Sounds of the text up to each state. */
     private val before = IntArray(sound.size).also { for (s in 1 until it.size) it[s] = it[s - 1] + if (sound[s] >= 0 && sound[s] != Phonemes.SILENCE) 1 else 0 }
 
@@ -126,7 +129,7 @@ class TextPlacer(lines: List<String>, language: SungLanguage) {
         const val UNKNOWN_VOICE = -1.2f
 
         /** Cost of a silence inside a line, for each frame: a long one is rather between two lines. */
-        const val HOLD = 0.05f
+        const val HOLD = 0.2f
 
         /** Cost of a line that is not sung, and what each of its sounds adds. */
         const val LEFT_OUT = 30f

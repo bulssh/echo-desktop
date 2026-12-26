@@ -48,6 +48,13 @@ class WordAlignerTest {
     }
 
     @Test
+    fun `a line given long before it is sung waits for the voice`() {
+        // As if it started when the one before is over.
+        val early = lines().mapIndexed { i, line -> if (i == 2) line.copy(startTime = line.startTime - 1_500) else line }
+        assertPlaced(WordAligner.align(early, heard())!!)
+    }
+
+    @Test
     fun `the text is kept whole, signs and empty lines included`() {
         val lines = lines().toMutableList().also { it[1] = it[1].copy(text = "♪"); it[2] = it[2].copy(text = "You know – that I love you!") }
         val words = WordAligner.align(lines, heard())!!

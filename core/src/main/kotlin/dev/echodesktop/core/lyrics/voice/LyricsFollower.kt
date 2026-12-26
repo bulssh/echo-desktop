@@ -2,6 +2,7 @@ package dev.echodesktop.core.lyrics.voice
 
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.core.lyrics.WordTimes
+import kotlin.random.Random
 
 /**
  * Places lyrics on a song while its sounds come in. Lines that have a time get those of their words. Lines without any
@@ -18,7 +19,7 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
     /** Numbers of the lines that are sung: no empty ones, and no "[Chorus]". */
     private val sung = lines.indices.filter { !HEADER.matches(lines[it].text.trim()) && lines[it].text.any(Char::isLetterOrDigit) }
     private val placer = if (timed) null else TextPlacer(sung.map { lines[it].text }, language)
-    private val disorder = if (timed) null else TextPlacer(sung.reversed().map { lines[it].text }, language)
+    private val disorders = if (timed) emptyList() else disorders(sung.map { lines[it].text }).map { TextPlacer(it, language) }
     private val sounds = ArrayList<FloatArray>()
     private val found = HashMap<Triple<Int, Long, Long>, List<Lyrics.Item>>()
     private var accepted = false
@@ -26,7 +27,7 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
     fun add(frames: List<FloatArray>) {
         sounds += frames
         placer?.add(frames)
-        disorder?.add(frames)
+        disorders.forEach { it.add(frames) }
     }
 
     /** What is known so far; null while nothing is. Once the song has [ended], null means that these are not its lyrics. */
@@ -35,16 +36,15 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
         if (aligner != null) return Heard(lines, aligner.words(heard, ended)).takeIf { h -> h.words.any { it.isNotEmpty() } }
         val placed = placer!!.placed(ended)
         if (placed.size < FEWEST_LINES) return null
-        accepted = if (ended) {
-            median(disorder!!.placed(true).map { it.fit }) - median(placed.map { it.fit }) >= SURE
-        } else {
-            (placer.score - disorder!!.score) / placed.sumOf { it.sounds } >= if (accepted) STILL_SURE else SURE_EARLY
+        val better = placer.score - disorders.maxOf { it.score }
+        accepted = when {
+            ended -> better >= SURE * placer.sounds
+            accepted -> better >= STILL_SURE * placed.sumOf { it.sounds }
+            else -> better >= maxOf(SURE_EARLY * placed.sumOf { it.sounds }, LEAST_EARLY)
         }
         if (!accepted) return null
         return spread(placed, heard)
     }
-
-    private fun median(fits: List<Float>) = if (fits.isEmpty()) Float.NaN else fits.sorted()[(fits.size - 1) / 2]
 
     private fun spread(placed: List<TextPlacer.Placed>, heard: HeardSounds): Heard {
         val songMs = (heard.frames.size * frameMs).toLong()
@@ -80,11 +80,16 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
         private val HEADER = Regex("""\[.*]""")
         private const val FEWEST_LINES = 3
 
-        // Chosen on 79 annotated songs, each with its own lyrics and with those of another one (docs/PAROLES.md).
-        /** How much better than the disordered text the real one has to be, for each sound: in the whole song, then in its beginning. */
-        private const val SURE = 0.4f
-        private const val SURE_EARLY = 1.4f
-        private const val STILL_SURE = 0.5f
+        /** The same words in the wrong order: how well any text of that kind can seem to go with the song. */
+        private fun disorders(text: List<String>) =
+            listOf(text.reversed(), text.drop(text.size / 2) + text.take(text.size / 2)) + (1..4).map { text.shuffled(Random(it)) }
+
+        // Chosen on 79 annotated songs, each with its own lyrics and with those of ten others (docs/PAROLES.md).
+        /** How much better than the best disordered text the real one has to be, for each sound: in the whole song, then in its beginning. */
+        private const val SURE = 0.12f
+        private const val SURE_EARLY = 0.5f
+        private const val STILL_SURE = 0.15f
+        private const val LEAST_EARLY = 110f
 
         /** Loss for each sound, over three lines, above which the words are not to be trusted. */
         private const val CLEAR = 3.5

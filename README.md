@@ -109,6 +109,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Lecture** : moteur mpv, file d'attente à glisser-déposer, répétition, aléatoire, radio en fin de file, reprise de la file au démarrage.
 - **TrackMix** : mix sans fin à partir du titre en cours, nourri par les extensions, les fichiers locaux et l'historique ([docs/TRACKMIX.md](docs/TRACKMIX.md)).
 - **Paroles synchronisées** : ligne chantée centrée, mots allumés au fil du chant, notes animées pendant les passages instrumentaux, clic sur une ligne pour y sauter, plein écran. Quand aucune source ne donne le temps des mots ou des lignes, Echo écoute la voix sur l'ordinateur pour les placer ([docs/PAROLES.md](docs/PAROLES.md)). Les paroles enregistrées avec un fichier fonctionnent hors ligne.
+- **Radios** : favoris gardés par Echo pour les sources sans « J'aime », comme Radio Browser, et recherche dans la page pendant la saisie.
 - **Téléchargements** : choix de la qualité parmi celles que le titre propose, actions groupées, bibliothèque hors ligne séparée.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
 
