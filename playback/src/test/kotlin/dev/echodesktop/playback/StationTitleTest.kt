@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -126,6 +127,36 @@ class StationTitleTest {
                 engine.stop()
                 delay(300)
                 assertNull(engine.streamTitle.value)
+            }
+        }
+    }
+
+    @Test
+    fun `a station that keeps sending does not keep repainting the player`() = runBlocking {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            thread(isDaemon = true) {
+                runCatching {
+                    server.accept().use { socket ->
+                        socket.getInputStream().bufferedReader().let { head -> generateSequence { head.readLine()?.takeIf { it.isNotEmpty() } }.count() }
+                        val out = socket.getOutputStream()
+                        out.write("HTTP/1.0 200 OK\r\nContent-Type: audio/x-wav\r\n\r\n".toByteArray())
+                        val sound = Wav.sine(File(dir, "live.wav"), seconds = 30).readBytes().toList()
+                        // Some seconds in advance, then a little at a time, as a real station does.
+                        val ahead = sound.size / 5
+                        out.write(sound.take(ahead).toByteArray())
+                        for (piece in sound.drop(ahead).chunked(sound.size / 1_200)) { out.write(piece.toByteArray()); out.flush(); Thread.sleep(25) }
+                    }
+                }
+            }
+            engineOrSkip().use { engine ->
+                engine.setVolume(0)
+                engine.load(EngineSource("http://127.0.0.1:${server.localPort}/live", isLive = true))
+                withTimeout(15_000) { engine.state.first { it.positionMs > 0 } }
+                delay(500)
+                var changes = 0
+                withTimeoutOrNull(3_000) { engine.state.collect { changes++ } }
+                assertTrue(changes <= 8, "$changes changes in 3 s")
+                assertNull(engine.state.value.durationMs)
             }
         }
     }

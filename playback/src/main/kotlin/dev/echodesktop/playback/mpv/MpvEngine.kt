@@ -521,17 +521,19 @@ class MpvEngine(
             "time-pos" -> if (data != null) {
                 countSkippedSilence()
                 val ms = (data.getDouble(0) * 1000).roundToLong() + silence.skippedMs
-                val step = positionStepMs
+                val step = if (liveUrl != null) maxOf(positionStepMs, LIVE_STEP_MS) else positionStepMs
                 _state.update { if (ms >= it.positionMs && ms - it.positionMs < step) it else it.copy(positionMs = ms) }
             }
             "metadata" -> readStreamTitle()
-            "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
+            // The length of a live stream is what has been received of it: it changes with every packet, and every
+            // change repaints the player UI. It says nothing to anyone.
+            "duration" -> if (liveUrl == null) _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
             "pause" -> if (data != null) onPauseChanged(data.getInt(0) != 0)
             "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }
             "idle-active" -> if (data != null) _state.update { it.copy(isIdle = data.getInt(0) != 0 && !loading) }
             // Reported as the download goes (many times a second): rounded so the progress bar's
             // buffered part only repaints when it moves visibly.
-            "demuxer-cache-time" -> if (data != null) {
+            "demuxer-cache-time" -> if (data != null && liveUrl == null) {
                 val step = bufferStepMs
                 val ms = (data.getDouble(0) * 1000).roundToLong() / step * step
                 _state.update { if (it.bufferedMs == ms) it else it.copy(bufferedMs = ms) }
@@ -540,6 +542,9 @@ class MpvEngine(
     }
 
     companion object {
+        /** Nobody shows the position in a live stream. */
+        private const val LIVE_STEP_MS = 1_000L
+
         /** Loads the native library ahead of the first engine (from any thread). */
         fun preload() { MpvLibrary.load() }
 
