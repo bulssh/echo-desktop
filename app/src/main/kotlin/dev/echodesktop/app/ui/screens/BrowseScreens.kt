@@ -102,6 +102,7 @@ fun ExtensionFeedScreen(
     emptyText: String = "Nothing here yet",
     extraHeader: @Composable () -> Unit = {},
     quickFirstShelf: Boolean = false,
+    isHome: Boolean = false,
     /** Instead of the title. */
     header: (@Composable () -> Unit)? = null,
     arrange: ((List<Shelf>, Boolean) -> List<Shelf>)? = null,
@@ -112,7 +113,7 @@ fun ExtensionFeedScreen(
     LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extension.id, actions, currentTrackId, header = header ?: {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
-    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf)
+    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf, searchIn = extension.name, showFavourites = isHome)
 }
 
 @Composable
@@ -120,7 +121,7 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
     ExtensionFeedScreen(
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
         emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
-        quickFirstShelf = true,
+        quickFirstShelf = true, isHome = true,
         extraHeader = { HistoryLink(actions) },
         // The history is in the top bar, and the open page says that this is the home page.
         header = if (Look.material3 && player != null) ({ ResumeHero(player) { actions.nowPlayingOpen.value = true } }) else null,
@@ -142,7 +143,10 @@ private fun HistoryLink(actions: AppActions) {
 }
 
 @Composable
-fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) =
+fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?) {
+    val own = rememberOwnFavourites(extension.id, actions) ?: return
+    val kept = own.tracks
+    if (kept != null && !own.hasLibrary) return FavouritesPage(kept, extension.id, actions, currentTrackId) { if (!Look.material3) PageTitle(tr("Library")) }
     ExtensionFeedScreen(extension, actions, currentTrackId, "Library",
         // The title and the tabs are above (LibraryTabs), the button for a new playlist at the bottom of the menu.
         header = if (Look.material3) ({ Box(Modifier.padding(top = 12.dp)) }) else null, subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
@@ -150,6 +154,7 @@ fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId
             SecondaryButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
         }
     }) { getAs<LibraryFeedClient, Feed<Shelf>> { loadLibraryFeed() } }
+}
 
 @Composable
 fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, history: dev.echodesktop.app.ui.SearchHistory, onSearched: (String) -> Unit) {
@@ -261,17 +266,18 @@ fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () 
 }
 
 @Composable
-fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?) {
+fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?, sourceName: String? = null) {
     val scope = rememberCoroutineScope()
     val state = remember(feed) { FeedState(scope) { feed } }
     LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
-    FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) })
+    FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) }, searchIn = sourceName)
 }
 
 /** Album, artist, playlist, radio or user page. */
 @Composable
 fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActions, currentTrackId: String?) {
     val scope = rememberCoroutineScope()
+    val own = rememberOwnFavourites(extension.id, actions)
     var loaded by remember(item) { mutableStateOf(item) }
     var tracks by remember(item) { mutableStateOf<List<Track>?>(null) }
     var reload by remember(item) { mutableStateOf(0) }
@@ -372,7 +378,8 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             dev.echodesktop.app.ui.components.TrackRow(t, i, t.id == currentTrackId,
                 onClick = { actions.playTracks(extension.id, list, i, loaded) },
                 actions = actions.actionsFor(extension.id, t) + (if (editable) playlistTrackActions(extension, loaded, list, i, actions, scope) { reload++ } else emptyList()),
-                modifier = Modifier.padding(horizontal = RowMargin), showAlbum = loaded !is Album, last = i == list.lastIndex)
+                modifier = Modifier.padding(horizontal = RowMargin), showAlbum = loaded !is Album, last = i == list.lastIndex,
+                favourite = own?.holds(t), onFavourite = { actions.setFavourite(extension.id, t, own?.holds(t) == false) })
         }
     })
 }

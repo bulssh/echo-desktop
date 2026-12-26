@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Ikonen ändras också. Kön och positionen behålls.",
 "Shaped cover": "Format omslag",
 "Choose the style of Echo": "Välj stil för Echo",
-"Ignore": "Ignorera"
+"Ignore": "Ignorera",
+"Favourites": "Favoriter",
+"Add to favourites": "Lägg till i favoriter",
+"Remove from favourites": "Ta bort från favoriter",
+"Everywhere in {}": "Överallt i {}",
+"Click the heart of a title to find it here.": "Klicka på hjärtat vid en låt för att hitta den här.",
+"No results": "Inga resultat"
 }

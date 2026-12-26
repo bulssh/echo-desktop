@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Ikonet endres også. Køen og posisjonen beholdes.",
 "Shaped cover": "Formet omslag",
 "Choose the style of Echo": "Velg stilen til Echo",
-"Ignore": "Ignorer"
+"Ignore": "Ignorer",
+"Favourites": "Favoritter",
+"Add to favourites": "Legg til i favoritter",
+"Remove from favourites": "Fjern fra favoritter",
+"Everywhere in {}": "Overalt i {}",
+"Click the heart of a title to find it here.": "Klikk på hjertet til et spor for å finne det her.",
+"No results": "Ingen resultater"
 }

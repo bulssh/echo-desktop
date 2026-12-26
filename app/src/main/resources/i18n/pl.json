@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Zmienia się też ikona. Kolejka i pozycja zostają zachowane.",
 "Shaped cover": "Okładka w kształcie",
 "Choose the style of Echo": "Wybierz styl Echo",
-"Ignore": "Ignoruj"
+"Ignore": "Ignoruj",
+"Favourites": "Ulubione",
+"Add to favourites": "Dodaj do ulubionych",
+"Remove from favourites": "Usuń z ulubionych",
+"Everywhere in {}": "Wszędzie w {}",
+"Click the heart of a title to find it here.": "Kliknij serce przy utworze, aby znaleźć go tutaj.",
+"No results": "Brak wyników"
 }

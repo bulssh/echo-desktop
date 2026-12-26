@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,8 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.MenuText
@@ -82,6 +85,7 @@ internal fun NavigationColumn(
     navigator: Navigator, current: MusicExtension?, musicList: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, modifier: Modifier,
     expanded: Boolean, playing: Boolean, developerMode: Boolean, playlists: List<Playlist>, onOpenPlaylist: (Playlist) -> Unit,
     onNewPlaylist: (() -> Unit)?, playlistMenu: (Playlist) -> List<ItemAction>, onExpand: () -> Unit,
+    favourites: List<Track>, onPlayFavourite: (Int) -> Unit, favouriteMenu: (Track) -> List<ItemAction>,
 ) {
     val width by animateDpAsState(if (expanded) RAIL_EXPANDED_WIDTH else RAIL_WIDTH, Springs.default())
     val filled = remember { listOf("m3-home", "m3-search", "m3-library", "m3-extension", "m3-settings").map { LineIcons.symbol(it) } }
@@ -115,6 +119,15 @@ internal fun NavigationColumn(
             Column(
                 (if (low) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())).padding(horizontal = 16.dp),
             ) {
+                if (expanded && favourites.isNotEmpty()) {
+                    Text(
+                        tr("Favourites"), Modifier.padding(start = 16.dp, top = 24.dp, bottom = 6.dp),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    favourites.forEachIndexed { i, track ->
+                        ContextMenuArea(items = { favouriteMenu(track).menuItems() }) { FavouriteEntry(track) { onPlayFavourite(i) } }
+                    }
+                }
                 if (expanded && (playlists.isNotEmpty() || onNewPlaylist != null)) {
                     Row(Modifier.padding(start = 16.dp, top = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Playlists"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -127,6 +140,22 @@ internal fun NavigationColumn(
             }
             SourceBadge(current, musicList, onSelect, expanded)
         }
+    }
+}
+
+/** A favourite in the menu: one click plays it. */
+@Composable
+private fun FavouriteEntry(track: Track, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(Corners.Item)
+            .background(if (hovered) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+            .hoverable(interaction).clickable(onClickLabel = tr("Play"), onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Cover(track.shownCover(), 34.dp, shape = Corners.Item)
+        Text(track.title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

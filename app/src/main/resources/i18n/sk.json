@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Zmení sa aj ikona. Poradie a pozícia zostanú zachované.",
 "Shaped cover": "Tvarovaný obal",
 "Choose the style of Echo": "Vyberte štýl Echo",
-"Ignore": "Ignorovať"
+"Ignore": "Ignorovať",
+"Favourites": "Obľúbené",
+"Add to favourites": "Pridať k obľúbeným",
+"Remove from favourites": "Odstrániť z obľúbených",
+"Everywhere in {}": "Všade v {}",
+"Click the heart of a title to find it here.": "Kliknite na srdce pri skladbe a nájdete ju tu.",
+"No results": "Žiadne výsledky"
 }

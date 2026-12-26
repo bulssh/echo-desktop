@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Icon bhi badalta hai. Queue aur position wahi rehte hain.",
 "Shaped cover": "Shape wala cover",
 "Choose the style of Echo": "Echo ki shaili chunein",
-"Ignore": "Nazarandaz karein"
+"Ignore": "Nazarandaz karein",
+"Favourites": "Favourites",
+"Add to favourites": "Favourites mein jodo",
+"Remove from favourites": "Favourites se hatao",
+"Everywhere in {}": "{} mein har jagah",
+"Click the heart of a title to find it here.": "Kisi gaane ke dil par click karo, woh yahan milega.",
+"No results": "Koi result nahin"
 }

@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "El icono también cambia. Se conservan la cola y la posición.",
 "Shaped cover": "Carátula con forma",
 "Choose the style of Echo": "Elige el estilo de Echo",
-"Ignore": "Ignorar"
+"Ignore": "Ignorar",
+"Favourites": "Favoritos",
+"Add to favourites": "Añadir a favoritos",
+"Remove from favourites": "Quitar de favoritos",
+"Everywhere in {}": "En todo {}",
+"Click the heart of a title to find it here.": "Haz clic en el corazón de una canción para encontrarla aquí.",
+"No results": "Sin resultados"
 }

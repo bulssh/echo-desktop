@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "גם הסמל משתנה. התור והמיקום נשמרים.",
 "Shaped cover": "עטיפה בצורה מיוחדת",
 "Choose the style of Echo": "בחרו את הסגנון של Echo",
-"Ignore": "התעלמות"
+"Ignore": "התעלמות",
+"Favourites": "מועדפים",
+"Add to favourites": "הוספה למועדפים",
+"Remove from favourites": "הסרה מהמועדפים",
+"Everywhere in {}": "בכל {}",
+"Click the heart of a title to find it here.": "לחצו על הלב של שיר כדי למצוא אותו כאן.",
+"No results": "אין תוצאות"
 }

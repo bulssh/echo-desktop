@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "चिह्नम् अपि परिवर्तते। पङ्क्तिः स्थानं च रक्ष्येते।",
 "Shaped cover": "आकारयुक्तम् आवरणम्",
 "Choose the style of Echo": "Echo इत्यस्य शैलीं चिनुत",
-"Ignore": "उपेक्षताम्"
+"Ignore": "उपेक्षताम्",
+"Favourites": "प्रियाणि",
+"Add to favourites": "प्रियेषु योजयतु",
+"Remove from favourites": "प्रियेभ्यः अपसारयतु",
+"Everywhere in {}": "{} मध्ये सर्वत्र",
+"Click the heart of a title to find it here.": "गीतम् अत्र प्राप्तुं तस्य हृदयं नुदतु।",
+"No results": "फलं नास्ति"
 }

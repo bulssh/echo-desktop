@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Az ikon is megváltozik. A sor és a pozíció megmarad.",
 "Shaped cover": "Formázott borító",
 "Choose the style of Echo": "Válassza ki az Echo stílusát",
-"Ignore": "Mellőzés"
+"Ignore": "Mellőzés",
+"Favourites": "Kedvencek",
+"Add to favourites": "Hozzáadás a kedvencekhez",
+"Remove from favourites": "Eltávolítás a kedvencekből",
+"Everywhere in {}": "Mindenhol itt: {}",
+"Click the heart of a title to find it here.": "Kattintson egy szám szívére, hogy itt megtalálja.",
+"No results": "Nincs találat"
 }

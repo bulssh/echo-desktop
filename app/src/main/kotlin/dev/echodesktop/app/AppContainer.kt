@@ -59,6 +59,8 @@ class AppContainer(
     cipher: SecretCipher,
     /** mpv audio output driver; null lets mpv choose. Tests without a sound card ask for "null". */
     audioOutput: String? = null,
+    /** More extensions than the built-in and installed ones, for tests. */
+    moreExtensions: List<dev.echodesktop.core.extensions.ExtensionSource> = emptyList(),
 ) : AutoCloseable {
     private val log = LoggerFactory.getLogger(AppContainer::class.java)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -100,7 +102,7 @@ class AppContainer(
     val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
 
     val extensions = ExtensionManager(
-        sources = listOf(builtins, fileExtensions),
+        sources = listOf(builtins, fileExtensions) + moreExtensions,
         settings = settings.app,
         extensionSettings = settings,
         users = users,
@@ -155,8 +157,11 @@ class AppContainer(
         dev.echodesktop.core.playback.TrackAudioStore(dev.echodesktop.core.settings.KeyValueStore(File(paths.settings, "track-audio.json"))),
     )
 
+    /** Favourites of the sources without likes of their own; encrypted like the other tracks of a service. */
+    val favourites = dev.echodesktop.core.library.Favourites(File(paths.database, "playlists/favourites"), cipher)
+
     val player: PlayerController? = engine?.let {
-        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher)
+        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites)
     }
 
     /** Keyboard media keys, headset buttons and the Windows media overlay. */

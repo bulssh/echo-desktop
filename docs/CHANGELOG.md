@@ -5,6 +5,10 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ## Prochaine version
 
+### Ajouté
+- **Favoris des radios** : Echo garde lui-même les favoris des sources qui n'ont pas de « J'aime », comme Radio Browser. Un cœur sur chaque station et dans le lecteur l'ajoute ou la retire. Les favoris sont en tête de l'accueil, dans la Bibliothèque et, avec le style Material 3, dans le menu latéral déplié : un clic lance la station, « suivant » passe à la favorite suivante.
+- **Recherche dans la page** : pour ces mêmes sources, un champ en haut de l'accueil et des longues listes filtre les pays, les catégories et les stations pendant la saisie, sans tenir compte des accents, et cherche aussi dans toute la source.
+
 ### Corrigé
 - **Pochettes manquantes** : pour certains albums, souvent d'anciennes éditions, Deezer envoie un disque gris à la place de la pochette. Echo cherche alors sur Deezer le même titre, du même artiste, dans un autre album, et montre sa pochette. Elle est aussi écrite dans les nouveaux téléchargements.
 - **Radios** : plus de point isolé devant la qualité du flux quand la station n'a pas d'artiste.

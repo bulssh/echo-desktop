@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "ไอคอนก็เปลี่ยนด้วย คิวและตำแหน่งยังอยู่เหมือนเดิม",
 "Shaped cover": "ภาพปกแบบมีรูปทรง",
 "Choose the style of Echo": "เลือกสไตล์ของ Echo",
-"Ignore": "ละเว้น"
+"Ignore": "ละเว้น",
+"Favourites": "รายการโปรด",
+"Add to favourites": "เพิ่มในรายการโปรด",
+"Remove from favourites": "นำออกจากรายการโปรด",
+"Everywhere in {}": "ทั้งหมดใน {}",
+"Click the heart of a title to find it here.": "คลิกหัวใจของเพลงเพื่อให้พบได้ที่นี่",
+"No results": "ไม่มีผลลัพธ์"
 }

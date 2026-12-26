@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Simge de değişir. Sıra ve konum korunur.",
 "Shaped cover": "Şekilli kapak",
 "Choose the style of Echo": "Echo'nun stilini seçin",
-"Ignore": "Yok say"
+"Ignore": "Yok say",
+"Favourites": "Favoriler",
+"Add to favourites": "Favorilere ekle",
+"Remove from favourites": "Favorilerden kaldır",
+"Everywhere in {}": "{} genelinde",
+"Click the heart of a title to find it here.": "Bir parçayı burada bulmak için kalbine tıklayın.",
+"No results": "Sonuç yok"
 }

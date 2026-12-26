@@ -173,6 +173,9 @@ fun TrackRow(
     /** Ends of the list, rounder in the Material 3 look. */
     first: Boolean = index == 0,
     last: Boolean = false,
+    /** Whether the heart of the row is filled; null for no heart. */
+    favourite: Boolean? = null,
+    onFavourite: () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -213,7 +216,14 @@ fun TrackRow(
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                 }
-                Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                if (favourite != null) {
+                    RoundButton(
+                        if (favourite) LineIcons.HeartFilled else LineIcons.Heart, tr(if (favourite) "Remove from favourites" else "Add to favourites"),
+                        size = if (Look.material3) 40.dp else 30.dp, iconSize = if (Look.material3) 22.dp else 18.dp, onClick = onFavourite,
+                    )
+                }
+                // A live station has no duration: its heart takes the place.
+                if (favourite == null || track.duration != null) Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {

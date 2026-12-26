@@ -144,12 +144,17 @@ fun Sidebar(
     onNewPlaylist: (() -> Unit)? = null,
     playlistMenu: (dev.brahmkshatriya.echo.common.models.Playlist) -> List<dev.echodesktop.app.ui.components.ItemAction> = { emptyList() },
     waveform: (@Composable () -> Unit)? = null,
+    /** Kept by Echo for a source without likes (Material 3). */
+    favourites: List<dev.brahmkshatriya.echo.common.models.Track> = emptyList(),
+    onPlayFavourite: (Int) -> Unit = {},
+    favouriteMenu: (dev.brahmkshatriya.echo.common.models.Track) -> List<dev.echodesktop.app.ui.components.ItemAction> = { emptyList() },
     /** Opens or closes the names and playlists beside the icons (Material 3). */
     onExpand: () -> Unit = {},
 ) {
     if (Look.material3) {
         return NavigationColumn(
             navigator, current, musicList, onSelect, modifier, expanded = !compact, spinning, developerMode, playlists, onOpenPlaylist, onNewPlaylist, playlistMenu, onExpand,
+            favourites, onPlayFavourite, favouriteMenu,
         )
     }
     // Compact mode (narrow windows) keeps only the icons, with their names as tooltips.

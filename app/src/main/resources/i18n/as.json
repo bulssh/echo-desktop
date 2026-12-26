@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "আইকনো সলনি হয়। শাৰী আৰু স্থান একে থাকে।",
 "Shaped cover": "আকৃতিৰ কভাৰ",
 "Choose the style of Echo": "Echo ৰ শৈলী বাছক",
-"Ignore": "উপেক্ষা কৰক"
+"Ignore": "উপেক্ষা কৰক",
+"Favourites": "প্ৰিয়",
+"Add to favourites": "প্ৰিয়ত যোগ কৰক",
+"Remove from favourites": "প্ৰিয়ৰ পৰা আঁতৰাওক",
+"Everywhere in {}": "{}ৰ সকলোতে",
+"Click the heart of a title to find it here.": "ইয়াত পাবলৈ এটা গীতৰ হৃদয় চিহ্নত ক্লিক কৰক।",
+"No results": "কোনো ফলাফল নাই"
 }

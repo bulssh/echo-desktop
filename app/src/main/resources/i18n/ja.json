@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "アイコンも変わります。キューと再生位置は保持されます。",
 "Shaped cover": "形付きのジャケット",
 "Choose the style of Echo": "Echo のスタイルを選択",
-"Ignore": "無視"
+"Ignore": "無視",
+"Favourites": "お気に入り",
+"Add to favourites": "お気に入りに追加",
+"Remove from favourites": "お気に入りから削除",
+"Everywhere in {}": "{} 全体",
+"Click the heart of a title to find it here.": "曲のハートをクリックすると、ここに表示されます。",
+"No results": "結果がありません"
 }

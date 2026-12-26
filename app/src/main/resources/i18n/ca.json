@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "La icona també canvia. Es conserven la cua i la posició.",
 "Shaped cover": "Portada amb forma",
 "Choose the style of Echo": "Trieu l'estil d'Echo",
-"Ignore": "Ignora"
+"Ignore": "Ignora",
+"Favourites": "Preferits",
+"Add to favourites": "Afegeix als preferits",
+"Remove from favourites": "Suprimeix dels preferits",
+"Everywhere in {}": "A tot {}",
+"Click the heart of a title to find it here.": "Fes clic al cor d'una pista per trobar-la aquí.",
+"No results": "Cap resultat"
 }

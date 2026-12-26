@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "تتغير الأيقونة أيضًا. تبقى قائمة الانتظار والموضع كما هما.",
 "Shaped cover": "غلاف بشكل زخرفي",
 "Choose the style of Echo": "اختر نمط Echo",
-"Ignore": "تجاهل"
+"Ignore": "تجاهل",
+"Favourites": "المفضلة",
+"Add to favourites": "إضافة إلى المفضلة",
+"Remove from favourites": "إزالة من المفضلة",
+"Everywhere in {}": "في كل {}",
+"Click the heart of a title to find it here.": "انقر على قلب أحد المقاطع لتجده هنا.",
+"No results": "لا توجد نتائج"
 }
