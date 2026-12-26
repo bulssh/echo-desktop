@@ -21,17 +21,22 @@ class RoundShape internal constructor(private val radii: FloatArray) : Shape {
     fun towards(other: RoundShape, t: Float): RoundShape =
         if (t == 0f) this else if (t == 1f) other else RoundShape(FloatArray(radii.size) { radii[it] + (other.radii[it] - radii[it]) * t })
 
-    /** Outline of the shape of this [radius] around [centre], turned by [degrees]. */
-    fun path(centre: Offset, radius: Float, degrees: Float = 0f): Path {
+    /** The shape drawn at [scale], kept inside a circle of radius [limit]: a wave that has met only a part of the edge. */
+    internal fun within(limit: Float, scale: Float): RoundShape = RoundShape(FloatArray(radii.size) { min(limit, radii[it] * scale) })
+
+    /** Points of the outline of the shape of this [radius] around [centre], turned by [degrees]. */
+    internal fun points(centre: Offset, radius: Float, degrees: Float = 0f): List<Offset> {
         val n = radii.size
         val start = -PI / 2 + degrees * PI / 180
-        fun point(i: Int): Offset {
-            val a = start + 2 * PI * (i % n) / n
-            val r = radii[i % n] * radius
-            return Offset(centre.x + (r * cos(a)).toFloat(), centre.y + (r * sin(a)).toFloat())
+        return List(n) { i ->
+            val a = start + 2 * PI * i / n
+            val r = radii[i] * radius
+            Offset(centre.x + (r * cos(a)).toFloat(), centre.y + (r * sin(a)).toFloat())
         }
-        return smoothPath(n, ::point)
     }
+
+    /** Outline of the shape of this [radius] around [centre], turned by [degrees]. */
+    fun path(centre: Offset, radius: Float, degrees: Float = 0f): Path = points(centre, radius, degrees).let { p -> smoothPath(p.size) { p[it] } }
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Generic(path(Offset(size.width / 2, size.height / 2), min(size.width, size.height) / 2))
@@ -68,6 +73,9 @@ object Shapes3 {
     val SoftBurst by lazy { shape("softburst") }
     val Square by lazy { shape("square") }
     val Circle by lazy { shape("circle") }
+
+    /** The six petals of the logo. */
+    val Flower by lazy { shape("flower") }
 
     /** Outline of a sign of the logo, in thousandths of its size. */
     internal fun sign(name: String): List<Offset> = lines.getValue(name).map { p ->

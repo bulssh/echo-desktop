@@ -231,6 +231,8 @@ fun main(args: Array<String>) {
         // the drawing under way ("Reading a state that was created after the snapshot was taken").
         val container = services.collectAsState(initial = null).value
         var windowVisible by remember { mutableStateOf(!background) }
+        // The logo opens again each time Echo comes back from the notification area.
+        remember(windowVisible) { if (!windowVisible) dev.echodesktop.app.ui.m3.FlowerLaunch.pending = true }
         // Bumped to bring the main window to the front (the mini player's "open the main window").
         var raiseMain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         // Everything that needs the services; null while they are being built.
@@ -400,13 +402,11 @@ fun main(args: Array<String>) {
             // The taskbar vinyl stays still in energy saver mode.
             val musicOn = hasCurrent && enginePaused == false
             val spinning = musicOn && !dev.echodesktop.app.energy.EnergySaver.active
-            if (dev.echodesktop.app.ui.m3.Look.material3) LaunchedEffect(musicOn, spinning, windowVisible) {
-                dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
-                if (windowVisible) dev.echodesktop.app.ui.m3.TaskbarFlower.follow(window, musicOn, spinning)
-            } else LaunchedEffect(spinning, windowVisible) {
+            LaunchedEffect(spinning, windowVisible) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
                 // Hidden in the tray: no taskbar button to animate, so no icon churn either.
-                if (!spinning || !windowVisible) return@LaunchedEffect
+                // The flower of the Material 3 look follows the player below, with its colours.
+                if (!spinning || !windowVisible || dev.echodesktop.app.ui.m3.Look.material3) return@LaunchedEffect
                 val frames = TaskbarVinyl.frames()
                 var shown = -1
                 while (true) {
@@ -443,6 +443,13 @@ fun main(args: Array<String>) {
                 val caption = with(dev.echodesktop.app.ui.Tones) { if (scheme.background.alpha == 1f) scheme.background else if (scheme.isDark) Background else LightBackground }
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
+                }
+                if (dev.echodesktop.app.ui.m3.Look.material3) {
+                    // Not "primary", as in the window: this one can be seen on a light and on a dark taskbar.
+                    val flower = dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer)
+                    LaunchedEffect(musicOn, flower, windowVisible) {
+                        if (windowVisible) dev.echodesktop.app.ui.m3.TaskbarFlower.follow(window, musicOn, flower)
+                    }
                 }
                 androidx.compose.foundation.layout.Box(
                     with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }

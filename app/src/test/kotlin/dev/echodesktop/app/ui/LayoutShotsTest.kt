@@ -32,7 +32,13 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
 import dev.echodesktop.app.ui.m3.AppStyle
+import androidx.compose.ui.graphics.drawscope.inset
 import dev.echodesktop.app.ui.m3.FlowerArt
+import dev.echodesktop.app.ui.m3.FlowerColours
+import dev.echodesktop.app.ui.m3.FlowerLaunch
+import dev.echodesktop.app.ui.m3.FlowerMotion
+import dev.echodesktop.app.ui.m3.FlowerPose
+import dev.echodesktop.app.ui.m3.FlowerShake
 import dev.echodesktop.app.ui.m3.Look
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.core.lyrics.LrcFiles
@@ -110,6 +116,8 @@ class LayoutShotsTest {
         val themeStore = ThemeStore(container.settings.app)
         val history = SearchHistory(container.settings.app)
         val failures = mutableListOf<String>()
+        // The logo is drawn at rest, not at a random moment of its launch.
+        FlowerLaunch.pending = false
         for ((w, h) in sizes) {
             for (screen in screens) {
                 Snapshot.withMutableSnapshot { navigator.root(screen) }
@@ -133,6 +141,7 @@ class LayoutShotsTest {
             }
         }
         if (material3) coverShapes(out, tracks, themeStore, failures)
+        if (material3) logoMoves(out, themeStore, failures)
         if (material3) material3Pages(out, container, navigator, failures) {
             EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
         }
@@ -237,14 +246,49 @@ class LayoutShotsTest {
         }
     }
 
-    /** The icon at each size, from the triangle to the note while the petals turn, as the taskbar shows it. */
+    /** The taskbar icon at each size, in Echo's colours and in others, with the triangle then the note. */
     private fun iconSheet(file: File) {
-        val sheet = BufferedImage(8 * 80, 2 * 80, BufferedImage.TYPE_INT_RGB)
+        val sheet = BufferedImage(8 * 80, 3 * 80, BufferedImage.TYPE_INT_RGB)
         val g = sheet.createGraphics()
-        FlowerArt.SIZES.forEachIndexed { i, size -> g.drawImage(FlowerArt.frame(size, 0f, 0f), i * 80 + 8, 8, null) }
-        for (i in 0 until 8) g.drawImage(FlowerArt.frame(64, i * 7f, i / 7f), i * 80 + 8, 88, null)
+        val green = FlowerColours(androidx.compose.ui.graphics.Color(0xFF4CD97B), androidx.compose.ui.graphics.Color(0xFF00210B))
+        FlowerArt.SIZES.forEachIndexed { i, size ->
+            g.drawImage(FlowerArt.frame(size, 0f), i * 80 + 8, 8, null)
+            g.drawImage(FlowerArt.frame(size, 1f, green), i * 80 + 8, 168, null)
+        }
+        for (i in 0 until 8) g.drawImage(FlowerArt.frame(64, i / 7f), i * 80 + 8, 88, null)
         g.dispose()
         javax.imageio.ImageIO.write(sheet, "jpg", file)
+    }
+
+    /** The logo of the window: its launch, the click, the pointer, in the colours of two themes. */
+    private fun logoMoves(out: File, store: ThemeStore, failures: MutableList<String>) {
+        val rows = listOf(
+            List(10) { FlowerMotion.launch(0.1f + it * 0.3f) to FlowerShake.None },
+            List(10) { FlowerMotion.click(it * 0.05f) to FlowerShake.None },
+            List(10) { FlowerPose.Rest to FlowerMotion.shake(it * 0.06f) },
+        )
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+            store.setMode(mode)
+            for ((name, accent) in listOf("echo" to store.settings.value.accent, "cover" to androidx.compose.ui.graphics.Color(0xFFC8503C))) {
+                shot(out, "$mode-logo-$name", 800, 240, failures) {
+                    EchoTheme(store.settings.value.copy(accent = accent), true) {
+                        val colors = MaterialTheme.colorScheme
+                        androidx.compose.material3.Surface {
+                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                rows.forEachIndexed { y, row ->
+                                    row.forEachIndexed { x, (pose, shake) ->
+                                        inset(x * 80f + 12, y * 80f + 12, (9 - x) * 80f + 12, (2 - y) * 80f + 12) {
+                                            with(FlowerArt) { flower(FlowerColours(colors.primary, colors.onPrimary), pose, shake, x / 9f) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        store.setMode(ThemeMode.Glass)
     }
 
     /** Light and plain dark themes, side panel and mini player. */

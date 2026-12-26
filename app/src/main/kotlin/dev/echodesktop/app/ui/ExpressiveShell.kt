@@ -58,8 +58,8 @@ import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.components.RoundButton
-import dev.echodesktop.app.ui.components.VinylMark
 import dev.echodesktop.app.ui.components.menuItems
+import dev.echodesktop.app.ui.m3.FlowerLogo
 import dev.echodesktop.app.ui.m3.ServiceBadge
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
@@ -80,7 +80,7 @@ private data class Destination(val screen: Screen, val label: String, val icon: 
 @Composable
 internal fun NavigationColumn(
     navigator: Navigator, current: MusicExtension?, musicList: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, modifier: Modifier,
-    expanded: Boolean, spinning: Boolean, developerMode: Boolean, playlists: List<Playlist>, onOpenPlaylist: (Playlist) -> Unit,
+    expanded: Boolean, playing: Boolean, developerMode: Boolean, playlists: List<Playlist>, onOpenPlaylist: (Playlist) -> Unit,
     onNewPlaylist: (() -> Unit)?, playlistMenu: (Playlist) -> List<ItemAction>, onExpand: () -> Unit,
 ) {
     val width by animateDpAsState(if (expanded) RAIL_EXPANDED_WIDTH else RAIL_WIDTH, Springs.default())
@@ -94,19 +94,19 @@ internal fun NavigationColumn(
     ) + if (developerMode && Telemetry.backend != null) listOf(Destination(Screen.Diagnostics, tr("Diagnostics"), LineIcons.Activity, LineIcons.Activity)) else emptyList()
     BoxWithConstraints(modifier.width(width).fillMaxHeight().clipToBounds()) {
         // Low windows: the whole column scrolls instead of squeezing its end to nothing.
-        val low = maxHeight < 620.dp
+        val low = maxHeight < 660.dp
         Column(
-            Modifier.fillMaxWidth().let { if (low) it.verticalScroll(rememberScrollState()) else it.fillMaxHeight() }.padding(top = 12.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().let { if (low) it.verticalScroll(rememberScrollState()) else it.fillMaxHeight() }.padding(top = 4.dp, bottom = 8.dp),
             horizontalAlignment = if (expanded) Alignment.Start else Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.padding(start = if (expanded) 24.dp else 0.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                RoundButton(if (expanded) Signs.MenuOpen else LineIcons.Menu, tr("Menu"), size = 48.dp, iconSize = 24.dp, onClick = onExpand)
-                if (expanded) {
-                    VinylMark(Modifier.size(32.dp), spinning = spinning)
-                    Text(AppInfo.NAME.substringBefore(' '), style = MaterialTheme.typography.titleLarge)
-                }
+            Row(Modifier.padding(start = if (expanded) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowerLogo(playing, if (low) 56.dp else 72.dp)
+                if (expanded) Text(AppInfo.NAME.substringBefore(' '), style = MaterialTheme.typography.titleLarge)
             }
-            Spacer(Modifier.height(if (low) 8.dp else 20.dp))
+            RoundButton(
+                if (expanded) Signs.MenuOpen else LineIcons.Menu, tr("Menu"), Modifier.padding(start = if (expanded) 24.dp else 0.dp), size = 48.dp, iconSize = 24.dp, onClick = onExpand,
+            )
+            Spacer(Modifier.height(if (low) 4.dp else 8.dp))
             destinations.forEach { d ->
                 val selected = navigator.top in d.holds
                 val open = { navigator.root(d.screen); if (d.screen == Screen.Search) SearchModel.requestFocus() }

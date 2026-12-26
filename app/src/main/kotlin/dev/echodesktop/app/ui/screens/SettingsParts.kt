@@ -68,6 +68,7 @@ import dev.echodesktop.app.ui.components.readableWidth
 import dev.echodesktop.app.ui.m3.AppStyle
 import dev.echodesktop.app.ui.m3.EchoBlue
 import dev.echodesktop.app.ui.m3.FlowerArt
+import dev.echodesktop.app.ui.m3.FlowerColours
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
@@ -282,7 +283,7 @@ private fun StyleCard(style: AppStyle, chosen: AppStyle, modifier: Modifier, onC
     ) {
         if (style == AppStyle.Light) LightPreview() else Material3Preview()
         val icon = Modifier.size(32.dp)
-        if (style == AppStyle.Light) VinylArt.Draw(icon, 0f, ThemeSettings.DEFAULT_ACCENT) else FlowerArt.Draw(icon, 0f, 0f)
+        if (style == AppStyle.Light) VinylArt.Draw(icon, 0f, ThemeSettings.DEFAULT_ACCENT) else FlowerArt.Draw(icon, FlowerColours.Echo, 0f)
         Text(style.label, style = MaterialTheme.typography.titleMedium, color = text)
     }
 }

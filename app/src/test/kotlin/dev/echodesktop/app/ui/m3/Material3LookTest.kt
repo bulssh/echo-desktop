@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.m3
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.DisabledIfSystemProperty
@@ -68,12 +70,13 @@ class Material3LookTest {
     }
 
     @Test
-    fun `the petals repeat after a period and the sign changes while playing`() {
-        fun pixels(angle: Float, playing: Float) = FlowerArt.frame(32, angle, playing).let { it.getRGB(0, 0, 32, 32, null, 0, 32).toList() }
-        val still = pixels(0f, 0f)
-        assertNotEquals(still, pixels(20f, 0f))
-        assertNotEquals(still, pixels(0f, 1f))
-        val turned = pixels(FlowerArt.PERIOD, 0f)
-        assertTrue(still.zip(turned).all { (a, b) -> (0..24 step 8).all { kotlin.math.abs((a ushr it and 0xFF) - (b ushr it and 0xFF)) <= 3 } })
+    fun `the icon takes the colours of the player and its sign changes while playing`() {
+        fun pixels(playing: Float, colours: FlowerColours) = FlowerArt.frame(48, playing, colours).let { it.getRGB(0, 0, 48, 48, null, 0, 48).toList() }
+        val green = FlowerColours(Color(0xFF4CD97B), Color(0xFF00210B))
+        val still = pixels(0f, green)
+        assertTrue(green.petals.toArgb() in still)
+        assertTrue(green.sign.toArgb() in still)
+        assertNotEquals(still, pixels(1f, green))
+        assertNotEquals(still, pixels(0f, FlowerColours.Echo))
     }
 }
