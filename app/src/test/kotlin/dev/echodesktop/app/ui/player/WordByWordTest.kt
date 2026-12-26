@@ -58,7 +58,7 @@ class WordByWordTest {
             val measurer = rememberTextMeasurer()
             Box(Modifier.fillMaxSize().background(Color.Black).drawBehind {
                 val line = measurer.measure(text, TextStyle(fontSize = 40.sp, lineHeight = 40.sp))
-                drawWords(wordParts(line, words), 100_000, LyricLight(waiting = Color.Blue, sung = Color.Red, edge = Color.White))
+                drawWords(wordParts(line, words, measurer), 100_000, LyricLight(waiting = Color.Blue, sung = Color.Red, edge = Color.White))
             })
         }
         return try { scene.render(0).toComposeImageBitmap().toPixelMap() } finally { scene.close() }

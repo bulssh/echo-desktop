@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -116,8 +117,10 @@ internal fun lyricLight(): LyricLight {
 internal fun Modifier.wordLight(active: Boolean, words: List<SungWord>, layout: () -> TextLayoutResult?, clock: LyricClock, light: LyricLight): Modifier {
     if (!active || words.isEmpty()) return this
     val position by lyricPosition(clock)
+    // The parts are kept as long as the line is: no cache on top.
+    val measurer = rememberTextMeasurer(cacheSize = 0)
     return drawWithCache {
-        val parts = layout()?.let { wordParts(it, words) }
+        val parts = layout()?.let { wordParts(it, words, measurer) }
         onDrawWithContent { if (parts == null) drawContent() else drawWords(parts, position + WORD_LEAD_MS, light) }
     }
 }
@@ -132,9 +135,8 @@ internal class WordPart(val word: SungWord, val box: Rect, val letters: TextLayo
  * The [words] of a line, each laid out alone. Cutting them out of the whole line would also take the ends of the
  * letters that reach into their box, those of the row above (g, y) or of the word beside.
  */
-internal fun wordParts(line: TextLayoutResult, words: List<SungWord>): List<WordPart> {
+internal fun wordParts(line: TextLayoutResult, words: List<SungWord>, measurer: TextMeasurer): List<WordPart> {
     val input = line.layoutInput
-    val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, cacheSize = 0)
     return words.flatMap { w ->
         val to = w.to.coerceAtMost(input.text.length)
         if (w.from >= to) return@flatMap emptyList()

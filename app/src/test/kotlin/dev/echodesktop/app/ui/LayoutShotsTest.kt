@@ -436,7 +436,7 @@ class LayoutShotsTest {
                 val style = MaterialTheme.typography.titleLarge.merge(fontSize = 40.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 androidx.compose.material3.Surface {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        val parts = wordParts(measurer.measure(text, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = 560)), words)
+                        val parts = wordParts(measurer.measure(text, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = 560)), words, measurer)
                         for (i in 0 until 6) withTransform({ translate(20f + 600f * (i % 2), 20f + 180f * (i / 2)) }) { drawWords(parts, 1_350L + i * 260L, light) }
                     }
                 }
