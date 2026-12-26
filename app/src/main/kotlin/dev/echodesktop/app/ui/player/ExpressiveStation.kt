@@ -473,7 +473,7 @@ internal fun StationMiniStrip(
                     state.shown?.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontSize = 15.sp, lineHeight = 19.sp, color = colors.onSurface,
                     maxLines = if (alone) 2 else 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (!alone) Text(song?.artist.orEmpty(), fontSize = TextSize.Small, lineHeight = 16.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!alone) Text(song.artist.orEmpty(), fontSize = TextSize.Small, lineHeight = 16.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 TransportGroup(
