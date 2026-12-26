@@ -3,6 +3,8 @@ package dev.echodesktop.voice
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import kotlin.math.sqrt
 
@@ -16,12 +18,19 @@ interface StereoSound {
 }
 
 /**
+ * Numbers handed to a model as they are, to be used again for each part of a song. From an ordinary buffer the
+ * library makes a copy outside the Java heap at each call, which stays there until the next collection.
+ */
+internal fun nativeFloats(count: Int): FloatBuffer = ByteBuffer.allocateDirect(count * Float.SIZE_BYTES).order(ByteOrder.nativeOrder()).asFloatBuffer()
+
+/**
  * Keeps the voice of a song and drops the instruments: Spleeter (Deezer, MIT licence), which finds how much of
  * each frequency belongs to the voice. Works on 12 s at a time, so a long song takes no more memory than a short one.
  */
 internal class VoiceIsolator(private val environment: OrtEnvironment, private val model: OrtSession) {
     private val fourier = Fourier(WINDOW)
     private val hann = hann(WINDOW)
+    private val levels = nativeFloats(2 * BLOCK * BINS)
 
     /** The voice alone, in one channel at 22.05 kHz. */
     fun voice(sound: StereoSound, stopped: () -> Boolean): FloatArray? {
@@ -47,7 +56,6 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
         sound.read(block * BLOCK * HOP - WINDOW / 2, left, right)
         // Half of each spectrum is enough: the signal is real.
         val spectra = Array(4) { FloatArray(BLOCK * BINS) }
-        val levels = FloatBuffer.allocate(2 * BLOCK * BINS)
         val re = FloatArray(WINDOW)
         val im = FloatArray(WINDOW)
         for (f in 0 until BLOCK) {

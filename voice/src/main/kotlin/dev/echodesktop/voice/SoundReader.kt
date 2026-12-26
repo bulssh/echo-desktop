@@ -13,6 +13,7 @@ internal class SoundReader(private val environment: OrtEnvironment, private val 
     private val fourier = Fourier(WINDOW)
     private val hann = hann(WINDOW)
     private val bands = bands()
+    private val powers = nativeFloats(BANDS * (PART + 2 * MARGIN) * STEP)
 
     /** One row of [Phonemes.CLASSES] scores per [FRAME_MS] of [voice], in one channel at 22.05 kHz. */
     fun read(voice: FloatArray, stopped: () -> Boolean): Array<FloatArray>? {
@@ -37,7 +38,7 @@ internal class SoundReader(private val environment: OrtEnvironment, private val 
 
     /** Power in each band, one band after the other. */
     private fun spectrogram(voice: FloatArray, first: Int, count: Int): FloatBuffer {
-        val out = FloatBuffer.allocate(BANDS * count)
+        val out = powers.clear().limit(BANDS * count)
         val re = FloatArray(WINDOW)
         val im = FloatArray(WINDOW)
         for (f in 0 until count) {
