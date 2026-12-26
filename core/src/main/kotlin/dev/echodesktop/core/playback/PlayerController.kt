@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -624,12 +625,14 @@ class PlayerController(
                 val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
                 val serverMedia = media as? Streamable.Media.Server
                     ?: throw SourceResolver.UnsupportedStreamException("Unexpected stream type")
-                // Some extensions only give the length in their lists; without any, it may be a radio.
-                val hasEnd = (track.duration ?: item.track.duration) != null
-                val source = SourceResolver.resolve(
-                    serverMedia, preference, registry,
-                    cacheKey = "${item.extensionId}|${track.id}|${server.id}|${server.quality}".takeIf { hasEnd },
-                )
+                // Some extensions only give the length in their lists, and some not even in the results of a search.
+                val lengthKnown = (track.duration ?: item.track.duration) != null
+                val source = runInterruptible(Dispatchers.IO) {
+                    SourceResolver.resolve(
+                        serverMedia, preference, registry, lengthKnown = lengthKnown,
+                        cacheKey = "${item.extensionId}|${track.id}|${server.id}|${server.quality}",
+                    )
+                }
                 val subtitles = track.subtitles.mapNotNull { sub ->
                     extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(sub, false) }.getOrNull()
                         as? Streamable.Media.Subtitle

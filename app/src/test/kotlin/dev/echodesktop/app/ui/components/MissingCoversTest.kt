@@ -35,4 +35,11 @@ class MissingCoversTest {
         val others = listOf(track("4", "Harbour Lights", "Another Band", "Covers"), track("5", "Harbour Nights", "The Lamps", "Best of"), Album("6", "Harbour Lights"))
         assertEquals(listOf("3", "2"), MissingCovers.same(wanted, others + single + sameAlbum).map { it.id })
     }
+
+    @Test
+    fun `a video is not a cover`() {
+        val wanted = track("1", "Harbour Lights", "The Lamps", "Harbour")
+        val video = wanted.copy(id = "2", type = Track.Type.VideoSong)
+        assertEquals(emptyList(), MissingCovers.same(wanted, listOf(video)))
+    }
 }

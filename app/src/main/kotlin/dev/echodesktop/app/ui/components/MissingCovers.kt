@@ -25,21 +25,26 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Bitmap
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 /**
  * Deezer answers with a grey disc for an album whose picture it has lost, mostly old editions. The same song on another
- * album has one: Echo looks for it on the same service, once, and shows it instead.
+ * album has one: Echo looks for it once, on the same service then on the others, and shows it instead. When nobody has
+ * one, the plain square of the covers that do not exist takes the place of the disc.
  */
 object MissingCovers {
-    /** The service whose pictures are looked at, and searched. */
+    /** The service whose pictures are looked at, and searched first. */
     const val EXTENSION = "deezer"
 
     private val log = LoggerFactory.getLogger(MissingCovers::class.java)
     @Volatile private var folder: File? = null
-    @Volatile private var search: suspend (query: String) -> List<EchoMediaItem> = { emptyList() }
+    @Volatile private var services: () -> List<Service> = { emptyList() }
+
+    /** Somewhere to look for covers. */
+    class Service(val id: String, val search: suspend (query: String) -> List<EchoMediaItem>)
 
     /** Addresses that gave the grey disc, and those that were looked at. */
     private val missing = mutableStateMapOf<String, Unit>()
@@ -49,12 +54,16 @@ object MissingCovers {
     private val found = mutableStateMapOf<String, ImageHolder>()
     private val seen = ConcurrentHashMap.newKeySet<String>()
 
+    /** Items without a cover anywhere, by [key]. */
+    private val nowhere = mutableStateMapOf<String, Unit>()
+
     /** One search at a time: a long list must not flood the service. */
     private val turn = Mutex()
 
-    fun install(folder: File, search: suspend (query: String) -> List<EchoMediaItem>) {
+    /** [services] are asked in their order. */
+    fun install(folder: File, services: () -> List<Service>) {
         this.folder = folder
-        this.search = search
+        this.services = services
     }
 
     /** The cover to show for a track or an album: its own, until it turns out to be missing and another one is found. */
@@ -64,7 +73,7 @@ object MissingCovers {
         if (item !is Track && item !is Album || url !in missing) return item.cover
         val key = remember(item.id, item.title) { key(item) }
         LaunchedEffect(key) { look(key, item) }
-        return found[key] ?: item.cover
+        return found[key] ?: item.cover.takeIf { key !in nowhere }
     }
 
     /** Another cover when that of [item] is missing; null when its own is good, or when there is no other. */
@@ -85,27 +94,35 @@ object MissingCovers {
             turn.withLock {
                 if (key in seen) return@withLock
                 try {
-                    val results = search("${item.title} ${artists(item).firstOrNull()?.name.orEmpty()}".trim())
-                    val same = same(item, results)
-                    val url = same
-                        .mapNotNull { it.cover?.url() }.distinct().take(MOST_READ)
-                        .firstOrNull { load(it) && it !in missing }
+                    val url = services().firstNotNullOfOrNull { searchOn(it, item) }
                     if (url != null) {
                         dir.mkdirs()
                         AtomicFiles.write(kept, url.encodeToByteArray())
                         found[key] = url.toImageHolder()
                     } else {
-                        log.info("No other cover found for an item of {}: {} results, {} of them the same", EXTENSION, results.size, same.size)
+                        nowhere[key] = Unit
                     }
                     seen += key
-                } catch (e: CancellationException) {
-                    throw e // Scrolled away: another time.
-                } catch (e: Exception) {
+                } catch (e: IOException) {
                     seen += key
-                    log.warn("Cannot look for another cover: {}", e.toString())
+                    log.warn("Cannot keep a cover: {}", e.toString())
                 }
             }
         }
+    }
+
+    /** The address of a cover of [item] on [service]; null when it has none, or does not answer. */
+    private suspend fun searchOn(service: Service, item: EchoMediaItem): String? = try {
+        val results = service.search("${item.title} ${artists(item).firstOrNull()?.name.orEmpty()}".trim())
+        val same = same(item, results)
+        val url = same.mapNotNull { it.cover?.url() }.distinct().take(MOST_READ).firstOrNull { load(it) && it !in missing }
+        log.info("Another cover on {}: {} results, {} of them the same, {}", service.id, results.size, same.size, if (url == null) "none" else "found")
+        url
+    } catch (e: CancellationException) {
+        throw e // Scrolled away: another time.
+    } catch (e: Exception) {
+        log.warn("Cannot look for another cover on {}: {}", service.id, e.toString())
+        null
     }
 
     /** What [candidates] have of the same song, or of the same album, by the same artist; those of the same album first. */
@@ -114,7 +131,7 @@ object MissingCovers {
         val by = names(item)
         val album = (item as? Track)?.album?.title?.let(TrackFeatures::normalizeTitle)
         return candidates.filter {
-            (it is Track) == (item is Track) && (it is Album) == (item is Album) &&
+            (it is Track) == (item is Track) && (it as? Track)?.type !in VIDEOS && (it is Album) == (item is Album) &&
                 TrackFeatures.normalizeTitle(it.title) == title && names(it).any(by::contains)
         }.sortedByDescending { (it as? Track)?.album?.title?.let(TrackFeatures::normalizeTitle) == album }
     }
@@ -160,6 +177,9 @@ object MissingCovers {
         fun grey(colour: Int) = (0..16 step 8).map { part(colour, it) }.let { it.max() - it.min() <= 16 }
         return pixels.count(::near) >= pixels.size * SHARE && pixels.all(::grey)
     }
+
+    /** Their pictures are scenes of the video, not covers. */
+    private val VIDEOS = setOf(Track.Type.Video, Track.Type.VideoSong, Track.Type.HorizontalVideo)
 
     private const val BACKGROUND = 0xE9E8ED
     private const val SHARE = 0.8

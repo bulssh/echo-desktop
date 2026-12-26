@@ -112,13 +112,7 @@ class AppContainer(
 
     init {
         dev.echodesktop.app.ui.components.PlaylistCovers.install(File(paths.cache, "playlist-covers")) { id, playlist -> firstTracks(id, playlist) }
-        dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::searchForCovers)
-    }
-
-    /** First results of the service whose covers can be missing. */
-    private suspend fun searchForCovers(query: String): List<EchoMediaItem> {
-        val extension = extensions.music.value.find { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION && it.isEnabled } ?: return emptyList()
-        return search(extension, query)
+        dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::coverServices)
     }
 
     /**
@@ -133,9 +127,17 @@ class AppContainer(
             client is dev.brahmkshatriya.echo.common.clients.SearchFeedClient && client is dev.brahmkshatriya.echo.common.clients.LikeClient
         }
 
-    /** First results of a service, of every kind. */
-    private suspend fun search(extension: Extension<*>, query: String): List<EchoMediaItem> =
-        extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
+    /** The music extensions that can have the covers a service lacks, that service first. */
+    private fun coverServices(): List<dev.echodesktop.app.ui.components.MissingCovers.Service> {
+        val own = setOf(dev.echodesktop.app.builtin.UnifiedExtension.ID, dev.echodesktop.app.builtin.OfflineExtension.ID)
+        return extensions.music.value.filter { it.isEnabled && it.id !in own }
+            .sortedBy { it.id != dev.echodesktop.app.ui.components.MissingCovers.EXTENSION }
+            .map { extension -> dev.echodesktop.app.ui.components.MissingCovers.Service(extension.id) { searchForCovers(extension, it) } }
+    }
+
+    /** First results of [extension]. */
+    private suspend fun searchForCovers(extension: dev.brahmkshatriya.echo.common.MusicExtension, query: String): List<EchoMediaItem> {
+        return extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
             val feed = loadSearchFeed(query)
             // The first page shows a few results of each kind; the tab of the tracks has more of them.
             val tabs = listOf(feed.notSortTabs.firstOrNull()) + listOfNotNull(feed.notSortTabs.drop(1).find { it.id.contains("track", ignoreCase = true) })
@@ -148,6 +150,7 @@ class AppContainer(
                 }
             }
         }.getOrThrow()
+    }
 
     private suspend fun firstTracks(extensionId: String, playlist: dev.brahmkshatriya.echo.common.models.Playlist): List<dev.brahmkshatriya.echo.common.models.Track> {
         val extension = extensions.music.value.find { it.id == extensionId } ?: return emptyList()
@@ -214,7 +217,7 @@ class AppContainer(
     }
 
     init {
-        player?.songDetails = { song -> songService()?.let { song.completedWith(search(it, song.query).filterIsInstance<Track>()) } ?: song }
+        player?.songDetails = { song -> songService()?.let { song.completedWith(searchForCovers(it, song.query).filterIsInstance<Track>()) } ?: song }
         // TrackMix also draws from the local library when the Offline extension is enabled.
         player?.trackMixer?.providers = listOf(
             dev.echodesktop.core.playback.mix.MixCandidateProvider { query ->
