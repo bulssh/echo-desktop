@@ -62,8 +62,9 @@ compose.desktop {
             "-XX:+UnlockDiagnosticVMOptions",
             "-XX:-BytecodeVerificationRemote",
             "-Xss4m",
-            // Splash drawn by the launcher before Java even loads the app (instant feedback); it
-            // closes by itself when the window appears. @125pct/@150pct/@200pct variants for HiDPI.
+            // Point of the logo, shown by the launcher before Java even loads the app (instant feedback);
+            // StartupSplash.kt brings it to life, and it closes by itself when the window appears. One
+            // picture per zoom of Windows (@125pct...).
             "-splash:\$APPDIR/resources/splash.png",
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
@@ -118,6 +119,16 @@ compose.desktop {
     }
 }
 
+// The library of JNA, next to libmpv in the resources of the installer, where Main.kt tells JNA to look.
+val jnaForWindows = tasks.register<Copy>("jnaForWindows") {
+    val jna = configurations.runtimeClasspath.map { files -> files.single { it.name.matches(Regex("jna-\\d.*\\.jar")) } }
+    from(jna.map { zipTree(it) }) { include("com/sun/jna/win32-x86-64/jnidispatch.dll") }
+    eachFile { path = name }
+    includeEmptyDirs = false
+    into(layout.projectDirectory.dir("resources/windows-x64"))
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(jnaForWindows) }
+
 // The classes the application loads, listed by running it once (TRAINING_RUN in Main.kt), for the start-up
 // archive that each installed Echo makes for itself (StartupArchive.kt). An archive made here would hold
 // this build folder: Java 21 refuses it, Java 25 looks the folder up for every class (13 s in all when its
@@ -134,13 +145,19 @@ val startupClasses = tasks.register("startupClasses") {
         val config = root.resolve("app/Echo Desktop.cfg")
         config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
         val list = listed.get().asFile
+        // Not in the output of Gradle: nothing reads that pipe in its background process, and once it is
+        // full the application waits for ever on its next line.
+        val output = list.resolveSibling("startup-training.log")
         // Each look has its own components: without a run of its own, their classes would be read from the jars.
         val lines = listOf("light", "material3").flatMap { style ->
             list.delete()
             val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
                 environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true -Decho.style=$style"
-            }.inheritIO().start()
-            check(run.waitFor(3, TimeUnit.MINUTES)) { run.destroyForcibly(); "the training run did not quit ($style)" }
+            }.redirectErrorStream(true).redirectOutput(output).start()
+            if (!run.waitFor(3, TimeUnit.MINUTES)) {
+                run.destroyForcibly()
+                error("the training run did not quit ($style)\n" + output.readLines().takeLast(40).joinToString("\n"))
+            }
             // Those with a source come from extensions, loaded from files of this machine. The numbers belong to one
             // run, and only serve the classes with a source.
             list.readLines().filterNot { " source: " in it }.map { it.replace(CLASS_NUMBER, "") }

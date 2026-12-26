@@ -52,6 +52,9 @@ object FlowerArt {
         return centre + Offset(p.x - 0.5f, p.y - 0.5f) * size
     }
 
+    /** Outline of the triangle around [centre], without Compose's drawing (start-up picture). */
+    internal fun trianglePoints(size: Float, centre: Offset): List<Offset> = triangle.indices.map { signPoint(it, 0f, size, centre) }
+
     /** The logo at rest. */
     @Composable
     fun Draw(modifier: Modifier, colours: FlowerColours, playing: Float) = Canvas(modifier) { flower(colours, FlowerPose.Rest, FlowerShake.None, playing) }

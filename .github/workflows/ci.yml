@@ -311,6 +311,9 @@ jobs:
           $jars = @(Select-String -Path classes3.log -Pattern 'source: (file|jrt):').Count
           Write-Host "First frame with the archive, Material 3: $first ms, $jars classes read outside the archive"
           if (-not (Select-String -Path classes3.log -Pattern 'dev\.echodesktop\.app\.ui\.m3\.FlowerArt source: shared objects file' -Quiet)) { throw "Material 3 classes missing from the archive" }
+          # The start-up picture came to life, and no launch failed to draw it.
+          if (-not (Select-String -Path $log.FullName -Pattern 'Startup: start-up picture (\d+) ms' -Quiet)) { throw "start-up picture not animated" }
+          if (Select-String -Path $log.FullName -Pattern 'Start-up picture not animated' -Quiet) { throw "start-up picture failed" }
           # Rollback script: shipped with the app, and able to replace the installed version.
           $rollback = Get-ChildItem (Split-Path $exe.FullName) -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $rollback) { $rollback = Get-ChildItem "$env:LOCALAPPDATA\Echo Desktop" -Recurse -Filter rollback.ps1 -ErrorAction SilentlyContinue | Select-Object -First 1 }

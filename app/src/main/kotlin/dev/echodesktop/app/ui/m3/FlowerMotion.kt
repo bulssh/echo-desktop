@@ -53,6 +53,18 @@ internal object FlowerMotion {
     private const val CLOSING = 0.24f
     private const val OPENING_TURN = -52f
 
+    /** Seconds before the end when the logo already looks at rest. */
+    private const val SETTLED_S = 0.4f
+    private const val START_UP_SPEED = 3.2f
+    private const val AGAIN_SPEED = 1.5f
+    private const val PAUSE_S = 0.8f
+
+    /** The start-up picture begins here: the point is still whole. */
+    private const val HELD = BURST - 0.02f
+
+    /** Radius of the point just before it bursts: the start-up picture shows it before Echo runs. */
+    const val POINT_AT_BURST = POINT * 0.75f
+
     /** Start of each wave, and when it reaches the edge. */
     private val out = listOf(BURST to 1f, 0.62f to 1.15f)
 
@@ -77,6 +89,18 @@ internal object FlowerMotion {
         if (t >= CLOSING) return launch(t - CLOSING + BURST)
         val q = smooth(t / CLOSING)
         return FlowerPose(radius = mix(FlowerPose.FULL, 0.15f, q), opening = 1 - q, degrees = q * 28f, sign = 1 - part(q * 1.6f))
+    }
+
+    /**
+     * The start-up picture, [t] seconds after Echo took it over: the point is already there and bursts at
+     * once, faster than in the window as Echo opens in about a second. In a longer start it does it again.
+     */
+    fun startUp(t: Float): FlowerPose {
+        val first = (LAUNCH_S - SETTLED_S - HELD) / START_UP_SPEED
+        if (t < first) return launch(HELD + t * START_UP_SPEED)
+        val again = CLICK_S / AGAIN_SPEED
+        val since = (t - first) % (PAUSE_S + again) - PAUSE_S
+        return if (since < 0) FlowerPose.Rest else click(since * AGAIN_SPEED)
     }
 
     /** Right and left three times, less and less. */

@@ -2,6 +2,15 @@
 
 Archive : une section par chantier, la plus récente en haut, avec les constats, les causes, les mesures et les pistes écartées. Les mentions « à faire » et « à vérifier » valent à la date de la section. L'état actuel et la suite sont dans [PROGRESS.md](PROGRESS.md).
 
+## Point d'étape : image de démarrage animée
+
+- **Principe** : le lanceur montre aussitôt le point du logo (`splash.png`, transparent). `StartupSplash` le prend en main dès qu'Echo tourne : verre dépoli, puis logo « Fleur » (vinyle qui tourne dans le style Light). La fenêtre n'attend jamais l'animation, qui recommence si le démarrage dure.
+- **Flou** : une copie de l'écran réduite à 48 × 48 pixels, floutée, assombrie selon sa clarté, puis étirée par Windows. C'est une image fixe : une vidéo derrière la vitre n'y bouge pas. Elle reste en mémoire et n'est ni gardée ni journalisée.
+- **Écarté** : dessiner avec Java (`SplashScreen.createGraphics`). AWT n'est prêt qu'environ 0,1 s avant la fenêtre, et l'ouverture prenait 0,1 à 0,2 s de plus. `SplashCanvas` dessine donc avec GDI+ dans la fenêtre du lanceur.
+- **JNA** écrivait sa bibliothèque dans un fichier temporaire à chaque lancement (environ 0,2 s sur la machine de la CI) : elle est maintenant livrée à côté de libmpv.
+- **Mesures** (CI, 14 lancements de chaque dans le même job, avec l'archive) : premier affichage médian 744 ms avec l'animation, 715 ms sans.
+- **Blocage de `startupClasses`** : la sortie d'Echo allait dans celle de Gradle, que rien ne lit en arrière-plan. Une fois le tube plein, l'application attendait sans fin à la ligne suivante. La sortie va dans `build/startup-training.log`.
+
 ## Point d'étape : lot de la version 0.4.0
 
 - **Cache de lecture** (`StreamCache`, `StreamProxy`), comme sur Android. Un flux est découpé en morceaux de 1 Mo ; seuls ceux qui manquent sont demandés à la source, même après une avance dans le titre. La clé est le titre, le serveur et la qualité, pas l'adresse, qui expire. Le flux est oublié s'il ne se lit pas, ou si sa taille a changé à la source.
