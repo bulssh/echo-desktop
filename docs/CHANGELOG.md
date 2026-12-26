@@ -3,6 +3,12 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Corrigé
+- **Couleur de la pochette** : elle est maintenant lue aussi pour les fichiers locaux et téléchargés, dans les deux styles ; le lecteur gardait la couleur du thème. Dans le style Material 3, une pochette en noir, blanc ou gris donne des couleurs neutres au lieu du bleu.
+- **Icône YouTube Music du style Material 3** : le signe est centré.
+
 ## [0.9.0](releases/v0.9.0.md)
 
 ### Ajouté

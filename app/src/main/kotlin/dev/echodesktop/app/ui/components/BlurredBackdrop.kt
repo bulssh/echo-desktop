@@ -41,10 +41,44 @@ fun BlurredBackdrop(image: ImageHolder?, modifier: Modifier = Modifier, alpha: F
     }
 }
 
+/** The picture of a cover, from the network or from this computer, for the background and the colours made from it. */
+internal object CoverPictures {
+    private const val MAX_IMAGE = 8L * 1024 * 1024
+
+    /** What identifies the picture; null for a cover that cannot be read here. */
+    fun key(image: ImageHolder?): String? = when (image) {
+        is ImageHolder.ResourceUriImageHolder -> image.uri
+        is ImageHolder.NetworkRequestImageHolder -> image.request.url
+        else -> null
+    }
+
+    /** Blocking; null when there is no such picture or when it cannot be decoded. */
+    fun read(image: ImageHolder?): BufferedImage? = when (image) {
+        is ImageHolder.ResourceUriImageHolder -> local(image.uri)
+        is ImageHolder.NetworkRequestImageHolder -> download(image)
+        else -> null
+    }
+
+    private fun download(holder: ImageHolder.NetworkRequestImageHolder): BufferedImage? {
+        val request = okhttp3.Request.Builder().url(holder.request.url).apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
+        val bytes = SharedHttp.client.newCall(request).execute().use { r ->
+            if (!r.isSuccessful) return null
+            r.body.source().readByteArray(minOf(r.body.contentLength().takeIf { it > 0 } ?: MAX_IMAGE, MAX_IMAGE))
+        }
+        return javax.imageio.ImageIO.read(bytes.inputStream())
+    }
+
+    /** Local files (downloads, local library): file: URIs only. */
+    private fun local(uri: String): BufferedImage? {
+        val file = java.io.File(java.net.URI(uri))
+        dev.echodesktop.app.builtin.LocalCovers.ensure(file)
+        return if (file.isFile && file.length() <= MAX_IMAGE) javax.imageio.ImageIO.read(file) else null
+    }
+}
+
 object BlurredCovers {
     private const val SIZE = 64
     private const val RADIUS = 5
-    private const val MAX_IMAGE = 8L * 1024 * 1024
     private val cache = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 16
     }
@@ -61,34 +95,11 @@ object BlurredCovers {
     }
 
     suspend fun get(image: ImageHolder?): ImageBitmap? {
-        if (image is ImageHolder.ResourceUriImageHolder) return local(image.uri)
-        val holder = image as? ImageHolder.NetworkRequestImageHolder ?: return null
-        val url = holder.request.url
-        synchronized(cache) { cache[url] }?.let { return it }
+        val key = CoverPictures.key(image) ?: return null
+        synchronized(cache) { cache[key] }?.let { return it }
         return withContext(Dispatchers.IO) {
-            runCatching {
-                val request = okhttp3.Request.Builder().url(url).apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
-                val bytes = SharedHttp.client.newCall(request).execute().use { r ->
-                    if (!r.isSuccessful) return@runCatching null
-                    r.body.source().readByteArray(minOf(r.body.contentLength().takeIf { it > 0 } ?: MAX_IMAGE, MAX_IMAGE))
-                }
-                val source = javax.imageio.ImageIO.read(bytes.inputStream()) ?: return@runCatching null
-                blurred(source).toComposeImageBitmap()
-            }.getOrNull()?.also { b -> synchronized(cache) { cache[url] = b } }
-        }
-    }
-
-    /** Local files (downloads, local library): file: URIs only. */
-    private suspend fun local(uri: String): ImageBitmap? {
-        synchronized(cache) { cache[uri] }?.let { return it }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val file = java.io.File(java.net.URI(uri))
-                dev.echodesktop.app.builtin.LocalCovers.ensure(file)
-                if (!file.isFile || file.length() > MAX_IMAGE) return@runCatching null
-                val source = javax.imageio.ImageIO.read(file) ?: return@runCatching null
-                blurred(source).toComposeImageBitmap()
-            }.getOrNull()?.also { b -> synchronized(cache) { cache[uri] = b } }
+            runCatching { CoverPictures.read(image)?.let { blurred(it).toComposeImageBitmap() } }
+                .getOrNull()?.also { b -> synchronized(cache) { cache[key] = b } }
         }
     }
 

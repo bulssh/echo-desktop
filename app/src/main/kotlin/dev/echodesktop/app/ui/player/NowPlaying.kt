@@ -71,6 +71,7 @@ import dev.echodesktop.app.ui.colorScheme
 import dev.echodesktop.app.ui.components.BlurredBackdrop
 import dev.echodesktop.app.ui.components.BlurredCovers
 import dev.echodesktop.app.ui.components.Cover
+import dev.echodesktop.app.ui.components.CoverPictures
 import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.Spinner
@@ -475,41 +476,41 @@ private fun Time(text: String, align: TextAlign) {
 
 /** Extracts an accent colour from cover art (average of saturated pixels). */
 object Palette {
+    /** Accent of a cover in black, white and greys. */
+    val Neutral = Color(0xFF808080)
+
+    /** Below this part of coloured pixels, a cover counts as one without colour: a small logo does not tint the window. */
+    private const val COLOURED = 0.04f
+
     private val cache = object : LinkedHashMap<String, Color>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Color>?) = size > 64
     }
 
+    /** Null when the cover cannot be read, and in the Light look when it has no colour. */
     suspend fun dominant(image: ImageHolder?): Color? {
-        val holder = image as? ImageHolder.NetworkRequestImageHolder ?: return null
-        val url = holder.request.url
-        synchronized(cache) { cache[url] }?.let { return it }
+        val key = CoverPictures.key(image) ?: return null
+        synchronized(cache) { cache[key] }?.let { return it }
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                val request = okhttp3.Request.Builder().url(url).apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
-                val bytes = SharedHttp.client.newCall(request).execute().use { r ->
-                    if (!r.isSuccessful) return@runCatching null
-                    r.body.source().readByteArray(minOf(r.body.contentLength().takeIf { it > 0 } ?: MAX_IMAGE, MAX_IMAGE))
-                }
-                val img = javax.imageio.ImageIO.read(bytes.inputStream()) ?: return@runCatching null
-                fromPixels(img)
-            }.getOrNull()?.also { c -> synchronized(cache) { cache[url] = c } }
+            runCatching { CoverPictures.read(image)?.let { fromPixels(it, neutral = Look.material3) } }
+                .getOrNull()?.also { c -> synchronized(cache) { cache[key] = c } }
         }
     }
 
-    private const val MAX_IMAGE = 8L * 1024 * 1024
-
-    fun fromPixels(img: java.awt.image.BufferedImage): Color? {
-        var r = 0L; var g = 0L; var b = 0L; var n = 0
+    /** With [neutral], a cover without colour gives [Neutral] instead of null. */
+    fun fromPixels(img: java.awt.image.BufferedImage, neutral: Boolean = false): Color? {
+        var r = 0L; var g = 0L; var b = 0L; var n = 0; var seen = 0
         val stepX = (img.width / 32).coerceAtLeast(1)
         val stepY = (img.height / 32).coerceAtLeast(1)
         for (y in 0 until img.height step stepY) for (x in 0 until img.width step stepX) {
             val rgb = img.getRGB(x, y)
+            if (rgb ushr 24 >= 128) seen++
             val pr = rgb shr 16 and 0xFF; val pg = rgb shr 8 and 0xFF; val pb = rgb and 0xFF
             val max = maxOf(pr, pg, pb); val min = minOf(pr, pg, pb)
             if (max < 40 || max - min < 30) continue // skip dark and grey pixels
             r += pr; g += pg; b += pb; n++
         }
-        if (n == 0) return null
+        if (neutral && n < seen * COLOURED) return Neutral
+        if (n == 0) return if (neutral) Neutral else null
         return Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
     }
 }
