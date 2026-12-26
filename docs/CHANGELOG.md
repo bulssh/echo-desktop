@@ -5,6 +5,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ## À venir
 
+### Ajouté
+- **Passages instrumentaux dans les paroles** : quand la voix s'arrête, la ligne chantée s'estompe et des notes de musique animées prennent sa place. Elles s'allument une à une jusqu'à la reprise du chant. Une simple respiration entre deux lignes ne change rien. Vaut pour les deux styles, dans le panneau, le grand lecteur et le mini lecteur, dès que les paroles sont synchronisées.
+
 ### Corrigé
 - **Paroles d'une autre chanson, parfois dans une autre langue** : une source qui ne donne que le titre peut répondre avec un homonyme. Son texte est maintenant comparé à celui d'une source qui nomme l'artiste. S'ils diffèrent, Echo affiche les bonnes paroles, synchronisées si elles existent, sinon en texte simple. Vaut pour les deux styles et pour les nouveaux téléchargements ; les paroles choisies à la main ou déjà enregistrées ne changent pas.
 

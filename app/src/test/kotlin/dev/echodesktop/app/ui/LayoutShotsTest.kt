@@ -5,6 +5,11 @@ package dev.echodesktop.app.ui
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.Modifier
+import dev.echodesktop.app.ui.player.LyricBreakLine
+import dev.echodesktop.app.ui.player.LyricClock
+import dev.echodesktop.app.ui.player.LyricInk
+import dev.echodesktop.app.ui.player.MiniLyricLines
 import dev.echodesktop.app.ui.player.QueuePanel
 import dev.echodesktop.app.ui.player.MiniStrip
 import dev.echodesktop.app.i18n.I18n
@@ -126,6 +131,7 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
+        instrumental(out, container, themeStore, failures)
         if (material3) coverShapes(out, tracks, themeStore, failures)
         if (material3) material3Pages(out, container, navigator, failures) {
             EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
@@ -184,6 +190,30 @@ class LayoutShotsTest {
         shot(out, "playing", 1280, 800, failures, app)
         container.player?.pause()
         container.player?.seekTo(2_200)
+    }
+
+    /** Lyrics while nobody sings, in the panel, larger, and in the mini player. */
+    private fun instrumental(out: File, container: AppContainer, store: ThemeStore, failures: MutableList<String>) {
+        val player = container.player ?: return
+        val lines = listOf(Lyrics.Item("The lantern sways above the door", 0, 1_000), Lyrics.Item("♪", 1_000, 4_000), Lyrics.Item("And every boat comes home", 4_000, 6_000))
+        val clock = LyricClock(player)
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+            store.setMode(mode)
+            shot(out, "$mode-instrumental", 700, 300, failures) {
+                EchoTheme(store.settings.value, true) {
+                    val ink = MaterialTheme.colorScheme.onSurface
+                    androidx.compose.material3.Surface {
+                        androidx.compose.foundation.layout.Column {
+                            for ((size, distance) in listOf(20f to 0, 34f to 0, 20f to 1)) {
+                                LyricBreakLine(lines[1], distance, clock, size, 12.dp, ink.copy(alpha = 0.35f), ink, Modifier) {}
+                            }
+                            MiniLyricLines(lines, 1, true, LyricInk(ink, androidx.compose.ui.graphics.Color.Gray), androidx.compose.ui.text.TextStyle(), Modifier, clock = clock)
+                        }
+                    }
+                }
+            }
+        }
+        store.setMode(ThemeMode.Glass)
     }
 
     /** One cover of each kind, in light and dark. */

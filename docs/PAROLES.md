@@ -36,6 +36,12 @@ flowchart LR
 - Une fois par morceau et par texte, sur un seul fil de priorité minimale. Le morceau suivant de la file est préparé 30 s après le début du morceau en cours.
 - Le son décodé est un fichier temporaire (environ 10 Mo par minute), effacé aussitôt.
 
+## Passages instrumentaux
+
+`LyricBreaks` ajoute une ligne « ♪ » quand la voix se tait au moins 4 s, au début et à la fin du morceau aussi. La fin de la voix vient des temps des mots, sinon de la fin de ligne donnée par la source, sinon d'une estimation à laquelle s'ajoute 1,5 s de marge.
+
+Avec la seule estimation, le cas le moins favorable, sur les 79 chansons annotées : environ trois quarts des silences de 5 s ou plus sont trouvés, et la ligne s'estompe trop tôt pendant moins de 1 % du temps chanté.
+
 ## Mesures
 
 79 chansons de [JamendoLyrics](https://github.com/f90/jamendolyrics) (anglais, français, espagnol, allemand), annotées à la main au mot près. Les temps des lignes sont donnés, ceux des mots sont à trouver. Écart sur le début des mots, premier mot de la ligne exclu :

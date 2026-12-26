@@ -87,9 +87,9 @@ import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrcFiles
+import dev.echodesktop.core.lyrics.LyricBreaks
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.lyrics.LyricsFetcher
-import dev.echodesktop.core.lyrics.WordTimes
 import dev.echodesktop.app.WordServices
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.core.playback.PlayerController
@@ -290,8 +290,9 @@ fun rememberTrackLyrics(
         val text = withContext(Dispatchers.IO) { LrcFiles.load(file, "") }?.checked(next.track.duration) ?: return@LaunchedEffect
         if (text.words == null) heard.find(file, text, next.track.duration)
     }
-    val shownWords = remember(lines, words) { if (Look.material3) lines?.let { WordTimes.complete(it, words) } else null }
-    return TrackLyrics(lines, loading, source, shownWords)
+    val length = track?.duration?.takeIf { it > 0 } ?: player.engineState.value.durationMs
+    val song = remember(lines, words, length) { lines?.let { LyricBreaks.mark(it, words, length) } }
+    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 })
 }
 
 @Composable
@@ -482,6 +483,16 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, wor
                 .then(if (fade != null) Modifier.onGloballyPositioned { fade.listTop = it.positionInWindow().y; fade.listHeight = it.size.height.toFloat() } else Modifier),
         ) {
             itemsIndexed(lines) { i, line ->
+                if (LyricBreaks.isBreak(line)) {
+                    val size = when (place) { LyricsPlace.Panel -> 20f; LyricsPlace.FullScreen -> 34f; LyricsPlace.Open -> openSize }
+                    val ink = MaterialTheme.colorScheme.onSurface
+                    val light = lyricLight()
+                    return@itemsIndexed LyricBreakLine(
+                        line, if (current >= 0) i - current else null, clock, size, start = if (Look.material3 || place == LyricsPlace.Panel) 12.dp else 8.dp,
+                        waiting = if (Look.material3) light.waiting else ink.copy(alpha = 0.35f), lit = if (Look.material3) light.sung else ink,
+                        Modifier.edgeFade(fade), onClick = { player.seekTo(line.startTime); follow = true },
+                    )
+                }
                 if (Look.material3) {
                     val size = when (place) { LyricsPlace.Panel -> 17f; LyricsPlace.FullScreen -> 28f; LyricsPlace.Open -> openSize * 0.72f }
                     return@itemsIndexed ExpressiveLyricLine(

@@ -12,9 +12,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,9 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.energy.EnergySaver
-import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
-import dev.echodesktop.app.ui.components.LocalUiActive
-import dev.echodesktop.app.ui.components.nextBeat
 import dev.echodesktop.app.ui.isDark
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.core.playback.PlayerController
@@ -118,15 +113,8 @@ internal fun lyricLight(): LyricLight {
 @Composable
 internal fun Modifier.wordLight(active: Boolean, words: List<SungWord>, layout: () -> TextLayoutResult?, clock: LyricClock, light: LyricLight): Modifier {
     if (!active || words.isEmpty()) return this
-    var position by remember { mutableLongStateOf(clock.now()) }
-    val seen = LocalUiActive.current
-    LaunchedEffect(seen) {
-        while (seen) {
-            position = clock.now() + WORD_LEAD_MS
-            if (clock.isPaused) kotlinx.coroutines.delay(200) else nextBeat(EnergySaver.frameMs(DECOR_FRAME_MS))
-        }
-    }
-    return drawWithContent { layout()?.let { drawWords(it, words, position, light) } ?: drawContent() }
+    val position by lyricPosition(clock)
+    return drawWithContent { layout()?.let { drawWords(it, words, position + WORD_LEAD_MS, light) } ?: drawContent() }
 }
 
 /** The sound leaves the speakers a little after the position, but a light that is late looks worse than one that is early. */

@@ -66,6 +66,7 @@ import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.app.ui.components.onDoubleClick
+import dev.echodesktop.core.lyrics.LyricBreaks
 import dev.echodesktop.core.playback.PlayerController
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import kotlinx.coroutines.Dispatchers
@@ -391,6 +392,10 @@ internal fun MiniLyricLines(
                 },
                 contentAlignment = Alignment.CenterStart,
             ) {
+                if (LyricBreaks.isBreak(line)) {
+                    LyricNotes(line, sung, clock, 26.dp, ink.text.copy(alpha = 0.5f), ink.text, ink.shadow.color)
+                    return@Box
+                }
                 // Bold letters are wider: their room is kept from the start, or a line could take a second row once sung.
                 if (!sung) {
                     Text(
