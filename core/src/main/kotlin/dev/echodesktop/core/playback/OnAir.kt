@@ -68,6 +68,13 @@ data class OnAirSong(
             "commercial", "commercial break", "publicite", "pub", "werbung", "publicidad", "pubblicita", "jingle", "station id",
         )
 
+        /** Numbers of a broadcast system, sent in place of the names. */
+        private val CODES = Regex("\\d{5,}(\\D+\\d{5,})*")
+
+        /** Words that a station adds to its name or leaves out. */
+        private val EXTRAS = setOf("radio", "webradio", "fm", "hd", "hq")
+        private fun stationWords(text: String) = words(text).split(' ').filter { it !in EXTRAS }
+
         private fun words(text: String) = TrackFeatures.normalize(text)
         private fun sameWords(a: String, b: String) = words(a).let { it.isNotEmpty() && it == words(b) }
 
@@ -79,9 +86,9 @@ data class OnAirSong(
                 text = if (title.isBlank()) "" else listOf(m.groupValues[1], title).filter { it.isNotBlank() }.joinToString(" - ")
             }
             text = text.replace(BLANKS, " ").trim().take(MAX_LENGTH)
-            if (text.none(Char::isLetterOrDigit) || words(text) in NOTHING || ADDRESS.matches(text)) return null
+            if (text.none(Char::isLetterOrDigit) || words(text) in NOTHING || ADDRESS.matches(text) || CODES.matches(text)) return null
             val own = stations.filterNotNull().filter { words(it).isNotEmpty() }
-            fun isStation(part: String) = own.any { sameWords(it, part) }
+            fun isStation(part: String) = own.any { name -> sameWords(name, part) || stationWords(name).let { it.isNotEmpty() && it == stationWords(part) } }
             if (isStation(text)) return null
             // An empty side ("- Title") leaves one part only.
             val parts = " $text ".split(SEPARATOR).map { it.trim() }.filter { part -> part.any(Char::isLetterOrDigit) }

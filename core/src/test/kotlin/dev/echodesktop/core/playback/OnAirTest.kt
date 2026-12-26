@@ -27,6 +27,7 @@ class OnAirTest {
         assertEquals("The Lanterns" to "Paper Boats", said("Harbour FM - The Lanterns - Paper Boats"))
         assertEquals("The Lanterns" to "Paper Boats", said("The Lanterns - Paper Boats - HARBOUR FM"))
         assertEquals("The Lanterns" to "Paper Boats", said("The Lanterns - text=\"Paper Boats\" song_spot=\"M\" MediaBaseId=\"1\""))
+        assertEquals("1999" to "1979", said("1999 - 1979"))
         assertEquals("東京" to "夜", said("東京 - 夜"))
     }
 
@@ -36,13 +37,14 @@ class OnAirTest {
         assertEquals(null to "Paper Boats", said(" - Paper Boats"))
         assertEquals(null to "The Lanterns-Paper Boats", said("The Lanterns-Paper Boats"))
         assertEquals(null to "The best of jazz", said("Harbour FM - The best of jazz"))
+        assertEquals(null to "The best of jazz", said("Harbour Radio - The best of jazz"))
     }
 
     @Test
     fun `the name of the station, adverts and empty texts are no song`() {
         for (text in listOf(
             "", " ", "-", " - ", "...", "harbour fm", "Harbour FM 98.4", "Harbour FM - Harbour FM", "Unknown - Unknown", "Publicité", "ADVERTISEMENT",
-            "https://example.org/listen", "www.example.org", "Harbour FM - text=\"\" song_spot=\"T\"",
+            "https://example.org/listen", "www.example.org", "287815 - 404954", "9999999 - 9999999", "Radio Harbour", "Harbour FM - text=\"\" song_spot=\"T\"",
         )) assertNull(parse(text), text)
     }
 

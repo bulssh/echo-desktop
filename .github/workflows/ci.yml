@@ -91,12 +91,6 @@ jobs:
           exit 1
       - name: Render the interface at many window sizes
         run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots -Pecho.style=${{ matrix.style }}
-      - name: Titles of real stations (temporary)
-        if: matrix.style == 'light'
-        continue-on-error: true
-        env:
-          ECHO_REAL_STATIONS: "24"
-        run: ./gradlew --no-daemon :playback:test --tests '*RealStationsTest*' -i | grep '@@STATION' || true
       - name: Pictures of the README (docs/screenshots)
         continue-on-error: true
         run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme -Pecho.style=${{ matrix.style }}
