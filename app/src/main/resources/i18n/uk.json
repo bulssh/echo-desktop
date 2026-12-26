@@ -586,5 +586,10 @@
 "Remove from favourites": "Прибрати з вибраного",
 "Everywhere in {}": "Усюди в {}",
 "Click the heart of a title to find it here.": "Натисніть на серце треку, щоб знайти його тут.",
-"No results": "Немає результатів"
+"No results": "Немає результатів",
+"Heard on the radio": "Почуте по радіо",
+"The songs that stations announce will appear here.": "Тут з'являться пісні, які оголошують станції.",
+"Copy artist and title": "Скопіювати виконавця й назву",
+"Play the station": "Увімкнути станцію",
+"Station": "Станція"
 }

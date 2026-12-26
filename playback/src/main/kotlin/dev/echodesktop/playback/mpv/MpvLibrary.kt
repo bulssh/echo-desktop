@@ -25,6 +25,7 @@ internal interface MpvLibrary : Library {
     fun mpv_free(data: Pointer)
 
     companion object {
+        const val FORMAT_NONE = 0
         const val FORMAT_STRING = 1
         const val FORMAT_FLAG = 3
         const val FORMAT_INT64 = 4

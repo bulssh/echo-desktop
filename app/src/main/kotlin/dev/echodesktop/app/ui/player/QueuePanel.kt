@@ -49,7 +49,12 @@ import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.app.ui.LocalSongSearch
+import dev.echodesktop.app.ui.components.SecondaryButton
+import dev.echodesktop.app.ui.screens.HeardRow
+import dev.echodesktop.core.playback.HeardSongs.Companion.isSameAs
 import dev.echodesktop.core.playback.PlayerController
+import dev.echodesktop.core.playback.QueueItem
 
 enum class SidePanelTab {
     Queue, Lyrics, Info;
@@ -157,13 +162,17 @@ internal fun TrackDetails(player: PlayerController) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(tr("Track details"), style = MaterialTheme.typography.titleLarge)
-        Detail(tr("Title"), track.title)
+        val song = state.onAir
+        Detail(tr("Title"), song?.title ?: track.title)
         Detail(tr("Album"), track.album?.title)
-        Detail(tr("Artist"), track.artists.joinToString(", ") { it.name })
+        Detail(tr("Artist"), if (song != null) song.artist else track.artists.joinToString(", ") { it.name })
+        if (song != null) Detail(tr("Station"), track.title)
         Detail(tr("Genres"), track.genres.joinToString())
         Detail(tr("Source / quality"), state.streamLabel)
         Detail("ISRC", track.isrc)
         track.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val search = LocalSongSearch.current
+        if (song != null && search != null) SecondaryButton(onClick = { search.run(song.query) }) { Text(tr("Search in {}", search.source)) }
         val servers = track.servers
         if (servers.size > 1) {
             Text(tr("Source / quality"), fontWeight = FontWeight.SemiBold)
@@ -173,8 +182,21 @@ internal fun TrackDetails(player: PlayerController) {
         }
         Chapters(player)
         SleepTimer(player)
+        state.current?.takeIf { state.isStation }?.let { HeardHere(player, it) }
     }
 }
+
+/** Last songs that this station announced. */
+@Composable
+private fun HeardHere(player: PlayerController, station: QueueItem) {
+    val heard by player.heard.items.collectAsState()
+    val here = remember(heard, station.uid) { heard.filter { it.station.isSameAs(station) }.take(HEARD_SHOWN) }
+    if (here.isEmpty()) return
+    Text(tr("Heard on the radio"), fontWeight = FontWeight.SemiBold)
+    Column { here.forEachIndexed { i, entry -> HeardRow(entry, first = i == 0, last = i == here.lastIndex, onStation = null) } }
+}
+
+private const val HEARD_SHOWN = 20
 
 /** One line of the details: label on the left, value on the right; nothing when there is no value. */
 @Composable

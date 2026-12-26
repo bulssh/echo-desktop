@@ -586,5 +586,10 @@
 "Remove from favourites": "Noņemt no izlases",
 "Everywhere in {}": "Visur šeit: {}",
 "Click the heart of a title to find it here.": "Noklikšķiniet uz dziesmas sirds, lai to atrastu šeit.",
-"No results": "Nav rezultātu"
+"No results": "Nav rezultātu",
+"Heard on the radio": "Dzirdēts radio",
+"The songs that stations announce will appear here.": "Šeit parādīsies staciju paziņotās dziesmas.",
+"Copy artist and title": "Kopēt izpildītāju un nosaukumu",
+"Play the station": "Atskaņot staciju",
+"Station": "Stacija"
 }

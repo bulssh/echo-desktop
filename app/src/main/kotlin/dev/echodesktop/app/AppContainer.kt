@@ -118,7 +118,24 @@ class AppContainer(
     /** First results of the service whose covers can be missing. */
     private suspend fun searchForCovers(query: String): List<EchoMediaItem> {
         val extension = extensions.music.value.find { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION && it.isEnabled } ?: return emptyList()
-        return extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
+        return search(extension, query)
+    }
+
+    /**
+     * The service to look in for a song heard on the radio: Deezer, else the first one that can be searched.
+     * The sources without likes are stations themselves; the library of this computer does not know every song.
+     */
+    suspend fun songService(): dev.brahmkshatriya.echo.common.MusicExtension? = extensions.music.value
+        .filter { it.isEnabled && it.id != OfflineExtension.ID && it.id != UnifiedExtension.ID }
+        .sortedByDescending { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION }
+        .firstOrNull {
+            val client = it.instance.value().getOrNull()
+            client is dev.brahmkshatriya.echo.common.clients.SearchFeedClient && client is dev.brahmkshatriya.echo.common.clients.LikeClient
+        }
+
+    /** First results of a service, of every kind. */
+    private suspend fun search(extension: Extension<*>, query: String): List<EchoMediaItem> =
+        extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
             val feed = loadSearchFeed(query)
             // The first page shows a few results of each kind; the tab of the tracks has more of them.
             val tabs = listOf(feed.notSortTabs.firstOrNull()) + listOfNotNull(feed.notSortTabs.drop(1).find { it.id.contains("track", ignoreCase = true) })
@@ -131,7 +148,6 @@ class AppContainer(
                 }
             }
         }.getOrThrow()
-    }
 
     private suspend fun firstTracks(extensionId: String, playlist: dev.brahmkshatriya.echo.common.models.Playlist): List<dev.brahmkshatriya.echo.common.models.Track> {
         val extension = extensions.music.value.find { it.id == extensionId } ?: return emptyList()
@@ -198,6 +214,7 @@ class AppContainer(
     }
 
     init {
+        player?.songDetails = { song -> songService()?.let { song.completedWith(search(it, song.query).filterIsInstance<Track>()) } ?: song }
         // TrackMix also draws from the local library when the Offline extension is enabled.
         player?.trackMixer?.providers = listOf(
             dev.echodesktop.core.playback.mix.MixCandidateProvider { query ->

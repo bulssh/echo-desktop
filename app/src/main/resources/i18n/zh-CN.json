@@ -586,5 +586,10 @@
 "Remove from favourites": "从收藏中移除",
 "Everywhere in {}": "{} 全部内容",
 "Click the heart of a title to find it here.": "点击曲目的爱心，即可在此找到它。",
-"No results": "没有结果"
+"No results": "没有结果",
+"Heard on the radio": "电台中听过的歌曲",
+"The songs that stations announce will appear here.": "电台播报的歌曲会显示在这里。",
+"Copy artist and title": "复制艺人和歌名",
+"Play the station": "播放此电台",
+"Station": "电台"
 }

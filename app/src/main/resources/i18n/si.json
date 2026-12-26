@@ -586,5 +586,10 @@
 "Remove from favourites": "ප්‍රියතම වලින් ඉවත් කරන්න",
 "Everywhere in {}": "{} තුළ සෑම තැනම",
 "Click the heart of a title to find it here.": "ගීතයක් මෙහි සොයා ගැනීමට එහි හදවත ක්ලික් කරන්න.",
-"No results": "ප්‍රතිඵල නැත"
+"No results": "ප්‍රතිඵල නැත",
+"Heard on the radio": "ගුවන්විදුලියෙන් ඇසූ",
+"The songs that stations announce will appear here.": "නාලිකා දන්වන ගීත මෙහි දිස්වේ.",
+"Copy artist and title": "කලාකරු සහ මාතෘකාව පිටපත් කරන්න",
+"Play the station": "නාලිකාව වාදනය කරන්න",
+"Station": "නාලිකාව"
 }

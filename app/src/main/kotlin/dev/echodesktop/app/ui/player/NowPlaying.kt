@@ -107,7 +107,7 @@ fun NowPlaying(
     if (Look.material3) return ExpressiveNowPlaying(player, lyrics, fullScreen, onFullScreen, onClose, onOpenArtist, showVideo, shapedCover)
     val state by player.state.collectAsState()
     val item = state.current ?: run { onClose(); return }
-    val track = state.loadedTrack ?: item.track
+    val track = state.shown ?: item.track
     val picker = remember(track.id) { mutableStateOf(false) }
     OverCover {
         Box(Modifier.fillMaxSize().background(Tones.Background)) {
@@ -140,9 +140,9 @@ fun NowPlaying(
                                 if (layout.stacked) {
                                     cover()
                                     Spacer(Modifier.height(20.dp))
-                                    TrackNames(track, centred = true, onOpenArtist)
+                                    TrackNames(track, state.byline, centred = true, onOpenArtist)
                                 } else {
-                                    CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
+                                    CoverAndNames(cover) { TrackNames(track, state.byline, centred = false, onOpenArtist) }
                                 }
                                 Spacer(Modifier.height(if (layout.stacked) 14.dp else 4.dp))
                                 Box(Modifier.width(maxOf(layout.cover, MIN_CONTROLS_WIDTH))) { PlayerControls(player) }
@@ -151,7 +151,7 @@ fun NowPlaying(
                         }
                     } else {
                         Column(Modifier.weight(1f).padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
-                            CoverAndNames(cover) { TrackNames(track, centred = false, onOpenArtist) }
+                            CoverAndNames(cover) { TrackNames(track, state.byline, centred = false, onOpenArtist) }
                             Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) { panel() }
                             PlayerControls(player)
                         }
@@ -319,12 +319,12 @@ private fun CoverAndNames(cover: @Composable () -> Unit, names: @Composable () -
 }
 
 @Composable
-private fun TrackNames(track: Track, centred: Boolean, onOpenArtist: () -> Unit) {
+private fun TrackNames(track: Track, byline: String?, centred: Boolean, onOpenArtist: () -> Unit) {
     val align = if (centred) TextAlign.Center else TextAlign.Start
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
         Text(track.title, fontSize = TextSize.Section, lineHeight = 26.sp, fontWeight = FontWeight.Bold, textAlign = align,
             maxLines = if (centred) 2 else 1, overflow = TextOverflow.Ellipsis)
-        val names = listOfNotNull(track.artists.joinToString(", ") { it.name }.ifBlank { null }, track.album?.title).joinToString(" — ")
+        val names = listOfNotNull(byline?.ifBlank { null }, track.album?.title).joinToString(" — ")
         if (names.isNotEmpty()) {
             Text(names, Modifier.clip(Corners.Item).clickable(onClick = onOpenArtist), fontSize = TextSize.Body, lineHeight = 20.sp,
                 color = Color.White.copy(alpha = 0.82f), textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)

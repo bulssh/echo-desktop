@@ -65,7 +65,7 @@ internal fun ExpressivePlayerBar(
 ) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
-    val track = state.loadedTrack ?: state.current?.track
+    val track = state.shown
     var seeking by remember { mutableStateOf<Float?>(null) }
     val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
     val loading = state.isLoading || engine.isBuffering
@@ -146,12 +146,12 @@ private fun TrackLine(track: Track?, state: PlayerUiState, cover: Dp, onOpen: ()
             Cover(track.shownCover(), cover, Modifier.clickable(onClick = onOpen), shape = shape)
         }
         AnimatedContent(
-            track, Modifier.weight(1f, fill = false), contentKey = { it?.id },
+            track to state.byline, Modifier.weight(1f, fill = false), contentKey = { (shown, _) -> shown?.let { it.id to it.title } },
             transitionSpec = {
                 if (dev.echodesktop.app.energy.EnergySaver.active) fadeIn(Springs.effectsF()).togetherWith(fadeOut(Springs.effectsF()))
                 else (slideInVertically(Springs.offset()) { it / 2 } + fadeIn(Springs.effectsF())).togetherWith(slideOutVertically(Springs.offset()) { -it / 2 } + fadeOut(Springs.effectsF()))
             },
-        ) { shown ->
+        ) { (shown, names) ->
             Column {
                 Text(shown?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.clickable(enabled = shown != null, onClick = onOpen))
@@ -159,7 +159,7 @@ private fun TrackLine(track: Track?, state: PlayerUiState, cover: Dp, onOpen: ()
                 if (error != null) {
                     Text(I18n.message(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.error)
                 } else {
-                    val by = shown?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening")
+                    val by = names ?: tr("Pick a track to start listening")
                     // A radio has no artist.
                     val quality = state.streamLabel?.takeIf { shown != null && cover > 50.dp }
                     Text(listOfNotNull(by.takeIf { it.isNotBlank() }, quality).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.onSurfaceVariant,

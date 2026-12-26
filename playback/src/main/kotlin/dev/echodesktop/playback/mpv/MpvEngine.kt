@@ -9,6 +9,7 @@ import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.core.playback.EngineState
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.playback.SkippedSilence
+import dev.echodesktop.core.playback.StreamTitle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,6 +47,13 @@ class MpvEngine(
     private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 64)
     override val state: StateFlow<EngineState> = _state.asStateFlow()
     override val events: SharedFlow<EngineEvent> = _events.asSharedFlow()
+
+    private val _streamTitle = MutableStateFlow<StreamTitle?>(null)
+    override val streamTitle: StateFlow<StreamTitle?> = _streamTitle.asStateFlow()
+
+    /** Address of the current file when it is a live stream, whose titles are read. */
+    @Volatile
+    private var liveUrl: String? = null
 
     @Volatile
     private var loading = false
@@ -116,6 +124,7 @@ class MpvEngine(
         observe(4, "paused-for-cache", MpvLibrary.FORMAT_FLAG)
         observe(5, "idle-active", MpvLibrary.FORMAT_FLAG)
         observe(6, "demuxer-cache-time", MpvLibrary.FORMAT_DOUBLE)
+        observe(7, "metadata", MpvLibrary.FORMAT_NONE)
         eventThread.start()
     }
 
@@ -152,6 +161,8 @@ class MpvEngine(
     override fun load(source: EngineSource, startMs: Long, play: Boolean) {
         require(source.url.isNotBlank()) { "empty url" }
         loading = true
+        liveUrl = source.url.takeIf { source.isLive }
+        _streamTitle.value = null
         silence.reset()
         property("start", if (startMs > 0) String.format(Locale.ROOT, "+%.3f", startMs / 1000.0) else "none")
         synchronized(outputLock) {
@@ -191,7 +202,11 @@ class MpvEngine(
     }
 
     override fun pause() { property("pause", "yes") }
-    override fun stop() { command("stop") }
+    override fun stop() {
+        liveUrl = null
+        _streamTitle.value = null
+        command("stop")
+    }
 
     private fun selectOutput(released: Boolean) {
         // An empty list is mpv's default: it picks the system output (WASAPI on Windows).
@@ -378,6 +393,7 @@ class MpvEngine(
                     loading = false
                     property("start", "none")
                     _events.tryEmit(EngineEvent.Loaded)
+                    readStreamTitle()
                 }
                 MpvLibrary.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(isBuffering = false) }
                 MpvLibrary.EVENT_END_FILE -> event.data?.let { onEndFile(MpvEventEndFile(it)) }
@@ -391,6 +407,33 @@ class MpvEngine(
         if (closed.get()) return null
         val p = lib.mpv_get_property_string(ctx, name) ?: return null
         return try { p.getString(0, "UTF-8") } finally { lib.mpv_free(p) }
+    }
+
+    /**
+     * Text sent by a radio station. Few of them say in which encoding: what is not UTF-8 is
+     * read as Windows-1252, the usual one.
+     */
+    private fun stationText(name: String): String? {
+        if (closed.get()) return null
+        val p = lib.mpv_get_property_string(ctx, name) ?: return null
+        val bytes = try { p.getByteArray(0, p.indexOf(0, 0).toInt()) } finally { lib.mpv_free(p) }
+        val text = try {
+            Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            String(bytes, charset("windows-1252"))
+        }
+        return text.takeIf { it.isNotBlank() }
+    }
+
+    private fun readStreamTitle() {
+        val url = liveUrl ?: return
+        // Still the tags of the previous file.
+        if (filesStarted.get() < filesRequested.get()) return
+        val text = stationText("metadata/by-key/icy-title")
+            // Ogg stations have ordinary tags.
+            ?: stationText("metadata/by-key/title")?.let { title -> listOfNotNull(stationText("metadata/by-key/artist"), title).joinToString(" - ") }
+        val read = text?.let { StreamTitle(url, it, stationText("metadata/by-key/icy-name")) }
+        if (liveUrl == url) _streamTitle.value = read
     }
 
     override fun audioFormat(): dev.echodesktop.core.playback.AudioFormat? {
@@ -481,6 +524,7 @@ class MpvEngine(
                 val step = positionStepMs
                 _state.update { if (ms >= it.positionMs && ms - it.positionMs < step) it else it.copy(positionMs = ms) }
             }
+            "metadata" -> readStreamTitle()
             "duration" -> _state.update { it.copy(durationMs = data?.let { d -> (d.getDouble(0) * 1000).roundToLong() }) }
             "pause" -> if (data != null) onPauseChanged(data.getInt(0) != 0)
             "paused-for-cache" -> if (data != null) _state.update { it.copy(isBuffering = data.getInt(0) != 0) }

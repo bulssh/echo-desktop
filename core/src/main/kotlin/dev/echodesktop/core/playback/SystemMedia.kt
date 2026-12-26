@@ -31,10 +31,10 @@ private const val POSITION_REFRESH_MS = 5_000L
 /** State for [SystemMediaControls], emitted only when something the system shows has changed. */
 fun PlayerController.systemMedia(): Flow<SystemMediaState?> = combine(state, engineState) { player, engine ->
     val item = player.current ?: return@combine null
-    val track = player.loadedTrack ?: item.track
+    val track = player.shown ?: item.track
     SystemMediaState(
         title = track.title,
-        artist = track.artists.joinToString(", ") { it.name }.ifEmpty { null },
+        artist = player.byline?.ifEmpty { null },
         cover = when (val cover = track.cover ?: item.track.cover) {
             is ImageHolder.NetworkRequestImageHolder -> cover.request.url
             is ImageHolder.ResourceUriImageHolder -> cover.uri

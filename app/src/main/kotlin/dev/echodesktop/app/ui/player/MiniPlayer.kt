@@ -166,7 +166,7 @@ internal fun MiniStrip(
     volumeButton: @Composable () -> Unit = {},
 ) {
     val state by player.state.collectAsState()
-    val track = state.loadedTrack ?: state.current?.track
+    val track = state.shown
     val colors = MaterialTheme.colorScheme
     if (Look.material3) {
         return ExpressiveMiniStrip(player, notice, lyricsOpen, onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose, modifier, draggable, volumeButton)
@@ -203,7 +203,7 @@ internal fun MiniStrip(
                         BarButton(LineIcons.Close, tr("Close"), size = 20.dp, iconSize = 12.dp, onClick = onClose)
                     }
                     Text(
-                        notice ?: track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"),
+                        notice ?: state.byline ?: tr("Pick a track to start listening"),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Small, lineHeight = 16.sp,
                         color = if (notice != null) colors.error else colors.onSurfaceVariant,
                     )

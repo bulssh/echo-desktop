@@ -586,5 +586,10 @@
 "Remove from favourites": "Убрать из избранного",
 "Everywhere in {}": "Везде в {}",
 "Click the heart of a title to find it here.": "Нажмите на сердце у трека, чтобы найти его здесь.",
-"No results": "Ничего не найдено"
+"No results": "Ничего не найдено",
+"Heard on the radio": "Услышанное по радио",
+"The songs that stations announce will appear here.": "Здесь появятся песни, которые объявляют станции.",
+"Copy artist and title": "Скопировать исполнителя и название",
+"Play the station": "Включить станцию",
+"Station": "Станция"
 }

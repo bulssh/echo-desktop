@@ -415,14 +415,18 @@ class StreamProxy(
     private fun serveHttp(request: ClientRequest, response: Response, upstream: NetworkRequest) {
         val clientRange = request.header("Range")
         val headers = upstream.headers.toMutableMap()
+        // Radio stations: the engine reads the titles sent between the pieces of sound, when it is told where they are.
+        request.header(ICY_REQUEST)?.let { headers[ICY_REQUEST] = it }
         if (clientRange != null) headers["Range"] = clientRange
         http.newCall(upstreamRequest(upstream, headers)).execute().use { first ->
             val forwarded = linkedMapOf<String, String>()
             listOf("Content-Type", "Content-Range", "Accept-Ranges").forEach { name -> first.header(name)?.let { forwarded[name] = it } }
+            first.headers.forEach { (name, value) -> if (name.startsWith("icy-", ignoreCase = true)) forwarded[name] = value }
             val length = first.body.contentLength()
             response.head(first.code, forwarded, length.takeIf { it >= 0 })
             if (request.method != "GET") return
-            val canResume = first.code in 200..299 && upstream.method == NetworkRequest.Method.GET &&
+            // Titles come at a fixed distance from the start of the connection: such a stream cannot go on with another one.
+            val canResume = first.header("icy-metaint") == null && first.code in 200..299 && upstream.method == NetworkRequest.Method.GET &&
                 (first.code == 206 || first.header("Accept-Ranges").equals("bytes", ignoreCase = true))
             val parsed = Range.parse(clientRange)
             val requestedStart = parsed?.start ?: 0L
@@ -506,6 +510,7 @@ class StreamProxy(
     }
 
     private companion object {
+        const val ICY_REQUEST = "Icy-MetaData"
         const val RESUME_ATTEMPTS = 3
         const val RESUME_BACKOFF_MS = 500L
         const val MAX_ROUTES = 256

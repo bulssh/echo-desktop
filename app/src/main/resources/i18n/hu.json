@@ -586,5 +586,10 @@
 "Remove from favourites": "Eltávolítás a kedvencekből",
 "Everywhere in {}": "Mindenhol itt: {}",
 "Click the heart of a title to find it here.": "Kattintson egy szám szívére, hogy itt megtalálja.",
-"No results": "Nincs találat"
+"No results": "Nincs találat",
+"Heard on the radio": "A rádióban hallott",
+"The songs that stations announce will appear here.": "Itt jelennek meg az állomások által bejelentett dalok.",
+"Copy artist and title": "Előadó és cím másolása",
+"Play the station": "Az állomás lejátszása",
+"Station": "Állomás"
 }

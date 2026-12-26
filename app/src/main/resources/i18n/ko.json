@@ -586,5 +586,10 @@
 "Remove from favourites": "즐겨찾기에서 제거",
 "Everywhere in {}": "{} 전체",
 "Click the heart of a title to find it here.": "곡의 하트를 클릭하면 여기에 표시됩니다.",
-"No results": "결과 없음"
+"No results": "결과 없음",
+"Heard on the radio": "라디오에서 들은 곡",
+"The songs that stations announce will appear here.": "방송국이 알려 주는 곡이 여기에 표시됩니다.",
+"Copy artist and title": "아티스트와 제목 복사",
+"Play the station": "방송국 재생",
+"Station": "방송국"
 }

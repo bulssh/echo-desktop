@@ -44,7 +44,7 @@ internal fun ExpressiveMiniStrip(
 ) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
-    val track = state.loadedTrack ?: state.current?.track
+    val track = state.shown
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier)) {
         draggable {
@@ -72,7 +72,7 @@ internal fun ExpressiveMiniStrip(
                             BarButton(LineIcons.Close, tr("Close"), size = 24.dp, iconSize = 15.dp, onClick = onClose)
                         }
                         Text(
-                            notice ?: track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"), fontSize = TextSize.Small, lineHeight = 16.sp,
+                            notice ?: state.byline ?: tr("Pick a track to start listening"), fontSize = TextSize.Small, lineHeight = 16.sp,
                             color = if (notice != null) colors.error else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

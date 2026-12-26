@@ -5,6 +5,10 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ## Prochaine version
 
+### Ajouté
+- **Titre en cours à la radio** : quand une station annonce ce qu'elle passe, le lecteur, le grand lecteur, le mini lecteur et les commandes multimédias de Windows montrent le titre et l'artiste, suivis du nom de la station. La pochette est cherchée sur Deezer, ou sur un autre service installé. Un texte qui ne se découpe pas en artiste et titre est montré tel quel ; une publicité ou le nom de la station est ignoré.
+- **Titres entendus à la radio** : ils sont gardés avec leur heure et leur station, dans l'Historique et dans l'onglet « Infos » de la station. Un clic les recherche dans Deezer ; le menu relance la station ou copie l'artiste et le titre.
+
 ### Modifié
 - **Radios sans paroles** : pendant une station, Echo ne propose plus l'onglet ni le bouton « Paroles », dans les deux styles, et n'en cherche plus. Le panneau et le grand lecteur montrent la file d'attente ; le mini lecteur referme ses paroles. Tout revient au titre suivant, comme on l'avait laissé.
 

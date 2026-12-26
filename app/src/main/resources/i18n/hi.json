@@ -586,5 +586,10 @@
 "Remove from favourites": "पसंदीदा से हटाएँ",
 "Everywhere in {}": "{} में हर जगह",
 "Click the heart of a title to find it here.": "किसी गाने को यहाँ पाने के लिए उसके दिल पर क्लिक करें।",
-"No results": "कोई नतीजा नहीं"
+"No results": "कोई नतीजा नहीं",
+"Heard on the radio": "रेडियो पर सुने गए",
+"The songs that stations announce will appear here.": "स्टेशन जिन गानों की जानकारी देंगे, वे यहाँ दिखेंगे।",
+"Copy artist and title": "कलाकार और शीर्षक कॉपी करें",
+"Play the station": "स्टेशन चलाएँ",
+"Station": "स्टेशन"
 }

@@ -586,5 +586,10 @@
 "Remove from favourites": "Favorilerden kaldır",
 "Everywhere in {}": "{} genelinde",
 "Click the heart of a title to find it here.": "Bir parçayı burada bulmak için kalbine tıklayın.",
-"No results": "Sonuç yok"
+"No results": "Sonuç yok",
+"Heard on the radio": "Radyoda duyulanlar",
+"The songs that stations announce will appear here.": "İstasyonların bildirdiği şarkılar burada görünecek.",
+"Copy artist and title": "Sanatçıyı ve başlığı kopyala",
+"Play the station": "İstasyonu çal",
+"Station": "İstasyon"
 }
