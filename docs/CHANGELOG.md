@@ -6,6 +6,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ## Prochaine version
 
 ### Modifié
+- **Écran de démarrage** : le logo s'anime sur une vitre dépolie qui laisse voir le bureau flouté, à la place de l'image sombre. Dans le style Light, le vinyle tourne.
 - **Vidéos YouTube Music sans paroles** : une vidéo n'a souvent pas le même montage que la chanson, et aucune source ne donne de paroles calées dessus. Comme pour les radios, Echo n'y propose plus l'onglet ni le bouton « Paroles ». Rien ne change pour les chansons de YouTube Music ni pour les autres sources.
 
 ## [0.11.0](releases/v0.11.0.md)
