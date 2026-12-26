@@ -151,9 +151,9 @@ tasks.matching { it.name == "packageReleaseMsi" }.configureEach { dependsOn(star
 
 // Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
 tasks.test {
+    providers.gradleProperty("echo.style").orNull?.let { systemProperty("echo.style", it) }
     providers.gradleProperty("echo.layoutShots").orNull?.let { dir ->
         systemProperty("echo.layoutShots", rootProject.file(dir).absolutePath)
-        providers.gradleProperty("echo.style").orNull?.let { systemProperty("echo.style", it) }
         outputs.upToDateWhen { false }
         maxHeapSize = "2g"
     }
