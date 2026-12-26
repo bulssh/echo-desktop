@@ -49,6 +49,15 @@ class FlowerMotionTest {
     }
 
     @Test
+    fun `the start-up picture begins with the whole point, opens in less than a second, then does it again`() {
+        assertEquals(FlowerMotion.POINT_AT_BURST, FlowerMotion.startUp(0f).radius, 0.01f)
+        assertAtRest(FlowerMotion.startUp(0.75f))
+        assertAtRest(FlowerMotion.startUp(1.4f))
+        assertTrue(times(5f).any { it > 1.8f && FlowerMotion.startUp(it).waves.isNotEmpty() })
+        assertTrue(times(6f).all { FlowerMotion.startUp(it).let { pose -> pose.radius > 0f || pose.waves.isNotEmpty() } })
+    }
+
+    @Test
     fun `under the pointer it leans to both sides, less and less, and stops straight`() {
         val lean = times(FlowerMotion.SHAKE_S).map { FlowerMotion.shake(it).degrees }.toList()
         assertTrue(lean.max() > 8f && lean.min() < -5f)

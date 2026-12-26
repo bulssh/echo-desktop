@@ -18,7 +18,8 @@ Aucun défaut connu dans Echo. Restent deux erreurs à corriger dans les extensi
 Codé et couvert par les tests, pas encore vu à l'écran :
 
 - **Style unifié** : défilement et processeur avec la pochette floutée derrière chaque page (à comparer à la v0.4.1), menus du clic droit, mini-lecteur avec et sans paroles, changement de thème pendant la lecture, égaliseurs.
-- **Style Material 3** : choix dans les Réglages puis redémarrage, icône de la fenêtre, de la barre des tâches et des raccourcis (épinglé compris), retour à Light, logo (ouverture, clic, survol, note, couleur de la pochette dans la fenêtre et la barre des tâches), paroles mot par mot, fluidité et processeur pendant la lecture. L'icône du programme lui-même et l'image de démarrage restent celles de Light.
+- **Style Material 3** : choix dans les Réglages puis redémarrage, icône de la fenêtre, de la barre des tâches et des raccourcis (épinglé compris), retour à Light, logo (ouverture, clic, survol, note, couleur de la pochette dans la fenêtre et la barre des tâches), paroles mot par mot, fluidité et processeur pendant la lecture. L'icône du programme lui-même reste celle de Light.
+- **Image de démarrage** : point, verre dépoli puis logo, netteté à 125 %, temps de démarrage comparé à la version précédente.
 - **Cache de lecture avec YouTube Music** : un titre écouté en entier doit être gardé, et relu sans téléchargement.
 - **Plein écran** : bouton puis `Échap` avec une fenêtre agrandie.
 - **Barre espace** après un clic sur un bouton, sur une zone vide et sur la barre de titre.

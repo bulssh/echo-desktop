@@ -158,8 +158,11 @@ fun main(args: Array<String>) {
     System.getProperty("compose.application.resources.dir")?.let { dir ->
         val current = System.getProperty("jna.library.path")
         System.setProperty("jna.library.path", listOfNotNull(dir, current).joinToString(File.pathSeparator))
+        // JNA would write its library to a temporary file at each launch, which takes about 0.2 s.
+        if (File(dir, "jnidispatch.dll").isFile) System.setProperty("jna.boot.library.path", dir)
         if (File(dir, "onnxruntime.dll").isFile) System.setProperty("onnxruntime.native.path", dir)
     }
+    if (!background) StartupSplash.start()
     val instance = SingleInstance(paths.root)
     if (!instance.tryAcquire()) {
         // Another window is running: hand it the arguments and quit.
@@ -174,6 +177,7 @@ fun main(args: Array<String>) {
     SystemLook.skipAtStart()
     // The icon and the window come before the settings: the look is read apart.
     File(paths.settings, "settings.json").let { if (it.exists()) dev.echodesktop.app.ui.m3.Look.peek(it) else dev.echodesktop.app.ui.m3.Look.firstLaunch() }
+    StartupSplash.look.complete(dev.echodesktop.app.ui.m3.Look.material3)
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
