@@ -18,7 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -26,14 +26,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawTransform
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -114,47 +117,78 @@ internal fun lyricLight(): LyricLight {
 internal fun Modifier.wordLight(active: Boolean, words: List<SungWord>, layout: () -> TextLayoutResult?, clock: LyricClock, light: LyricLight): Modifier {
     if (!active || words.isEmpty()) return this
     val position by lyricPosition(clock)
-    return drawWithContent { layout()?.let { drawWords(it, words, position + WORD_LEAD_MS, light) } ?: drawContent() }
+    // The parts are kept as long as the line is: no cache on top.
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    return drawWithCache {
+        val parts = layout()?.let { wordParts(it, words, measurer) }
+        onDrawWithContent { if (parts == null) drawContent() else drawWords(parts, position + WORD_LEAD_MS, light) }
+    }
 }
 
 /** The sound leaves the speakers a little after the position, but a light that is late looks worse than one that is early. */
 private const val WORD_LEAD_MS = 80L
 
-private fun DrawScope.drawWords(layout: TextLayoutResult, words: List<SungWord>, position: Long, light: LyricLight) {
-    val length = layout.layoutInput.text.length
-    for (w in words) {
-        val to = w.to.coerceAtMost(length)
-        if (w.from >= to) continue
-        val progress = ((position - w.start).toFloat() / (w.end - w.start)).coerceIn(0f, 1f)
-        val raised = if (EnergySaver.active) 0f else swell(position, w.start, w.end)
-        val rightToLeft = layout.getBidiRunDirection(w.from) == ResolvedTextDirection.Rtl
-        // A very long word can cross two rows: one box in each.
-        for (row in layout.getLineForOffset(w.from)..layout.getLineForOffset(to - 1)) {
-            val a = layout.getBoundingBox(maxOf(w.from, layout.getLineStart(row)))
-            val b = layout.getBoundingBox(minOf(to, layout.getLineEnd(row, visibleEnd = true).coerceAtLeast(1)) - 1)
-            val box = Rect(minOf(a.left, b.left), layout.getLineTop(row), maxOf(a.right, b.right), layout.getLineBottom(row))
-            val brush = when {
-                progress <= 0f -> SolidColor(light.waiting)
-                progress >= 1f -> SolidColor(light.sung)
-                else -> {
-                    val soft = 0.18f
-                    val p = progress * (1 + soft) - soft / 2
-                    Brush.horizontalGradient(
-                        0f to light.sung, (p - soft).coerceIn(0f, 1f) to light.sung, p.coerceIn(0f, 1f) to light.edge,
-                        (p + soft / 2).coerceIn(0f, 1f) to light.waiting, 1f to light.waiting,
-                        startX = if (rightToLeft) box.right else box.left, endX = if (rightToLeft) box.left else box.right,
-                    )
-                }
+/** What a word has in one row of its line: its [box] there, and its letters alone, whose top left corner goes [at] a place of the line. */
+internal class WordPart(val word: SungWord, val box: Rect, val letters: TextLayoutResult, val at: Offset, val rightToLeft: Boolean, val clipped: Boolean)
+
+/**
+ * The [words] of a line, each laid out alone. Cutting them out of the whole line would also take the ends of the
+ * letters that reach into their box, those of the row above (g, y) or of the word beside.
+ */
+internal fun wordParts(line: TextLayoutResult, words: List<SungWord>, measurer: TextMeasurer): List<WordPart> {
+    val input = line.layoutInput
+    return words.flatMap { w ->
+        val to = w.to.coerceAtMost(input.text.length)
+        if (w.from >= to) return@flatMap emptyList()
+        // A very long word can cross two rows: one part in each.
+        (line.getLineForOffset(w.from)..line.getLineForOffset(to - 1)).map { row ->
+            val first = maxOf(w.from, line.getLineStart(row))
+            val last = minOf(to, line.getLineEnd(row, visibleEnd = true).coerceAtLeast(1)) - 1
+            val a = line.getBoundingBox(first)
+            val b = line.getBoundingBox(last)
+            val box = Rect(minOf(a.left, b.left), line.getLineTop(row), maxOf(a.right, b.right), line.getLineBottom(row))
+            val rightToLeft = line.getBidiRunDirection(w.from) == ResolvedTextDirection.Rtl
+            // The end of a line that is too long is not made of its own letters: it is cut out of the line.
+            if (line.isLineEllipsized(row) || last < first) return@map WordPart(w, box, line, Offset.Zero, rightToLeft, clipped = true)
+            val letters = measurer.measure(input.text.subSequence(first, last + 1), input.style, softWrap = false, maxLines = 1)
+            WordPart(w, box, letters, Offset(box.left, line.getLineBaseline(row) - letters.firstBaseline), rightToLeft, clipped = false)
+        }
+    }
+}
+
+internal fun DrawScope.drawWords(parts: List<WordPart>, position: Long, light: LyricLight) {
+    fun raised(part: WordPart) = if (EnergySaver.active) 0f else swell(position, part.word.start, part.word.end)
+    val lift = 2.dp.toPx()
+    fun DrawTransform.raise(part: WordPart, by: Float) {
+        val scale = 1f + 0.05f * by
+        translate(0f, -lift * by)
+        scale(scale, scale, Offset(part.box.center.x, part.box.bottom))
+    }
+    // All behind the letters, those of the words around included.
+    for (part in parts) {
+        val by = raised(part)
+        if (by > 0.05f) withTransform({ raise(part, by) }) { drawGlow(part.box, light.edge.copy(alpha = (0.2f * by).coerceIn(0f, 1f))) }
+    }
+    for (part in parts) {
+        val progress = ((position - part.word.start).toFloat() / (part.word.end - part.word.start)).coerceIn(0f, 1f)
+        val left = part.box.left - part.at.x
+        val right = part.box.right - part.at.x
+        val brush = when {
+            progress <= 0f -> SolidColor(light.waiting)
+            progress >= 1f -> SolidColor(light.sung)
+            else -> {
+                val soft = 0.18f
+                val p = progress * (1 + soft) - soft / 2
+                Brush.horizontalGradient(
+                    0f to light.sung, (p - soft).coerceIn(0f, 1f) to light.sung, p.coerceIn(0f, 1f) to light.edge,
+                    (p + soft / 2).coerceIn(0f, 1f) to light.waiting, 1f to light.waiting,
+                    startX = if (part.rightToLeft) right else left, endX = if (part.rightToLeft) left else right,
+                )
             }
-            val scale = 1f + 0.05f * raised
-            val lift = 2.dp.toPx() * raised
-            withTransform({
-                translate(0f, -lift)
-                scale(scale, scale, Offset(box.center.x, box.bottom))
-            }) {
-                if (raised > 0.05f) drawGlow(box, light.edge.copy(alpha = (0.2f * raised).coerceIn(0f, 1f)))
-                clipRect(box.left - 1f, box.top - 4f, box.right + 1f, box.bottom + 4f) { drawText(layout, brush) }
-            }
+        }
+        withTransform({ raise(part, raised(part)) }) {
+            if (part.clipped) clipRect(part.box.left, part.box.top, part.box.right, part.box.bottom) { drawText(part.letters, brush) }
+            else drawText(part.letters, brush, part.at)
         }
     }
 }

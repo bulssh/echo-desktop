@@ -119,7 +119,10 @@ class AppContainer(
     private suspend fun searchForCovers(query: String): List<EchoMediaItem> {
         val extension = extensions.music.value.find { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION && it.isEnabled } ?: return emptyList()
         return extension.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<EchoMediaItem>> {
-            loadSearchFeed(query).getPagedData(null).pagedData.loadPage(null).data.flatMap { shelf ->
+            val feed = loadSearchFeed(query)
+            // The first page shows a few results of each kind; the tab of the tracks has more of them.
+            val tabs = listOf(feed.notSortTabs.firstOrNull()) + listOfNotNull(feed.notSortTabs.drop(1).find { it.id.contains("track", ignoreCase = true) })
+            tabs.flatMap { feed.getPagedData(it).pagedData.loadPage(null).data }.flatMap { shelf ->
                 when (shelf) {
                     is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Tracks -> shelf.list
                     is dev.brahmkshatriya.echo.common.models.Shelf.Lists.Items -> shelf.list

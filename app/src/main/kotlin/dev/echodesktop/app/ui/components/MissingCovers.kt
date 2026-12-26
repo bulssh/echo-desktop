@@ -85,7 +85,9 @@ object MissingCovers {
             turn.withLock {
                 if (key in seen) return@withLock
                 try {
-                    val url = same(item, search("${item.title} ${artists(item).firstOrNull()?.name.orEmpty()}".trim()))
+                    val results = search("${item.title} ${artists(item).firstOrNull()?.name.orEmpty()}".trim())
+                    val same = same(item, results)
+                    val url = same
                         .mapNotNull { it.cover?.url() }.distinct().take(MOST_READ)
                         .firstOrNull { load(it) && it !in missing }
                     if (url != null) {
@@ -93,7 +95,7 @@ object MissingCovers {
                         AtomicFiles.write(kept, url.encodeToByteArray())
                         found[key] = url.toImageHolder()
                     } else {
-                        log.info("No other cover found for an item of {}", EXTENSION)
+                        log.info("No other cover found for an item of {}: {} results, {} of them the same", EXTENSION, results.size, same.size)
                     }
                     seen += key
                 } catch (e: CancellationException) {

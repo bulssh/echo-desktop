@@ -189,7 +189,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
             ext?.getAs<dev.brahmkshatriya.echo.common.clients.SearchFeedClient, List<Track>> {
                 val feed = loadSearchFeed(q)
                 // Unified has one tab per service: the playlist can take tracks from all of them.
-                val shelves = if (r.extensionId != dev.echodesktop.app.builtin.UnifiedExtension.ID) feed.getPagedData(null).pagedData.loadPage(null).data
+                val shelves = if (r.extensionId != dev.echodesktop.app.builtin.UnifiedExtension.ID) feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data
                 else searchAll(feed)
                 shelves.flatMap { shelf ->
                     when (shelf) {
