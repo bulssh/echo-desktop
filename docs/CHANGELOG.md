@@ -7,6 +7,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **Paroles mot par mot** : plus de morceaux de lettres isolés pendant que la lumière avance. Le bas d'un « g » ou d'un « y » garde la couleur de son mot, et un mot soulevé n'emporte plus de bouts des mots voisins.
+- **Paroles des vidéos YouTube Music** : un titre ou une vidéo lancé depuis la recherche est maintenant écouté comme les autres, et ses paroles se calent. L'extension n'y donne pas la durée : Echo prenait le titre pour une radio possible et ne le gardait pas dans le cache de lecture. Il demande maintenant sa longueur au serveur.
 
 ## [0.10.1](releases/v0.10.1.md)
 

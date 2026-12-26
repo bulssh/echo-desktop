@@ -100,9 +100,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
@@ -274,14 +276,16 @@ fun rememberTrackLyrics(
             // About ten seconds of work, once for each song: not on a computer that saves its energy.
             val saving = EnergySaver.active
             val file = audio?.let { HeardWords.Song.of(it) }
-            val placed = if (file != null) heard.follow(file, lyrics, duration, onlyKept = saving) else {
-                val stream = player.state.first { it.current?.uid == item.uid && it.soundSource != null }.soundSource!!
-                if ("://" !in stream) heard.follow(HeardWords.Song.of(java.io.File(stream)), lyrics, duration, onlyKept = saving)
-                else WordServices.hearStream(HeardWords.Song("${item.extensionId}\n${track.id}\n$duration", stream, track.title), stream, lyrics, duration, onlyKept = saving)
+            fun show(placed: FoundLyrics) {
+                words = placed.words
+                lines = placed.lines
             }
-            placed.collect {
-                words = it.words
-                lines = it.lines
+            if (file != null) return heard.follow(file, lyrics, duration, onlyKept = saving).collect { show(it) }
+            // Another address comes when the first one is refused: it is the one to listen to.
+            player.state.mapNotNull { now -> now.soundSource.takeIf { now.current?.uid == item.uid } }.distinctUntilChanged().collectLatest { stream ->
+                val placed = if ("://" !in stream) heard.follow(HeardWords.Song.of(java.io.File(stream)), lyrics, duration, onlyKept = saving)
+                else WordServices.hearStream(HeardWords.Song("${item.extensionId}\n${track.id}\n$duration", stream, track.title), stream, lyrics, duration, onlyKept = saving)
+                placed.collect { show(it) }
             }
         }
         // The lines are on screen: the right ones when they are for another song, and the times of the words, may follow

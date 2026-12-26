@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
 
 /** Open lyrics databases asked for the times of the words, when no extension has them. They get the title, the artist and the length of the song. */
 object WordServices {
+    private val log = org.slf4j.LoggerFactory.getLogger(WordServices::class.java)
     private const val TIMEOUT_S = 10L
 
     /** Larger than any lyrics: something else, not read. */
@@ -35,7 +36,10 @@ object WordServices {
     fun hearStream(song: HeardWords.Song, stream: String, lyrics: FoundLyrics, durationMs: Long?, onlyKept: Boolean): Flow<FoundLyrics> = flow {
         val heard = heard ?: return@flow
         // Already known, or not to be listened to now: the stream is not needed.
-        val address = if (onlyKept || heard.isKept(song, lyrics)) null else streams?.follow(stream) ?: return@flow
+        val address = if (onlyKept || heard.isKept(song, lyrics)) null else streams?.follow(stream) ?: run {
+            log.info("Cannot listen to {}: the player keeps nothing of this stream", song.name)
+            return@flow
+        }
         try {
             emitAll(heard.follow(HeardWords.Song(song.id, address.orEmpty(), song.name), lyrics, durationMs, onlyKept = address == null))
         } finally {
