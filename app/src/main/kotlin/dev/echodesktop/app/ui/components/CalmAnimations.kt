@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.State
-import androidx.compose.runtime.monotonicFrameClock
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import dev.echodesktop.app.energy.EnergySaver
@@ -40,7 +39,8 @@ internal object CalmAnimations {
     /** Runs [block], whose animations skip frames on a fast screen. */
     suspend fun <T> run(block: suspend () -> T): T {
         if (!onFastScreen()) return block()
-        return withContext(CalmClock(currentCoroutineContext().monotonicFrameClock, ::nextBeat)) { block() }
+        val screen = currentCoroutineContext()[MonotonicFrameClock] ?: return block()
+        return withContext(CalmClock(screen, ::nextBeat)) { block() }
     }
 
     @Synchronized
