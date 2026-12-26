@@ -116,7 +116,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val effects by container.audio.effects.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
     var panelTab by remember { mutableStateOf(SidePanelTab.Queue) }
-    val effects = remember(navigator) { EffectsShortcut(navigator) }
+    val effectsShortcut = remember(navigator) { EffectsShortcut(navigator) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
     val currentTrackId = playerState?.value?.current?.track?.id
@@ -214,7 +214,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                     downloaded = currentTrackId != null && availability.isLocal(currentTrackId, false),
                     panel = panelTab.takeIf { showQueue },
                     onPanel = { tab -> showQueue = !(showQueue && panelTab == tab); panelTab = tab },
-                    effectsOpen = effects.isOpen, onEffects = effects::toggle,
+                    effectsOpen = effectsShortcut.isOpen, onEffects = effectsShortcut::toggle,
                 )
             }
         },
