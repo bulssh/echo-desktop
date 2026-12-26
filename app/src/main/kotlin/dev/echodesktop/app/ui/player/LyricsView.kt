@@ -180,11 +180,11 @@ private object LyricsMemory {
 
     private val improved: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    /** Lyrics with the times of the words, looked for once per track. */
+    /** The right lyrics, with the times of the words when they are known, looked for once per track. */
     suspend fun improve(extensionId: String, trackId: String, search: suspend () -> FoundLyrics?): FoundLyrics? {
         val key = "$extensionId\u0000$trackId"
         return searches.computeIfAbsent(key) { Mutex() }.withLock {
-            if (key in improved) return get(extensionId, trackId)?.takeIf { it.words != null }
+            if (key in improved) return get(extensionId, trackId)
             search()?.also { put(extensionId, trackId, it) }.also { improved += key }
         }
     }
@@ -258,24 +258,26 @@ fun rememberTrackLyrics(
             durationMs = (System.nanoTime() - start) / 1_000_000
         }
         loading = false
-        // The lines are on screen: the times of the words may follow, from someone else. Never for lyrics that are
-        // on this computer or that were chosen by hand: the song itself is listened to.
-        if (!Look.material3 || found == null) return@LaunchedEffect
+        if (found == null) return@LaunchedEffect
         suspend fun hear(lyrics: FoundLyrics) {
-            if (audio == null || lyrics.words != null) return
+            if (!Look.material3 || audio == null || lyrics.words != null) return
             // About ten seconds of work, once for each song: not on a computer that saves its energy.
             val heard = WordServices.heard?.find(audio, lyrics, duration, onlyKept = EnergySaver.active) ?: return
             words = heard.words
             lines = heard.lines
         }
-        if (saved != null || chosen != null) { hear(found); return@LaunchedEffect }
-        val better = LyricsMemory.improve(item.extensionId, item.track.id) {
-            LyricsFetcher.withWords(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration)
-        } ?: run { hear(found); return@LaunchedEffect }
-        if (audio != null && keepLyricsFor(audio)) withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, better.lines, better.words) } }
-        words = better.words
-        lines = better.lines
-        source = better.source
+        // The lines are on screen: the right ones when they are for another song, and the times of the words, may follow
+        // from someone else. Never for lyrics that are on this computer or that were chosen by hand.
+        val better = if (saved != null || chosen != null) null else LyricsMemory.improve(item.extensionId, item.track.id) {
+            LyricsFetcher.improve(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration, withWords = Look.material3)
+        }
+        if (better != null && better != found) {
+            if (audio != null && keepLyricsFor(audio)) withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, better.lines, better.words) } }
+            words = better.words
+            lines = better.lines
+            source = better.source
+        }
+        hear(better ?: found)
     }
     // The next song is listened to in advance, so that its words are right from the first one.
     val next = state.items.getOrNull(state.index + 1)

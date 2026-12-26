@@ -3,6 +3,7 @@ package dev.echodesktop.core.lyrics
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.brahmkshatriya.echo.common.models.Track
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -71,15 +72,28 @@ object Lyricsfile {
 class LrclibWords(private val get: suspend (url: String) -> String?) : WordSource {
     override val name = "LRCLIB"
 
+    /** The last question and its answer: the lines and the words of a track come from the same one. */
+    @Volatile private var last: Pair<String, JsonObject>? = null
+
     override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? {
-        val artist = track.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() } ?: return null
-        val seconds = durationMs?.takeIf { it > 0 }?.let { "&duration=${(it + 500) / 1000}" }.orEmpty()
-        val page = get("https://lrclib.net/api/get?track_name=${encoded(track.title)}&artist_name=${encoded(artist)}$seconds") ?: return null
-        val answer = Json.parseToJsonElement(page).jsonObject
+        val answer = ask(track, durationMs) ?: return null
         if ((answer["hasWordSync"] as? JsonPrimitive)?.booleanOrNull != true) return null
         val words = (answer["lyricsfile"] as? JsonPrimitive)?.contentOrNull?.let(Lyricsfile::parse) ?: return null
         val sung = Lyrics.WordByWord(words)
         return FoundLyrics(name, sung.toLines(), sung.toWords())
+    }
+
+    override suspend fun lines(track: Track, durationMs: Long?): FoundLyrics? {
+        val text = (ask(track, durationMs)?.get("syncedLyrics") as? JsonPrimitive)?.contentOrNull ?: return null
+        return FoundLyrics(name, LrcFiles.parse(text)).takeIf { it.timed }
+    }
+
+    private suspend fun ask(track: Track, durationMs: Long?): JsonObject? {
+        val artist = track.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() } ?: return null
+        val seconds = durationMs?.takeIf { it > 0 }?.let { "&duration=${(it + 500) / 1000}" }.orEmpty()
+        val url = "https://lrclib.net/api/get?track_name=${encoded(track.title)}&artist_name=${encoded(artist)}$seconds"
+        last?.takeIf { it.first == url }?.let { return it.second }
+        return get(url)?.let { Json.parseToJsonElement(it).jsonObject }?.also { last = url to it }
     }
 
     private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8)

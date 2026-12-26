@@ -9,6 +9,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Curseurs** (son, avancement, égaliseur) : le contour ne reste plus après un clic. Il n'apparaît que pour un curseur atteint avec `Tab`.
 - **Accueil Deezer** : « Nouveautés pour toi » avant Flow aussi dans l'onglet Deezer d'Unified.
 - **Paroles mot par mot** : l'écoute de la voix rend plus vite la mémoire qu'elle utilise.
+- **Paroles d'une autre chanson, parfois dans une autre langue** : une source qui ne donne que le titre peut répondre avec un homonyme. Son texte est maintenant comparé à celui d'une source qui nomme l'artiste. S'ils diffèrent, Echo affiche les bonnes paroles, synchronisées si elles existent, sinon en texte simple. Vaut pour les deux styles et pour les nouveaux téléchargements ; les paroles choisies à la main ou déjà enregistrées ne changent pas.
 
 ## [0.7.0](releases/v0.7.0.md)
 

@@ -9,6 +9,15 @@ Style Material 3. D'où viennent les temps des mots, dans l'ordre :
 | Fichier téléchargé ou local, sans temps des mots | **écoute de la voix sur l'ordinateur**, sans aucun serveur |
 | Écoute impossible (écriture non latine, plus de 15 min, modèles absents, économie d'énergie) | estimation d'après les syllabes (`WordTimes`) |
 
+## Paroles d'une autre chanson
+
+Certaines sources ne renvoient que le titre demandé : un homonyme d'un autre artiste passe alors pour le bon. `LyricsFetcher.improve` compare leur texte à celui d'une extension qui nomme l'artiste, à défaut à celui de LRCLIB (style Material 3), interrogé avec l'artiste exact.
+
+- Critère (`LyricsCompare`) : part des suites de deux mots en commun. Au plus 13 % entre 741 couples de chansons différentes de même langue, au moins 33 % pour une même chanson dont un tiers des mots est faux. Seuil : 20 %.
+- Textes trop courts, ou peut-être le même en lettres latines : rien ne change.
+- Textes différents : bonnes paroles synchronisées si une source les a, sinon en texte simple.
+- Sans autre source qui connaît le titre, l'erreur n'est pas vue. Les paroles choisies à la main ou déjà enregistrées ne sont pas comparées.
+
 ## Écoute de la voix
 
 ```mermaid

@@ -36,6 +36,9 @@ object LyricsMatch {
         }
     }
 
+    /** Whether [candidate] names the artist of [track]: some sources only repeat the title they were asked for. */
+    fun namesArtist(track: Track, candidate: Lyrics, source: String): Boolean = sameArtist(track, candidate, source) == true
+
     /** Null when the artists are unknown on one side, or written in different scripts. */
     private fun sameArtist(track: Track, candidate: Lyrics, source: String): Boolean? {
         val names = track.artists.map { it.name }.filter { words(it).isNotEmpty() }
