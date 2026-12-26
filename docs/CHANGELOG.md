@@ -7,6 +7,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **Radios et processeur** : pendant une station, le lecteur se redessinait à chaque paquet de son reçu, plus de 25 fois par seconde, même fenêtre réduite. La durée d'un direct, qui change sans cesse et ne sert à rien, n'est plus suivie.
+- **Qualité affichée** : un morceau qui commence par un silence n'affiche plus un débit de 1 kbps. Le débit est relu un peu plus tard.
 
 ## [0.12.0](releases/v0.12.0.md)
 

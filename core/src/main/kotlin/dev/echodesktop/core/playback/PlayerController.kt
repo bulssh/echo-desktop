@@ -866,7 +866,8 @@ class PlayerController(
             // The bitrate is only known once some audio has been decoded; retry once for slow starts.
             for (wait in longArrayOf(1_500, 4_000)) {
                 delay(wait)
-                val format = runCatching { engine.audioFormat() }.getOrNull() ?: continue
+                // A silent beginning takes almost no data: that is not the quality of the track.
+                val format = runCatching { engine.audioFormat() }.getOrNull()?.let { f -> f.copy(bitrateBps = f.bitrateBps?.takeIf { it >= LOWEST_BITRATE }) } ?: continue
                 val label = format.label() ?: continue
                 log.debug("Decoded format: {} ({} bps, {} Hz)", format.codec, format.bitrateBps, format.sampleRateHz)
                 _state.value.current?.takeIf { it.uid == uid }?.let { probe.format(it, format.codec, format.bitrateBps, format.sampleRateHz) }
@@ -1019,6 +1020,9 @@ class PlayerController(
         const val KEY_AUTO_RADIO = "auto_start_radio"
         const val KEY_PREFER_DOWNLOADS = "prefer_downloads"
         private const val RESTART_THRESHOLD_MS = 3_000L
+
+        /** No service sends music below this, in bits per second. */
+        private const val LOWEST_BITRATE = 8_000L
         private const val MAX_CONSECUTIVE_ERRORS = 3
         /** An end more than this before the track's duration is a stream cut short. */
         private const val EARLY_END_MS = 10_000L
