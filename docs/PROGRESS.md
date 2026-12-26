@@ -2,16 +2,21 @@
 
 Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantiers passés est dans [HISTORIQUE.md](HISTORIQUE.md), les contrôles dans [TESTS.md](TESTS.md), les nouveautés dans [CHANGELOG.md](CHANGELOG.md).
 
-| Élément | État au 25/12/2026 |
+| Élément | État au 26/12/2026 |
 |---|---|
-| Version de référence | v0.4.1, installée et contrôlée à l'écran |
+| Version de référence | v0.12.3, développement en pause ensuite |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
-| Démarrage sur la machine de test | environ 1,2 s à chaud avec la v0.5.0 (médiane de 3) |
-| En cours | v0.12.3 (YouTube Music : plusieurs adresses essayées ; titres illisibles sans rafale d'erreurs), à installer et à contrôler |
+| Démarrage sur la machine de test | environ 2,3 s à chaud avec la v0.12.1 ; 1,3 s avec la v0.10.2, écart à expliquer |
+| En cours | Rien. Les prochains chantiers sont aux points 1 et 3 |
 
 ## 1. Défauts à corriger
 
-Aucun défaut connu dans Echo. Restent deux erreurs à corriger dans les extensions : Deezer (`getArlByEmail`) et Spotify (lecture refusée, « PlayPlay » HTTP 403, avec ou sans le cache de lecture).
+- **Mémoire du style Material 3** : 1,1 à 1,4 Go après 10 à 20 minutes. Mesure à faire : `-Dskiko.gpu.resourceCacheLimit=33554432` (32 Mo) contre les 96 Mo de `SystemLook.skipAtStart()`, à processeur égal.
+- **Démarrage** : trois lancements avec et trois sans `-Decho.splash=false`, pour connaître le coût de l'image animée. Le journal détaille les étapes.
+- **YouTube Music** : lire dans le journal la cause des refus (« refuses a stream » : code, format, date d'expiration), puis décider s'il faut plus que de nouveaux essais.
+- **Processeur** : paroles mot par mot sur un écran à 240 Hz (45 % d'un cœur avec la v0.10.2) à mesurer de nouveau. Pendant une radio : 34 % avec la v0.12.1, contre 93 % avant.
+
+Restent aussi deux erreurs à corriger dans les extensions : Deezer (`getArlByEmail`) et Spotify (lecture refusée, « PlayPlay » HTTP 403, avec ou sans le cache de lecture).
 
 ## 2. À contrôler sur la machine de test
 
