@@ -17,11 +17,12 @@ class LyricBreaksTest {
 
     @Test
     fun `the line gives way to a note when the voice stops for long`() {
-        val song = LyricBreaks.mark(lines(1_000, 4_000, 30_000), null, 34_000)
+        val texts = texts + texts + texts
+        val song = LyricBreaks.mark(lines(1_000, 4_000, 30_000, 33_000, 36_000, 39_000, 42_000, texts = texts), null, 45_000)
         val (from, until) = breaks(song).single()
-        assertTrue(from in 6_000..9_500, "$from")
+        assertTrue(from in 7_000..10_000, "$from")
         assertEquals(30_000, until)
-        assertEquals(listOf(texts[0], texts[1], LyricBreaks.NOTE, texts[2]), song.lines.map { it.text })
+        assertEquals(listOf(texts[0], texts[1], LyricBreaks.NOTE, texts[2]), song.lines.take(4).map { it.text })
         // The words stay next to their line.
         assertEquals(song.lines.map { if (LyricBreaks.isBreak(it)) "" else it.text }, song.words!!.map { line -> line.joinToString("") { it.text } })
     }

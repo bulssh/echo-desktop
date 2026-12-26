@@ -28,7 +28,10 @@ object LyricBreaks {
             marked = null
         }
         lines.forEachIndexed { i, line ->
-            if (isBreak(line)) { if (marked == null) marked = line.startTime; return@forEachIndexed }
+            if (isBreak(line)) {
+                marked = marked ?: line.startTime
+                return@forEachIndexed
+            }
             if (line.startTime >= 0) {
                 rest(line.startTime)
                 // Two voices can overlap: the one that ends last counts.
