@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Tutaj pojawią się utwory podawane przez stacje.",
 "Copy artist and title": "Kopiuj wykonawcę i tytuł",
 "Play the station": "Odtwórz stację",
-"Station": "Stacja"
+"Station": "Stacja",
+"Stations": "Stacje",
+"Songs heard": "Usłyszane utwory",
+"On air now": "Teraz na antenie",
+"No song announced": "Brak zapowiedzianego utworu",
+"Find another station": "Znajdź inną stację"
 }

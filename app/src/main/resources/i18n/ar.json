@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "ستظهر هنا الأغاني التي تعلن عنها المحطات.",
 "Copy artist and title": "نسخ الفنان والعنوان",
 "Play the station": "تشغيل المحطة",
-"Station": "المحطة"
+"Station": "المحطة",
+"Stations": "المحطات",
+"Songs heard": "أغانٍ سُمعت",
+"On air now": "على الهواء الآن",
+"No song announced": "لم تُعلَن أي أغنية",
+"Find another station": "البحث عن محطة أخرى"
 }

@@ -262,7 +262,8 @@ class PlayerController(
     fun previous() = commandEvent("previous").let {
         command {
             log.debug("User: previous")
-            if (engine.state.value.positionMs > RESTART_THRESHOLD_MS) {
+            // A live stream has no start to go back to: always the station before.
+            if (engine.state.value.positionMs > RESTART_THRESHOLD_MS && !_state.value.isStation) {
                 restartTrack()
             } else {
                 queue.previousIndex()?.let { queue.jumpTo(it); publish(); startCurrent(0, true, "previous") } ?: restartTrack()

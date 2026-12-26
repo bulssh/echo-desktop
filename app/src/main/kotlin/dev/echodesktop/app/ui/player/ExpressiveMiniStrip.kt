@@ -47,6 +47,9 @@ internal fun ExpressiveMiniStrip(
     val track = state.shown
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier)) {
+        if (state.isStation) return@Box draggable {
+            Box(Modifier.fillMaxSize()) { StationMiniStrip(player, state, notice, onShowMainWindow, onOpenNowPlaying, onClose, volumeButton) }
+        }
         draggable {
             // The area that moves the window stretches what it holds: the row keeps its own height in this box.
             Box(Modifier.fillMaxSize()) {
@@ -67,7 +70,7 @@ internal fun ExpressiveMiniStrip(
                                 track?.title ?: tr("Nothing playing"), Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
                                 style = MaterialTheme.typography.titleSmall, lineHeight = 20.sp, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
-                            if (!state.isStation) BarButton(Signs.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"), active = lyricsOpen.takeIf { it }, size = 24.dp, iconSize = 15.dp, onClick = onToggleLyrics)
+                            BarButton(Signs.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"), active = lyricsOpen.takeIf { it }, size = 24.dp, iconSize = 15.dp, onClick = onToggleLyrics)
                             BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 24.dp, iconSize = 15.dp, onClick = onShowMainWindow)
                             BarButton(LineIcons.Close, tr("Close"), size = 24.dp, iconSize = 15.dp, onClick = onClose)
                         }
@@ -90,9 +93,7 @@ internal fun ExpressiveMiniStrip(
                 }
             }
         }
-        if (state.isLive) {
-            Text(tr("Live"), Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
-        } else if (track != null) {
+        if (track != null) {
             val duration = engine.durationMs ?: track.duration ?: 0L
             var seeking by remember { mutableStateOf<Float?>(null) }
             ThinSlider(

@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "השירים שהתחנות מכריזות עליהם יופיעו כאן.",
 "Copy artist and title": "העתקת האמן והשם",
 "Play the station": "ניגון התחנה",
-"Station": "תחנה"
+"Station": "תחנה",
+"Stations": "תחנות",
+"Songs heard": "שירים שנשמעו",
+"On air now": "בשידור עכשיו",
+"No song announced": "לא הוכרז שיר",
+"Find another station": "חיפוש תחנה אחרת"
 }

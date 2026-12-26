@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Itt jelennek meg az állomások által bejelentett dalok.",
 "Copy artist and title": "Előadó és cím másolása",
 "Play the station": "Az állomás lejátszása",
-"Station": "Állomás"
+"Station": "Állomás",
+"Stations": "Állomások",
+"Songs heard": "Hallott dalok",
+"On air now": "Most adásban",
+"No song announced": "Nincs bejelentett dal",
+"Find another station": "Másik állomás keresése"
 }

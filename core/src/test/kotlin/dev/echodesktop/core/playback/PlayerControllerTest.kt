@@ -201,6 +201,17 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `previous goes to the station before, however long this one has been playing`() {
+        val engine = FakeEngine()
+        val player = controller(engine).first
+        player.play("music", listOf(Track("station 1", "Harbour FM"), Track("station 2", "Blue Tram")), 1)
+        waitUntil { player.state.value.isLive && player.state.value.loadedTrack?.id == "station 2" }
+        engine.state.value = engine.state.value.copy(positionMs = 60_000)
+        player.previous()
+        waitUntil { player.state.value.loadedTrack?.id == "station 1" }
+    }
+
+    @Test
     fun `the song on air is shown, completed and kept`() {
         val engine = FakeEngine()
         val player = controller(engine).first

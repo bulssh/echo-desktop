@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Station jin gaanon ki jaankari denge, ve yahan dikhenge.",
 "Copy artist and title": "Artist aur title copy karein",
 "Play the station": "Station chalayein",
-"Station": "Station"
+"Station": "Station",
+"Stations": "Stations",
+"Songs heard": "Sune gaye gaane",
+"On air now": "Abhi on air",
+"No song announced": "Koi gaana announce nahin hua",
+"Find another station": "Doosra station khojein"
 }

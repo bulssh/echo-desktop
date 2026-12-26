@@ -71,15 +71,17 @@ enum class SidePanelTab {
 fun QueuePanel(player: PlayerController, tab: SidePanelTab = SidePanelTab.Queue, onTab: (SidePanelTab) -> Unit = {}, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
     val station = player.state.collectAsState().value.isStation
     val shown = tab.shownFor(station)
+    val stationLook = station && Look.material3
     Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Long words of some languages: the tabs scroll rather than push the close button out.
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) ChoiceGap else 2.dp)) {
-                SidePanelTab.offered(station).forEach { t -> ChoiceChip(selected = shown == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
+                if (stationLook) StationTabs(player)
+                else SidePanelTab.offered(station).forEach { t -> ChoiceChip(selected = shown == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
             }
             RoundButton(LineIcons.Close, tr("Close"), iconSize = 18.dp, onClick = onClose)
         }
-        when (shown) {
+        if (stationLook) StationPanel(player) else when (shown) {
             SidePanelTab.Queue -> QueueList(player)
             SidePanelTab.Lyrics -> lyrics()
             SidePanelTab.Info -> TrackDetails(player)
@@ -234,7 +236,8 @@ private fun SleepTimer(player: PlayerController) {
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->
             ChoiceChip(selected = false, onClick = { player.setSleepTimer(m * 60_000L) }, label = { Text("$m min") })
         }
-        ChoiceChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
+        // A station never ends.
+        if (!state.isStation) ChoiceChip(selected = state.sleepAtEndOfTrack, onClick = { player.sleepAtEndOfTrack() }, label = { Text(tr("End of track")) })
         var time by remember { mutableStateOf("") }
         val wait = dev.echodesktop.core.playback.SleepClock.delayUntil(time)
         EchoField(

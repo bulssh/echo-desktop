@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,17 +81,20 @@ internal fun ExpressiveNowPlaying(
             val columns = width >= 860.dp
             val left = (width * 0.48f).coerceAtMost(900.dp)
             // What the names, the wave and the buttons need under the cover.
-            val art = minOf(maxHeight - 72.dp - 268.dp, left - 120.dp).coerceIn(0.dp, 720.dp)
+            val station = state.isStation
+            // The name of a station may take two lines.
+            val art = minOf(maxHeight - 72.dp - (if (station) 300.dp else 268.dp), left - 120.dp).coerceIn(0.dp, 720.dp)
             val stacked = columns && art >= 130.dp
             Column(Modifier.fillMaxSize()) {
-                Header(width < 620.dp, state.isStation, { picker.value = true }, fullScreen, onFullScreen, onClose)
+                Header(width < 620.dp, if (station) player else null, { picker.value = true }, fullScreen, onFullScreen, onClose)
                 val cover = @Composable { size: Dp ->
                     if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(size))
+                    else if (station) CoverCarousel(player, track.shownCover(), size) { StationArt(state, size, playing = !engine.isPaused && shapedCover) }
                     else CoverCarousel(player, track.shownCover(), size) { MorphingCover(track.shownCover(), size, playing = !engine.isPaused && shapedCover) }
                 }
                 val panel = @Composable {
                     Box(Modifier.fillMaxSize().clip(PageShape).background(colors.surface).padding(horizontal = if (columns) 24.dp else 8.dp, vertical = 16.dp)) {
-                        when (fullPlayerTab.shownFor(state.isStation)) {
+                        if (station) StationPanel(player) else when (fullPlayerTab) {
                             SidePanelTab.Queue -> QueueList(player)
                             SidePanelTab.Lyrics -> lyrics(picker)
                             SidePanelTab.Info -> TrackDetails(player)
@@ -107,8 +111,11 @@ internal fun ExpressiveNowPlaying(
                             Column(Modifier.width(maxOf(art, 440.dp).coerceAtMost(left - 112.dp))) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     if (!stacked) cover(56.dp)
-                                    Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = true)
-                                    like()
+                                    if (station) StationNames(state, Modifier.weight(1f), large = true)
+                                    else {
+                                        Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = true)
+                                        like()
+                                    }
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 ExpressiveControls(player)
@@ -119,8 +126,11 @@ internal fun ExpressiveNowPlaying(
                 } else {
                     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         cover(if (this@BoxWithConstraints.maxHeight < 460.dp) 48.dp else 84.dp)
-                        Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = false)
-                        like()
+                        if (station) StationNames(state, Modifier.weight(1f), large = false)
+                        else {
+                            Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = false)
+                            like()
+                        }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) { panel() }
                     Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) { ExpressiveControls(player, small = this@BoxWithConstraints.maxHeight < 560.dp || width < 440.dp) }
@@ -131,15 +141,14 @@ internal fun ExpressiveNowPlaying(
 }
 
 @Composable
-private fun Header(narrow: Boolean, station: Boolean, onPickLyrics: () -> Unit, fullScreen: Boolean, onFullScreen: (Boolean) -> Unit, onClose: () -> Unit) {
-    val shown = fullPlayerTab.shownFor(station)
+private fun Header(narrow: Boolean, /** Plays a station. */ station: PlayerController?, onPickLyrics: () -> Unit, fullScreen: Boolean, onFullScreen: (Boolean) -> Unit, onClose: () -> Unit) {
     val tabs = @Composable { modifier: Modifier ->
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-            SidePanelTab.offered(station).forEach { t -> ChoiceChip(t == shown, { fullPlayerTab = t }, { Text(tr(t.name), Modifier.padding(horizontal = if (narrow) 0.dp else 14.dp), maxLines = 1) }) }
+        if (station != null) StationTabs(station, modifier) else Row(modifier, horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+            SidePanelTab.entries.forEach { t -> ChoiceChip(t == fullPlayerTab, { fullPlayerTab = t }, { Text(tr(t.name), Modifier.padding(horizontal = if (narrow) 0.dp else 14.dp), maxLines = 1) }) }
         }
     }
     val right = @Composable {
-        if (shown == SidePanelTab.Lyrics) RoundButton(LineIcons.Search, tr("Choose other lyrics"), size = 48.dp, iconSize = 24.dp, onClick = onPickLyrics)
+        if (station == null && fullPlayerTab == SidePanelTab.Lyrics) RoundButton(LineIcons.Search, tr("Choose other lyrics"), size = 48.dp, iconSize = 24.dp, onClick = onPickLyrics)
         RoundButton(
             if (fullScreen) LineIcons.ExitFullScreen else LineIcons.FullScreen, tr(if (fullScreen) "Exit full screen (Esc)" else "Full screen"),
             size = 48.dp, iconSize = 24.dp, onClick = { onFullScreen(!fullScreen) },
@@ -168,9 +177,12 @@ private fun Names(title: String, names: String, onOpenArtist: () -> Unit, modifi
     }
 }
 
-/** The cover, cut in a cookie on a second one that turns while music plays, back to a square on pause. */
+/**
+ * The cover, cut in a cookie on a second one that turns while music plays, back to a square on pause.
+ * A [logo] is laid whole on the turning one instead.
+ */
 @Composable
-internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean) {
+internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean, logo: Boolean = false) {
     val t by animateFloatAsState(if (playing) 1f else 0f, Springs.slow())
     val seen = LocalUiActive.current && !EnergySaver.active
     var angle by remember { mutableFloatStateOf(0f) }
@@ -193,7 +205,10 @@ internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         val shape = remember(t) { Shapes3.Square.towards(Shapes3.Cookie9, t) }
-        Cover(cover, if (small) size else size * (0.94f - 0.06f * t.coerceIn(0f, 1f)), shape = shape)
+        if (logo) {
+            val side = size * (0.94f - 0.26f * t.coerceIn(0f, 1f))
+            Cover(cover, side, shape = RoundedCornerShape(side * 0.22f), whole = true)
+        } else Cover(cover, if (small) size else size * (0.94f - 0.06f * t.coerceIn(0f, 1f)), shape = shape)
     }
 }
 
@@ -204,9 +219,10 @@ private const val TURN_SPEED = 0.06f
 @Composable
 internal fun ExpressiveControls(player: PlayerController, small: Boolean = false) {
     val state by player.state.collectAsState()
+    if (state.isStation) return StationControls(player, small)
     val engine by player.engineState.collectAsState()
     val track = state.loadedTrack ?: state.current?.track
-    val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
+    val duration = engine.durationMs ?: track?.duration ?: 0L
     var seeking by remember { mutableStateOf<Float?>(null) }
     val position = seeking?.let { (it * duration).toLong() } ?: state.positionMs(engine)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -227,11 +243,7 @@ internal fun ExpressiveControls(player: PlayerController, small: Boolean = false
             Row(Modifier.fillMaxWidth()) {
                 Text(formatDuration(position), Modifier.weight(1f), fontSize = TextSize.Small, color = muted)
                 Text(
-                    when {
-                        state.isLive -> tr("Live")
-                        duration <= 0 -> formatDuration(0)
-                        else -> "-" + formatDuration((duration - position).coerceAtLeast(0))
-                    },
+                    if (duration <= 0) formatDuration(0) else "-" + formatDuration((duration - position).coerceAtLeast(0)),
                     fontSize = TextSize.Small, color = muted,
                 )
             }

@@ -57,20 +57,7 @@ internal fun DrawScope.drawWaveTrack(value: Float, wave: Wave, fill: Color, rail
     val x = handle / 2 + value * (size.width - handle)
     if (enabled) {
         val end = x - handle / 2 - gap
-        if (end > line) {
-            val height = wave.height.value * 3.dp.toPx()
-            val length = WAVE_LENGTH.toPx()
-            val path = Path()
-            var px = line / 2
-            fun y(at: Float) = cy + height * sin(2 * PI * (at / length - wave.shift.value)).toFloat()
-            path.moveTo(px, y(px))
-            val step = 3.dp.toPx()
-            while (px < end - line / 2) {
-                px = (px + step).coerceAtMost(end - line / 2)
-                path.lineTo(px, y(px))
-            }
-            drawPath(path, fill, style = Stroke(line, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        drawWave(end, wave, fill)
         val tall = 20.dp.toPx()
         drawRoundRect(fill, Offset(x - handle / 2, cy - tall / 2), Size(handle, tall), CornerRadius(handle / 2))
     }
@@ -80,6 +67,27 @@ internal fun DrawScope.drawWaveTrack(value: Float, wave: Wave, fill: Color, rail
         if (enabled) drawCircle(fill, line / 2, Offset(size.width - line / 2, cy))
     }
 }
+
+/** The wave from the start to [end], its ends rounded. */
+private fun DrawScope.drawWave(end: Float, wave: Wave, fill: Color) {
+    val line = 4.dp.toPx()
+    if (end <= line) return
+    val height = wave.height.value * 3.dp.toPx()
+    val length = WAVE_LENGTH.toPx()
+    val path = Path()
+    var px = line / 2
+    fun y(at: Float) = size.height / 2 + height * sin(2 * PI * (at / length - wave.shift.value)).toFloat()
+    path.moveTo(px, y(px))
+    val step = 3.dp.toPx()
+    while (px < end - line / 2) {
+        px = (px + step).coerceAtMost(end - line / 2)
+        path.lineTo(px, y(px))
+    }
+    drawPath(path, fill, style = Stroke(line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** A live stream has no position: the wave covers the whole width, without a handle. */
+internal fun DrawScope.drawLiveWave(wave: Wave, fill: Color) = drawWave(size.width, wave, fill)
 
 /** Any other setting: a thick track cut by its handle. */
 internal fun DrawScope.drawThickTrack(value: Float, fill: Color, rail: Color, enabled: Boolean, held: Boolean) {

@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Les cançons que anuncien les emissores apareixeran aquí.",
 "Copy artist and title": "Copia l'artista i el títol",
 "Play the station": "Reprodueix l'emissora",
-"Station": "Emissora"
+"Station": "Emissora",
+"Stations": "Emissores",
+"Songs heard": "Cançons escoltades",
+"On air now": "Ara en antena",
+"No song announced": "Cap cançó anunciada",
+"Find another station": "Troba una altra emissora"
 }

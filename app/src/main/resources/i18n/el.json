@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Τα τραγούδια που ανακοινώνουν οι σταθμοί θα εμφανίζονται εδώ.",
 "Copy artist and title": "Αντιγραφή καλλιτέχνη και τίτλου",
 "Play the station": "Αναπαραγωγή του σταθμού",
-"Station": "Σταθμός"
+"Station": "Σταθμός",
+"Stations": "Σταθμοί",
+"Songs heard": "Τραγούδια που ακούστηκαν",
+"On air now": "Τώρα στον αέρα",
+"No song announced": "Δεν ανακοινώθηκε τραγούδι",
+"Find another station": "Βρείτε άλλον σταθμό"
 }

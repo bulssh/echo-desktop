@@ -19,4 +19,7 @@ object Signs {
     val Info by sign("info")
     val Code by sign("code")
     val Restart by sign("restart")
+    val Moon by sign("moon")
+    val MoonFilled by sign("moon-filled")
+    val Playing by sign("playing")
 }

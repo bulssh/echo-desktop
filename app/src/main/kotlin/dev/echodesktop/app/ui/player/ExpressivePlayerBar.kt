@@ -67,13 +67,15 @@ internal fun ExpressivePlayerBar(
     val engine by player.engineState.collectAsState()
     val track = state.shown
     var seeking by remember { mutableStateOf<Float?>(null) }
-    val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
+    val station = state.isStation
+    val duration = if (station) 0L else engine.durationMs ?: track?.duration ?: 0L
     val loading = state.isLoading || engine.isBuffering
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val narrow = maxWidth < PLAYER_NARROW_WIDTH
         val compact = maxWidth < 1080.dp
         Column(Modifier.fillMaxWidth().padding(horizontal = if (narrow) 12.dp else 24.dp)) {
-            PositionRow(state.isLive, seeking, state.positionMs(engine), duration, { seeking = it }, playing = track != null && !engine.isPaused) {
+            if (station) LiveLine(playing = !engine.isPaused, Modifier.padding(top = 4.dp), height = 24.dp)
+            else PositionRow(false, seeking, state.positionMs(engine), duration, { seeking = it }, playing = track != null && !engine.isPaused) {
                 seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
             }
             Row(
@@ -82,29 +84,30 @@ internal fun ExpressivePlayerBar(
             ) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TrackLine(track, state, if (narrow) 48.dp else 60.dp, onOpenNowPlaying, onOpenArtist, Modifier.weight(1f, fill = false))
-                    if (state.liked != null && !compact) {
+                    if (state.liked != null && !compact && !station) {
                         BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"), size = 44.dp, iconSize = 24.dp) { player.toggleLike() }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!narrow) BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, size = 44.dp, iconSize = 22.dp) { player.setShuffle(!state.shuffle) }
+                    if (!narrow && station) StationHeart(player, state, 44.dp, filled = false)
+                    else if (!narrow) BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, size = 44.dp, iconSize = 22.dp) { player.setShuffle(!state.shuffle) }
                     TransportGroup(
                         engine.isPaused, loading, state.canNext, player::previous, player::togglePlay, player::next,
                         height = if (narrow) 40.dp else 56.dp, playWidth = if (narrow) 56.dp else 96.dp, gap = if (narrow) 4.dp else 8.dp,
                     )
-                    if (!narrow) RepeatButton(state, player)
+                    if (!narrow && station) SleepButton(player, 44.dp, filled = false) else if (!narrow) RepeatButton(state, player)
                 }
                 Row(
                     if (narrow) Modifier else Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
                 ) {
                     if (!compact) BarButton(Signs.Equalizer, tr("Audio effects"), size = 44.dp, iconSize = 22.dp, active = effectsOpen.takeIf { it }, onClick = onEffects)
-                    if (!narrow && !state.isStation) BarButton(Signs.Lyrics, tr("Lyrics"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Lyrics).takeIf { it }) { onPanel(SidePanelTab.Lyrics) }
-                    BarButton(Signs.Queue, tr("Queue"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Queue).takeIf { it }) { onPanel(SidePanelTab.Queue) }
+                    if (!narrow && !station) BarButton(Signs.Lyrics, tr("Lyrics"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Lyrics).takeIf { it }) { onPanel(SidePanelTab.Lyrics) }
+                    BarButton(if (station) LineIcons.Radio else Signs.Queue, tr(if (station) "Stations" else "Queue"), size = 44.dp, iconSize = 22.dp, active = (panel == SidePanelTab.Queue).takeIf { it }) { onPanel(SidePanelTab.Queue) }
                     if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player"), size = 44.dp, iconSize = 22.dp, onClick = onMiniPlayer)
                     MoreMenu(
-                        state, player, volume, onVolume, transport = narrow, likeAndDownload = true, trackMix = true, volumeSlider = narrow,
-                        onMiniPlayer = onMiniPlayer, onOpenNowPlaying = onOpenNowPlaying, onDownload = onDownload, downloaded = downloaded,
+                        state, player, volume, onVolume, transport = narrow && !station, likeAndDownload = true, trackMix = !station, volumeSlider = narrow,
+                        onMiniPlayer = onMiniPlayer, onOpenNowPlaying = onOpenNowPlaying, onDownload = onDownload.takeIf { !station }, downloaded = downloaded,
                     )
                     if (!narrow) {
                         BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume"), size = 40.dp, iconSize = 22.dp) { onVolume(if (volume == 0) 70 else 0) }
@@ -143,7 +146,7 @@ private fun TrackLine(track: Track?, state: PlayerUiState, cover: Dp, onOpen: ()
                 Icon(LineIcons.Music, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
             }
         } else {
-            Cover(track.shownCover(), cover, Modifier.clickable(onClick = onOpen), shape = shape)
+            Box(Modifier.clickable(onClick = onOpen)) { if (state.isStation) StationArt(state, cover, playing = false, square = true) else Cover(track.shownCover(), cover, shape = shape) }
         }
         AnimatedContent(
             track to state.byline, Modifier.weight(1f, fill = false), contentKey = { (shown, _) -> shown?.let { it.id to it.title } },

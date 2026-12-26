@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Die von den Sendern angekündigten Titel erscheinen hier.",
 "Copy artist and title": "Künstler und Titel kopieren",
 "Play the station": "Sender abspielen",
-"Station": "Sender"
+"Station": "Sender",
+"Stations": "Sender",
+"Songs heard": "Gehörte Titel",
+"On air now": "Läuft gerade",
+"No song announced": "Kein Titel angekündigt",
+"Find another station": "Anderen Sender finden"
 }

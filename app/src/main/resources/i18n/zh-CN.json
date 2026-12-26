@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "电台播报的歌曲会显示在这里。",
 "Copy artist and title": "复制艺人和歌名",
 "Play the station": "播放此电台",
-"Station": "电台"
+"Station": "电台",
+"Stations": "电台列表",
+"Songs heard": "听过的歌曲",
+"On air now": "正在播出",
+"No song announced": "未公布歌曲",
+"Find another station": "查找其他电台"
 }

@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Asemien ilmoittamat kappaleet näkyvät täällä.",
 "Copy artist and title": "Kopioi esittäjä ja nimi",
 "Play the station": "Toista asema",
-"Station": "Asema"
+"Station": "Asema",
+"Stations": "Asemat",
+"Songs heard": "Kuullut kappaleet",
+"On air now": "Nyt lähetyksessä",
+"No song announced": "Kappaletta ei ilmoitettu",
+"Find another station": "Etsi toinen asema"
 }

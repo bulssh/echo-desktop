@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Tu sa objavia skladby, ktoré stanice ohlásia.",
 "Copy artist and title": "Kopírovať interpreta a názov",
 "Play the station": "Prehrať stanicu",
-"Station": "Stanica"
+"Station": "Stanica",
+"Stations": "Stanice",
+"Songs heard": "Počuté skladby",
+"On air now": "Práve vo vysielaní",
+"No song announced": "Žiadna skladba nie je ohlásená",
+"Find another station": "Nájsť inú stanicu"
 }

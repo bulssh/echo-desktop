@@ -31,6 +31,7 @@ import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.LocalSongSearch
+import dev.echodesktop.app.ui.SongSearch
 import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.ItemAction
@@ -130,22 +131,25 @@ internal fun HeardHistory(player: PlayerController, heard: List<HeardSong>, acti
 internal fun HeardRow(entry: HeardSong, first: Boolean, last: Boolean, onStation: (() -> Unit)?) {
     val song = entry.song
     val search = LocalSongSearch.current
-    val names = listOfNotNull(song.artist, song.title).joinToString(" - ")
     TrackRow(
         Track(
             "heard", song.title, artists = listOfNotNull(song.artist).map { Artist("", it) }, cover = song.cover ?: entry.station.track.cover,
             album = Album("", entry.station.track.title),
         ),
         null, isCurrent = false, onClick = { search?.run?.invoke(song.query) },
-        actions = listOfNotNull(
-            search?.let { ItemAction(tr("Search in {}", it.source), LineIcons.Search) { it.run(song.query) } },
-            onStation?.let { ItemAction(tr("Play the station"), LineIcons.Radio, run = it) },
-            ItemAction(tr("Copy artist and title"), LineIcons.Link) { copyText(names) },
-        ),
+        actions = heardActions(entry, search, onStation),
         showAlbum = onStation != null, numbered = false, first = first, last = last,
-        end = timeFormat.format(Instant.ofEpochMilli(entry.heardAt).atZone(ZoneId.systemDefault())),
+        end = heardTime(entry),
     )
 }
+
+internal fun heardActions(entry: HeardSong, search: SongSearch?, onStation: (() -> Unit)?): List<ItemAction> = listOfNotNull(
+    search?.let { ItemAction(tr("Search in {}", it.source), LineIcons.Search) { it.run(entry.song.query) } },
+    onStation?.let { ItemAction(tr("Play the station"), LineIcons.Radio, run = it) },
+    ItemAction(tr("Copy artist and title"), LineIcons.Link) { copyText(listOfNotNull(entry.song.artist, entry.song.title).joinToString(" - ")) },
+)
+
+internal fun heardTime(entry: HeardSong): String = timeFormat.format(Instant.ofEpochMilli(entry.heardAt).atZone(ZoneId.systemDefault()))
 
 private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)

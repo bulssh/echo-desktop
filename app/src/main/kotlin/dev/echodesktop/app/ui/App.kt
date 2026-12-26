@@ -108,7 +108,15 @@ fun keepLyricsFor(container: AppContainer): (java.io.File) -> Boolean = { file -
 fun App(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
     val sources by container.extensions.music.collectAsState()
     val songSearch by androidx.compose.runtime.produceState<SongSearch?>(null, sources) { value = actions.songSearch() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSongSearch provides songSearch) {
+    // The home page of the source has the field that searches all its stations.
+    val stations = remember(actions, navigator) {
+        StationActions(actions) { source ->
+            container.extensions.music.value.firstOrNull { it.id == source }?.let(container.extensions::select)
+            actions.nowPlayingOpen.value = false
+            navigator.root(Screen.Home)
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSongSearch provides songSearch, LocalStationActions provides stations) {
         MainWindow(container, navigator, actions, themeStore, searchHistory)
     }
 }
@@ -129,7 +137,9 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     val effectsShortcut = remember(navigator) { EffectsShortcut(navigator) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
-    val shownTab = panelTab.shownFor(playerState?.value?.isStation == true)
+    val station = playerState?.value?.isStation == true
+    // In Material 3 the whole panel belongs to the station, whatever the tab left open for songs.
+    val shownTab = if (station && Look.material3) SidePanelTab.Queue else panelTab.shownFor(station)
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {

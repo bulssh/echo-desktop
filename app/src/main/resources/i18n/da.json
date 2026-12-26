@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "De sange, stationerne oplyser, vises her.",
 "Copy artist and title": "Kopiér kunstner og titel",
 "Play the station": "Afspil stationen",
-"Station": "Station"
+"Station": "Station",
+"Stations": "Stationer",
+"Songs heard": "Hørte sange",
+"On air now": "Spilles nu",
+"No song announced": "Ingen sang oplyst",
+"Find another station": "Find en anden station"
 }

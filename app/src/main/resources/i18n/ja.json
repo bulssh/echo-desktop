@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "放送局が知らせる曲がここに表示されます。",
 "Copy artist and title": "アーティストとタイトルをコピー",
 "Play the station": "この局を再生",
-"Station": "放送局"
+"Station": "放送局",
+"Stations": "放送局",
+"Songs heard": "聴いた曲",
+"On air now": "放送中",
+"No song announced": "曲名の案内なし",
+"Find another station": "別の放送局を探す"
 }
