@@ -11,6 +11,7 @@ import dev.echodesktop.app.i18n.I18n
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.ExtensionType
@@ -165,6 +166,13 @@ class LayoutShotsTest {
     /** What only the Material 3 look has: pages of the settings, wide menu, side panel, another colour. */
     private fun material3Pages(out: File, container: AppContainer, navigator: Navigator, failures: MutableList<String>, app: @Composable () -> Unit) {
         val store = container.settings.app
+        // A new installation: the notice that offers the other look.
+        store.putString(Look.KEY, AppStyle.Material3.key)
+        store.putBoolean(Look.KEY_OFFER, true)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+        shot(out, "style-offer", 1280, 800, failures, app)
+        shot(out, "style-offer-small", 480, 360, failures, app)
+        store.putBoolean(Look.KEY_OFFER, false)
         Snapshot.withMutableSnapshot { navigator.root(Screen.Settings) }
         for (page in SettingsPage.entries) {
             Snapshot.withMutableSnapshot { SettingsPage.current = page }
@@ -186,10 +194,15 @@ class LayoutShotsTest {
         container.player?.seekTo(2_200)
     }
 
-    /** One cover of each kind, in light and dark. */
+    /** One cover of each kind, the shapes of a row and the music sources, in light and dark. */
     private fun coverShapes(out: File, tracks: List<Track>, store: ThemeStore, failures: MutableList<String>) {
         val covers = tracks.map { it.cover }
+        // A playlist without a picture of its own, and the liked tracks.
+        val plain = Playlist("plain", "Rock", isEditable = true, cover = null, subtitle = "12 tracks")
+        dev.echodesktop.app.ui.components.PlaylistCovers.install(Files.createTempDirectory("echo-covers").toFile()) { _, _ -> tracks }
+        if (kotlinx.coroutines.runBlocking { dev.echodesktop.app.ui.components.PlaylistCovers.prepare("test", plain) } == null) failures += "no cover made for a playlist"
         val items = listOfNotNull(
+            plain,
             tracks.firstNotNullOfOrNull { it.album },
             Playlist("p", "Sunday", isEditable = false, cover = covers[2], subtitle = "41 tracks"),
             Playlist("q", "A playlist with a name far too long for its card", isEditable = false, cover = covers[3], subtitle = "80 tracks"),
@@ -199,13 +212,20 @@ class LayoutShotsTest {
         )
         for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
             store.setMode(mode)
-            shot(out, "$mode-covers", 1280, 280, failures) {
+            shot(out, "$mode-covers", 1300, 880, failures) {
                 EchoTheme(store.settings.value, true) {
-                    androidx.compose.material3.Surface {
+                    androidx.compose.material3.Surface { androidx.compose.foundation.layout.Column {
                         androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                            items.forEach { dev.echodesktop.app.ui.components.MediaCard(it, {}, emptyList()) }
+                            items.forEach { dev.echodesktop.app.ui.components.MediaCard(it, {}, emptyList(), extensionId = "test") }
                         }
-                    }
+                        val row = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+                        for (kind in listOf(tracks.take(7), tracks.mapNotNull { it.album }.take(7))) androidx.compose.foundation.layout.Row(horizontalArrangement = row) {
+                            kind.forEachIndexed { place, item -> dev.echodesktop.app.ui.components.MediaCard(item, {}, emptyList(), place = place) }
+                        }
+                        for (size in listOf(88.dp, 44.dp)) androidx.compose.foundation.layout.Row(horizontalArrangement = row) {
+                            for (name in listOf("Spotify", "Deezer", "Youtube Music", "Radio Browser", "Unified", "Offline", "Jellyfin")) dev.echodesktop.app.ui.m3.ServiceBadge(name, "", size)
+                        }
+                    } }
                 }
             }
         }
@@ -242,7 +262,12 @@ class LayoutShotsTest {
                 }
             }
             shot(out, "$mode-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
-                EchoTheme(theme, true) { MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}) }
+                EchoTheme(theme, true) {
+                    // Stretches the strip as the area that moves the real window does.
+                    MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
+                    })
+                }
             }
         }
         store.setMode(ThemeMode.Glass)

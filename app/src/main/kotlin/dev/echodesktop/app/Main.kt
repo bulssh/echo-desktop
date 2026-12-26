@@ -433,16 +433,7 @@ fun main(args: Array<String>) {
                     requests.forEach { LaunchHandler.handle(it, container, navigator, actions, window) }
                 }
             }
-            // Optional: the whole interface takes the dominant colour of the current cover.
-            val settingsVersion by container.settings.app.changes.collectAsState()
-            val coverColours = remember(settingsVersion) { container.settings.app.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false }
-            val playing = container.player?.state?.collectAsState()?.value
-            val cover = (playing?.loadedTrack ?: playing?.current?.track)?.cover
-            var coverAccent by remember { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
-            LaunchedEffect(cover, coverColours) {
-                coverAccent = if (coverColours && cover != null) dev.echodesktop.app.ui.player.Palette.dominant(cover) else null
-            }
-            val shownTheme = coverAccent?.let { theme.copy(accent = it) } ?: theme
+            val shownTheme = dev.echodesktop.app.ui.withCoverColours(theme, container)
             val uiActive = windowVisible && !windowState.isMinimized
             androidx.compose.runtime.CompositionLocalProvider(dev.echodesktop.app.ui.components.LocalUiActive provides uiActive) {
             typing.Watch {
@@ -470,6 +461,7 @@ fun main(args: Array<String>) {
         val mini by actions.miniPlayerOpen.collectAsState()
         LaunchedEffect(mini) { Telemetry.feature("mini_player", mini) }
         if (mini && container.player != null) {
+            val miniTheme = dev.echodesktop.app.ui.withCoverColours(theme, container)
             val closeMini: () -> Unit = {
                 actions.miniPlayerOpen.value = false
                 // Closing the mini player while the main window is hidden is like closing the main window.
@@ -497,7 +489,7 @@ fun main(args: Array<String>) {
                 Telemetry.feature("mini_player_lyrics", miniLyrics)
                 onDispose { Telemetry.feature("mini_player_lyrics", false) }
             }
-            val pane = dev.echodesktop.app.ui.player.miniPaneColor(dev.echodesktop.app.ui.colorScheme(theme, isSystemInDarkTheme()))
+            val pane = dev.echodesktop.app.ui.player.miniPaneColor(dev.echodesktop.app.ui.colorScheme(miniTheme, isSystemInDarkTheme()))
             // A window cannot switch transparency once shown: another one takes over when the lyrics strip opens or closes.
             dev.echodesktop.app.ui.player.MiniPlayerWindowHost(
                 miniWindows,
@@ -506,7 +498,7 @@ fun main(args: Array<String>) {
                 pane = pane,
                 onClose = closeMini,
             ) { miniWindow ->
-                EchoTheme(theme, isSystemInDarkTheme()) {
+                EchoTheme(miniTheme, isSystemInDarkTheme()) {
                     val edge = dev.echodesktop.app.ui.player.miniEdgeColor(androidx.compose.material3.MaterialTheme.colorScheme)
                     if (!miniWindow.lyrics) LaunchedEffect(edge) { dev.echodesktop.app.ui.WindowsTitleBar.roundFrameless(window, edge) }
                     val lyricsSources by container.extensions.lyrics.collectAsState()

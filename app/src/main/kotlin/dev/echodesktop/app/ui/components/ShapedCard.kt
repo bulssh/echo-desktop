@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,10 +34,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Radio
+import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.m3.MorphIconButton
@@ -53,14 +58,40 @@ internal fun kindShape(item: EchoMediaItem, square: Shape = Corners.Card): Shape
     else -> square
 }
 
+/** In a row, each [place] has its own shape: tracks take one of these, albums one of [ALBUM_CORNERS]. */
+private val trackShapes by lazy { listOf(Shapes3.Sunny, Shapes3.Cookie4, Shapes3.Cookie6, Shapes3.SoftBurst, Shapes3.Cookie7) }
+
+/** Corners in percent of the side, from the top start one, clockwise. */
+private val ALBUM_CORNERS = listOf(
+    listOf(31, 50, 31, 50), listOf(50, 50, 50, 50), listOf(50, 16, 50, 16), listOf(16, 50, 50, 50),
+    listOf(16, 50, 16, 50), listOf(50, 50, 16, 50), listOf(31, 31, 31, 31),
+)
+private const val SQUARE_CORNER = 16f
+
+/** Shape of an album in a row, [open] of the way to the plain rounded square that shows more of the picture. */
+private fun albumShape(place: Int, open: Float): Shape {
+    val (a, b, c, d) = ALBUM_CORNERS[place % ALBUM_CORNERS.size].map { CornerSize((it + (SQUARE_CORNER - it) * open).roundToInt().coerceIn(0, 50)) }
+    return RoundedCornerShape(a, b, c, d)
+}
+
+@Composable
+private fun shapeInRow(item: EchoMediaItem, place: Int, hovered: Boolean): Shape {
+    val open by animateFloatAsState(if (hovered && item is Album) 1f else 0f, Springs.slow())
+    return when (item) {
+        is Album -> remember(place, open) { albumShape(place, open) }
+        is Track -> trackShapes[place % trackShapes.size]
+        else -> remember(item) { kindShape(item) }
+    }
+}
+
 /** Card of a row or a grid: shaped cover, then its name in the middle. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp, onPlay: (() -> Unit)?, extensionId: String? = null) {
+internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp, place: Int?, extensionId: String?, onPlay: (() -> Unit)?) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
-    val shape = remember(item) { kindShape(item) }
+    val shape = if (place == null) remember(item) { kindShape(item) } else shapeInRow(item, place, hovered)
     val zoom by animateFloatAsState(if (hovered) 1.06f else 1f, Springs.slow())
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
@@ -69,7 +100,7 @@ internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box {
-                // The picture grows inside its shape, which stays still.
+                // The picture grows inside its shape.
                 Box(Modifier.size(width).clip(shape).indication(interaction, ripple())) {
                     Cover(PlaylistCovers.coverOf(extensionId, item), width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape)
                 }

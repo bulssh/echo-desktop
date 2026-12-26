@@ -132,19 +132,8 @@ fun WindowScope.MiniPlayer(
     val edge = miniEdgeColor(colors)
     val pane = miniPaneColor(colors)
     // Without lyrics the window is opaque: every pixel is painted, even if it is a little larger than the strip.
-    val joined = Look.material3 && lyrics != null
-    Column(
-        Modifier.fillMaxSize().then(if (joined) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier)
-            .then(if (lyrics == null || joined) Modifier.background(pane) else Modifier),
-    ) {
-        if (joined) {
-            // Material 3: the lines are in a pane of the player, not over the desktop.
-            WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
-                Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 10.dp).clip(Corners.Card).background(colors.surface)) {
-                    MiniLyrics(player, lyrics, null, Modifier.fillMaxSize().padding(horizontal = 14.dp))
-                }
-            }
-        } else if (lyrics != null) {
+    Column(Modifier.fillMaxSize().then(if (lyrics == null) Modifier.background(pane) else Modifier)) {
+        if (lyrics != null) {
             WindowDraggableArea(Modifier.fillMaxWidth().height(MiniLyricsHeight)) {
                 MiniLyrics(player, lyrics, window, Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp))
             }
@@ -152,7 +141,7 @@ fun WindowScope.MiniPlayer(
         MiniStrip(
             player, showsCover, notice, lyricsOpen = lyrics != null,
             onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose,
-            Modifier.then(if (lyrics != null && !joined) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
+            Modifier.then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
             draggable = { content -> WindowDraggableArea(Modifier.fillMaxSize()) { content() } },
             volumeButton = { MiniVolumeButton(volume, onVolume) },
         )
@@ -304,9 +293,8 @@ private fun rememberLyricInk(window: java.awt.Window): LyricInk {
  * Lyrics without times cannot follow the voice: they say so, and are scrolled by hand.
  */
 @Composable
-private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window?, modifier: Modifier) {
-    // No window: the lines have a background of their own.
-    val ink = if (window != null) rememberLyricInk(window) else LyricInk(MaterialTheme.colorScheme.onSurface, Color.Transparent)
+private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: java.awt.Window, modifier: Modifier) {
+    val ink = rememberLyricInk(window)
     val lines = lyrics.lines
     val timed = remember(lines) { lines?.any { it.startTime >= 0 } == true }
     var current by remember(lines) { androidx.compose.runtime.mutableIntStateOf(-1) }
@@ -347,7 +335,8 @@ internal fun MiniLyricLines(
     words: List<List<Lyrics.Item>>? = null,
     clock: LyricClock? = null,
 ) {
-    val light = if (Look.material3) lyricLight() else null
+    // The theme says nothing of what is behind the lines: the words follow the ink, not its colours.
+    val light = if (Look.material3) remember(ink) { LyricLight(ink.text.copy(alpha = 0.6f), ink.text, ink.text) } else null
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var placed by remember(lines) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(lines, current) {
@@ -372,7 +361,7 @@ internal fun MiniLyricLines(
             val style = androidx.compose.ui.text.TextStyle(
                 fontSize = 14.sp,
                 fontWeight = if (sung) FontWeight(700) else FontWeight(500),
-                color = if (light == null) ink.text else if (sung) light.sung else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ink.text,
                 shadow = ink.shadow, lineHeight = 18.sp, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily,
             )
             Box(

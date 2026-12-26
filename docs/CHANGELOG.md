@@ -9,12 +9,19 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Pochettes des playlists** : une playlist sans vraie image, que le service représente par une couleur unie et son nom, est montrée avec les pochettes de ses titres. « Coups de cœur » garde la sienne, et rien n'est modifié sur le service.
 - **Première ouverture** : une nouvelle installation s'ouvre avec le style Material 3 et propose, dans un petit avis en haut, de choisir l'autre style ou d'ignorer. Une installation existante garde son style.
 
+### Modifié
+- **Pochettes du style Material 3** : dans les rangées de titres et d'albums, comme « Mixes inspirés par » et « Nouveautés pour toi », chaque place a sa propre forme. Au survol, celle d'un album s'ouvre pour montrer plus de l'image.
+- **Icônes des sources du style Material 3** : dans le menu latéral et la liste des sources, un signe redessiné remplace le logo du service, avec une forme et une teinte pour chacun.
+- **Mini-lecteur du style Material 3** : les paroles flottent sur le bureau, sans fond, comme dans le style Light.
+
 ### Corrigé
 - **Curseurs** (son, avancement, égaliseur) : le contour ne reste plus après un clic. Il n'apparaît que pour un curseur atteint avec `Tab`.
 - **Accueil Deezer** : « Nouveautés pour toi » avant Flow aussi dans l'onglet Deezer d'Unified.
 - **Paroles mot par mot** : l'écoute de la voix rend plus vite la mémoire qu'elle utilise.
 - **Mémoire** : la réserve d'images de la carte graphique est limitée à 96 Mo au lieu de 256.
 - **Paroles d'une autre chanson, parfois dans une autre langue** : une source qui ne donne que le titre peut répondre avec un homonyme. Son texte est maintenant comparé à celui d'une source qui nomme l'artiste. S'ils diffèrent, Echo affiche les bonnes paroles, synchronisées si elles existent, sinon en texte simple. Vaut pour les deux styles et pour les nouveaux téléchargements ; les paroles choisies à la main ou déjà enregistrées ne changent pas.
+- **Mini-lecteur du style Material 3** : la ligne de lecture ne passe plus sur la pochette et les boutons.
+- **Mini-lecteur** : il prend les couleurs de la pochette en cours, comme la fenêtre principale, quand ce réglage est actif.
 
 ## [0.7.0](releases/v0.7.0.md)
 

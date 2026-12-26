@@ -64,6 +64,10 @@ object PlaylistCovers {
         return made[key]?.let { if (small) it.first else it.second } ?: item.cover
     }
 
+    /** The cover that [coverOf] shows once everything is known; null when that of the service stays. */
+    internal suspend fun prepare(extensionId: String, playlist: Playlist): ImageHolder? =
+        key(extensionId, playlist).let { look(it, extensionId, playlist); made[it]?.second }
+
     private suspend fun look(key: String, extensionId: String, playlist: Playlist) {
         val dir = folder ?: return
         if (key in seen) return

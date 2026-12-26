@@ -54,13 +54,13 @@ import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.echodesktop.app.AppInfo
 import dev.echodesktop.app.i18n.tr
-import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.VinylMark
 import dev.echodesktop.app.ui.components.menuItems
+import dev.echodesktop.app.ui.m3.ServiceBadge
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.Springs
@@ -177,7 +177,7 @@ private fun WideItem(d: Destination, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Music source in use, on a cookie; a click lists the others. */
+/** Music source in use, with its own shape; a click lists the others. */
 @Composable
 private fun SourceBadge(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, expanded: Boolean) {
     var open by remember { mutableStateOf(false) }
@@ -186,9 +186,9 @@ private fun SourceBadge(current: MusicExtension?, list: List<MusicExtension>, on
     Box(Modifier.padding(horizontal = if (expanded) 16.dp else 4.dp)) {
         val click = Modifier.clip(RoundedCornerShape(24.dp)).clickable(enabled = list.size > 1, onClickLabel = tr("Music source · change")) { open = true }.padding(8.dp)
         val badge = @Composable {
-            Box(Modifier.size(44.dp).clip(Shapes3.Cookie9).background(if (current != null) colors.tertiaryContainer else colors.errorContainer), contentAlignment = Alignment.Center) {
-                if (current?.metadata?.icon != null) Cover(current.metadata.icon, 22.dp, circle = true)
-                else Icon(LineIcons.Music, null, Modifier.size(20.dp), tint = if (current != null) colors.onTertiaryContainer else colors.onErrorContainer)
+            if (current != null) ServiceBadge(current.name, current.id, 44.dp)
+            else Box(Modifier.size(44.dp).clip(Shapes3.Cookie9).background(colors.errorContainer), contentAlignment = Alignment.Center) {
+                Icon(LineIcons.Music, null, Modifier.size(20.dp), tint = colors.onErrorContainer)
             }
         }
         if (expanded) {
@@ -209,7 +209,7 @@ private fun SourceBadge(current: MusicExtension?, list: List<MusicExtension>, on
             list.forEach { ext ->
                 DropdownMenuItem(
                     text = { MenuText(ext.name) },
-                    leadingIcon = { Cover(ext.metadata.icon, 24.dp, circle = true) },
+                    leadingIcon = { ServiceBadge(ext.name, ext.id, 32.dp) },
                     trailingIcon = { if (ext.id == current?.id) Icon(LineIcons.Check, null, Modifier.size(18.dp)) },
                     onClick = { open = false; onSelect(ext) },
                 )
