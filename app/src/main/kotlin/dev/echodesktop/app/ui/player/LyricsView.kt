@@ -265,6 +265,7 @@ fun rememberTrackLyrics(
             track(item.extensionId, track)
             this["found"] = found != null
             this["from"] = found?.source
+            this["video"] = video
             this["synced"] = found?.lines?.any { it.startTime > 0 }
             this["lines"] = found?.lines?.size
             durationMs = (System.nanoTime() - start) / 1_000_000

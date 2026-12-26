@@ -137,10 +137,11 @@ Suffixes : `_ms` durées, `_mb` et `_bytes` tailles, `_pct` pourcentages (`cpu_c
 | `extension.uninstalled` | 1 | Extension désinstallée | `extension`, `delete_data` |
 | `network.request` | 1 | Requête HTTP du client d'Echo (secrets masqués) | `method`, `host`, `url`, `status`, `protocol`, `dns_ms`, `connect_ms`, `tls_ms`, `ttfb_ms`, `received_bytes`, `sent_bytes`, `purpose`, `reused_connection`, `error` |
 | `network.stream_resumed` | 1 | Flux audio coupé par le serveur puis repris | `written_bytes`, `attempt` |
+| `network.stream_refused` | 1 | Flux audio refusé par le serveur | `host`, `status`, `details` |
 | `download.requested` | 1 | Téléchargement demandé | `source`, `tracks`, `added`, `quality` |
 | `download.state` | 1 | Téléchargement : changement d'état ou d'étape | `title`, `artists`, `source`, `status`, `step`, `previous`, `file`, `size_bytes`, `quality`, `speed_kb_s` |
 | `library.scan` | 1 | Analyse de la bibliothèque locale | `files`, `errors`, `folder` |
-| `lyrics.result` | 1 | Paroles cherchées | `found`, `from`, `synced`, `lines`, `title` |
+| `lyrics.result` | 1 | Paroles cherchées | `found`, `from`, `synced`, `video`, `lines`, `title` |
 | `error.uncaught` | 1 | Exception non rattrapée | `breadcrumbs` |
 | `error.reported` | 1 | Erreur montrée à l'utilisateur | `breadcrumbs` |
 | `tracer.settings` | 1 | Réglages de la télémétrie modifiés | `enabled`, `recording`, `listening`, `trace`, `sample_ms`, `experiment` |
