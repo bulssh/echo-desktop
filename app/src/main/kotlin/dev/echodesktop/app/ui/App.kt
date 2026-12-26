@@ -119,6 +119,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val effectsShortcut = remember(navigator) { EffectsShortcut(navigator) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val playerState = container.player?.state?.collectAsState()
+    val shownTab = panelTab.shownFor(playerState?.value?.isStation == true)
     val currentTrackId = playerState?.value?.current?.track?.id
 
     LaunchedEffect(Unit) {
@@ -212,8 +213,8 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                         { actions.download(item.extensionId, item.track) }
                     },
                     downloaded = currentTrackId != null && availability.isLocal(currentTrackId, false),
-                    panel = panelTab.takeIf { showQueue },
-                    onPanel = { tab -> showQueue = !(showQueue && panelTab == tab); panelTab = tab },
+                    panel = shownTab.takeIf { showQueue },
+                    onPanel = { tab -> showQueue = !(showQueue && shownTab == tab); panelTab = tab },
                     effectsOpen = effectsShortcut.isOpen, onEffects = effectsShortcut::toggle,
                 )
             }

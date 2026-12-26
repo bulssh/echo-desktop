@@ -19,6 +19,7 @@ import dev.brahmkshatriya.echo.common.models.NetworkRequest
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Streamable.Media.Companion.toServerMedia
+import dev.brahmkshatriya.echo.common.models.Streamable.Source.Companion.toSource
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.models.User
 import dev.brahmkshatriya.echo.common.settings.Setting
@@ -94,7 +95,8 @@ class PlayerControllerTest {
                 duration = track.duration.takeIf { track.id != "length only in lists" },
             )
         override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media =
-            "https://example.invalid/${streamable.id}".toServerMedia()
+            if ("station" in streamable.id) Streamable.Media.Server(listOf("https://example.invalid/${streamable.id}".toSource(isLive = true)), false)
+            else "https://example.invalid/${streamable.id}".toServerMedia()
         override suspend fun loadFeed(track: Track): Feed<Shelf>? = null
         override suspend fun getChapters(track: Track) = chapters
     }
@@ -169,6 +171,27 @@ class PlayerControllerTest {
         assertEquals(false, player.state.value.liked)
         player.next()
         waitUntil { player.state.value.liked == true }
+    }
+
+    @Test
+    fun `a radio station is known before its stream is loaded`() {
+        val player = controller(FakeEngine()).first
+        val song = Track("a", "A", artists = listOf(Artist("x", "X")))
+        val seen = CopyOnWriteArrayList<Boolean>()
+        val watch = scope.launch { player.state.collect { if (it.current?.track?.id == "station") seen += it.isStation } }
+        player.play("music", listOf(Track("station", "Harbour FM"), song))
+        waitUntil { player.state.value.isLive }
+        assertTrue(player.state.value.isStation)
+        waitUntil { seen.isNotEmpty() }
+        assertTrue(seen.all { it }, seen.toString())
+        watch.cancel()
+        player.next()
+        waitUntil { player.state.value.loadedTrack?.id == "a" }
+        assertEquals(false, player.state.value.isStation)
+        // A song without any detail is no station once its stream is known.
+        player.play("music", listOf(Track("bare", "Bare")))
+        waitUntil { player.state.value.current?.track?.id == "bare" && player.state.value.soundSource != null }
+        assertEquals(false, player.state.value.isStation)
     }
 
     @Test

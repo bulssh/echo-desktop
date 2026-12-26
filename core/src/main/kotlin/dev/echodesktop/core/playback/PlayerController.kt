@@ -81,6 +81,13 @@ data class PlayerUiState(
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
+    /**
+     * The current item is a radio station: nothing to sing along to, so no lyrics are offered. Before its stream is
+     * known (loading, or a queue brought back by a restart), a track with neither artist nor duration is taken for one.
+     */
+    val isStation: Boolean
+        get() = isLive || (soundSource == null && current?.track?.let { it.artists.isEmpty() && (it.duration ?: 0) <= 0 } == true)
+
     /** Position to show: the one of [engine], or where playback will start while nothing is loaded. */
     fun positionMs(engine: EngineState): Long = if (engine.isIdle) resumeMs else engine.positionMs
 

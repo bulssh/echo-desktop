@@ -5,7 +5,11 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ## Prochaine version
 
+### Modifié
+- **Radios sans paroles** : pendant une station, Echo ne propose plus l'onglet ni le bouton « Paroles », dans les deux styles, et n'en cherche plus. Le panneau et le grand lecteur montrent la file d'attente ; le mini lecteur referme ses paroles. Tout revient au titre suivant, comme on l'avait laissé.
+
 ### Corrigé
+- **Bloc « Reprendre »** : plus de point isolé devant « 1 / 18 » quand le titre n'a pas d'artiste.
 - **Pochettes manquantes** : la recherche d'une autre pochette sur Deezer lit maintenant les bons onglets de résultats. Si Deezer n'en a aucune, les autres sources installées sont essayées ; sans résultat, un carré aux couleurs du thème remplace le disque gris. Même correction pour la recherche de titres à ajouter à une playlist.
 - **Paroles mot par mot** : plus de morceaux de lettres isolés pendant que la lumière avance. Le bas d'un « g » ou d'un « y » garde la couleur de son mot, et un mot soulevé n'emporte plus de bouts des mots voisins.
 

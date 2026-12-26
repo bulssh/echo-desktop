@@ -78,7 +78,8 @@ internal fun ResumeHero(player: PlayerController, onOpen: () -> Unit) {
                 Text(tr("Resume where you left off"), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track.title, style = if (tight) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displayMedium, color = colors.onPrimaryContainer,
                     maxLines = if (tight) 1 else 2, overflow = TextOverflow.Ellipsis)
-                Text(track.artists.joinToString(", ") { it.name } + " · ${state.index + 1} / ${state.items.size}", color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // A radio has no artist.
+                Text(listOfNotNull(track.artists.joinToString(", ") { it.name }.ifBlank { null }, "${state.index + 1} / ${state.items.size}").joinToString(" · "), color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val size = if (tight) 44.dp else 56.dp
                     val label = tr(if (engine.isPaused) "Resume" else "Pause")
