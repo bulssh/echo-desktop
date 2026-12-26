@@ -186,7 +186,7 @@ class LayoutShotsTest {
         container.player?.seekTo(2_200)
     }
 
-    /** One cover of each kind, in light and dark. */
+    /** One cover of each kind, the shapes of a row and the music sources, in light and dark. */
     private fun coverShapes(out: File, tracks: List<Track>, store: ThemeStore, failures: MutableList<String>) {
         val covers = tracks.map { it.cover }
         val items = listOfNotNull(
@@ -199,13 +199,20 @@ class LayoutShotsTest {
         )
         for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
             store.setMode(mode)
-            shot(out, "$mode-covers", 1280, 280, failures) {
+            shot(out, "$mode-covers", 1300, 880, failures) {
                 EchoTheme(store.settings.value, true) {
-                    androidx.compose.material3.Surface {
+                    androidx.compose.material3.Surface { androidx.compose.foundation.layout.Column {
                         androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                             items.forEach { dev.echodesktop.app.ui.components.MediaCard(it, {}, emptyList()) }
                         }
-                    }
+                        val row = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+                        for (kind in listOf(tracks.take(7), tracks.mapNotNull { it.album }.take(7))) androidx.compose.foundation.layout.Row(horizontalArrangement = row) {
+                            kind.forEachIndexed { place, item -> dev.echodesktop.app.ui.components.MediaCard(item, {}, emptyList(), place = place) }
+                        }
+                        for (size in listOf(88.dp, 44.dp)) androidx.compose.foundation.layout.Row(horizontalArrangement = row) {
+                            for (name in listOf("Spotify", "Deezer", "Youtube Music", "Radio Browser", "Unified", "Offline", "Jellyfin")) dev.echodesktop.app.ui.m3.ServiceBadge(name, "", size)
+                        }
+                    } }
                 }
             }
         }

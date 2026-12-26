@@ -89,8 +89,8 @@ fun formatDuration(ms: Long?): String {
 /** Album, playlist or artist card: square cover, title, muted subtitle, play button on hover. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp = 172.dp, onPlay: (() -> Unit)? = null) {
-    if (Look.material3) return ShapedCard(item, onClick, actions, width, onPlay)
+fun MediaCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp = 172.dp, place: Int? = null, onPlay: (() -> Unit)? = null) {
+    if (Look.material3) return ShapedCard(item, onClick, actions, width, place, onPlay)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme

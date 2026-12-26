@@ -196,8 +196,8 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
             val rowState = rememberLazyListState()
             Column {
                 LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
-                    itemsIndexed(shelf.list) { _, item ->
-                        MediaCard(item, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
+                    itemsIndexed(shelf.list) { place, item ->
+                        MediaCard(item, place = place, onClick = { actions.open(extensionId, item) }, actions = remember(item) { actions.actionsFor(extensionId, item) },
                             onPlay = { if (item is Track) actions.playTracks(extensionId, listOf(item), 0, null) else actions.playItem(extensionId, item) })
                     }
                 }
