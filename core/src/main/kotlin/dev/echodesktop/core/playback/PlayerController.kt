@@ -896,6 +896,7 @@ class PlayerController(
         if (title != null && title.source != liveUrl) return
         val announced = title?.let { OnAirSong.parse(it.text, listOf(item.track.title, it.station)) }
         val song = announced?.let { heard.known(it.text) ?: it }
+        if (title != null) log.debug("The station announces {}", when { song == null -> "nothing usable"; song.artist == null -> "a text without an artist"; else -> "a song" })
         setFor(item) { it.copy(onAir = song) }
         // Without an artist it may be the name of a programme: shown, but not kept as a song.
         if (song?.artist == null) return
