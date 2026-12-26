@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banniere.jpg" alt="Echo Desktop, lecteur de musique à extensions pour Windows : logo en forme de vinyle et page d'accueil de l'application" width="100%">
+  <img src="docs/images/banniere.jpg" alt="Echo Desktop, lecteur de musique à extensions pour Windows : logo en forme de fleur et page d'accueil dans le style Material 3" width="100%">
 </p>
 
 # Echo Desktop
@@ -188,7 +188,7 @@ Elles sont rendues par [`ReadmeShotsTest`](app/src/test/kotlin/dev/echodesktop/a
 .\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots" "-Pecho.style=material3"
 ```
 
-La bannière et l'aperçu des liens partagés sont des pages HTML de [`docs/images/`](docs/images), qui reprennent ces captures. Après les avoir changées, refaire les deux images depuis la racine du dépôt (Node.js et la police Noto Sans sont nécessaires) :
+La bannière et l'aperçu des liens partagés sont des pages HTML de [`docs/images/`](docs/images), qui reprennent ces captures. Après les avoir changées, refaire les deux images depuis la racine du dépôt (Node.js est nécessaire) :
 
 ```powershell
 npx playwright install chromium
