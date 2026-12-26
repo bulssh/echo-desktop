@@ -84,14 +84,14 @@ internal fun ExpressiveNowPlaying(
             val art = minOf(maxHeight - 72.dp - 268.dp, left - 120.dp).coerceIn(0.dp, 720.dp)
             val stacked = columns && art >= 130.dp
             Column(Modifier.fillMaxSize()) {
-                Header(width < 620.dp, { picker.value = true }, fullScreen, onFullScreen, onClose)
+                Header(width < 620.dp, state.isStation, { picker.value = true }, fullScreen, onFullScreen, onClose)
                 val cover = @Composable { size: Dp ->
                     if (showVideo && state.hasVideo) VideoSurface(player, Modifier.size(size))
                     else CoverCarousel(player, track.shownCover(), size) { MorphingCover(track.shownCover(), size, playing = !engine.isPaused && shapedCover) }
                 }
                 val panel = @Composable {
                     Box(Modifier.fillMaxSize().clip(PageShape).background(colors.surface).padding(horizontal = if (columns) 24.dp else 8.dp, vertical = 16.dp)) {
-                        when (fullPlayerTab) {
+                        when (fullPlayerTab.shownFor(state.isStation)) {
                             SidePanelTab.Queue -> QueueList(player)
                             SidePanelTab.Lyrics -> lyrics(picker)
                             SidePanelTab.Info -> TrackDetails(player)
@@ -132,14 +132,15 @@ internal fun ExpressiveNowPlaying(
 }
 
 @Composable
-private fun Header(narrow: Boolean, onPickLyrics: () -> Unit, fullScreen: Boolean, onFullScreen: (Boolean) -> Unit, onClose: () -> Unit) {
+private fun Header(narrow: Boolean, station: Boolean, onPickLyrics: () -> Unit, fullScreen: Boolean, onFullScreen: (Boolean) -> Unit, onClose: () -> Unit) {
+    val shown = fullPlayerTab.shownFor(station)
     val tabs = @Composable { modifier: Modifier ->
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-            SidePanelTab.entries.forEach { t -> ChoiceChip(t == fullPlayerTab, { fullPlayerTab = t }, { Text(tr(t.name), Modifier.padding(horizontal = if (narrow) 0.dp else 14.dp), maxLines = 1) }) }
+            SidePanelTab.offered(station).forEach { t -> ChoiceChip(t == shown, { fullPlayerTab = t }, { Text(tr(t.name), Modifier.padding(horizontal = if (narrow) 0.dp else 14.dp), maxLines = 1) }) }
         }
     }
     val right = @Composable {
-        if (fullPlayerTab == SidePanelTab.Lyrics) RoundButton(LineIcons.Search, tr("Choose other lyrics"), size = 48.dp, iconSize = 24.dp, onClick = onPickLyrics)
+        if (shown == SidePanelTab.Lyrics) RoundButton(LineIcons.Search, tr("Choose other lyrics"), size = 48.dp, iconSize = 24.dp, onClick = onPickLyrics)
         RoundButton(
             if (fullScreen) LineIcons.ExitFullScreen else LineIcons.FullScreen, tr(if (fullScreen) "Exit full screen (Esc)" else "Full screen"),
             size = 48.dp, iconSize = 24.dp, onClick = { onFullScreen(!fullScreen) },

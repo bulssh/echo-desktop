@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.awt.SwingWindow
@@ -19,6 +20,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import dev.echodesktop.app.ui.WindowsScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Dimension
 
@@ -65,6 +67,12 @@ class MiniPlayerWindows(first: MiniPlayerWindow) {
         drawn = false
         current = next
         return true
+    }
+
+    /** Opens or closes the strip once a replacement under way is over; nothing when it already is as asked. */
+    suspend fun show(lyrics: Boolean) {
+        snapshotFlow { leaving }.first { it == null }
+        if (current.lyrics != lyrics) toggle()
     }
 
     fun markDrawn(window: MiniPlayerWindow) {

@@ -11,7 +11,7 @@ import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Metadata
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.models.Streamable
-import dev.brahmkshatriya.echo.common.models.Streamable.Media.Companion.toServerMedia
+import dev.brahmkshatriya.echo.common.models.Streamable.Source.Companion.toSource
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.brahmkshatriya.echo.common.settings.Settings
@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.flowOf
 /** Radio stations that do not exist: countries, then stations, no likes and no library, like the real radio extensions. */
 internal object SampleRadio : ExtensionClient, HomeFeedClient, SearchFeedClient, TrackClient {
     const val ID = "sample-radio"
+
+    /** Address of the sound that every station plays; without one, nothing can be heard. */
+    @Volatile var sound: String? = null
     private val names = listOf("Harbour FM", "Radio Lantern", "Blue Tram", "Hazel Jazz", "Night Ferry", "Orchard 98", "Chalk Radio", "Paper Moon", "Shallow Water", "Radio Quartz", "Tin Roof", "Halo Classics")
     val stations = names.mapIndexed { i, name -> Track("station$i", name, streamables = listOf(Streamable.server("https://example.invalid/$i", 0))) }
 
@@ -41,7 +44,7 @@ internal object SampleRadio : ExtensionClient, HomeFeedClient, SearchFeedClient,
     override suspend fun loadHomeFeed() = home()
     override suspend fun loadSearchFeed(query: String): Feed<Shelf> = stations.filter { it.title.contains(query, ignoreCase = true) }.map { it.toShelf() }.toFeed()
     override suspend fun loadTrack(track: Track, isDownload: Boolean) = track
-    override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media = streamable.id.toServerMedia()
+    override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media = Streamable.Media.Server(listOf((sound ?: streamable.id).toSource(isLive = true)), false)
     override suspend fun loadFeed(track: Track): Feed<Shelf>? = null
     override suspend fun getSettingItems(): List<Setting> = emptyList()
     override fun setSettings(settings: Settings) {}

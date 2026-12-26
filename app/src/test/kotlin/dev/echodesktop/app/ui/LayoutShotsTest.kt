@@ -389,7 +389,45 @@ class LayoutShotsTest {
             shot(out, "radio-menu-open", 1280, 800, failures, app)
             container.settings.app.putBoolean("rail_expanded", false)
         }
+        stationPlaying(out, container, navigator, actions, store, failures, app)
         before?.let(container.extensions::select)
+        Thread.sleep(300)
+    }
+
+    /** While a station plays no lyrics are offered: player bar, side panel, full player left on its lyrics, mini player. */
+    private fun stationPlaying(
+        out: File, container: AppContainer, navigator: Navigator, actions: AppActions, store: ThemeStore, failures: MutableList<String>, app: @Composable () -> Unit,
+    ) {
+        val player = container.player ?: return
+        val before = player.state.value
+        SampleRadio.sound = File.createTempFile("station", ".wav").apply { deleteOnExit(); writeBytes(silentWav()) }.toURI().toString()
+        player.play(SampleRadio.ID, SampleRadio.stations)
+        Thread.sleep(1_500)
+        player.pause()
+        Thread.sleep(300)
+        if (!player.state.value.isLive) failures += "the sample station does not play: ${player.state.value.error}"
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+        shot(out, "station-home", 1280, 800, failures, app)
+        shot(out, "station-home-narrow", 480, 800, failures, app)
+        Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = true }
+        shot(out, "station-NowPlaying", 1280, 800, failures, app)
+        shot(out, "station-NowPlaying-narrow", 480, 800, failures, app)
+        Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
+        val theme = store.settings.value
+        shot(out, "station-SidePanel", 340, 700, failures) {
+            EchoTheme(theme, true) { androidx.compose.material3.Surface { QueuePanel(player, SidePanelTab.Lyrics, lyrics = { error("no lyrics for a station") }, onClose = {}) } }
+        }
+        shot(out, "station-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
+            EchoTheme(theme, true) {
+                MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
+                })
+            }
+        }
+        before.current?.let { player.play(it.extensionId, before.items.map { item -> item.track }, before.index) }
+        Thread.sleep(1_500)
+        player.pause()
+        player.seekTo(2_200)
         Thread.sleep(300)
     }
 

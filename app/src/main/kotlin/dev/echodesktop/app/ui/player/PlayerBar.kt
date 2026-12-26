@@ -149,7 +149,7 @@ fun PlayerBar(
                         BarButton(LineIcons.Forward, tr("Next"), enabled = state.canNext, iconSize = 22.dp) { player.next() }
                     }
                 }
-                BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
+                PanelButton(state.isStation, onToggleQueue)
                 more()
             }
         }
@@ -226,7 +226,7 @@ fun PlayerBar(
             // Right: mini player, queue and lyrics panel, volume.
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (!compact) BarButton(LineIcons.MiniPlayer, tr("Mini player")) { onMiniPlayer() }
-                BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details")) { onToggleQueue() }
+                PanelButton(state.isStation, onToggleQueue)
                 if (!compact) BarButton(LineIcons.Expand, tr("Full-screen player (F11)")) { onOpenNowPlaying() }
                 if (compact) more()
                 BarButton(if (volume == 0) LineIcons.Mute else LineIcons.Volume, tr("Volume")) { onVolume(if (volume == 0) 70 else 0) }
@@ -382,6 +382,12 @@ internal fun MoreMenu(
         }
     }
 }
+
+/** Opens the side panel; a [station] has no lyrics there. */
+@Composable
+private fun PanelButton(station: Boolean, onClick: () -> Unit) =
+    if (station) BarButton(LineIcons.Queue, tr("Queue"), onClick = onClick)
+    else BarButton(LineIcons.Lyrics, tr("Queue, lyrics and details"), onClick = onClick)
 
 /** Technical quality of the stream in use. */
 @Composable

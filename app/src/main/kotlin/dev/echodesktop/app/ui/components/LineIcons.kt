@@ -66,6 +66,7 @@ object LineIcons {
     val ArrowDown = icon("arrow_down", "M12 4v13m-6-6 6 6 6-6M5 20h14")
     val Bell = icon("bell", "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21a2 2 0 0 0 4 0")
     val PlayNext = icon("play_next", "M4 6h11M4 12h11M4 18h7m6-4 4 3-4 3z")
+    val Queue = icon("queue", "M4 6h16M4 12h16M4 18h10")
     val QueueAdd = icon("queue_add", "M4 6h12M4 12h12M4 18h8m8-3v6m-3-3h6")
     val Radio = icon("radio", "M4 9h16v11H4zM7 9l10-5M14 13h3M14 16h3", circle(9f, 14.5f, 2.5f))
     val Link = icon("link", "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1")
