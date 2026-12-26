@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Các bài hát do đài thông báo sẽ xuất hiện ở đây.",
 "Copy artist and title": "Sao chép nghệ sĩ và tên bài",
 "Play the station": "Phát đài này",
-"Station": "Đài"
+"Station": "Đài",
+"Stations": "Các đài",
+"Songs heard": "Bài hát đã nghe",
+"On air now": "Đang phát sóng",
+"No song announced": "Không có bài hát nào được thông báo",
+"Find another station": "Tìm đài khác"
 }

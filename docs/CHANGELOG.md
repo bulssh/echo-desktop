@@ -8,6 +8,11 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ### Modifié
 - **Écran de démarrage** : le logo s'anime sur une vitre dépolie qui laisse voir le bureau flouté, à la place de l'image sombre. Dans le style Light, le vinyle tourne.
 - **Vidéos YouTube Music sans paroles** : une vidéo n'a souvent pas le même montage que la chanson, et aucune source ne donne de paroles calées dessus. Comme pour les radios, Echo n'y propose plus l'onglet ni le bouton « Paroles ». Rien ne change pour les chansons de YouTube Music ni pour les autres sources.
+- **Lecteur en mode radio** (style Material 3) : le grand lecteur, le mini lecteur et la barre du bas ont leur propre présentation pendant une station. Une ligne « En direct » remplace la barre de temps, les favoris et l'arrêt programmé remplacent l'aléatoire et la répétition. Le logo de la station n'est plus rogné et son nom tient sur deux lignes. Le panneau montre les titres entendus et les stations en tuiles, avec leur cœur ; l'onglet « Infos » disparaît pour une radio.
+- **Arrêt programmé** : « Fin du titre » n'est plus proposé pendant une station, dans les deux styles.
+
+### Corrigé
+- **Station précédente** : le bouton « Précédent » passe à la station d'avant même après quelques secondes d'écoute.
 
 ## [0.11.0](releases/v0.11.0.md)
 

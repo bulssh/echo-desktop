@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "நிலையங்கள் அறிவிக்கும் பாடல்கள் இங்கே தோன்றும்.",
 "Copy artist and title": "கலைஞரையும் தலைப்பையும் நகலெடு",
 "Play the station": "நிலையத்தை இயக்கு",
-"Station": "நிலையம்"
+"Station": "நிலையம்",
+"Stations": "நிலையங்கள்",
+"Songs heard": "கேட்ட பாடல்கள்",
+"On air now": "இப்போது ஒலிபரப்பில்",
+"No song announced": "பாடல் எதுவும் அறிவிக்கப்படவில்லை",
+"Find another station": "வேறு நிலையத்தைக் கண்டறியவும்"
 }

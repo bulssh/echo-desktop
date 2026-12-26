@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "آهنگ‌هایی که ایستگاه‌ها اعلام می‌کنند اینجا نمایش داده می‌شوند.",
 "Copy artist and title": "کپی هنرمند و عنوان",
 "Play the station": "پخش ایستگاه",
-"Station": "ایستگاه"
+"Station": "ایستگاه",
+"Stations": "ایستگاه‌ها",
+"Songs heard": "آهنگ‌های شنیده‌شده",
+"On air now": "اکنون در حال پخش",
+"No song announced": "آهنگی اعلام نشده است",
+"Find another station": "یافتن ایستگاه دیگر"
 }

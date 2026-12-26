@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "방송국이 알려 주는 곡이 여기에 표시됩니다.",
 "Copy artist and title": "아티스트와 제목 복사",
 "Play the station": "방송국 재생",
-"Station": "방송국"
+"Station": "방송국",
+"Stations": "방송국",
+"Songs heard": "들은 곡",
+"On air now": "지금 방송 중",
+"No song announced": "안내된 곡 없음",
+"Find another station": "다른 방송국 찾기"
 }

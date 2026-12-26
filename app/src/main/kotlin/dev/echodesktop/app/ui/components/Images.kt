@@ -35,7 +35,10 @@ fun Cover(
     modifier: Modifier = Modifier,
     shape: Shape = Corners.Item,
     circle: Boolean = false,
+    /** The whole picture, with room left around it if it is not square, instead of one that fills the shape. */
+    whole: Boolean = false,
 ) {
+    val scale = if (whole) ContentScale.Fit else ContentScale.Crop
     val clipShape = if (circle) Corners.Pill else shape
     val base = modifier.size(size).clip(clipShape).background(MaterialTheme.colorScheme.surfaceVariant)
     when (image) {
@@ -43,10 +46,10 @@ fun Cover(
             val context = LocalPlatformContext.current
             // Built once per image: a fresh request on every recomposition made rows re-resolve while scrolling.
             val request = remember(image, context) { image.toRequest(context).build() }
-            AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+            AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = scale, filterQuality = FilterQuality.High)
         }
         is ImageHolder.ResourceUriImageHolder ->
-            AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+            AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = scale, filterQuality = FilterQuality.High)
         is ImageHolder.HexColorImageHolder -> Box(base.background(parseHex(image.hex)))
         else -> Box(base, contentAlignment = Alignment.Center) {
             Icon(

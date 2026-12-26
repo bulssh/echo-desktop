@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Šeit parādīsies staciju paziņotās dziesmas.",
 "Copy artist and title": "Kopēt izpildītāju un nosaukumu",
 "Play the station": "Atskaņot staciju",
-"Station": "Stacija"
+"Station": "Stacija",
+"Stations": "Stacijas",
+"Songs heard": "Dzirdētās dziesmas",
+"On air now": "Tagad ēterā",
+"No song announced": "Dziesma nav paziņota",
+"Find another station": "Atrast citu staciju"
 }

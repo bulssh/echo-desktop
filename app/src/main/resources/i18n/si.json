@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "නාලිකා දන්වන ගීත මෙහි දිස්වේ.",
 "Copy artist and title": "කලාකරු සහ මාතෘකාව පිටපත් කරන්න",
 "Play the station": "නාලිකාව වාදනය කරන්න",
-"Station": "නාලිකාව"
+"Station": "නාලිකාව",
+"Stations": "නාලිකා",
+"Songs heard": "ඇසූ ගීත",
+"On air now": "දැන් විකාශය වේ",
+"No song announced": "ගීතයක් නිවේදනය කර නැත",
+"Find another station": "වෙනත් නාලිකාවක් සොයන්න"
 }

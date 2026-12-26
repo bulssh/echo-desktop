@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Låtarna som stationerna anger visas här.",
 "Copy artist and title": "Kopiera artist och titel",
 "Play the station": "Spela stationen",
-"Station": "Station"
+"Station": "Station",
+"Stations": "Stationer",
+"Songs heard": "Hörda låtar",
+"On air now": "Sänds nu",
+"No song announced": "Ingen låt angiven",
+"Find another station": "Hitta en annan station"
 }

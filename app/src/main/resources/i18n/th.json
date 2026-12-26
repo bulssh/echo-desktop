@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "เพลงที่สถานีแจ้งจะปรากฏที่นี่",
 "Copy artist and title": "คัดลอกศิลปินและชื่อเพลง",
 "Play the station": "เล่นสถานีนี้",
-"Station": "สถานี"
+"Station": "สถานี",
+"Stations": "สถานี",
+"Songs heard": "เพลงที่ได้ยิน",
+"On air now": "กำลังออกอากาศ",
+"No song announced": "ไม่มีการแจ้งชื่อเพลง",
+"Find another station": "ค้นหาสถานีอื่น"
 }

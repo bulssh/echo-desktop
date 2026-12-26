@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Lalabas dito ang mga kantang inaanunsyo ng mga istasyon.",
 "Copy artist and title": "Kopyahin ang artist at pamagat",
 "Play the station": "I-play ang istasyon",
-"Station": "Istasyon"
+"Station": "Istasyon",
+"Stations": "Mga istasyon",
+"Songs heard": "Mga narinig na kanta",
+"On air now": "Nasa ere ngayon",
+"No song announced": "Walang inanunsyong kanta",
+"Find another station": "Maghanap ng ibang istasyon"
 }

@@ -626,4 +626,9 @@ internal val French: Map<String, String> = mapOf(
     "Copy artist and title" to "Copier l'artiste et le titre",
     "Play the station" to "Écouter la station",
     "Station" to "Station",
+    "Stations" to "Stations",
+    "Songs heard" to "Titres entendus",
+    "On air now" to "En ce moment",
+    "No song announced" to "Aucun titre annoncé",
+    "Find another station" to "Trouver une autre station",
 )

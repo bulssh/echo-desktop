@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "İstasyonların bildirdiği şarkılar burada görünecek.",
 "Copy artist and title": "Sanatçıyı ve başlığı kopyala",
 "Play the station": "İstasyonu çal",
-"Station": "İstasyon"
+"Station": "İstasyon",
+"Stations": "İstasyonlar",
+"Songs heard": "Duyulan şarkılar",
+"On air now": "Şu anda yayında",
+"No song announced": "Şarkı duyurulmadı",
+"Find another station": "Başka bir istasyon bul"
 }

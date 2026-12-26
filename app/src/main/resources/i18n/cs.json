@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Zde se objeví skladby, které stanice ohlásí.",
 "Copy artist and title": "Kopírovat interpreta a název",
 "Play the station": "Přehrát stanici",
-"Station": "Stanice"
+"Station": "Stanice",
+"Stations": "Stanice",
+"Songs heard": "Slyšené skladby",
+"On air now": "Právě ve vysílání",
+"No song announced": "Žádná skladba není ohlášena",
+"Find another station": "Najít jinou stanici"
 }

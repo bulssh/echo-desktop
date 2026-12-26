@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "स्टेशन जिन गानों की जानकारी देंगे, वे यहाँ दिखेंगे।",
 "Copy artist and title": "कलाकार और शीर्षक कॉपी करें",
 "Play the station": "स्टेशन चलाएँ",
-"Station": "स्टेशन"
+"Station": "स्टेशन",
+"Stations": "स्टेशन",
+"Songs heard": "सुने गए गाने",
+"On air now": "अभी प्रसारण में",
+"No song announced": "कोई गाना घोषित नहीं हुआ",
+"Find another station": "दूसरा स्टेशन खोजें"
 }

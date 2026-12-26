@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Тут з'являться пісні, які оголошують станції.",
 "Copy artist and title": "Скопіювати виконавця й назву",
 "Play the station": "Увімкнути станцію",
-"Station": "Станція"
+"Station": "Станція",
+"Stations": "Станції",
+"Songs heard": "Почуті пісні",
+"On air now": "Зараз в ефірі",
+"No song announced": "Пісню не оголошено",
+"Find another station": "Знайти іншу станцію"
 }

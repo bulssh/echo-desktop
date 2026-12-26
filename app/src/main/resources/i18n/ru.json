@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Здесь появятся песни, которые объявляют станции.",
 "Copy artist and title": "Скопировать исполнителя и название",
 "Play the station": "Включить станцию",
-"Station": "Станция"
+"Station": "Станция",
+"Stations": "Станции",
+"Songs heard": "Услышанные песни",
+"On air now": "Сейчас в эфире",
+"No song announced": "Песня не объявлена",
+"Find another station": "Найти другую станцию"
 }

@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "Овде ће се појавити песме које станице најаве.",
 "Copy artist and title": "Копирај извођача и наслов",
 "Play the station": "Пусти станицу",
-"Station": "Станица"
+"Station": "Станица",
+"Stations": "Станице",
+"Songs heard": "Слушане песме",
+"On air now": "Сада у етру",
+"No song announced": "Песма није најављена",
+"Find another station": "Пронађи другу станицу"
 }

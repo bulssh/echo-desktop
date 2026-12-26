@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "केन्द्रैः घोषितानि गीतानि अत्र दृश्यन्ते।",
 "Copy artist and title": "कलाकारं शीर्षकं च प्रतिलिख्यताम्",
 "Play the station": "केन्द्रं वाद्यताम्",
-"Station": "केन्द्रम्"
+"Station": "केन्द्रम्",
+"Stations": "केन्द्राणि",
+"Songs heard": "श्रुतानि गीतानि",
+"On air now": "इदानीं प्रसार्यते",
+"No song announced": "किमपि गीतं न घोषितम्",
+"Find another station": "अन्यत् केन्द्रम् अन्विष्यताम्"
 }

@@ -33,6 +33,9 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.echodesktop.app.ui.player.SidePanelTab
+import dev.echodesktop.app.ui.player.SleepChoices
+import dev.echodesktop.app.ui.player.StationTab
+import dev.echodesktop.app.ui.player.stationTab
 import dev.echodesktop.app.ui.player.fullPlayerTab
 import dev.echodesktop.app.ui.screens.HeardHistory
 import dev.echodesktop.core.AppPaths
@@ -420,10 +423,25 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = true }
         shot(out, "station-NowPlaying", 1280, 800, failures, app)
         shot(out, "station-NowPlaying-narrow", 480, 800, failures, app)
+        // Playing, with the sleep timer on: the wave, the turning shape, the minutes on the button.
+        player.setSleepTimer(45 * 60_000L)
+        player.togglePlay()
+        Thread.sleep(700)
+        for ((w, h) in listOf(1280 to 800, 1920 to 1080, 800 to 560)) shot(out, "station-playing-${w}x$h", w, h, failures, app)
+        Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
+        shot(out, "station-playing-home", 1280, 800, failures, app)
+        player.setSleepTimer(null)
+        player.pause()
+        Thread.sleep(300)
         Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
         val theme = store.settings.value
         shot(out, "station-SidePanel", 340, 700, failures) {
             EchoTheme(theme, true) { androidx.compose.material3.Surface { QueuePanel(player, SidePanelTab.Lyrics, lyrics = { error("no lyrics for a station") }, onClose = {}) } }
+        }
+        if (material3) shot(out, "station-sleep", 720, 340, failures) {
+            EchoTheme(theme, true) {
+                androidx.compose.material3.Surface { androidx.compose.foundation.layout.Row { SleepChoices(null) {}; SleepChoices(44 * 60_000L) {} } }
+            }
         }
         shot(out, "station-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
             EchoTheme(theme, true) {
@@ -463,6 +481,12 @@ class LayoutShotsTest {
         shot(out, "onair-history", 1280, 800, failures, app)
         Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Info; actions.nowPlayingOpen.value = true }
         shot(out, "onair-NowPlaying", 1280, 800, failures, app)
+        player.togglePlay()
+        Thread.sleep(700)
+        Snapshot.withMutableSnapshot { stationTab = StationTab.Stations }
+        shot(out, "onair-NowPlaying-stations", 1280, 800, failures, app)
+        Snapshot.withMutableSnapshot { stationTab = StationTab.Heard }
+        shot(out, "onair-NowPlaying-narrow", 480, 800, failures, app)
         Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
         val theme = store.settings.value
         val withService: @Composable (@Composable () -> Unit) -> Unit = { content ->

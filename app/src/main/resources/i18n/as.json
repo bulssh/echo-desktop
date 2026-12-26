@@ -591,5 +591,10 @@
 "The songs that stations announce will appear here.": "ষ্টেচনবোৰে ঘোষণা কৰা গীতবোৰ ইয়াত দেখা যাব।",
 "Copy artist and title": "শিল্পী আৰু শিৰোনাম কপি কৰক",
 "Play the station": "ষ্টেচনটো বজাওক",
-"Station": "ষ্টেচন"
+"Station": "ষ্টেচন",
+"Stations": "ষ্টেচনসমূহ",
+"Songs heard": "শুনা গীত",
+"On air now": "এতিয়া প্ৰচাৰিত",
+"No song announced": "কোনো গীত ঘোষণা কৰা হোৱা নাই",
+"Find another station": "আন এটা ষ্টেচন বিচাৰক"
 }
