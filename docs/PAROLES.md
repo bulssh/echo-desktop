@@ -9,7 +9,7 @@ Style Material 3. D'où viennent les temps des mots, dans l'ordre :
 | Fichier téléchargé ou local, sans temps des mots | **écoute de la voix sur l'ordinateur**, sans aucun serveur |
 | Écoute impossible (écriture non latine, plus de 15 min, modèles absents, économie d'énergie) | estimation d'après les syllabes (`WordTimes`) |
 
-Aucune parole pour les radios ni pour les vidéos YouTube Music. Une vidéo a souvent une introduction, des scènes ou des coupures que la chanson n'a pas. YouTube Music fait correspondre les deux montages, mais ne donne pas cette table sans compte ; l'écoute seule laisse des lignes non placées. Une vidéo se reconnaît à sa pochette (`i.ytimg.com`) et à l'absence d'album (`PlayerUiState.isVideoClip`), car l'extension annonce le type « Song » pour tout.
+Aucune parole pour les radios. Sur une vidéo YouTube Music, seules les paroles déjà synchronisées par une source sont montrées (`FoundLyrics.isReliable`) ; un texte sans temps y est écarté, sauf s'il est choisi à la main. Une vidéo a parfois une introduction, des scènes ou des coupures que la chanson n'a pas. YouTube Music fait correspondre les deux montages, mais ne donne pas cette table sans compte ; l'écoute seule laisse des lignes non placées. Une vidéo se reconnaît à sa pochette (`i.ytimg.com`) et à l'absence d'album (`PlayerUiState.isVideoClip`), car l'extension annonce le type « Song » pour tout.
 
 ## Paroles d'une autre chanson
 

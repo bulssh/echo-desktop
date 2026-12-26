@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class SidePanelTabTest {
     @Test
-    fun `a station or a video offers no lyrics and shows its queue instead`() {
+    fun `a station offers no lyrics and shows its queue instead`() {
         assertEquals(listOf(SidePanelTab.Queue, SidePanelTab.Info), SidePanelTab.offered(noLyrics = true))
         assertEquals(SidePanelTab.Queue, SidePanelTab.Lyrics.shownFor(noLyrics = true))
         assertEquals(SidePanelTab.Info, SidePanelTab.Info.shownFor(noLyrics = true))

@@ -487,7 +487,7 @@ fun main(args: Array<String>) {
                 actions.miniPlayerOpen.value = false
             }
             val noLyrics = remember { container.player.state.map { it.noLyrics }.distinctUntilChanged() }.collectAsState(container.player.state.value.noLyrics).value
-            // The strip closes during a radio station or a video and comes back, if it was open, with the next song.
+            // The strip closes during a radio station and comes back, if it was open, with the next song.
             val wantedStrip = { !container.player.state.value.noLyrics && (container.settings.app.getBoolean(KEY_MINI_LYRICS) ?: false) }
             val miniWindows = remember {
                 val lyrics = wantedStrip()

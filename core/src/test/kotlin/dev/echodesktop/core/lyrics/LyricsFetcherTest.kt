@@ -261,4 +261,15 @@ class LyricsFetcherTest {
         val latin = "My shli po ulitse i videli ogni bolshogo goroda\nNikto ne znal kuda vedyot doroga eta dlinnaya\nYa govoril tebe chto utro budet ochen kholodnym\nI veter pel nad kryshami pro leto i pro zimu"
         assertEquals("blind", shown(synced(russianText), Named(Lyrics.Simple(latin), "Marin")).source)
     }
+
+    @Test
+    fun `on a video, only lyrics with times are shown`() {
+        val plain = FoundLyrics("s", listOf(Lyrics.Item("Paper boats", -1, -1)))
+        val timed = FoundLyrics("s", listOf(Lyrics.Item("Paper boats", 1_000, 2_000)))
+        assertTrue(timed.isReliable(video = true))
+        assertFalse(plain.isReliable(video = true))
+        assertTrue(plain.isReliable(video = false))
+        // Times that run past the end are for another cut.
+        assertFalse(FoundLyrics("s", listOf(Lyrics.Item("Paper boats", 90_000, 91_000))).checked(60_000).isReliable(video = true))
+    }
 }

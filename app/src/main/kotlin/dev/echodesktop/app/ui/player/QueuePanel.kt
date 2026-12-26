@@ -59,7 +59,7 @@ import dev.echodesktop.core.playback.QueueItem
 enum class SidePanelTab {
     Queue, Lyrics, Info;
 
-    /** The tab to show: with [noLyrics] (a station, a video), the queue takes their place. The tab that was chosen comes back with the next song. */
+    /** The tab to show: with [noLyrics] (a station), the queue takes their place. The tab that was chosen comes back with the next song. */
     fun shownFor(noLyrics: Boolean): SidePanelTab = if (noLyrics && this == Lyrics) Queue else this
 
     companion object {

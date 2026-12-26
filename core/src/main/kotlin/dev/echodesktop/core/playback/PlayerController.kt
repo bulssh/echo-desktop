@@ -95,14 +95,14 @@ data class PlayerUiState(
         get() = isLive || (soundSource == null && current?.track?.let { it.artists.isEmpty() && (it.duration ?: 0) <= 0 } == true)
 
     /**
-     * The current item is a video of YouTube Music. Its cut often differs from the song (introduction, scenes, live), and nobody
-     * gives lyrics timed on it. Only its cover, a still picture of the video, and its missing album tell it from a song there.
+     * The current item is a video of YouTube Music, as most tracks of its playlists are. Its cut may differ from the song
+     * (introduction, scenes, live). Only its cover, a still picture of the video, and its missing album tell it from a song there.
      */
     val isVideoClip: Boolean
         get() = current?.track?.let { it.album == null && (it.cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url?.startsWith(VIDEO_STILLS) == true } == true
 
     /** No lyrics are looked for nor offered. */
-    val noLyrics: Boolean get() = isStation || isVideoClip
+    val noLyrics: Boolean get() = isStation
 
     /** What to show as playing: the current track, or the song on air, which has the cover of the station until its own is found. */
     val shown: Track? get() {

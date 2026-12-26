@@ -245,12 +245,13 @@ fun rememberTrackLyrics(
             player.engineState.first { (it.durationMs ?: 0) > 0 }.durationMs
         }
         val chosen = LyricsMemory.chosen(item.extensionId, item.track.id)
+        val video = state.isVideoClip
         val found = when {
             chosen != null -> chosen
             saved != null -> saved.checked(duration)
             else -> LyricsMemory.getOrSearch(item.extensionId, item.track.id) {
                 LyricsFetcher.fetch(LyricsFetcher.preferred(sources), item.extensionId, track, wantTimed = true, durationMs = duration)
-            }?.also { fetched ->
+            }?.takeIf { it.isReliable(video) }?.also { fetched ->
                 // A downloaded file without saved lyrics keeps them from now on: no more requests for it.
                 if (audio != null && keepLyricsFor(audio)) {
                     withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, fetched.lines, fetched.words) } }
@@ -293,6 +294,13 @@ fun rememberTrackLyrics(
         // from someone else. Never for lyrics that are on this computer or that were chosen by hand.
         val better = if (saved != null || chosen != null) null else LyricsMemory.improve(item.extensionId, item.track.id) {
             LyricsFetcher.improve(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration, withWords = Look.material3)
+        }
+        if (better?.isReliable(video) == false) {
+            // Those on screen are for another song, and the right ones have no times.
+            words = null
+            lines = null
+            source = null
+            return@LaunchedEffect
         }
         if (better != null && better != found) {
             if (audio != null && keepLyricsFor(audio)) withContext(Dispatchers.IO) { runCatching { LrcFiles.write(audio, better.lines, better.words) } }

@@ -202,14 +202,15 @@ class PlayerControllerTest {
     }
 
     @Test
-    fun `a video of YouTube Music has no lyrics, a song has`() {
+    fun `a video of YouTube Music is told from a song`() {
         fun state(cover: String, album: Album? = null) =
             PlayerUiState(items = listOf(QueueItem("music", Track("t", "Paper Boats", cover = cover.toImageHolder(), album = album))), index = 0, soundSource = "x")
         val still = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
-        assertTrue(state(still).noLyrics)
-        assertEquals(false, state(still, Album("b", "Harbour")).noLyrics)
-        assertEquals(false, state("https://yt3.googleusercontent.com/abc=w180-h180").noLyrics)
-        assertEquals(false, PlayerUiState().noLyrics)
+        assertTrue(state(still).isVideoClip)
+        assertEquals(false, state(still, Album("b", "Harbour")).isVideoClip)
+        assertEquals(false, state("https://yt3.googleusercontent.com/abc=w180-h180").isVideoClip)
+        assertEquals(false, PlayerUiState().isVideoClip)
+        assertEquals(false, state(still).noLyrics)
     }
 
     @Test

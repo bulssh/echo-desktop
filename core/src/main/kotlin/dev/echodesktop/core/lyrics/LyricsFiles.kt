@@ -31,6 +31,9 @@ data class FoundLyrics(
 ) {
     val timed: Boolean get() = lines.any { it.startTime >= 0 }
 
+    /** Whether they can be shown: on a [video], whose cut may differ from the song, a text without times is placed too badly by listening. */
+    fun isReliable(video: Boolean): Boolean = timed || !video
+
     /** Without the timings of another version of the song. */
     fun checked(durationMs: Long?): FoundLyrics {
         val kept = LyricsTiming.checked(lines, durationMs)
