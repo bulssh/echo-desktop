@@ -10,8 +10,8 @@ import kotlin.math.sqrt
 
 /** Samples of a song, two channels at 44.1 kHz, between -1 and 1. */
 interface StereoSound {
-    /** Samples of one channel. */
-    val length: Int
+    /** Waits until the song has [samples] samples in each channel, and says how many there are: fewer only once it is over. */
+    fun await(samples: Int): Int
 
     /** Fills [left] and [right] from the sample [at]; silence before the start and after the end. */
     fun read(at: Int, left: FloatArray, right: FloatArray)
@@ -25,29 +25,42 @@ internal fun nativeFloats(count: Int): FloatBuffer = ByteBuffer.allocateDirect(c
 
 /**
  * Keeps the voice of a song and drops the instruments: Spleeter (Deezer, MIT licence), which finds how much of
- * each frequency belongs to the voice. Works on 12 s at a time, so a long song takes no more memory than a short one.
+ * each frequency belongs to the voice. Works on 12 s at a time.
  */
 internal class VoiceIsolator(private val environment: OrtEnvironment, private val model: OrtSession) {
     private val fourier = Fourier(WINDOW)
     private val hann = hann(WINDOW)
     private val levels = nativeFloats(2 * BLOCK * BINS)
 
-    /** The voice alone, in one channel at 22.05 kHz. */
-    fun voice(sound: StereoSound, stopped: () -> Boolean): FloatArray? {
-        val out = FloatArray((sound.length + 1) / 2)
-        val frames = (sound.length + WINDOW - 1) / HOP + 1
+    /** The voice alone of a [sound], in one channel at 22.05 kHz, made as the song comes in. */
+    inner class Run(private val sound: StereoSound) {
         // What is ready to be written starts at the sample `block * BLOCK * HOP - WINDOW / 2`.
-        val mixed = FloatArray(BLOCK * HOP + WINDOW)
-        val halver = Halver(out)
-        for (block in 0..(frames - 1) / BLOCK) {
-            if (stopped()) return null
+        private val mixed = FloatArray(BLOCK * HOP + WINDOW)
+        private val halver = Halver()
+        private var block = 0
+
+        val samples: FloatArray get() = halver.out
+
+        /** Samples that are ready. */
+        var size = 0
+            private set
+        var isOver = false
+            private set
+
+        fun next() {
+            val needed = (block + 1) * BLOCK * HOP + WINDOW / 2
+            val length = sound.await(needed)
             addBlock(sound, block, mixed)
             halver.add(mixed, BLOCK * HOP, block * BLOCK * HOP - WINDOW / 2)
             mixed.copyInto(mixed, 0, BLOCK * HOP, mixed.size)
             mixed.fill(0f, WINDOW, mixed.size)
+            block++
+            size = halver.size
+            if (length < needed && block > (length + WINDOW - 1) / HOP / BLOCK) {
+                isOver = true
+                size = halver.finish((length + 1) / 2)
+            }
         }
-        halver.finish()
-        return out
     }
 
     private fun addBlock(sound: StereoSound, block: Int, mixed: FloatArray) {
@@ -93,7 +106,12 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
     private fun share(voice: Float, all: Float): Float = (voice / (all + 1e-6f)).coerceIn(0f, 1f).let { it * it }
 
     /** Drops one sample in two, after the frequencies that the rest cannot hold. */
-    private class Halver(private val out: FloatArray) {
+    private class Halver {
+        var out = FloatArray(BLOCK * HOP * 2)
+            private set
+        var size = 0
+            private set
+
         private val filter = FloatArray(2 * REACH + 1) { i ->
             val x = (i - REACH) / 2.0
             val sinc = if (i == REACH) 1.0 else kotlin.math.sin(Math.PI * x) / (Math.PI * x)
@@ -102,7 +120,6 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
 
         /** The last samples of the block before, which the filter still needs. */
         private var kept = FloatArray(2 * REACH)
-        private var next = 0
 
         /** [count] samples of [block], the first one being the sample [at] of the song. */
         fun add(block: FloatArray, count: Int, at: Int) {
@@ -110,17 +127,24 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
             kept.copyInto(all)
             block.copyInto(all, kept.size, 0, count)
             val origin = at - kept.size
-            while (next < out.size) {
-                val centre = 2 * next - origin
+            if (out.size < size + count) out = out.copyOf(2 * out.size)
+            while (true) {
+                val centre = 2 * size - origin
                 if (centre + REACH >= all.size) break
                 var sum = 0f
                 for (i in filter.indices) sum += filter[i] * all.getOrElse(centre - REACH + i) { 0f }
-                out[next++] = sum
+                out[size++] = sum
             }
             kept = all.copyOfRange(all.size - kept.size, all.size)
         }
 
-        fun finish() = out.fill(0f, next.coerceAtMost(out.size), out.size)
+        /** Silence up to [total], or nothing after it. */
+        fun finish(total: Int): Int {
+            if (total > out.size) out = out.copyOf(total)
+            out.fill(0f, minOf(size, total), out.size)
+            size = total
+            return total
+        }
     }
 
     companion object {

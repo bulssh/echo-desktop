@@ -51,6 +51,9 @@ class StreamProxy(
     private data class RawRoute(val provider: Streamable.InputProvider, override val key: String?) : Route
     private data class HttpRoute(val request: NetworkRequest, override val key: String?) : Route
 
+    /** What another route keeps on disk, piece after piece: nothing is asked to the source. */
+    private data class FollowRoute(override val key: String) : Route
+
     /** Keys of the last streams registered: a track has two at most, picture and sound. */
     @Volatile private var lastKeys = emptyList<String>()
 
@@ -106,9 +109,20 @@ class StreamProxy(
         lastKeys = emptyList()
     }
 
+    /**
+     * Address of the same sound as [url], for a reader beside the player: it gets the pieces that the player has downloaded
+     * and waits for the others, so that nothing is downloaded twice. Null when this stream is not kept. To be given back to [unfollow].
+     */
+    fun follow(url: String): String? {
+        val key = url.removePrefix("http://127.0.0.1:$port/").takeIf { it != url }?.let { routes[it] }?.key ?: return null
+        return if (keepsStreams) add(FollowRoute(key)) else null
+    }
+
+    fun unfollow(url: String) { routes.remove(url.substringAfterLast('/')) }
+
     private fun add(route: Route): String {
         if (routes.size > MAX_ROUTES) routes.clear() // Bounded: old streams are never reused.
-        route.key?.let { lastKeys = (lastKeys + it).takeLast(2) }
+        if (route !is FollowRoute) route.key?.let { lastKeys = (lastKeys + it).takeLast(2) }
         val bytes = ByteArray(16).also(random::nextBytes)
         val token = bytes.joinToString("") { "%02x".format(it) }
         routes[token] = route
@@ -190,10 +204,46 @@ class StreamProxy(
         val token = request.path.substringBefore('?').trimStart('/')
         val route = routes[token] ?: return response.empty(404)
         val key = route.key
+        if (route is FollowRoute) return serveFollowed(request, response, token, (cache ?: return response.empty(404)).entry(route.key))
         if (cache != null && key != null && cache.isEnabled && serveKept(request, response, cache, cache.entry(key)) { open(route, it) }) return
         when (route) {
             is RawRoute -> serveRaw(request, response, route.provider)
             is HttpRoute -> serveHttp(request, response, route.request)
+            is FollowRoute -> Unit
+        }
+    }
+
+    private fun serveFollowed(request: ClientRequest, response: Response, token: String, entry: StreamCache.Entry) {
+        // Waits for what [find] looks for as long as the reader is interested; the player may be paused with a full buffer.
+        fun <T> awaited(limitMs: Long, find: () -> T?): T? {
+            val start = System.nanoTime()
+            while (routes.containsKey(token) && !server.isClosed && System.nanoTime() - start < limitMs * 1_000_000) {
+                find()?.let { return it }
+                Thread.sleep(FOLLOW_CHECK_MS)
+            }
+            return null
+        }
+        val info = awaited(FOLLOW_START_MS) { entry.info() } ?: return response.empty(404)
+        // Many readers look at the end of a file first (tags): they would wait for all of it. Until it is there, only from start to end.
+        val whole = (0..(info.total - 1) / StreamCache.PIECE).all { entry.has(it, info) }
+        val range = if (whole) Range.parse(request.header("Range")) else null
+        val start = range?.start ?: 0L
+        if (start >= info.total) return response.empty(416)
+        val end = minOf(range?.end ?: Long.MAX_VALUE, info.total - 1)
+        val headers = linkedMapOf("Accept-Ranges" to if (whole) "bytes" else "none", "Content-Type" to (info.type ?: "application/octet-stream"))
+        if (range != null) headers["Content-Range"] = "bytes $start-$end/${info.total}"
+        response.head(if (range != null) 206 else 200, headers, end - start + 1)
+        response.out.flush()
+        if (request.method != "GET") return
+        var position = start
+        while (position <= end) {
+            val index = position / StreamCache.PIECE
+            val piece = awaited(FOLLOW_PIECE_MS) { entry.read(index, info) } ?: throw IOException("This part of the stream was not played")
+            val from = (position - index * StreamCache.PIECE).toInt()
+            val length = minOf(piece.size - from.toLong(), end - position + 1).toInt()
+            response.out.write(piece, from, length)
+            response.out.flush()
+            position += length
         }
     }
 
@@ -208,6 +258,7 @@ class StreamProxy(
             val (stream, total) = runBlocking { route.provider.provide(start, -1) }
             if (total > 0) Upstream(stream, StreamCache.Info(total, null), stream) else { stream.close(); null }
         }
+        is FollowRoute -> null
         is HttpRoute -> {
             val answer = http.newCall(upstreamRequest(route.request, route.request.headers + ("Range" to "bytes=$start-"))).execute()
             val total = when (answer.code) {
@@ -460,5 +511,10 @@ class StreamProxy(
         const val MAX_ROUTES = 256
         const val MAX_HEAD = 16 * 1024
         const val HEAD_TIMEOUT_MS = 10_000
+        const val FOLLOW_CHECK_MS = 100L
+
+        /** The first piece comes soon after the music starts, or never. */
+        const val FOLLOW_START_MS = 30_000L
+        const val FOLLOW_PIECE_MS = 15 * 60_000L
     }
 }

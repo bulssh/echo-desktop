@@ -15,25 +15,17 @@ internal class SoundReader(private val environment: OrtEnvironment, private val 
     private val bands = bands()
     private val powers = nativeFloats(BANDS * (PART + 2 * MARGIN) * STEP)
 
-    /** One row of [Phonemes.CLASSES] scores per [FRAME_MS] of [voice], in one channel at 22.05 kHz. */
-    fun read(voice: FloatArray, stopped: () -> Boolean): Array<FloatArray>? {
-        val total = voice.size / HOP / STEP
-        val out = arrayOfNulls<FloatArray>(total)
-        var done = 0
-        while (done < total) {
-            if (stopped()) return null
-            // Some more on each side: a sound is told by those around it.
-            val from = (done - MARGIN).coerceAtLeast(0)
-            val to = (done + PART + MARGIN).coerceAtMost(total)
-            val scores = OnnxTensor.createTensor(environment, spectrogram(voice, from * STEP, (to - from) * STEP), longArrayOf(1, 1, BANDS.toLong(), ((to - from) * STEP).toLong())).use { input ->
-                model.run(mapOf("mel" to input)).use { (it[0] as OnnxTensor).floatBuffer }
-            }
-            val end = (done + PART).coerceAtMost(total)
-            for (t in done until end) out[t] = FloatArray(Phonemes.CLASSES) { scores.get((t - from) * Phonemes.CLASSES + it) }
-            done = end
+    /**
+     * One row of [Phonemes.CLASSES] scores per [FRAME_MS] of [voice], in one channel at 22.05 kHz, for the frames
+     * [first] until [end]. A sound is told by those around it: [MARGIN] frames more on each side, among the [known] ones.
+     */
+    fun read(voice: FloatArray, first: Int, end: Int, known: Int): List<FloatArray> {
+        val from = (first - MARGIN).coerceAtLeast(0)
+        val to = (end + MARGIN).coerceAtMost(known)
+        val scores = OnnxTensor.createTensor(environment, spectrogram(voice, from * STEP, (to - from) * STEP), longArrayOf(1, 1, BANDS.toLong(), ((to - from) * STEP).toLong())).use { input ->
+            model.run(mapOf("mel" to input)).use { (it[0] as OnnxTensor).floatBuffer }
         }
-        @Suppress("UNCHECKED_CAST")
-        return out as Array<FloatArray>
+        return (first until end).map { t -> FloatArray(Phonemes.CLASSES) { scores.get((t - from) * Phonemes.CLASSES + it) } }
     }
 
     /** Power in each band, one band after the other. */
@@ -81,7 +73,10 @@ internal class SoundReader(private val environment: OrtEnvironment, private val 
         const val FRAME_MS = 1000.0 * HOP * STEP / RATE
 
         /** About 21 s at a time, with 3 s more on each side. */
-        private const val PART = 600
-        private const val MARGIN = 90
+        const val PART = 600
+        const val MARGIN = 90
+
+        /** Frames in this number of samples. */
+        fun frames(samples: Int) = samples / HOP / STEP
     }
 }

@@ -29,7 +29,7 @@ class WordAlignerTest {
         if (loud) for ((word, at) in sung.flatten()) Phonemes.of(word, SungLanguage.English).forEachIndexed { i, sound ->
             for (k in 0..1) frames[(at / frameMs).toInt() + 2 * i + k].let { it.fill(-9f); it[sound] = -0.01f }
         }
-        return HeardSounds(frames, frameMs)
+        return HeardSounds(frames.asList(), frameMs)
     }
 
     private fun assertPlaced(words: List<List<Lyrics.Item>>) = words.forEachIndexed { i, line ->

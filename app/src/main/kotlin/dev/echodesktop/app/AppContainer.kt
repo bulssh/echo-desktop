@@ -85,11 +85,11 @@ class AppContainer(
 
     init { WordServices.install(http) }
 
-    /** Finds when each word is sung in the songs of this computer; its models come with the installer. */
+    /** Finds when each word is sung in the songs that are played; its models come with the installer. */
     val heardWords = dev.echodesktop.voice.HeardWords(
         File(paths.cache, "word-times"),
         dev.echodesktop.voice.VoiceListener(File(System.getProperty("compose.application.resources.dir").orEmpty(), "voice")),
-        dev.echodesktop.playback.mpv.SoundDecoder::decode,
+        { source, target, stopped -> dev.echodesktop.playback.mpv.SoundDecoder.decode(source, target, stopped) },
     ).also { WordServices.heard = it }
 
     val settings = StoredSettings(paths, cipher)
@@ -121,7 +121,7 @@ class AppContainer(
     }
 
     val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
-    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache)
+    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache).also { WordServices.streams = it }
 
     /** Null when libmpv cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {

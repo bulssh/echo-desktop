@@ -1,10 +1,15 @@
 package dev.echodesktop.app
 
 import dev.echodesktop.core.lyrics.BetterLyricsWords
+import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrclibWords
 import dev.echodesktop.core.lyrics.WordSource
+import dev.echodesktop.playback.StreamProxy
 import dev.echodesktop.voice.HeardWords
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -20,8 +25,23 @@ object WordServices {
     @Volatile var all: List<WordSource> = emptyList()
         private set
 
-    /** Songs of this computer are listened to instead: nothing is asked. */
+    /** Places the words by listening to the song on this computer: nothing is asked. */
     @Volatile var heard: HeardWords? = null
+
+    /** Streams as they come in, for [heard]. */
+    @Volatile var streams: StreamProxy? = null
+
+    /** [lyrics] placed on an online [song] from what the player downloads of its [stream]; nothing when it keeps nothing of it. */
+    fun hearStream(song: HeardWords.Song, stream: String, lyrics: FoundLyrics, durationMs: Long?, onlyKept: Boolean): Flow<FoundLyrics> = flow {
+        val heard = heard ?: return@flow
+        // Already known, or not to be listened to now: the stream is not needed.
+        val address = if (onlyKept || heard.isKept(song, lyrics)) null else streams?.follow(stream) ?: return@flow
+        try {
+            emitAll(heard.follow(HeardWords.Song(song.id, address.orEmpty(), song.name), lyrics, durationMs, onlyKept = address == null))
+        } finally {
+            address?.let { streams?.unfollow(it) }
+        }
+    }
 
     fun install(http: OkHttpClient) {
         val client = http.newBuilder().callTimeout(TIMEOUT_S, TimeUnit.SECONDS).build()

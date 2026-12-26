@@ -37,4 +37,26 @@ class SoundDecoderTest {
         assertFalse(SoundDecoder.decode(broken, File(dir, "a.pcm")))
         assertFalse(SoundDecoder.decode(Wav.sine(File(dir, "tone.wav"), seconds = 1), File(dir, "b.pcm")) { true })
     }
+
+    @Test
+    fun `decodes a stream while it is still being downloaded for the player`() {
+        val song = Wav.sine(File(dir, "song.wav"), seconds = 40).readBytes()
+        val cache = StreamCache(File(dir, "streams")) { 100_000_000L }
+        val entry = cache.entry("a")
+        val info = StreamCache.Info(song.size.toLong(), "audio/wav")
+        val pieces = song.toList().chunked(StreamCache.PIECE.toInt()).map { it.toByteArray() }
+        assertTrue(pieces.size > 2)
+        StreamProxy(cache = cache).use { proxy ->
+            val url = proxy.follow(proxy.register(dev.brahmkshatriya.echo.common.models.NetworkRequest("http://127.0.0.1:1/never-asked"), "a"))!!
+            val target = File(dir, "stream.pcm")
+            val done = java.util.concurrent.CompletableFuture.supplyAsync { SoundDecoder.decode(url, target) }
+            entry.write(0, pieces[0], info)
+            val limit = System.nanoTime() + 10_000_000_000
+            while (target.length() < 100_000 && System.nanoTime() < limit) Thread.sleep(50)
+            assertTrue(target.length() >= 100_000 && !done.isDone, "the beginning is there before the end: ${target.length()}")
+            pieces.drop(1).forEachIndexed { i, piece -> entry.write(i + 1L, piece, info) }
+            assertTrue(done.get(20, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue(abs(target.length() - 40 * 44_100 * 4L) < 44_100 / 10 * 4, "${target.length()} bytes")
+        }
+    }
 }

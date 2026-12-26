@@ -93,10 +93,12 @@ import dev.echodesktop.core.lyrics.LyricsFetcher
 import dev.echodesktop.app.WordServices
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.core.playback.PlayerController
+import dev.echodesktop.voice.HeardWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -107,6 +109,11 @@ import kotlin.math.abs
 /** Index of the line being sung at [positionMs], or -1. */
 fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
     lines.indexOfLast { it.startTime in 0..positionMs }
+
+/** The queue item that plays; changes only with it. */
+@Composable
+internal fun currentSong(player: PlayerController) =
+    remember(player) { player.state.map { it.current?.uid }.distinctUntilChanged() }.collectAsState(player.state.value.current?.uid)
 
 /** How a lyric line looks at some distance from the one being sung. */
 data class LineLook(val alpha: Float, val blurDp: Float, val scale: Float)
@@ -260,11 +267,21 @@ fun rememberTrackLyrics(
         loading = false
         if (found == null) return@LaunchedEffect
         suspend fun hear(lyrics: FoundLyrics) {
-            if (!Look.material3 || audio == null || lyrics.words != null) return
+            // The Light look has no use for the times of the words, only for those of the lines.
+            if (lyrics.words != null || (lyrics.timed && !Look.material3)) return
+            val heard = WordServices.heard ?: return
             // About ten seconds of work, once for each song: not on a computer that saves its energy.
-            val heard = WordServices.heard?.find(audio, lyrics, duration, onlyKept = EnergySaver.active) ?: return
-            words = heard.words
-            lines = heard.lines
+            val saving = EnergySaver.active
+            val file = audio?.let { HeardWords.Song.of(it) }
+            val placed = if (file != null) heard.follow(file, lyrics, duration, onlyKept = saving) else {
+                val stream = player.state.first { it.current?.uid == item.uid && it.soundSource != null }.soundSource!!
+                if ("://" !in stream) heard.follow(HeardWords.Song.of(java.io.File(stream)), lyrics, duration, onlyKept = saving)
+                else WordServices.hearStream(HeardWords.Song("${item.extensionId}\n${track.id}\n$duration", stream, track.title), stream, lyrics, duration, onlyKept = saving)
+            }
+            placed.collect {
+                words = it.words
+                lines = it.lines
+            }
         }
         // The lines are on screen: the right ones when they are for another song, and the times of the words, may follow
         // from someone else. Never for lyrics that are on this computer or that were chosen by hand.
@@ -282,13 +299,13 @@ fun rememberTrackLyrics(
     // The next song is listened to in advance, so that its words are right from the first one.
     val next = state.items.getOrNull(state.index + 1)
     LaunchedEffect(track?.id, next?.uid) {
-        val heard = WordServices.heard?.takeIf { Look.material3 } ?: return@LaunchedEffect
+        val heard = WordServices.heard ?: return@LaunchedEffect
         if (next == null) return@LaunchedEffect
         delay(NEXT_SONG_AFTER_MS)
         if (EnergySaver.active) return@LaunchedEffect
         val file = withContext(Dispatchers.IO) { runCatching { localAudio(next.extensionId, next.track.id) }.getOrNull()?.takeIf { it.isFile } } ?: return@LaunchedEffect
         val text = withContext(Dispatchers.IO) { LrcFiles.load(file, "") }?.checked(next.track.duration) ?: return@LaunchedEffect
-        if (text.words == null) heard.find(file, text, next.track.duration)
+        if (text.words == null && (Look.material3 || !text.timed)) heard.follow(HeardWords.Song.of(file), text, next.track.duration).collect()
     }
     val length = track?.duration?.takeIf { it > 0 } ?: player.engineState.value.durationMs
     val song = remember(lines, words, length) { lines?.let { LyricBreaks.mark(it, words, length) } }
@@ -442,14 +459,16 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, wor
     // The full player keeps the sung line in the upper part, so that more of the next ones show.
     val anchor = if (place == LyricsPlace.Open) OPEN_ANCHOR else 0.5f
     val timed = remember(lines) { lines.any { it.startTime >= 0 } }
-    var current by remember(lines) { mutableIntStateOf(-1) }
+    // The times get better while the song is listened to: the same lyrics, which stay where they are.
+    val song by currentSong(player)
+    var current by remember(song) { mutableIntStateOf(-1) }
     LaunchedEffect(lines, timed) {
         if (!timed) return@LaunchedEffect
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }
     }
     val clock = remember(player) { LyricClock(player) }
     val listState = rememberLazyListState()
-    var follow by remember(lines) { mutableStateOf(true) }
+    var follow by remember(song) { mutableStateOf(true) }
     var userScrolls by remember { mutableIntStateOf(0) }
     // Programmatic scrolls do not go through nested scrolling: anything seen here comes from the wheel or trackpad.
     val userScroll = remember {
@@ -464,7 +483,7 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, wor
         delay(RESUME_AFTER_MS)
         follow = true
     }
-    var firstPlacement by remember(lines) { mutableStateOf(true) }
+    var firstPlacement by remember(song) { mutableStateOf(true) }
     LaunchedEffect(current, follow) {
         if (!follow || current < 0) return@LaunchedEffect
         listState.centerOn(current, animate = !firstPlacement, anchor = anchor)
