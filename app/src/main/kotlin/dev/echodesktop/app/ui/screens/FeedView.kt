@@ -120,7 +120,7 @@ fun FeedView(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item("header") { header() }
-            if (searchable) item("search") { PageSearchField(search, searchIn.orEmpty(), Modifier.padding(start = PageMargin, end = PageMargin, bottom = 12.dp)) }
+            if (searchable) item("search") { PageSearchField(search, searchIn.orEmpty(), Modifier.padding(start = PageMargin, end = PageMargin, top = if (showFavourites && Look.material3) 12.dp else 0.dp, bottom = 12.dp)) }
             val favourites = own?.tracks.orEmpty()
             if (showFavourites && favourites.isNotEmpty() && !search.active) item("favourites") { FavouritesRow(favourites, extensionId, actions) }
             extraItems?.invoke(this)

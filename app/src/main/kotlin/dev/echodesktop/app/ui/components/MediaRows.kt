@@ -222,7 +222,8 @@ fun TrackRow(
                         size = if (Look.material3) 40.dp else 30.dp, iconSize = if (Look.material3) 22.dp else 18.dp, onClick = onFavourite,
                     )
                 }
-                Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                // A live station has no duration: its heart takes the place.
+                if (favourite == null || track.duration != null) Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {
