@@ -176,7 +176,7 @@ class HeardWords(
 
     private companion object {
         /** To change with the models or the way words are placed: what was kept is then found again. */
-        const val VERSION = 2
+        const val VERSION = 3
         const val RAW = "listening.pcm"
         const val NOTHING = "-"
         const val LONGEST_MS = 15 * 60_000L

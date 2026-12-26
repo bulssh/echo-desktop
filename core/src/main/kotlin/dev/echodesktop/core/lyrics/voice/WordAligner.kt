@@ -50,7 +50,7 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
             Phonemes.language(lines.map { it.text })?.let { WordAligner(lines, it).words(sounds, ended = true) }?.takeIf { all -> all.any { it.isNotEmpty() } }
 
         // Chosen on 79 annotated songs in four languages (docs/PAROLES.md).
-        private const val LONGEST_MS = 20_000L
+        private const val LONGEST_MS = 60_000L
         private const val MIN_LINES = 5
         private const val MIN_SHIFT_MS = 100L
 
@@ -59,6 +59,15 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
 
         /** Cost of a word that lasts e times more, or less, than is likely. */
         private const val ODD_LENGTH = 2f
+
+        /** A word more than [SLOW] times longer than is likely has a break in it: one more cost, but for the last one, which may be held. */
+        private const val SLOW = 2f
+        private const val TOO_SLOW = 5f
+        private const val LONGEST_WORD_MS = 12_000
+
+        /** Cost of each second before the first word, on top of the voices heard meanwhile; none of these counts more than [OTHER_VOICE]. */
+        private const val WAITING = 0.5f
+        private const val OTHER_VOICE = -3f
 
         /** Least score of a sound: one badly heard moment must not decide for the whole line. */
         private const val UNHEARD = -12f
@@ -88,6 +97,8 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
             return words.mapIndexed { i, word -> (out[i] ?: word.copy(startTime = last, endTime = last + 1)).also { last = it.endTime } }
         }
 
+        private fun oddness(ratio: Float) = abs(ln(ratio)) * ODD_LENGTH + if (ratio > SLOW) ln(ratio / SLOW) * TOO_SLOW else 0f
+
         /**
          * First frame of each word, then the end of the last one, counted from [from]. `best[w][t]` is the best score
          * with the first w words sung before the frame t; each word is tried from every frame it can start on.
@@ -96,7 +107,14 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
             val size = to - from
             val best = Array(words.size + 1) { FloatArray(size + 1) { NEVER } }
             val origin = Array(words.size + 1) { IntArray(size + 1) }
-            for (t in 0 until size) best[0][t] = (-away * abs(t - expected) * frameMs / 1000).toFloat()
+            var voices = 0f
+            for (t in 0 until size) {
+                val off = (abs(t - expected) * frameMs / 1000).toFloat()
+                // Many lines are given as soon as the one before is over: when nobody sings yet, the first word waits.
+                best[0][t] = if (t <= expected) -away * off else maxOf(-away * off, voices - WAITING * off)
+                if (t >= expected) voices += maxOf(heard[from + t][Phonemes.SILENCE], OTHER_VOICE)
+            }
+            val longestWord = (LONGEST_WORD_MS / frameMs).toInt()
             fun score(t: Int, sound: Int) = maxOf(heard[from + t][sound], UNHEARD)
             for ((w, word) in words.withIndex()) {
                 // A sound, then the silence that may follow it, and so on.
@@ -107,7 +125,7 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
                     val before = best[w][first]
                     if (before <= NEVER / 2) continue
                     states.fill(NEVER)
-                    for (t in first until end) {
+                    for (t in first until minOf(end, first + longestWord)) {
                         val silence = score(t, Phonemes.SILENCE)
                         for (s in states.indices.reversed()) {
                             var value = states[s]
@@ -120,7 +138,7 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
                         if (done <= NEVER / 2) continue
                         val length = t + 1 - first
                         // The last word may be held as long as the singer likes.
-                        val odd = if (w == words.lastIndex && length >= lengths[w]) 0f else abs(ln(length / lengths[w])) * ODD_LENGTH
+                        val odd = if (w == words.lastIndex && length >= lengths[w]) 0f else oddness(length / lengths[w])
                         val total = before + done - odd
                         if (total > best[w + 1][t + 1]) { best[w + 1][t + 1] = total; origin[w + 1][t + 1] = first }
                     }

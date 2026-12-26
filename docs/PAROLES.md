@@ -45,19 +45,23 @@ flowchart LR
 
 ## Paroles sans temps
 
-`TextPlacer` cherche le meilleur passage par tout le texte. Une ligne peut manquer dans la chanson, et des voix hors du texte peuvent passer entre deux lignes. `LyricsFollower` compare ensuite avec le même texte dans le désordre : sans net avantage, les paroles restent sans temps.
+`TextPlacer` cherche le meilleur passage par tout le texte. Une ligne peut manquer dans la chanson, et des voix hors du texte peuvent passer entre deux lignes, comme l'introduction parlée d'un clip. `LyricsFollower` compare ensuite le score avec celui des mêmes lignes dans six désordres différents : sans net avantage sur le meilleur d'entre eux, les paroles restent sans temps.
 
 Sur les 79 chansons annotées, en retirant tous les temps :
 
 | | Résultat |
 |---|---|
-| Chansons calées | 72 sur 79 |
-| Lignes de ces chansons à plus d'une seconde de la bonne place | 4 % |
+| Chansons calées | 68 sur 79 |
+| Lignes de ces chansons à plus d'une seconde de la bonne place | 3 % |
 | Écart médian des mots | 32 ms |
-| Paroles d'une autre chanson acceptées à la fin | 0 sur 79 |
-| Début calé | après 20 à 60 s de musique écoutées, soit quelques secondes de calcul |
+| Paroles d'une autre chanson acceptées | 0 sur 810 |
+| Début calé | après 20 à 60 s de musique écoutées, soit quelques secondes de calcul ; sinon à la fin de l'écoute |
 
 Un passage mal entendu s'allume ligne par ligne.
+
+## Lignes annoncées trop tôt
+
+Beaucoup de paroles synchronisées donnent une ligne dès que la précédente est finie, même si la musique joue seule entre les deux. `WordAligner` laisse alors attendre le premier mot, et `LyricBreaks` montre la note jusqu'à lui. En avançant ainsi les 555 lignes qui suivent un silence, le premier mot s'allume plus d'une demi-seconde trop tôt dans 9 % des cas, contre 95 % avant.
 
 ## Passages instrumentaux
 

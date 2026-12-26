@@ -42,6 +42,18 @@ class LyricBreaksTest {
     }
 
     @Test
+    fun `a line given too early leaves its place to the music until its first word`() {
+        val lines = listOf(Lyrics.Item("one two", 1_000, 3_000), Lyrics.Item("three four", 3_000, 14_000))
+        val words = listOf(
+            listOf(Lyrics.Item("one ", 1_000, 1_500), Lyrics.Item("two", 1_500, 2_600)),
+            listOf(Lyrics.Item("three ", 12_000, 12_500), Lyrics.Item("four", 12_500, 13_000)),
+        )
+        val song = LyricBreaks.mark(lines, words, 14_000)
+        assertEquals(listOf(3_000L to 12_000L), breaks(song))
+        assertEquals(12_000L, song.lines.last().startTime)
+    }
+
+    @Test
     fun `the start and the end of the song count too`() {
         val found = breaks(LyricBreaks.mark(lines(15_000, 18_000), null, 60_000))
         assertEquals(0L to 15_000L, found.first())
