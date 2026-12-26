@@ -43,6 +43,11 @@ internal interface MpvLibrary : Library {
         const val END_REASON_EOF = 0
         const val END_REASON_ERROR = 4
 
+        /** The file was a list of others, which mpv opens in turn. */
+        const val END_REASON_REDIRECT = 5
+        const val ERROR_NOTHING_TO_PLAY = -16
+        const val ERROR_UNKNOWN_FORMAT = -17
+
         /** Library names tried in order (Windows builds ship `libmpv-2.dll`). */
         private val NAMES = listOf("libmpv-2", "mpv-2", "mpv", "libmpv")
 

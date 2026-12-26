@@ -717,18 +717,28 @@ class PlayerController(
 
     /**
      * How many times a failed item is tried again. An address refused at once (YouTube does so to a good part of those it gives)
-     * is worth asking for several times, since each try gets another one.
+     * is worth asking for several times, since each try gets another one. A stream in an unknown format is not, but the track may have others.
      */
-    private fun retriesFor(error: Throwable?): Int {
+    private fun retriesFor(error: Throwable?, unreadable: Boolean): Int {
         val refusedAtOnce = error == null && !_state.value.isLive && System.nanoTime() - loadedAt < REFUSED_AT_ONCE_NS
-        return if (refusedAtOnce) MAX_ADDRESSES - 1 else 1
+        return when {
+            unreadable -> (_state.value.loadedTrack?.servers?.size ?: 1).coerceIn(2, MAX_ADDRESSES) - 1
+            refusedAtOnce -> MAX_ADDRESSES - 1
+            else -> 1
+        }
+    }
+
+    private fun retryCurrent(item: QueueItem, play: Boolean, otherServer: Boolean) {
+        val servers = _state.value.loadedTrack?.servers?.size ?: 0
+        if (otherServer && servers > 1) _state.update { it.copy(serverIndex = (it.serverIndex + 1) % servers) }
+        startCurrent(stoppedAt(item), play, "retry", keepServer = otherServer)
     }
 
     /** Retried as [retriesFor] says, then skipped; stop after [MAX_CONSECUTIVE_ERRORS] identical errors. */
-    private suspend fun handleError(item: QueueItem, message: String, error: Throwable?) {
+    private suspend fun handleError(item: QueueItem, message: String, error: Throwable?, unreadable: Boolean = false) {
         val stage = if (error == null) "playback" else "resolve"
         if (retriedUid != item.uid) retries = 0
-        if (retries < retriesFor(error) && error !is SourceResolver.UnsupportedStreamException) {
+        if (retries < retriesFor(error, unreadable) && error !is SourceResolver.UnsupportedStreamException) {
             // First failure: retried silently (a stream link that expired while Echo was closed, or
             // a load cut short by quick next/previous clicks, plays fine on the retry). The user is
             // only told when the retry fails too.
@@ -738,6 +748,7 @@ class PlayerController(
             retries++
             // It was found but does not play: what was kept of it on disk may be damaged.
             if (error == null) registry.forget()
+            val otherServer = unreadable && localUid != item.uid
             if (localUid == item.uid) {
                 // The downloaded copy does not play (unreadable or damaged file): stream it instead.
                 log.warn("Downloaded copy of {} failed, streaming it instead", item.track.id)
@@ -747,7 +758,7 @@ class PlayerController(
             // Nothing reached the engine when the address itself was refused: it does not know what was asked.
             val play = if (error != null) playAsked else !engine.state.value.isPaused
             if (retries > 1) delay(RETRY_PAUSE_MS * (retries - 1))
-            mutex.withLock { if (queue.current?.uid == item.uid) startCurrent(stoppedAt(item), play, "retry") }
+            mutex.withLock { if (queue.current?.uid == item.uid) retryCurrent(item, play, otherServer) }
             return
         }
         // Shown under the title: the play button no longer spins on a track that cannot play.
@@ -799,7 +810,7 @@ class PlayerController(
                 if (item == null || queue.current?.uid != item.uid) {
                     log.debug("Ignoring an engine error of a track that is no longer current: {}", event.message)
                 } else {
-                    handleError(item, event.message, null)
+                    handleError(item, event.message, null, event.unreadable)
                 }
             }
         }

@@ -32,7 +32,8 @@ data class EngineState(
 sealed interface EngineEvent {
     data object Loaded : EngineEvent
     data object Ended : EngineEvent
-    data class Error(val message: String) : EngineEvent
+    /** [unreadable]: the sound was there but in no known format, the same address will not do better. */
+    data class Error(val message: String, val unreadable: Boolean = false) : EngineEvent
 }
 
 /** What the decoder actually plays, reported by the engine. */

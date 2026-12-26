@@ -5,6 +5,7 @@ import dev.echodesktop.core.playback.EngineEvent
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.playback.mpv.MpvEngine
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Integration tests with the real libmpv; skipped where libmpv is not installed. */
@@ -286,6 +288,32 @@ class MpvEngineTest {
             val event = withTimeout(10_000) { engine.events.first { it is EngineEvent.Ended || it is EngineEvent.Error } }
             assertTrue(event is EngineEvent.Ended, "got $event")
             assertTrue(!engine.state.value.isBuffering)
+        }
+    }
+
+    /** A stream cut in pieces that nothing can read (encrypted): mpv takes its address for a list of files and tries each of them. */
+    private fun unreadablePieces(count: Int): File {
+        val pieces = File(dir, "pieces").apply { mkdirs() }
+        val names = (1..count).map { "piece$it.ts" }
+        names.forEach { File(pieces, it).writeBytes(ByteArray(4096) { i -> (i * 31).toByte() }) }
+        val lines = listOf("#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-TARGETDURATION:10") + names.flatMap { listOf("#EXTINF:10.0,", it) } + listOf("#EXT-X-ENDLIST")
+        return File(pieces, "list.m3u8").apply { writeText(lines.joinToString("\n", postfix = "\n")) }
+    }
+
+    @Test
+    fun `an unreadable stream in pieces fails once, and not on behalf of the next one`() = runBlocking {
+        engineOrSkip().use { engine ->
+            val good = Wav.sine(File(dir, "tone.wav"), seconds = 1)
+            engine.setVolume(0)
+            val seen = java.util.concurrent.CopyOnWriteArrayList<EngineEvent>()
+            val listening = launch(Dispatchers.Default) { engine.events.collect { seen += it } }
+            delay(200)
+            engine.load(EngineSource(unreadablePieces(200).absolutePath))
+            withTimeout(10_000) { while (seen.none { it is EngineEvent.Error }) delay(1) }
+            engine.load(EngineSource(good.absolutePath))
+            withTimeout(10_000) { while (EngineEvent.Ended !in seen) delay(5) }
+            listening.cancel()
+            assertEquals(1, seen.count { it is EngineEvent.Error }, seen.toString())
         }
     }
 

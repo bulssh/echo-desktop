@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.update
 import org.slf4j.LoggerFactory
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToLong
 
 /**
@@ -59,12 +58,14 @@ class MpvEngine(
     private var loading = false
 
     /**
-     * Files asked with `loadfile` and files mpv has started (EVENT_START_FILE). While mpv has not
-     * started the latest file, an END_FILE error belongs to an earlier one: reporting it would make
-     * the player retry or skip the track the user has just picked.
+     * What mpv opens for the latest `loadfile`: its number in mpv's playlist, or those of the files of a list (radio
+     * addresses, and streams in pieces that mpv cannot read otherwise). An event of any other number belongs to an
+     * earlier file: reporting it would make the player retry or skip the track the user has just picked.
      */
-    private val filesRequested = AtomicLong()
-    private val filesStarted = AtomicLong()
+    private val entriesLock = Any()
+    private var entries = LongRange.EMPTY
+    private var entryStarted = false
+    private var failureReported = false
 
     /** Guards [outputReleased] and the order of the pause / audio output changes. */
     private val outputLock = Any()
@@ -180,12 +181,17 @@ class MpvEngine(
             }
         }
         _state.update { it.copy(positionMs = startMs, durationMs = null, isBuffering = true, isIdle = false) }
-        filesRequested.incrementAndGet()
         syncChain()
-        val rc = command("loadfile", source.url, "replace")
+        val rc = synchronized(entriesLock) {
+            command("loadfile", source.url, "replace").also {
+                val entry = if (it >= 0) stringProperty("playlist/0/id")?.toLongOrNull() else null
+                entries = if (entry != null) entry..entry else LongRange.EMPTY
+                entryStarted = false
+                failureReported = false
+            }
+        }
         if (rc < 0) {
             // mpv refused the file outright: no START_FILE/END_FILE will follow, so report it here.
-            filesRequested.decrementAndGet()
             loading = false
             _state.update { it.copy(isBuffering = false) }
             _events.tryEmit(EngineEvent.Error(lib.mpv_error_string(rc)))
@@ -388,7 +394,10 @@ class MpvEngine(
                     val line = MpvEventLogMessage(data)
                     Telemetry.backend?.log("mpv", line.level.orEmpty(), line.prefix.orEmpty(), line.text.orEmpty().trim())
                 }
-                MpvLibrary.EVENT_START_FILE -> filesStarted.incrementAndGet()
+                MpvLibrary.EVENT_START_FILE -> event.data?.let { data ->
+                    val entry = data.getLong(0) // mpv_event_start_file has nothing else.
+                    synchronized(entriesLock) { if (entry in entries) entryStarted = true }
+                }
                 MpvLibrary.EVENT_FILE_LOADED -> {
                     loading = false
                     property("start", "none")
@@ -428,7 +437,7 @@ class MpvEngine(
     private fun readStreamTitle() {
         val url = liveUrl ?: return
         // Still the tags of the previous file.
-        if (filesStarted.get() < filesRequested.get()) return
+        if (!synchronized(entriesLock) { entryStarted }) return
         val text = stationText("metadata/by-key/icy-title")
             // Ogg stations have ordinary tags.
             ?: stationText("metadata/by-key/title")?.let { title -> listOfNotNull(stationText("metadata/by-key/artist"), title).joinToString(" - ") }
@@ -499,16 +508,30 @@ class MpvEngine(
             MpvLibrary.END_REASON_EOF -> _events.tryEmit(EngineEvent.Ended)
             MpvLibrary.END_REASON_ERROR -> {
                 val message = lib.mpv_error_string(end.error)
-                if (filesStarted.get() < filesRequested.get()) {
-                    log.debug("Ignoring the error of a replaced file: {}", message)
+                val expected = synchronized(entriesLock) {
+                    // The other addresses of a radio may answer; the pieces of a stream are all alike.
+                    val lastChance = liveUrl == null || end.playlist_entry_id == entries.last
+                    (end.playlist_entry_id in entries && lastChance && !failureReported).also { if (it) failureReported = true }
+                }
+                if (!expected) {
+                    log.debug("Ignoring the error of a replaced file, or of one of several: {}", message)
                     return
                 }
+                // The rest of a list. Harmless if another file was asked for meanwhile: mpv keeps the current one.
+                quietCommand("playlist-clear")
                 loading = false
                 // No PLAYBACK_RESTART will come for a file that failed: without this the play
                 // button kept spinning. Idle in the same change: otherwise it looked like the first sound.
                 _state.update { it.copy(isBuffering = false, isIdle = true) }
                 log.warn("Playback error: {}", message)
-                _events.tryEmit(EngineEvent.Error(message))
+                val unreadable = end.error == MpvLibrary.ERROR_UNKNOWN_FORMAT || end.error == MpvLibrary.ERROR_NOTHING_TO_PLAY
+                _events.tryEmit(EngineEvent.Error(message, unreadable))
+            }
+            MpvLibrary.END_REASON_REDIRECT -> synchronized(entriesLock) {
+                if (end.playlist_entry_id in entries && end.playlist_insert_num_entries > 0) {
+                    entries = end.playlist_insert_id until end.playlist_insert_id + end.playlist_insert_num_entries
+                    log.debug("The address is a list of {} files", end.playlist_insert_num_entries)
+                }
             }
         }
     }

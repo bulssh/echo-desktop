@@ -93,7 +93,7 @@ class PlayerControllerTest {
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
             if (track.id == "broken" || track.id == "fails once" && failed.add(track.id)) error("server down") else track.copy(
-                streamables = listOf(Streamable.server("s-${track.id}", 0)),
+                streamables = listOfNotNull(Streamable.server("s-${track.id}", 0), Streamable.server("other-${track.id}", 0).takeIf { track.id == "two streams" }),
                 duration = track.duration.takeIf { track.id != "length only in lists" },
             )
         override suspend fun loadStreamableMedia(streamable: Streamable, isDownload: Boolean): Streamable.Media =
@@ -607,6 +607,19 @@ class PlayerControllerTest {
         waitUntil { engine.loaded.size == 3 }
         assertTrue(engine.loaded.last().url.endsWith("s-c"), engine.loaded.toString())
         assertEquals("c", player.state.value.current?.track?.id)
+    }
+
+    @Test
+    fun `a stream in an unknown format is replaced by the other one of the track`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.play("music", listOf(Track("two streams", "A")))
+        for (stream in listOf("s-two streams", "other-two streams")) {
+            waitUntil { engine.loaded.lastOrNull()?.url?.endsWith(stream) == true && !player.state.value.isLoading }
+            engine.send(EngineEvent.Error("unrecognized file format", unreadable = true))
+        }
+        waitUntil { player.state.value.error == "unrecognized file format" }
+        assertEquals(2, engine.loaded.size)
     }
 
     @Test
