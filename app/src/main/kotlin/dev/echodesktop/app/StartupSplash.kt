@@ -26,6 +26,7 @@ internal object StartupSplash {
     /** Side of the launcher's picture; tools/splash.py draws it. */
     const val PICTURE = 288
     private const val LOGO = 144f
+    private const val SWITCH = "echo.splash"
 
     /** Radius of its point. */
     const val POINT = LOGO / 2 * FlowerMotion.POINT_AT_BURST
@@ -42,7 +43,9 @@ internal object StartupSplash {
     /** Whether the look is Material 3: read from the settings meanwhile. */
     val look = CompletableFuture<Boolean>()
 
+    /** [SWITCH] set to false leaves the point as it is, to compare start-up times. */
     fun start() {
+        if (System.getProperty(SWITCH) == "false") return
         thread(isDaemon = true, name = "splash") {
             runCatching { SplashCanvas.open()?.use(::play) }
                 .onFailure { LoggerFactory.getLogger(StartupSplash::class.java).warn("Start-up picture not animated", it) }
@@ -50,9 +53,11 @@ internal object StartupSplash {
     }
 
     private fun play(canvas: SplashCanvas) {
+        StartupTimer.step("start-up picture found", "splash_window")
         val scale = canvas.size / PICTURE.toFloat()
         val frosted = SplashGlass.frost(canvas.behind(SplashGlass.SIDE))
         val glass = canvas.layer { glass(canvas.size / 2f, scale, frosted) }
+        StartupTimer.step("start-up picture ready", "splash_glass")
         val material3 = look.get()
         val start = System.nanoTime()
         var seconds = 0f

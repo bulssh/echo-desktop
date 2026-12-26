@@ -171,6 +171,7 @@ fun main(args: Array<String>) {
             return
         }
     }
+    StartupTimer.step("only instance", "instance")
     // A short id per run, on every log line, to tell sessions apart in the files (a secure random
     // number would load the whole security library first).
     System.setProperty("echo.session", "%08x".format(kotlin.random.Random.nextInt()))
@@ -178,6 +179,7 @@ fun main(args: Array<String>) {
     // The icon and the window come before the settings: the look is read apart.
     File(paths.settings, "settings.json").let { if (it.exists()) dev.echodesktop.app.ui.m3.Look.peek(it) else dev.echodesktop.app.ui.m3.Look.firstLaunch() }
     StartupSplash.look.complete(dev.echodesktop.app.ui.m3.Look.material3)
+    StartupTimer.step("look known", "look")
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
