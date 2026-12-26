@@ -124,7 +124,8 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
         extraHeader = { HistoryLink(actions) },
         // The history is in the top bar, and the open page says that this is the home page.
         header = if (Look.material3 && player != null) ({ ResumeHero(player) { actions.nowPlayingOpen.value = true } }) else null,
-        arrange = if (extension.id.contains("deezer", ignoreCase = true)) DeezerHome::arrange else null,
+        // Unified shows the home page of Deezer in a tab.
+        arrange = if (extension.id.contains("deezer", ignoreCase = true) || extension.id == dev.echodesktop.app.builtin.UnifiedExtension.ID) DeezerHome::arrange else null,
     ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
 
 /** "History" link at the top right of the home page. */

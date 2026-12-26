@@ -111,6 +111,8 @@ class FeedState<T : Any>(
         Telemetry.event("feed.page") {
             this["items"] = page.data.size; this["first"] = first; this["more"] = hasMore; this["tab"] = selectedTab?.title
             if (first) this["contents"] = page.data.take(LOGGED_SECTIONS).map { (it as? Shelf)?.title ?: it::class.simpleName }
+            // Not the order of the source: the sections as they are on screen.
+            if (arrange != null) this["shown"] = items.take(LOGGED_SECTIONS).map { (it as? Shelf)?.title }
             durationMs = ms
         }
         onPage(first, page.data, ms)
