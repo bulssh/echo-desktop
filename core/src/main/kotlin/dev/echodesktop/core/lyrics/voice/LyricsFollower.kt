@@ -1,0 +1,92 @@
+package dev.echodesktop.core.lyrics.voice
+
+import dev.brahmkshatriya.echo.common.models.Lyrics
+import dev.echodesktop.core.lyrics.WordTimes
+
+/**
+ * Places lyrics on a song while its sounds come in. Lines that have a time get those of their words. Lines without any
+ * are found by their text alone; they are only given when the voice agrees with them far better than with the same
+ * text in the wrong order, since the lyrics may be those of another song.
+ */
+class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, private val language: SungLanguage, private val frameMs: Double) {
+    /** The lines, with a start when it is known, and their words; a line without words was not heard well enough, or not yet. */
+    class Heard(val lines: List<Lyrics.Item>, val words: List<List<Lyrics.Item>>)
+
+    private val timed = lines.any { it.startTime >= 0 }
+    private val aligner = if (timed) WordAligner(lines, language) else null
+
+    /** Numbers of the lines that are sung: no empty ones, and no "[Chorus]". */
+    private val sung = lines.indices.filter { !HEADER.matches(lines[it].text.trim()) && lines[it].text.any(Char::isLetterOrDigit) }
+    private val placer = if (timed) null else TextPlacer(sung.map { lines[it].text }, language)
+    private val disorder = if (timed) null else TextPlacer(sung.reversed().map { lines[it].text }, language)
+    private val sounds = ArrayList<FloatArray>()
+    private val found = HashMap<Triple<Int, Long, Long>, List<Lyrics.Item>>()
+    private var accepted = false
+
+    fun add(frames: List<FloatArray>) {
+        sounds += frames
+        placer?.add(frames)
+        disorder?.add(frames)
+    }
+
+    /** What is known so far; null while nothing is. Once the song has [ended], null means that these are not its lyrics. */
+    fun heard(ended: Boolean): Heard? {
+        val heard = HeardSounds(sounds, frameMs)
+        if (aligner != null) return Heard(lines, aligner.words(heard, ended)).takeIf { h -> h.words.any { it.isNotEmpty() } }
+        val placed = placer!!.placed(ended)
+        if (placed.size < FEWEST_LINES) return null
+        accepted = if (ended) {
+            median(disorder!!.placed(true).map { it.fit }) - median(placed.map { it.fit }) >= SURE
+        } else {
+            (placer.score - disorder!!.score) / placed.sumOf { it.sounds } >= if (accepted) STILL_SURE else SURE_EARLY
+        }
+        if (!accepted) return null
+        return spread(placed, heard)
+    }
+
+    private fun median(fits: List<Float>) = if (fits.isEmpty()) Float.NaN else fits.sorted()[(fits.size - 1) / 2]
+
+    private fun spread(placed: List<TextPlacer.Placed>, heard: HeardSounds): Heard {
+        val songMs = (heard.frames.size * frameMs).toLong()
+        val starts = placed.map { (it.from * frameMs).toLong() }
+        val timedLines = placed.mapIndexed { n, p -> Lyrics.Item(lines[sung[p.line]].text, starts[n], starts.getOrNull(n + 1) ?: songMs.coerceAtLeast(starts[n] + 1)) }
+        val likely = WordTimes.complete(timedLines, null)!!
+        val words = MutableList(lines.size) { emptyList<Lyrics.Item>() }
+        val out = lines.map { Lyrics.Item(it.text, -1, -1) }.toMutableList()
+        for ((n, p) in placed.withIndex()) {
+            val line = timedLines[n]
+            val around = placed.subList((n - 1).coerceAtLeast(0), (n + 2).coerceAtMost(placed.size))
+            val clear = around.map { it.fit }.average() < CLEAR
+            val exact = if (clear) found.getOrPut(Triple(p.line, line.startTime, line.endTime)) { WordAligner.known(likely[n], line.endTime - line.startTime, heard, language) } else emptyList()
+            // Heard badly: the line lights up as a whole, without claiming to know its words.
+            words[sung[p.line]] = exact.ifEmpty { listOf(Lyrics.Item(line.text, line.startTime, likely[n].lastOrNull()?.endTime ?: line.endTime)) }
+            out[sung[p.line]] = line.copy(startTime = words[sung[p.line]].first().startTime)
+        }
+        // An empty line starts when the voice stops, and "[Chorus]" with the chorus.
+        for (i in lines.indices) if (i !in sung) {
+            val before = words.getOrNull(i - 1)?.lastOrNull()?.endTime
+            val after = (i + 1 until lines.size).firstOrNull { it in sung }?.let { out[it].startTime } ?: -1
+            val at = if (lines[i].text.isBlank() && before != null) before else after
+            if (after >= 0 && at in 0..after) out[i] = Lyrics.Item(lines[i].text, at, after)
+        }
+        return Heard(out, words)
+    }
+
+    companion object {
+        /** Null when the words cannot be turned into sounds: another alphabet. */
+        fun of(lines: List<Lyrics.Item>, frameMs: Double): LyricsFollower? =
+            Phonemes.language(lines.filterNot { HEADER.matches(it.text.trim()) }.map { it.text })?.let { LyricsFollower(lines, it, frameMs) }
+
+        private val HEADER = Regex("""\[.*]""")
+        private const val FEWEST_LINES = 3
+
+        // Chosen on 79 annotated songs, each with its own lyrics and with those of another one (docs/PAROLES.md).
+        /** How much better than the disordered text the real one has to be, for each sound: in the whole song, then in its beginning. */
+        private const val SURE = 0.4f
+        private const val SURE_EARLY = 1.4f
+        private const val STILL_SURE = 0.5f
+
+        /** Loss for each sound, over three lines, above which the words are not to be trusted. */
+        private const val CLEAR = 3.5
+    }
+}

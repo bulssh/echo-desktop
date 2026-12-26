@@ -1,8 +1,8 @@
 package dev.echodesktop.voice
 
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtSession
-import dev.echodesktop.core.lyrics.voice.HeardSounds
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -15,12 +15,41 @@ import java.nio.ByteOrder
 class VoiceListener(private val models: File) {
     val isAvailable: Boolean get() = File(models, VOICE).isFile && File(models, SOUNDS).isFile
 
-    /** Sounds sung in [sound]; null when [stopped] says so in the meantime. Slow: several seconds of one processor core. */
-    fun listen(sound: StereoSound, stopped: () -> Boolean = { false }): HeardSounds? {
-        val environment = OrtEnvironment.getEnvironment()
-        val voice = session(environment, VOICE).use { VoiceIsolator(environment, it).voice(sound, stopped) } ?: return null
-        val frames = session(environment, SOUNDS).use { SoundReader(environment, it).read(voice, stopped) } ?: return null
-        return HeardSounds(frames, SoundReader.FRAME_MS)
+    /** Starts to listen to [sound]. Slow: about one second of one processor core for twelve seconds of music. */
+    fun listen(sound: StereoSound): Listening = Listening(sound)
+
+    inner class Listening internal constructor(sound: StereoSound) : AutoCloseable {
+        private val environment = OrtEnvironment.getEnvironment()
+        private val isolating = session(environment, VOICE)
+        private val reading = try { session(environment, SOUNDS) } catch (e: OrtException) { isolating.close(); throw e }
+        private val voice = VoiceIsolator(environment, isolating).Run(sound)
+        private val reader = SoundReader(environment, reading)
+        private var parts = 0
+        private var done = 0
+
+        /**
+         * The sounds that follow those already given, [Phonemes.CLASSES][dev.echodesktop.core.lyrics.voice.Phonemes.CLASSES]
+         * scores for each [FRAME_MS]; null at the end of the song. The first ones come quickly, the others in larger parts, which cost less.
+         */
+        fun next(stopped: () -> Boolean = { false }): List<FloatArray>? {
+            while (!stopped()) {
+                val known = SoundReader.frames(voice.size)
+                val ready = if (voice.isOver) known else known - SoundReader.MARGIN
+                if (voice.isOver && done >= known) return null
+                val enough = if (parts < QUICK_PARTS) 1 else SoundReader.PART
+                if (voice.isOver || ready - done >= enough) {
+                    val end = minOf(ready, done + SoundReader.PART)
+                    return reader.read(voice.samples, done, end, known).also { done = end; parts++ }
+                }
+                voice.next()
+            }
+            return null
+        }
+
+        override fun close() {
+            isolating.close()
+            reading.close()
+        }
     }
 
     private fun session(environment: OrtEnvironment, name: String): OrtSession = OrtSession.SessionOptions().use { options ->
@@ -36,16 +65,32 @@ class VoiceListener(private val models: File) {
         const val VOICE = "vocals.int8.onnx"
         const val SOUNDS = "sounds.int8.onnx"
         const val RATE = VoiceIsolator.RATE
+        const val FRAME_MS = SoundReader.FRAME_MS
+        private const val QUICK_PARTS = 5
     }
 }
 
-/** Raw sound in a file: two channels of 16-bit samples at 44.1 kHz, without a header. */
-class RawSoundFile(file: File) : StereoSound, AutoCloseable {
-    private val input = RandomAccessFile(file, "r")
-    override val length: Int = (input.length() / BYTES).coerceAtMost(Int.MAX_VALUE / 4L).toInt()
+/**
+ * Raw sound in a file: two channels of 16-bit samples at 44.1 kHz, without a header. The file may still be
+ * written while it is read, until [isWhole] says so.
+ */
+class RawSoundFile(private val file: File, private val stopped: () -> Boolean = { false }, private val isWhole: () -> Boolean = { true }) : StereoSound, AutoCloseable {
+    private var input: RandomAccessFile? = null
+
+    override fun await(samples: Int): Int {
+        while (true) {
+            // Asked first: what is written before the end is announced counts.
+            val whole = isWhole()
+            val length = (file.length() / BYTES).coerceAtMost(Int.MAX_VALUE / 4L).toInt()
+            if (whole || length >= samples || stopped()) return length
+            Thread.sleep(WAIT_MS)
+        }
+    }
 
     override fun read(at: Int, left: FloatArray, right: FloatArray) {
         left.fill(0f); right.fill(0f)
+        val input = input ?: (if (file.isFile) RandomAccessFile(file, "r") else return).also { input = it }
+        val length = (input.length() / BYTES).coerceAtMost(Int.MAX_VALUE / 4L).toInt()
         val from = at.coerceIn(0, length)
         val to = (at + left.size).coerceIn(from, length)
         val bytes = ByteArray((to - from) * BYTES)
@@ -55,7 +100,10 @@ class RawSoundFile(file: File) : StereoSound, AutoCloseable {
         for (i in 0 until to - from) { left[from - at + i] = samples[2 * i] / 32768f; right[from - at + i] = samples[2 * i + 1] / 32768f }
     }
 
-    override fun close() = input.close()
+    override fun close() { input?.close() }
 
-    private companion object { const val BYTES = 4 }
+    private companion object {
+        const val BYTES = 4
+        const val WAIT_MS = 50L
+    }
 }

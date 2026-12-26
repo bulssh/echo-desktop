@@ -16,6 +16,8 @@ import kotlin.random.Random
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StreamCacheTest {
@@ -155,6 +157,39 @@ class StreamCacheTest {
             proxy.forget()
             get(proxy.register(server.request(), "a"))
             assertEquals(2, asked.size)
+        }
+    }
+
+    @Test
+    fun `a second reader gets the pieces as they are kept, without the server`() = server().use { server ->
+        StreamProxy(cache = cache).use { proxy ->
+            val url = proxy.register(server.request(), "a")
+            val beside = assertNotNull(proxy.follow(url))
+            val read = java.util.concurrent.CompletableFuture.supplyAsync { get(beside).second }
+            Thread.sleep(300)
+            assertFalse(read.isDone, "nothing is kept yet")
+            get(url, "bytes=0-1500000")
+            Thread.sleep(300)
+            assertFalse(read.isDone, "the end is not kept yet")
+            get(url)
+            assertContentEquals(song, read.get(10, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(2, asked.size, "only the player asks the server: $asked")
+            proxy.unfollow(beside)
+            assertEquals(404, get(beside).first)
+        }
+    }
+
+    @Test
+    fun `a second reader is let go when nobody waits for it any more, and refused for a stream that is not kept`() = server().use { server ->
+        StreamProxy(cache = cache).use { proxy ->
+            assertNull(proxy.follow(proxy.register(server.request())))
+            assertNull(proxy.follow("https://example.org/song"))
+            val beside = assertNotNull(proxy.follow(proxy.register(server.request(), "a")))
+            val read = java.util.concurrent.CompletableFuture.supplyAsync { get(beside).first }
+            Thread.sleep(200)
+            proxy.unfollow(beside)
+            assertEquals(404, read.get(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue(asked.isEmpty())
         }
     }
 }

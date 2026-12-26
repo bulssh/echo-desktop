@@ -67,6 +67,8 @@ data class PlayerUiState(
     val canNext: Boolean = false,
     /** Quality badge of the stream in use ("FLAC", "320 kbps", "Local"). */
     val streamLabel: String? = null,
+    /** File or local address that the sound of the current track is read from. */
+    val soundSource: String? = null,
     /** Where the current track starts, or starts again after a restart: its position until the engine plays it. */
     val resumeMs: Long = 0,
     /** TrackMix (endless radio from a track) is running / starting. */
@@ -530,7 +532,7 @@ class PlayerController(
         probe.requested(item, why, startMs, play, commandOrigin)
         playAsked = play
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
-        _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null) }
+        _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null) }
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
@@ -543,7 +545,7 @@ class PlayerController(
                     val source = EngineSource(local.absolutePath, label = "Local")
                     engine.load(source, startMs, play)
                     probe.loading(item, item.track, source, "download", mapOf("size_bytes" to local.length()))
-                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
+                    setFor(item) { it.copy(loadedTrack = item.track, isLoading = false, soundSource = local.absolutePath, streamLabel = ("Local " + local.extension.uppercase()).trim()) }
                     onTrackStarted(item, item.track)
                     return@launch
                 }
@@ -588,7 +590,7 @@ class PlayerController(
                     "server" to (server.title ?: server.quality.toString()),
                     "servers" to servers.size,
                 ))
-                setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label) }
+                setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label, soundSource = source.externalAudio.firstOrNull() ?: source.url) }
                 setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
                 val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
                 setFor(item) { it.copy(liked = liked) }

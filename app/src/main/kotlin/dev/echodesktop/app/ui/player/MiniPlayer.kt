@@ -298,7 +298,8 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
     val ink = rememberLyricInk(window)
     val lines = lyrics.lines
     val timed = remember(lines) { lines?.any { it.startTime >= 0 } == true }
-    var current by remember(lines) { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val song by currentSong(player)
+    var current by remember(song) { androidx.compose.runtime.mutableIntStateOf(-1) }
     androidx.compose.runtime.LaunchedEffect(lines, timed) {
         if (lines == null || !timed) return@LaunchedEffect
         player.engineState.map { currentLine(lines, it.positionMs + LEAD_MS) }.distinctUntilChanged().collect { current = it }

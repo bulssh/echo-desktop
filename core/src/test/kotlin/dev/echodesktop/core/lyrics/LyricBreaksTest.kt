@@ -59,6 +59,15 @@ class LyricBreaksTest {
     }
 
     @Test
+    fun `no note where a line of an unknown time may be sung`() {
+        val lines = lines(1_000, 4_000, 30_000)
+        val unknown = Lyrics.Item("Heard badly", -1, -1)
+        assertEquals(0, breaks(LyricBreaks.mark(lines.take(2) + unknown + lines.drop(2), null, 33_000)).size)
+        // The song goes on and its last lines are not placed yet.
+        assertEquals(0, breaks(LyricBreaks.mark(lines.take(2) + unknown, null, 200_000)).size)
+    }
+
+    @Test
     fun `lyrics without times stay as they are`() {
         val plain = listOf(Lyrics.Item("One", -1, -1), Lyrics.Item("", -1, -1), Lyrics.Item("Two", -1, -1))
         val song = LyricBreaks.mark(plain, null, 60_000)

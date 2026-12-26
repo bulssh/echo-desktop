@@ -3,10 +3,17 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## Prochaine version
+## [0.9.0](releases/v0.9.0.md)
+
+### Ajouté
+- **Paroles sans aucun temps** (Genius par exemple) : Echo écoute la voix pour trouver quand chaque ligne est chantée, dans les deux styles. Le début se cale en quelques secondes, pendant que le titre joue. Le texte d'une autre chanson est reconnu et reste affiché sans synchronisation ; les passages mal entendus s'allument ligne par ligne.
+- **Titres en ligne, mot par mot** (style Material 3) : quand aucun service ne donne le temps des mots, Echo écoute le titre au fur et à mesure de son téléchargement. Rien n'est téléchargé deux fois. Il faut que le cache de lecture soit activé.
 
 ### Modifié
 - **Logo du style Material 3** : une fleur unie, en haut du menu latéral, dans la couleur du lecteur. Elle suit le thème et la couleur de la pochette. À l'ouverture d'Echo et au clic, un point éclate en ondes qui rebondissent, reviennent et s'ouvrent en fleur ; au survol, elle vibre en s'inclinant. Le triangle devient une note pendant la lecture. L'icône de la barre des tâches prend aussi la couleur du lecteur, et ses pétales ne tournent plus.
+
+### Amélioré
+- **Fichiers téléchargés et locaux** : les premiers mots sont en place après quelques secondes, sans attendre la fin du calcul.
 
 ## [0.8.0](releases/v0.8.0.md)
 

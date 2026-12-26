@@ -22,10 +22,13 @@ object LyricBreaks {
         var silentFrom = 0L
         // Said by the source itself, with an empty line.
         var marked: Long? = null
+        // A line without a time may be sung in between: nothing is known of this silence.
+        var unsure = false
         fun rest(until: Long) {
             val from = marked ?: silentFrom
-            if (until - from >= SHORTEST_MS) { shown += Lyrics.Item(NOTE, from, until); shownWords += emptyList<Lyrics.Item>() }
+            if (!unsure && until - from >= SHORTEST_MS) { shown += Lyrics.Item(NOTE, from, until); shownWords += emptyList<Lyrics.Item>() }
             marked = null
+            unsure = false
         }
         lines.forEachIndexed { i, line ->
             if (isBreak(line)) {
@@ -36,7 +39,7 @@ object LyricBreaks {
                 rest(line.startTime)
                 // Two voices can overlap: the one that ends last counts.
                 silentFrom = maxOf(silentFrom, voiceEnd(line, lines.getOrNull(i + 1), words?.getOrNull(i).orEmpty(), times[i]))
-            }
+            } else if (line.text.isNotBlank()) unsure = true
             shown += line
             shownWords += times[i]
         }

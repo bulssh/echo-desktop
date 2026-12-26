@@ -7,7 +7,7 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 | Version de référence | v0.4.1, installée et contrôlée à l'écran |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 1,2 s à chaud avec la v0.5.0 (médiane de 3) |
-| En cours | v0.8.0 (pochettes des playlists, première ouverture en Material 3, passages instrumentaux, mini-lecteur Material 3, mémoire), à installer et à contrôler à l'écran |
+| En cours | v0.9.0 (écoute de la voix pour les titres en ligne et les paroles sans temps, logo du style Material 3, et tout le contenu de la v0.8.0), à installer et à contrôler à l'écran |
 
 ## 1. Défauts à corriger
 

@@ -108,7 +108,7 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 - **Extensions Echo** : les `.eapk` Android sont convertis pour le PC au chargement et isolés les uns des autres. Dépôts d'extensions par code court (par exemple `extension`), mises à jour automatiques.
 - **Lecture** : moteur mpv, file d'attente à glisser-déposer, répétition, aléatoire, radio en fin de file, reprise de la file au démarrage.
 - **TrackMix** : mix sans fin à partir du titre en cours, nourri par les extensions, les fichiers locaux et l'historique ([docs/TRACKMIX.md](docs/TRACKMIX.md)).
-- **Paroles synchronisées** : ligne chantée centrée, mots allumés au fil du chant, notes animées pendant les passages instrumentaux, clic sur une ligne pour y sauter, plein écran. Pour les titres téléchargés et locaux, Echo écoute la voix sur l'ordinateur pour placer chaque mot ([docs/PAROLES.md](docs/PAROLES.md)). Les paroles enregistrées avec un fichier fonctionnent hors ligne.
+- **Paroles synchronisées** : ligne chantée centrée, mots allumés au fil du chant, notes animées pendant les passages instrumentaux, clic sur une ligne pour y sauter, plein écran. Quand aucune source ne donne le temps des mots ou des lignes, Echo écoute la voix sur l'ordinateur pour les placer ([docs/PAROLES.md](docs/PAROLES.md)). Les paroles enregistrées avec un fichier fonctionnent hors ligne.
 - **Téléchargements** : choix de la qualité parmi celles que le titre propose, actions groupées, bibliothèque hors ligne séparée.
 - **Plex** : extension séparée pour les bibliothèques musicales Plex Media Server ([docs/PLEX.md](docs/PLEX.md)).
 

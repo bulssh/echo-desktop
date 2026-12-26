@@ -5,7 +5,7 @@ Style Material 3. D'où viennent les temps des mots, dans l'ordre :
 | Morceau | Source des temps |
 |---|---|
 | Fichier avec des paroles déjà minutées au mot (`.lrc` d'Echo) | le fichier |
-| Morceau en ligne | Better Lyrics, puis LRCLIB, sinon estimation |
+| Morceau en ligne | Better Lyrics, puis LRCLIB, sinon **écoute de la voix** au fil du téléchargement (cache de lecture activé) |
 | Fichier téléchargé ou local, sans temps des mots | **écoute de la voix sur l'ordinateur**, sans aucun serveur |
 | Écoute impossible (écriture non latine, plus de 15 min, modèles absents, économie d'énergie) | estimation d'après les syllabes (`WordTimes`) |
 
@@ -35,6 +35,29 @@ flowchart LR
 - Où la voix est peu claire, la durée probable de chaque mot décide.
 - Une fois par morceau et par texte, sur un seul fil de priorité minimale. Le morceau suivant de la file est préparé 30 s après le début du morceau en cours.
 - Le son décodé est un fichier temporaire (environ 10 Mo par minute), effacé aussitôt.
+
+## Au fil de la chanson
+
+- `StreamProxy.follow` donne à un second lecteur les morceaux que le lecteur vient de garder dans le cache de lecture, et le fait attendre les suivants : aucune requête de plus.
+- `VoiceListener` traite 12 s de musique à la fois, en 1 s environ. Les premiers mots arrivent donc après quelques secondes et le calcul prend vite de l'avance sur la musique.
+- Précision mesurée avec ce découpage : la même qu'avec le titre entier (écart médian de 32 ms, 1 % des mots à plus d'une seconde).
+- Un titre repris au milieu n'a pas tous ses morceaux : il reste estimé jusqu'à une écoute depuis le début.
+
+## Paroles sans temps
+
+`TextPlacer` cherche le meilleur passage par tout le texte. Une ligne peut manquer dans la chanson, et des voix hors du texte peuvent passer entre deux lignes. `LyricsFollower` compare ensuite avec le même texte dans le désordre : sans net avantage, les paroles restent sans temps.
+
+Sur les 79 chansons annotées, en retirant tous les temps :
+
+| | Résultat |
+|---|---|
+| Chansons calées | 72 sur 79 |
+| Lignes de ces chansons à plus d'une seconde de la bonne place | 4 % |
+| Écart médian des mots | 32 ms |
+| Paroles d'une autre chanson acceptées à la fin | 0 sur 79 |
+| Début calé | après 20 à 60 s de musique écoutées, soit quelques secondes de calcul |
+
+Un passage mal entendu s'allume ligne par ligne.
 
 ## Passages instrumentaux
 
