@@ -91,7 +91,10 @@ compose.desktop {
             vendor = "Echo Desktop"
             copyright = "Echo Desktop contributors. UPL / GPLv3."
             licenseFile.set(rootProject.file("LICENSE.md"))
-            modules("java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management")
+            // jdk.jfr: recordings that show where the time goes on a computer without a JDK. It does nothing until one is asked for.
+            modules(
+                "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management", "jdk.jfr",
+            )
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             fileAssociation(
                 mimeType = "application/vnd.echo.extension",
