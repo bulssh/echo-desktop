@@ -162,7 +162,7 @@ class LyricsFetcherTest {
     )
 
     private fun words(found: FoundLyrics?, vararg clients: FakeLyrics, service: WordSource? = null) = runBlocking {
-        LyricsFetcher.withWords(found!!, clients.mapIndexed { i, c -> source(c, "s$i") }, listOfNotNull(service), "music", Track("t", "Song"), 200_000)
+        LyricsFetcher.improve(found!!, clients.mapIndexed { i, c -> source(c, "s$i") }, listOfNotNull(service), "music", Track("t", "Song"), 200_000)
     }
 
     private class Service(val answer: () -> FoundLyrics?) : WordSource {
@@ -187,5 +187,78 @@ class LyricsFetcherTest {
         val late = sung(1_000, 2_000, 3_000).toWords()!!.map { line -> line.map { it.copy(startTime = it.startTime + 9_000, endTime = it.endTime + 9_000) } }
         val other = Lyrics.WordByWord(late)
         assertEquals(null, words(fetch(lines), lines, service = Service { FoundLyrics("service", other.toLines(), other.toWords()) }))
+    }
+
+    private val rightText = """
+        [Couplet 1]
+        La nuit tombe sur le port et je compte les bateaux
+        Tu n'es pas là mais ta voix revient avec le vent
+        Je marche dans la ville où les lampes sont des étoiles
+        Et tout ce que je sais c'est que la mer nous attend
+    """.trimIndent()
+    private val otherText = """
+        We drove all night to find the edge of the morning
+        And nobody told me that the road would be this long
+        So turn the radio up and sing it like a warning
+        I was looking for a home inside a borrowed song
+    """.trimIndent()
+    private val russianText = """
+        Мы шли по улице и видели огни большого города
+        Никто не знал куда ведёт дорога эта длинная
+        Я говорил тебе что утро будет очень холодным
+        И ветер пел над крышами про лето и про зиму
+    """.trimIndent()
+
+    private fun synced(text: String) = Lyrics.Timed(text.lines().filterNot { it.startsWith("[") }.mapIndexed { i, line -> Lyrics.Item(line.uppercase() + "!", i * 5_000L, i * 5_000L + 4_000) })
+
+    /** An extension that writes [subtitle] under its answer: the artist, or its own name. */
+    private class Named(val answer: Lyrics.Lyric, val subtitle: String) : LyricsClient {
+        var searches = 0
+        override suspend fun getSettingItems(): List<Setting> = emptyList()
+        override fun setSettings(settings: Settings) {}
+        override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> = listOf(Lyrics("0", track.title, subtitle)).toFeed().also { searches++ }
+        override suspend fun loadLyrics(lyrics: Lyrics) = lyrics.copy(lyrics = answer)
+    }
+
+    private fun shown(first: Lyrics.Lyric, second: Named, service: WordSource? = null): FoundLyrics = runBlocking {
+        val track = Track("t", "Port", artists = listOf(Artist("a", "Marin")))
+        val sources = listOf(source(Named(first, "blind"), "blind"), source(second, "exact"))
+        val found = LyricsFetcher.fetch(sources, "music", track, true, 200_000)!!
+        assertEquals("blind", found.source)
+        LyricsFetcher.improve(found, sources, listOfNotNull(service), "music", track, 200_000) ?: found
+    }
+
+    @Test
+    fun `lyrics of another song with the same title give way to those of the right artist`() {
+        for (wrong in listOf(otherText, russianText)) {
+            val exact = Named(Lyrics.Simple(rightText), "Marin (FRA)")
+            val found = shown(synced(wrong), exact)
+            assertEquals("exact", found.source)
+            assertEquals(1, exact.searches, "one question is enough")
+        }
+    }
+
+    @Test
+    fun `the right words in time are preferred to the right words alone`() {
+        val service = object : WordSource {
+            override val name = "service"
+            override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? = null
+            override suspend fun lines(track: Track, durationMs: Long?) = FoundLyrics(name, synced(rightText).toLines())
+        }
+        val found = shown(synced(otherText), Named(Lyrics.Simple(rightText), "Marin"), service)
+        assertEquals("service", found.source)
+        assertTrue(found.timed)
+        // No extension names the artist: a service asked for this very artist is enough.
+        assertEquals("service", shown(synced(otherText), Named(Lyrics.Simple(rightText), "exact"), service).source)
+    }
+
+    @Test
+    fun `synced lyrics stay when the texts agree, when nobody knows the artist or when it cannot be told`() {
+        assertEquals("blind", shown(synced(rightText), Named(Lyrics.Simple(rightText), "Marin")).source)
+        assertEquals("blind", shown(synced(otherText), Named(Lyrics.Simple(rightText), "exact")).source)
+        assertEquals("blind", shown(synced(otherText), Named(Lyrics.Simple("La la la"), "Marin")).source)
+        // The same Russian song in Latin letters is not another song.
+        val latin = "My shli po ulitse i videli ogni bolshogo goroda\nNikto ne znal kuda vedyot doroga eta dlinnaya\nYa govoril tebe chto utro budet ochen kholodnym\nI veter pel nad kryshami pro leto i pro zimu"
+        assertEquals("blind", shown(synced(russianText), Named(Lyrics.Simple(latin), "Marin")).source)
     }
 }

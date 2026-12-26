@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Corrigé
+- **Paroles d'une autre chanson, parfois dans une autre langue** : une source qui ne donne que le titre peut répondre avec un homonyme. Son texte est maintenant comparé à celui d'une source qui nomme l'artiste. S'ils diffèrent, Echo affiche les bonnes paroles, synchronisées si elles existent, sinon en texte simple. Vaut pour les deux styles et pour les nouveaux téléchargements ; les paroles choisies à la main ou déjà enregistrées ne changent pas.
+
 ## [0.7.0](releases/v0.7.0.md)
 
 ### Amélioré

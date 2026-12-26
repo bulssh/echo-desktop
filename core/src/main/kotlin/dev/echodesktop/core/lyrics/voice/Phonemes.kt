@@ -35,6 +35,13 @@ object Phonemes {
         return score.maxBy { it.value }.takeIf { it.value > 0 }?.key ?: SungLanguage.English
     }
 
+    /** Whether [lines] are written in one of these languages, rather than in another one spelled with Latin letters. */
+    fun isWrittenIn(lines: List<String>): Boolean {
+        val language = language(lines) ?: return false
+        val words = WORD.findAll(lines.joinToString("\n").lowercase()).map { it.value }.toList()
+        return words.count { it in COMMON.getValue(language) } >= words.size * COMMON_SHARE
+    }
+
     /** Sounds of [word] as numbers of the model; empty for signs alone. */
     fun of(word: String, language: SungLanguage): IntArray {
         val clean = Normalizer.normalize(word, Normalizer.Form.NFC).lowercase().replace('’', '\'').filter { it.isLetter() || it == '\'' }.trim('\'')
@@ -111,6 +118,7 @@ object Phonemes {
 
     private val ITEM = Regex("""\[[^]]*]|.""")
     private val WORD = Regex("""\p{L}+""")
+    private const val COMMON_SHARE = 0.18
     private const val VOWELS = "aeiouyàâäáéèêëíîïìóôöòúùûüœæ"
 
     private val COMMON = mapOf(

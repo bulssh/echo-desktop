@@ -26,6 +26,8 @@ data class FoundLyrics(
     val source: String, val lines: List<Lyrics.Item>,
     /** Times of the words, line by line as in [lines]; null when only the lines have one. */
     val words: List<List<Lyrics.Item>>? = null,
+    /** The source names the artist of the track: it is not another song with the same title. */
+    val sure: Boolean = false,
 ) {
     val timed: Boolean get() = lines.any { it.startTime >= 0 }
 
@@ -183,6 +185,9 @@ object LrcFiles {
 interface WordSource {
     val name: String
     suspend fun find(track: Track, durationMs: Long?): FoundLyrics?
+
+    /** Its lyrics for this very title and artist, even with the times of the lines only. */
+    suspend fun lines(track: Track, durationMs: Long?): FoundLyrics? = null
 }
 
 object LyricsFetcher {
@@ -226,29 +231,71 @@ object LyricsFetcher {
     }
 
     /**
+     * What to show instead of [found], if anything: the lyrics of the right song when [found] is those of another one with
+     * the same title, then the times of the words when [withWords] is asked for.
+     */
+    suspend fun improve(
+        found: FoundLyrics, sources: List<Extension<*>>, services: List<WordSource>, extensionId: String, track: Track,
+        durationMs: Long? = track.duration, withWords: Boolean = true,
+    ): FoundLyrics? {
+        val asked = HashMap<String, Answer?>()
+        val right = corrected(found, sources, services, extensionId, track, durationMs, asked)
+        return (if (withWords) withWords(right ?: found, sources, services, extensionId, track, durationMs, asked) else null) ?: right
+    }
+
+    /**
+     * A source that only repeats the title can give another song that has it. Its text is compared with the one of a
+     * source that names the artist. When they differ, synced lyrics with the right words are looked for, then the
+     * right words alone are better than the wrong ones in time.
+     */
+    private suspend fun corrected(
+        found: FoundLyrics, sources: List<Extension<*>>, services: List<WordSource>, extensionId: String, track: Track, durationMs: Long?,
+        asked: MutableMap<String, Answer?>,
+    ): FoundLyrics? {
+        if (found.sure) return null
+        val others = sources.filter { it.name != found.source }
+        val reference = others.firstNotNullOfOrNull { ext -> searchOnce(asked, ext, extensionId, track, durationMs)?.found?.takeIf { it.sure } }
+            ?: services.firstNotNullOfOrNull { service -> asking(service) { lines(track, durationMs) }?.checked(durationMs) } ?: return null
+        if (LyricsCompare.sameSong(found.lines, reference.lines) != false) return null
+        log.info("Lyrics from {} are for another song than those from {}: replaced", found.source, reference.source)
+        if (reference.timed) return reference
+        fun FoundLyrics?.suits() = this != null && timed && LyricsCompare.sameSong(lines, reference.lines) == true
+        for (service in services) asking(service) { lines(track, durationMs) ?: find(track, durationMs) }?.checked(durationMs)?.takeIf { it.suits() }?.let { return it }
+        for (ext in others) searchOnce(asked, ext, extensionId, track, durationMs)?.found?.takeIf { it.suits() }?.let { return it }
+        return reference
+    }
+
+    private suspend fun searchOnce(asked: MutableMap<String, Answer?>, ext: Extension<*>, extensionId: String, track: Track, durationMs: Long?): Answer? {
+        if (ext.id !in asked) asked[ext.id] = search(ext, extensionId, track, durationMs)
+        return asked[ext.id]
+    }
+
+    private suspend fun asking(service: WordSource, question: suspend WordSource.() -> FoundLyrics?): FoundLyrics? = try {
+        service.question()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.info("Nothing from {}: {}", service.name, e.toString())
+        null
+    }
+
+    /**
      * Lyrics of [track] with the times of the words, when [found] only has those of the lines: from the
      * [services], then from the other [sources]. Null when nobody has them, or only for another version of the song.
      */
-    suspend fun withWords(
+    private suspend fun withWords(
         found: FoundLyrics, sources: List<Extension<*>>, services: List<WordSource>, extensionId: String, track: Track,
-        durationMs: Long? = track.duration,
+        durationMs: Long?, asked: MutableMap<String, Answer?>,
     ): FoundLyrics? {
         if (!found.timed || found.words != null) return null
         fun FoundLyrics?.suits() = this?.words != null && sameVersion(found.lines, lines)
         for (service in services) {
-            val answer = try {
-                service.find(track, durationMs)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.info("No word times from {}: {}", service.name, e.toString())
-                null
-            }
+            val answer = asking(service) { find(track, durationMs) }
             answer?.checked(durationMs)?.takeIf { it.suits() && commonLines(found.lines, it.lines).isNotEmpty() }?.let { log.info("Word times from {}", service.name); return it }
         }
         for (ext in sources) {
             if (ext.name == found.source) continue
-            search(ext, extensionId, track, durationMs)?.takeIf { it.fits }?.found?.takeIf { it.suits() }?.let { return it }
+            searchOnce(asked, ext, extensionId, track, durationMs)?.takeIf { it.fits }?.found?.takeIf { it.suits() }?.let { return it }
         }
         return null
     }
@@ -310,7 +357,7 @@ object LyricsFetcher {
                     else -> "another artist, kept if nothing better is found"
                 },
             )
-            val answer = Answer(FoundLyrics(ext.name, lines, lyrics.lyrics?.toWords()).checked(durationMs), fits && sameArtist)
+            val answer = Answer(FoundLyrics(ext.name, lines, lyrics.lyrics?.toWords(), sure = LyricsMatch.namesArtist(track, candidate, ext.name)).checked(durationMs), fits && sameArtist)
             if (answer.fits) return answer
             if (other == null) other = answer
         }

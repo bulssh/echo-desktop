@@ -73,4 +73,15 @@ class LyricsfileTest {
         assertNull(LrclibWords { null }.find(track, 200_400))
         assertNull(LrclibWords { error("not asked") }.find(Track("x", "No artist"), 200_400))
     }
+
+    @Test
+    fun `lrclib gives the times of the lines when it has none for the words, from a single question`() = runBlocking {
+        var asked = 0
+        val lrclib = LrclibWords { asked++; """{"hasWordSync":false,"syncedLyrics":"[00:01.00] One\n[00:03.00] Two","lyricsfile":null}""" }
+        val track = Track("t", "Port", artists = listOf(Artist("a", "Ann")))
+        assertNull(lrclib.find(track, 200_400))
+        assertEquals(listOf("One", "Two"), lrclib.lines(track, 200_400)!!.lines.map { it.text })
+        assertEquals(1, asked)
+        assertNull(LrclibWords { """{"syncedLyrics":null}""" }.lines(track, 200_400))
+    }
 }
