@@ -251,7 +251,7 @@ internal fun SleepButton(player: PlayerController, size: Dp, filled: Boolean) {
 internal fun minutesLeft(ms: Long): Long = (ms + 59_999) / 60_000
 
 @Composable
-private fun SleepChoices(left: Long?, onChoice: (Long?) -> Unit) = Column(Modifier.width(320.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun SleepChoices(left: Long?, onChoice: (Long?) -> Unit) = Column(Modifier.width(320.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(tr("Sleep timer"), style = MaterialTheme.typography.titleMedium)
@@ -362,6 +362,8 @@ private fun StationGrid(player: PlayerController, state: PlayerUiState) = Column
     val own = around?.let { rememberOwnFavourites(source, it.actions) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = columnsFor(maxWidth)
+        // In the side panel the logo leaves room for the signs in the corners.
+        val logo = if ((maxWidth - TILE_GAP * (columns - 1)) / columns < 176.dp) 84.dp else 108.dp
         val grid = rememberLazyGridState(state.index.coerceAtLeast(0))
         LaunchedEffect(state.index) { if (state.index >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.index == state.index }) runCatching { grid.animateScrollToItem(state.index) } }
         LazyVerticalGrid(
@@ -370,7 +372,7 @@ private fun StationGrid(player: PlayerController, state: PlayerUiState) = Column
         ) {
             itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
                 StationTile(
-                    item.track, current = i == state.index, favourite = own?.takeIf { item.extensionId == source }?.holds(item.track),
+                    item.track, logo, current = i == state.index, favourite = own?.takeIf { item.extensionId == source }?.holds(item.track),
                     onFavourite = { around?.actions?.setFavourite(item.extensionId, item.track, it) },
                     onRemove = { player.remove(i) }, onClick = { if (i != state.index) player.jumpTo(i) },
                 )
@@ -395,7 +397,7 @@ internal fun columnsFor(width: Dp): Int {
 internal fun lastSpan(stations: Int, columns: Int): Int = columns - stations % columns
 
 @Composable
-private fun StationTile(station: Track, current: Boolean, favourite: Boolean?, onFavourite: (Boolean) -> Unit, onRemove: () -> Unit, onClick: () -> Unit) {
+private fun StationTile(station: Track, logo: Dp, current: Boolean, favourite: Boolean?, onFavourite: (Boolean) -> Unit, onRemove: () -> Unit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ink = if (current) colors.onPrimaryContainer else colors.onSurface
     val remove = ItemAction(tr("Remove")) { onRemove() }
@@ -405,7 +407,7 @@ private fun StationTile(station: Track, current: Boolean, favourite: Boolean?, o
                 Modifier.fillMaxSize().clickable(onClickLabel = tr("Play the station"), role = Role.Button, onClick = onClick).padding(start = 12.dp, end = 12.dp, top = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                StationLogo(station, 108.dp)
+                StationLogo(station, logo)
                 Text(station.title, fontSize = TextSize.Body, lineHeight = 19.sp, fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val edge = if (current) 10.dp else 4.dp

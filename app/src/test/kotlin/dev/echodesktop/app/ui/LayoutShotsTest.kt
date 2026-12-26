@@ -33,6 +33,7 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.echodesktop.app.ui.player.SidePanelTab
+import dev.echodesktop.app.ui.player.SleepChoices
 import dev.echodesktop.app.ui.player.StationTab
 import dev.echodesktop.app.ui.player.stationTab
 import dev.echodesktop.app.ui.player.fullPlayerTab
@@ -436,6 +437,11 @@ class LayoutShotsTest {
         val theme = store.settings.value
         shot(out, "station-SidePanel", 340, 700, failures) {
             EchoTheme(theme, true) { androidx.compose.material3.Surface { QueuePanel(player, SidePanelTab.Lyrics, lyrics = { error("no lyrics for a station") }, onClose = {}) } }
+        }
+        if (material3) shot(out, "station-sleep", 720, 340, failures) {
+            EchoTheme(theme, true) {
+                androidx.compose.material3.Surface { androidx.compose.foundation.layout.Row { SleepChoices(null) {}; SleepChoices(44 * 60_000L) {} } }
+            }
         }
         shot(out, "station-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
             EchoTheme(theme, true) {

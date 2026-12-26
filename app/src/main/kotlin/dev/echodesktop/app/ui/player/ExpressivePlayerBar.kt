@@ -74,7 +74,7 @@ internal fun ExpressivePlayerBar(
         val narrow = maxWidth < PLAYER_NARROW_WIDTH
         val compact = maxWidth < 1080.dp
         Column(Modifier.fillMaxWidth().padding(horizontal = if (narrow) 12.dp else 24.dp)) {
-            if (station) LiveLine(playing = !engine.isPaused, Modifier.padding(top = 4.dp), height = 24.dp)
+            if (station) LiveLine(playing = !engine.isPaused, Modifier.padding(top = 4.dp, bottom = 6.dp), height = 24.dp)
             else PositionRow(false, seeking, state.positionMs(engine), duration, { seeking = it }, playing = track != null && !engine.isPaused) {
                 seeking?.let { player.seekTo((it * duration).toLong()) }; seeking = null
             }
