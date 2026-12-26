@@ -1,7 +1,5 @@
 package dev.echodesktop.app.ui.player
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -41,6 +39,8 @@ import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.echodesktop.app.ui.components.animateColorCalmly
+import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.ui.isDark
@@ -215,15 +215,15 @@ internal fun ExpressiveLyricLine(
     val hovered by hover.collectIsHoveredAsState()
     val current = distance == 0
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val scale by animateFloatAsState(if (current) LINE_SCALE else 1f, Springs.default())
-    val alpha by animateFloatAsState(
+    val scale by animateFloatCalmly(if (current) LINE_SCALE else 1f, Springs.default())
+    val alpha by animateFloatCalmly(
         when {
             distance == null || current || hovered || !focus -> 1f
             distance < 0 -> 0.55f
             else -> (1f - 0.13f * (distance - 1)).coerceAtLeast(0.45f)
         }, Springs.effects(),
     )
-    val ink by animateColorAsState(if (!timed || current || (distance ?: 1) < 0) light.sung else light.waiting, Springs.effects())
+    val ink by animateColorCalmly(if (!timed || current || (distance ?: 1) < 0) light.sung else light.waiting, Springs.effects())
     val shown = text.ifBlank { "♪" }
     val sung = remember(text, words) { sungWords(text, words) }
     var layout by remember(shown) { mutableStateOf<TextLayoutResult?>(null) }

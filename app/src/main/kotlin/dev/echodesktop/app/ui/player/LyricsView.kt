@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.ui.components.CalmAnimations
+import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.selected
 import dev.echodesktop.app.ui.components.cachedTextBlur
@@ -8,7 +10,6 @@ import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -555,9 +556,9 @@ private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Bool
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val spec = tween<Float>(450, easing = FastOutSlowInEasing)
-    val alpha by animateFloatAsState(if (hovered && onClick != null) maxOf(look.alpha, 0.9f) else look.alpha, spec)
-    val blur by animateFloatAsState(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
-    val scale by animateFloatAsState(look.scale, spec)
+    val alpha by animateFloatCalmly(if (hovered && onClick != null) maxOf(look.alpha, 0.9f) else look.alpha, spec)
+    val blur by animateFloatCalmly(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
+    val scale by animateFloatCalmly(look.scale, spec)
     val density = LocalDensity.current
     val ink = MaterialTheme.colorScheme.onSurface
     // The fade is applied by the drawing itself (text colour, or the alpha of the blurred
@@ -639,5 +640,5 @@ internal suspend fun LazyListState.centerOn(index: Int, animate: Boolean, durati
     }
     val center = target()
     val delta = info.offset + info.size / 2f - center
-    if (animate) animateScrollBy(delta, tween(durationMs, easing = FastOutSlowInEasing)) else scrollBy(delta)
+    if (animate) CalmAnimations.run { animateScrollBy(delta, tween(durationMs, easing = FastOutSlowInEasing)) } else scrollBy(delta)
 }

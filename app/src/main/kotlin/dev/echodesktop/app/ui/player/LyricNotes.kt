@@ -1,6 +1,5 @@
 package dev.echodesktop.app.ui.player
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.ui.components.DECOR_FRAME_MS
@@ -85,8 +85,8 @@ internal fun LyricNotes(line: Lyrics.Item, playing: Boolean, clock: LyricClock?,
 @Composable
 internal fun LyricBreakLine(line: Lyrics.Item, distance: Int?, clock: LyricClock, size: Float, start: Dp, waiting: Color, lit: Color, modifier: Modifier, onClick: () -> Unit) {
     val current = distance == 0
-    val alpha by animateFloatAsState(if (current) 1f else 0.4f, tween(450))
-    val scale by animateFloatAsState(if (current) 1f else 0.7f, tween(450))
+    val alpha by animateFloatCalmly(if (current) 1f else 0.4f, tween(450))
+    val scale by animateFloatCalmly(if (current) 1f else 0.7f, tween(450))
     LyricNotes(
         line, current, clock, (size * 1.5f).dp, waiting, lit,
         modifier = modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
