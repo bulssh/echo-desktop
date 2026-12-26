@@ -92,9 +92,8 @@ jobs:
       - name: Render the interface at many window sizes
         run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots -Pecho.style=${{ matrix.style }}
       - name: Pictures of the README (docs/screenshots)
-        if: matrix.style == 'light'
         continue-on-error: true
-        run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme
+        run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme -Pecho.style=${{ matrix.style }}
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
         if: always()
         run: |

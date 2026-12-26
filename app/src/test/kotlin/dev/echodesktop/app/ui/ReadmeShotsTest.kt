@@ -9,6 +9,7 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.telemetry.AppTelemetry
+import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import kotlinx.coroutines.runBlocking
@@ -40,7 +41,7 @@ import kotlin.math.sin
  * Pictures of the README (docs/screenshots): the real interface in French, playing a library whose
  * artists, titles, lyrics and covers are all invented and generated here.
  * Run with `./gradlew :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=<folder>` (needs libmpv
- * and an audio output); skipped in the normal test run.
+ * and an audio output); skipped in the normal test run. `-Pecho.style=material3` draws the other look.
  */
 @EnabledIfSystemProperty(named = "echo.readmeShots", matches = ".+")
 class ReadmeShotsTest {
@@ -72,6 +73,7 @@ class ReadmeShotsTest {
     @Test
     fun renderReadmePictures() {
         val out = File(System.getProperty("echo.readmeShots")).apply { mkdirs() }
+        val prefix = if (Look.material3) "Material3-" else ""
         val root = Files.createTempDirectory("echo-readme").toFile()
         val music = File(root, "Musique").apply { mkdirs() }
         val paths = AppPaths(File(root, "data"), music).create()
@@ -110,7 +112,7 @@ class ReadmeShotsTest {
                 frames(FRAMES)
                 if (scroll != 0f) scene.sendPointerEvent(PointerEventType.Scroll, Offset(WIDTH * SCALE / 2f, HEIGHT * SCALE / 2f), Offset(0f, scroll))
                 val image = frames(FRAMES)
-                File(out, "$name.jpg").writeBytes(requireNotNull(image.encodeToData(EncodedImageFormat.JPEG, 88)).bytes)
+                File(out, "$prefix$name.jpg").writeBytes(requireNotNull(image.encodeToData(EncodedImageFormat.JPEG, 88)).bytes)
             } finally {
                 scene.close()
             }
