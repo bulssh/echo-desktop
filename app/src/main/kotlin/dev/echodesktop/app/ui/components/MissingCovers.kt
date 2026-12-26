@@ -122,7 +122,7 @@ object MissingCovers {
     private suspend fun searchOn(service: Service, item: EchoMediaItem): String? = try {
         val results = service.search("${item.title} ${artists(item).firstOrNull()?.name.orEmpty()}".trim())
         val same = same(item, results)
-        val url = same.mapNotNull { it.cover?.url() }.distinct().take(MOST_READ).firstOrNull { load(it) && it !in missing }
+        val url = same.mapNotNull { it.cover?.url() }.filterNot { it.startsWith(VIDEO_STILLS) }.distinct().take(MOST_READ).firstOrNull { load(it) && it !in missing }
         log.info("Another cover on {}: {} results, {} of them the same, {}", service.id, results.size, same.size, if (url == null) "none" else "found")
         url
     } catch (e: CancellationException) {
@@ -184,6 +184,9 @@ object MissingCovers {
         fun grey(colour: Int) = (0..16 step 8).map { part(colour, it) }.let { it.max() - it.min() <= 16 }
         return pixels.count(::near) >= pixels.size * SHARE && pixels.all(::grey)
     }
+
+    /** Pictures of the videos of YouTube, which its extension gives as songs. */
+    private const val VIDEO_STILLS = "https://i.ytimg.com/vi"
 
     /** Their pictures are scenes of the video, not covers. */
     private val VIDEOS = setOf(Track.Type.Video, Track.Type.VideoSong, Track.Type.HorizontalVideo)
