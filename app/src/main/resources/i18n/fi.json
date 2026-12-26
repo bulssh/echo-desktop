@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Myös kuvake vaihtuu. Jono ja kohta säilyvät.",
 "Shaped cover": "Muotoiltu kansi",
 "Choose the style of Echo": "Valitse Echon tyyli",
-"Ignore": "Ohita"
+"Ignore": "Ohita",
+"Favourites": "Suosikit",
+"Add to favourites": "Lisää suosikkeihin",
+"Remove from favourites": "Poista suosikeista",
+"Everywhere in {}": "Kaikkialla: {}",
+"Click the heart of a title to find it here.": "Napsauta kappaleen sydäntä, niin löydät sen täältä.",
+"No results": "Ei tuloksia"
 }

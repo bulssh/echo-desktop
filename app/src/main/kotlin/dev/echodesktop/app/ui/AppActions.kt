@@ -9,10 +9,15 @@ import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.HideClient
+import dev.brahmkshatriya.echo.common.clients.LibraryFeedClient
 import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
+import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
 import dev.brahmkshatriya.echo.common.clients.SaveClient
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.ShareClient
 import dev.brahmkshatriya.echo.common.models.Album
@@ -24,7 +29,10 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.screens.OwnFavourites
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.library.ShelfFilter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -189,6 +197,12 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                 label<LikeClient>(extensionId, "Like", "Unlike") { isItemLiked(item) }
             }) { toggleLike(extensionId, item) })
         }
+        if (item is Track && client is TrackClient && client !is LikeClient) {
+            add(ItemAction(tr("Add to favourites"), LineIcons.Heart, liveLabel = {
+                withContext(Dispatchers.IO) { runCatching { container.favourites.contains(extensionId, item.id) }.getOrNull() }
+                    ?.let { tr(if (it) "Remove from favourites" else "Add to favourites") }
+            }) { toggleFavourite(extensionId, item) })
+        }
         if (client is SaveClient && item.isSaveable) {
             add(ItemAction(tr("Save / remove from library"), LineIcons.Library, liveLabel = {
                 label<SaveClient>(extensionId, "Save to the library", "Remove from the library") { isItemSaved(item) }
@@ -268,6 +282,39 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                 container.events.messages.emit(Message(tr(if (it) "Liked {}" else "Removed like from {}", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }
+    }
+
+    /**
+     * Tells [onChange] the favourites Echo keeps for this source, now and at each change; once, with
+     * no list, for a source that has likes of its own.
+     */
+    suspend fun followFavourites(extensionId: String, onChange: (OwnFavourites) -> Unit) {
+        val client = container.extensions.music.mapNotNull { list -> list.find { it.id == extensionId } }.first().instance.value().getOrNull()
+        if (client !is TrackClient || client is LikeClient) return onChange(OwnFavourites(null))
+        val kept = withContext(Dispatchers.IO) { runCatching { container.favourites.of(extensionId) } }
+            .getOrElse { container.events.errors.emit(it); return onChange(OwnFavourites(null)) }
+        kept.collect { onChange(OwnFavourites(it, hasLibrary = client is LibraryFeedClient)) }
+    }
+
+    fun setFavourite(extensionId: String, track: Track, favourite: Boolean) = scope.launch {
+        withContext(Dispatchers.IO) { runCatching { container.favourites.set(extensionId, track, favourite) } }
+            .onSuccess { Telemetry.preference("like", favourite, extensionId, track) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    private fun toggleFavourite(extensionId: String, track: Track) = scope.launch {
+        withContext(Dispatchers.IO) { runCatching { container.favourites.contains(extensionId, track.id) } }
+            .onSuccess { setFavourite(extensionId, track, !it) }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    /** First page of what the source finds for [query], tracks only; nothing if it cannot search. */
+    suspend fun searchTracks(extensionId: String, query: String): Result<List<Track>> {
+        val ext = container.extensions.music.value.find { it.id == extensionId } ?: return Result.success(emptyList())
+        return ext.getIf<SearchFeedClient, List<Track>> {
+            val feed = loadSearchFeed(query)
+            ShelfFilter.tracks(feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data)
+        }.map { it.orEmpty() }
     }
 
     /** The lists Unified keeps itself are read again once an item enters or leaves them. */

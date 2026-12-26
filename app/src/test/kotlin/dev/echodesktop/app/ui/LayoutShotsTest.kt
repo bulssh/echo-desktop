@@ -91,7 +91,7 @@ class LayoutShotsTest {
         val paths = AppPaths(File(root, "data"), music).create()
         val files = sampleLibrary(music)
         AppTelemetry.install(paths, emptyList(), System.currentTimeMillis())
-        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")), audioOutput = "null")
+        val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key")), audioOutput = "null", moreExtensions = listOf(SampleRadio.source))
         AppTelemetry.connect(container)
         // With the technical tools: the fullest interface.
         container.settings.app.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, true)
@@ -154,6 +154,9 @@ class LayoutShotsTest {
             EchoTheme(theme, true) { App(container, navigator, actions, themeStore, history) }
         }
         instrumental(out, container, themeStore, failures)
+        stations(out, container, navigator, actions, themeStore, failures) {
+            EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
+        }
         val console = dev.echodesktop.core.telemetry.Telemetry.backend!!.console
         for (tab in dev.echodesktop.app.ui.screens.DiagnosticsTab.entries) {
             shot(out, "diagnostics-$tab", 1280, 800, failures) {
@@ -346,6 +349,47 @@ class LayoutShotsTest {
                 app(store.settings.value, Screen.ExtensionDetails(ExtensionType.MUSIC, id))
             }
         }
+    }
+
+    /** A source of radio stations, whose favourites are kept by Echo: home page, long list, search, library, wide menu. */
+    private fun stations(
+        out: File, container: AppContainer, navigator: Navigator, actions: AppActions, store: ThemeStore, failures: MutableList<String>, app: @Composable () -> Unit,
+    ) {
+        val before = container.extensions.current.value
+        container.extensions.select(container.extensions.music.value.first { it.id == SampleRadio.ID })
+        Thread.sleep(500)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
+        shot(out, "radio-library-empty", 1280, 800, failures, app)
+        SampleRadio.stations.filterIndexed { i, _ -> i % 5 == 0 }.forEach { container.favourites.set(SampleRadio.ID, it, true) }
+        val list = Screen.FeedPage(SampleRadio.ID, "Jazz", SampleRadio.all())
+        for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
+            store.setMode(mode)
+            for ((name, screen) in listOf("home" to Screen.Home, "library" to Screen.Library, "list" to list)) {
+                Snapshot.withMutableSnapshot { navigator.root(screen) }
+                shot(out, "$mode-radio-$name", 1280, 800, failures, app)
+            }
+        }
+        store.setMode(ThemeMode.Glass)
+        shot(out, "radio-list-narrow", 480, 800, failures, app)
+        val found = dev.echodesktop.app.ui.screens.PageSearch().apply { query = "ha" }
+        shot(out, "radio-search", 900, 800, failures) {
+            EchoTheme(store.settings.value, true) {
+                androidx.compose.material3.Surface {
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    val state = androidx.compose.runtime.remember { FeedState(scope) { SampleRadio.home() } }
+                    androidx.compose.runtime.LaunchedEffect(state) { state.load() }
+                    dev.echodesktop.app.ui.screens.FeedView(state, SampleRadio.ID, actions, null, searchIn = "Sample Radio", showFavourites = true, search = found)
+                }
+            }
+        }
+        if (material3) {
+            container.settings.app.putBoolean("rail_expanded", true)
+            Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+            shot(out, "radio-menu-open", 1280, 800, failures, app)
+            container.settings.app.putBoolean("rail_expanded", false)
+        }
+        before?.let(container.extensions::select)
+        Thread.sleep(300)
     }
 
     /** Lyrics while nobody sings, in the panel, larger, and in the mini player. */

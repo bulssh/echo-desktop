@@ -15,7 +15,9 @@ import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.extensions.ExtensionCalls.isClient
 import dev.echodesktop.core.extensions.ExtensionManager
+import dev.echodesktop.core.library.Favourites
 import dev.echodesktop.core.security.SealedFiles
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.core.settings.KeyValueStore
@@ -25,6 +27,7 @@ import dev.brahmkshatriya.echo.common.clients.TrackChapterClient
 import dev.brahmkshatriya.echo.common.models.Chapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import dev.echodesktop.core.playback.mix.TrackMixConfig
 import dev.echodesktop.core.playback.mix.TrackMixer
@@ -100,6 +104,8 @@ class PlayerController(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Encrypts the saved queue (tracks may carry extension tokens in request headers). */
     private val cipher: SecretCipher? = null,
+    /** Favourites of the sources without likes of their own (radio stations). */
+    private val favourites: Favourites? = null,
 ) {
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
@@ -136,6 +142,17 @@ class PlayerController(
 
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
+        // The heart of the player follows the ones of the lists.
+        favourites?.let { own ->
+            scope.launch {
+                own.changes.collect { change ->
+                    _state.update {
+                        val playing = it.current?.extensionId == change.extensionId && it.current?.track?.id == change.trackId
+                        if (playing && it.liked != null) it.copy(liked = change.favourite) else it
+                    }
+                }
+            }
+        }
         scope.launch {
             engine.state.distinctUntilChangedBy { it.isPaused }.collect { s ->
                 if (_state.value.current != null) notifyTrackers { onPlayingStateChanged(details(), !s.isPaused) }
@@ -401,12 +418,24 @@ class PlayerController(
         val item = _state.value.current ?: return@launch
         val extension = musicExtension(item.extensionId) ?: return@launch
         val target = !(_state.value.liked ?: false)
-        extension.getAs<LikeClient, Unit> { likeItem(_state.value.loadedTrack ?: item.track, target) }
+        val result = if (favourites != null && !extension.isClient<LikeClient>()) {
+            withContext(Dispatchers.IO) { runCatching { favourites.set(item.extensionId, item.track, target) } }
+        } else {
+            extension.getAs<LikeClient, Unit> { likeItem(_state.value.loadedTrack ?: item.track, target) }
+        }
+        result
             .onSuccess {
                 _state.update { it.copy(liked = target) }
                 Telemetry.preference("like", target, item.extensionId, item.track)
             }
             .onFailure { events.errors.emit(it) }
+    }
+
+    /** Null when it is not known: no heart is shown. */
+    private suspend fun isLiked(extension: MusicExtension, track: Track): Boolean? {
+        if (favourites == null || extension.isClient<LikeClient>()) return extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
+        return withContext(Dispatchers.IO) { runCatching { favourites.contains(extension.id, track.id) } }
+            .onFailure { log.warn("Cannot read the favourites of {}", extension.id, it) }.getOrNull()
     }
 
     // ---- Sleep timer ----------------------------------------------------------------------------
@@ -592,7 +621,7 @@ class PlayerController(
                 ))
                 setFor(item) { it.copy(hasVideo = source.isVideo, isLive = source.isLive, streamLabel = source.label, soundSource = source.externalAudio.firstOrNull() ?: source.url) }
                 setFor(item) { it.copy(loadedTrack = track, isLoading = false, serverIndex = servers.indexOf(server).coerceAtLeast(0)) }
-                val liked = extension.getIf<LikeClient, Boolean> { isItemLiked(track) }.getOrNull()
+                val liked = isLiked(extension, item.track.takeIf { it.id == track.id } ?: track)
                 setFor(item) { it.copy(liked = liked) }
                 val chapters = extension.getIf<TrackChapterClient, List<Chapter>> { getChapters(track) }.getOrNull().orEmpty()
                 setFor(item) { it.copy(chapters = Chapters.sanitize(chapters)) }

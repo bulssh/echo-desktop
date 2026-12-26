@@ -161,6 +161,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         sidebarPlaylists = ext.getIf<PlaylistEditClient, List<Pair<Playlist, Boolean>>> { listEditablePlaylists(null) }
             .getOrNull()?.map { it.first }.orEmpty()
     }
+    val ownFavourites = dev.echodesktop.app.ui.screens.rememberOwnFavourites(current?.id, actions)?.tracks.orEmpty()
     val nowPlaying by actions.nowPlayingOpen.collectAsState()
     val theme by themeStore.settings.collectAsState()
     val settingsVersion by container.settings.app.changes.collectAsState()
@@ -252,6 +253,9 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
                 } else null,
                 onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
                 playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
+                favourites = ownFavourites,
+                onPlayFavourite = { i -> current?.let { actions.playTracks(it.id, ownFavourites, i, null) } },
+                favouriteMenu = { t -> current?.let { actions.actionsFor(it.id, t) }.orEmpty() },
                 onNewPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { ext ->
                     { actions.dialog.value = DialogRequest.CreatePlaylist(ext.id) }
                 },
@@ -437,7 +441,8 @@ private fun Page(
                 Screen.Home -> HomeScreen(current, actions, currentTrackId, container.player)
                 Screen.Library -> LibraryScreen(current, actions, currentTrackId)
                 Screen.Search -> SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add)
-                is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId)
+                is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId,
+                    sourceName = container.extensions.music.value.find { it.id == screen.extensionId }?.name)
                 is Screen.Media -> {
                     val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
                     MediaScreen(ext, screen.item, actions, currentTrackId)

@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Mainās arī ikona. Rinda un pozīcija tiek saglabāta.",
 "Shaped cover": "Figurāls vāks",
 "Choose the style of Echo": "Izvēlieties Echo stilu",
-"Ignore": "Ignorēt"
+"Ignore": "Ignorēt",
+"Favourites": "Izlase",
+"Add to favourites": "Pievienot izlasei",
+"Remove from favourites": "Noņemt no izlases",
+"Everywhere in {}": "Visur šeit: {}",
+"Click the heart of a title to find it here.": "Noklikšķiniet uz dziesmas sirds, lai to atrastu šeit.",
+"No results": "Nav rezultātu"
 }

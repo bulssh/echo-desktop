@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "சின்னமும் மாறும். வரிசையும் இடமும் அப்படியே இருக்கும்.",
 "Shaped cover": "வடிவ அட்டை",
 "Choose the style of Echo": "Echo இன் பாணியைத் தேர்ந்தெடுக்கவும்",
-"Ignore": "புறக்கணி"
+"Ignore": "புறக்கணி",
+"Favourites": "பிடித்தவை",
+"Add to favourites": "பிடித்தவையில் சேர்",
+"Remove from favourites": "பிடித்தவையிலிருந்து நீக்கு",
+"Everywhere in {}": "{} முழுவதும்",
+"Click the heart of a title to find it here.": "ஒரு பாடலை இங்கே காண அதன் இதயத்தைக் கிளிக் செய்யவும்.",
+"No results": "முடிவுகள் இல்லை"
 }

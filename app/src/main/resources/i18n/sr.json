@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Мења се и икона. Ред и позиција остају сачувани.",
 "Shaped cover": "Омот у облику",
 "Choose the style of Echo": "Изаберите стил за Echo",
-"Ignore": "Занемари"
+"Ignore": "Занемари",
+"Favourites": "Омиљено",
+"Add to favourites": "Додај у омиљено",
+"Remove from favourites": "Уклони из омиљеног",
+"Everywhere in {}": "Свуда: {}",
+"Click the heart of a title to find it here.": "Кликните на срце нумере да бисте је нашли овде.",
+"No results": "Нема резултата"
 }

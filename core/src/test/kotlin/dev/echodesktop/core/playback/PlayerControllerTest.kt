@@ -108,7 +108,7 @@ class PlayerControllerTest {
         override fun clear() {}
     }
 
-    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList(), radio: Boolean = false, scope: CoroutineScope = this.scope): Pair<PlayerController, AppEvents> {
+    private fun controller(engine: FakeEngine, chapters: List<Chapter> = emptyList(), radio: Boolean = false, scope: CoroutineScope = this.scope, favourites: dev.echodesktop.core.library.Favourites? = null): Pair<PlayerController, AppEvents> {
         val events = AppEvents()
         val meta = Metadata("x", "", ImportType.BuiltIn, ExtensionType.MUSIC, "music", "Music", "1", "", "test")
         val source = object : ExtensionSource {
@@ -129,7 +129,7 @@ class PlayerControllerTest {
         val settings = KeyValueStore(File(dir, "settings.json"))
         val manager = ExtensionManager(listOf(source), settings, settingsProvider, users, events, scope = scope)
         runBlocking { withTimeout(5000) { manager.music.first { it.isNotEmpty() } } }
-        return PlayerController(manager, engine, registry, settings, events, File(dir, "queue.json"), scope) to events
+        return PlayerController(manager, engine, registry, settings, events, File(dir, "queue.json"), scope, favourites = favourites) to events
     }
 
     private fun waitUntil(condition: () -> Boolean) = runBlocking {
@@ -152,6 +152,23 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("radio", "No length anywhere")))
         waitUntil { engine.loaded.size == 2 }
         assertEquals(1, keptKeys.size)
+    }
+
+    @Test
+    fun `a source without likes gets the favourites of Echo`() {
+        val favourites = dev.echodesktop.core.library.Favourites(File(dir, "favourites"))
+        val (player, _) = controller(FakeEngine(), favourites = favourites)
+        player.play("music", listOf(Track("a", "A"), Track("b", "B")))
+        waitUntil { player.state.value.liked == false }
+        player.toggleLike()
+        waitUntil { player.state.value.liked == true }
+        assertTrue(favourites.contains("music", "a"))
+        // The heart of a list changes the one of the player, for the track that is playing only.
+        waitUntil { runCatching { favourites.set("music", Track("a", "A"), false) }.isSuccess && player.state.value.liked == false }
+        favourites.set("music", Track("b", "B"), true)
+        assertEquals(false, player.state.value.liked)
+        player.next()
+        waitUntil { player.state.value.liked == true }
     }
 
     @Test

@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "نماد هم تغییر می‌کند. صف و موقعیت حفظ می‌شوند.",
 "Shaped cover": "جلد شکل‌دار",
 "Choose the style of Echo": "سبک Echo را انتخاب کنید",
-"Ignore": "نادیده گرفتن"
+"Ignore": "نادیده گرفتن",
+"Favourites": "موارد دلخواه",
+"Add to favourites": "افزودن به موارد دلخواه",
+"Remove from favourites": "حذف از موارد دلخواه",
+"Everywhere in {}": "در همه‌جای {}",
+"Click the heart of a title to find it here.": "روی قلب یک آهنگ کلیک کنید تا اینجا پیدایش کنید.",
+"No results": "نتیجه‌ای نیست"
 }

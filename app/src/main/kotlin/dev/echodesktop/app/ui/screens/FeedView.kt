@@ -70,8 +70,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.parseHex
+import dev.echodesktop.core.library.ShelfFilter
 
 private const val CATEGORY_PREVIEW = 24
+
+/** From this many entries, looking through the page by eye is tedious. */
+private const val LONG_PAGE = 10
 
 /** Renders a feed of shelves with tabs, infinite scrolling and error handling. */
 @Composable
@@ -86,7 +90,15 @@ fun FeedView(
     quickFirstShelf: Boolean = false,
     /** Tracks the page already lists above the feed: a shelf holding only these is not repeated. */
     alreadyListed: Set<String> = emptySet(),
+    /** Name of the source, for a page that can be long: it gets a search field if Echo keeps the favourites of the source. */
+    searchIn: String? = null,
+    /** On the home page: the favourites kept by Echo come first. */
+    showFavourites: Boolean = false,
+    search: PageSearch = remember(state) { PageSearch() },
 ) {
+    val own = rememberOwnFavourites(extensionId, actions)
+    SearchWhileTyping(search, extensionId, searchIn != null && own?.tracks != null, actions)
+    val elsewhere = tr("Everywhere in {}", searchIn.orEmpty())
     val listState = rememberLazyListState()
     val nearEnd by remember {
         derivedStateOf {
@@ -96,15 +108,21 @@ fun FeedView(
     }
     LaunchedEffect(nearEnd, state.items.size) { if (nearEnd) state.loadMore() }
 
-    val trackItemsState = remember(state) {
-        derivedStateOf { state.items.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
+    val shown = remember(state, search, elsewhere) { derivedStateOf { search.results(state.items, elsewhere) } }
+    val trackItemsState = remember(shown) {
+        derivedStateOf { shown.value.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
     }
+    val searchable = own?.tracks != null && searchIn != null &&
+        remember(state, search, showFavourites) { derivedStateOf { showFavourites || search.active || ShelfFilter.size(state.items) >= LONG_PAGE } }.value
     // Track shelves opened with "Show all", by position in the feed.
-    var expanded by remember(state) { mutableStateOf(emptySet<Int>()) }
-    val entries = remember(state, alreadyListed) { derivedStateOf { feedEntries(state.items, expanded, alreadyListed) } }
+    var expanded by remember(state, search.query) { mutableStateOf(emptySet<Int>()) }
+    val entries = remember(shown, search.query, alreadyListed) { derivedStateOf { feedEntries(shown.value, expanded, alreadyListed) } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item("header") { header() }
+            if (searchable) item("search") { PageSearchField(search, searchIn.orEmpty(), Modifier.padding(start = PageMargin, end = PageMargin, bottom = 12.dp)) }
+            val favourites = own?.tracks.orEmpty()
+            if (showFavourites && favourites.isNotEmpty() && !search.active) item("favourites") { FavouritesRow(favourites, extensionId, actions) }
             extraItems?.invoke(this)
             if (state.tabs.size > 1) {
                 item("tabs") {
@@ -132,7 +150,7 @@ fun FeedView(
                     is FeedEntry.Whole -> if (quickFirstShelf && !Look.material3 && entry.index == 0 && entry.shelf is Shelf.Lists.Items && entry.shelf.list.size >= 3) {
                         QuickTiles(entry.shelf, extensionId, actions)
                     } else {
-                        ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value)
+                        ShelfView(entry.shelf, extensionId, actions, currentTrackId, trackItemsState.value, own)
                     }
                     is FeedEntry.Categories -> CategoryChips(entry.list, extensionId, actions)
                     is FeedEntry.TracksHeader -> Column {
@@ -146,12 +164,16 @@ fun FeedView(
                         val track = entry.shelf.list[entry.row]
                         val itemActions = remember(track) { actions.actionsFor(extensionId, track) }
                         TrackRow(track, entry.row, track.id == currentTrackId, onClick = { actions.playTracks(extensionId, entry.shelf.list, entry.row, null) },
-                            actions = itemActions, modifier = Modifier.padding(horizontal = RowMargin), last = entry.last)
+                            actions = itemActions, modifier = Modifier.padding(horizontal = RowMargin), last = entry.last,
+                            favourite = own?.holds(track), onFavourite = { actions.setFavourite(extensionId, track, own?.holds(track) == false) })
                     }
                 }
             }
             item("footer") {
                 when {
+                    search.active && search.error != null -> ErrorBox(search.error!!, onRetry = null)
+                    search.active && !state.isLoading && !state.hasMore && !search.searching && entries.value.isEmpty() ->
+                        Text(tr("No results"), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
                     state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -163,7 +185,7 @@ fun FeedView(
 }
 
 @Composable
-private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, currentTrackId: String?, siblingTracks: List<Track>) {
+private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, currentTrackId: String?, siblingTracks: List<Track>, own: OwnFavourites?) {
     when (shelf) {
         is Shelf.Item -> {
             val media = shelf.media
@@ -177,7 +199,8 @@ private fun ShelfView(shelf: Shelf, extensionId: String, actions: AppActions, cu
                         if (index >= 0) actions.playTracks(extensionId, siblingTracks, index, null)
                         else actions.playTracks(extensionId, listOf(media), 0, null)
                     },
-                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = RowMargin), last = index == siblingTracks.lastIndex)
+                    actions = actions.actionsFor(extensionId, media), modifier = Modifier.padding(horizontal = RowMargin), last = index == siblingTracks.lastIndex,
+                    favourite = own?.holds(media), onFavourite = { actions.setFavourite(extensionId, media, own?.holds(media) == false) })
             } else androidx.compose.foundation.ContextMenuArea(items = { actions.actionsFor(extensionId, media).menuItems() }) {
                 Row(Modifier.fillMaxWidth().clickable { actions.open(extensionId, media) }.padding(horizontal = PageMargin, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

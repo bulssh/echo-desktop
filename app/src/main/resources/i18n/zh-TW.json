@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "圖示也會改變。播放佇列和位置會保留。",
 "Shaped cover": "造型封面",
 "Choose the style of Echo": "選擇 Echo 的樣式",
-"Ignore": "忽略"
+"Ignore": "忽略",
+"Favourites": "收藏",
+"Add to favourites": "加入收藏",
+"Remove from favourites": "從收藏中移除",
+"Everywhere in {}": "{} 全部內容",
+"Click the heart of a title to find it here.": "點擊曲目的愛心，即可在此找到它。",
+"No results": "沒有結果"
 }

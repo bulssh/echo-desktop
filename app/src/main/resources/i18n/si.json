@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "අයිකනයද වෙනස් වේ. පෝලිම සහ ස්ථානය එලෙසම පවතී.",
 "Shaped cover": "හැඩැති කවරය",
 "Choose the style of Echo": "Echo හි විලාසය තෝරන්න",
-"Ignore": "නොසලකන්න"
+"Ignore": "නොසලකන්න",
+"Favourites": "ප්‍රියතම",
+"Add to favourites": "ප්‍රියතම වෙත එක් කරන්න",
+"Remove from favourites": "ප්‍රියතම වලින් ඉවත් කරන්න",
+"Everywhere in {}": "{} තුළ සෑම තැනම",
+"Click the heart of a title to find it here.": "ගීතයක් මෙහි සොයා ගැනීමට එහි හදවත ක්ලික් කරන්න.",
+"No results": "ප්‍රතිඵල නැත"
 }

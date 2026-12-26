@@ -615,4 +615,10 @@ internal val French: Map<String, String> = mapOf(
     "Developer mode" to "Mode développeur",
     "Shows the technical tools: diagnostics, resource monitor, logs. Their settings stay the same when they are hidden." to
         "Affiche les outils techniques : diagnostics, moniteur de ressources, journaux. Leurs réglages ne changent pas quand ils sont cachés.",
+    "Favourites" to "Favoris",
+    "Add to favourites" to "Ajouter aux favoris",
+    "Remove from favourites" to "Retirer des favoris",
+    "Everywhere in {}" to "Partout dans {}",
+    "Click the heart of a title to find it here." to "Cliquez sur le cœur d'un titre pour le retrouver ici.",
+    "No results" to "Aucun résultat",
 )

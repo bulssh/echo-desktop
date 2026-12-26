@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Іконка таксама змяняецца. Чарга і пазіцыя захоўваюцца.",
 "Shaped cover": "Фігурная вокладка",
 "Choose the style of Echo": "Выберыце стыль Echo",
-"Ignore": "Ігнараваць"
+"Ignore": "Ігнараваць",
+"Favourites": "Абранае",
+"Add to favourites": "Дадаць у абранае",
+"Remove from favourites": "Прыбраць з абранага",
+"Everywhere in {}": "Усюды ў {}",
+"Click the heart of a title to find it here.": "Націсніце на сэрца трэка, каб знайсці яго тут.",
+"No results": "Няма вынікаў"
 }

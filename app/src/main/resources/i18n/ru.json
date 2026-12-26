@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "Значок тоже меняется. Очередь и позиция сохраняются.",
 "Shaped cover": "Фигурная обложка",
 "Choose the style of Echo": "Выберите стиль Echo",
-"Ignore": "Игнорировать"
+"Ignore": "Игнорировать",
+"Favourites": "Избранное",
+"Add to favourites": "Добавить в избранное",
+"Remove from favourites": "Убрать из избранного",
+"Everywhere in {}": "Везде в {}",
+"Click the heart of a title to find it here.": "Нажмите на сердце у трека, чтобы найти его здесь.",
+"No results": "Ничего не найдено"
 }

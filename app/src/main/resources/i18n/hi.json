@@ -580,5 +580,11 @@
 "The icon changes too. The queue and the position are kept.": "आइकन भी बदलता है। कतार और स्थिति बनी रहती है।",
 "Shaped cover": "आकार वाला कवर",
 "Choose the style of Echo": "Echo की शैली चुनें",
-"Ignore": "अनदेखा करें"
+"Ignore": "अनदेखा करें",
+"Favourites": "पसंदीदा",
+"Add to favourites": "पसंदीदा में जोड़ें",
+"Remove from favourites": "पसंदीदा से हटाएँ",
+"Everywhere in {}": "{} में हर जगह",
+"Click the heart of a title to find it here.": "किसी गाने को यहाँ पाने के लिए उसके दिल पर क्लिक करें।",
+"No results": "कोई नतीजा नहीं"
 }
