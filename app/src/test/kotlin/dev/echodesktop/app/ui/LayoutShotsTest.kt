@@ -10,6 +10,11 @@ import dev.echodesktop.app.ui.player.LyricBreakLine
 import dev.echodesktop.app.ui.player.LyricClock
 import dev.echodesktop.app.ui.player.LyricInk
 import dev.echodesktop.app.ui.player.MiniLyricLines
+import dev.echodesktop.app.ui.player.drawWords
+import dev.echodesktop.app.ui.player.lyricLight
+import dev.echodesktop.app.ui.player.sungWords
+import dev.echodesktop.app.ui.player.wordParts
+import androidx.compose.ui.graphics.drawscope.withTransform
 import dev.echodesktop.app.ui.player.QueuePanel
 import dev.echodesktop.app.ui.player.MiniStrip
 import dev.echodesktop.app.i18n.I18n
@@ -19,6 +24,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Radio
@@ -415,6 +421,27 @@ class LayoutShotsTest {
             }
         }
         store.setMode(ThemeMode.Glass)
+        sungWordShots(out, store, failures)
+    }
+
+    /** A line of two rows at several moments: each letter whole, in the colour of its own word. */
+    private fun sungWordShots(out: File, store: ThemeStore, failures: MutableList<String>) {
+        val text = "Bring my jolly puppy flying through the foggy spring day"
+        val times = text.split(' ').let { all -> all.mapIndexed { i, word -> Lyrics.Item(if (i < all.lastIndex) "$word " else word, i * 400L, (i + 1) * 400L) } }
+        val words = sungWords(text, times)
+        shot(out, "sung-words", 1200, 560, failures) {
+            EchoTheme(store.settings.value, true) {
+                val light = lyricLight()
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val style = MaterialTheme.typography.titleLarge.merge(fontSize = 40.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val parts = wordParts(measurer.measure(text, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = 560)), words)
+                        for (i in 0 until 6) withTransform({ translate(20f + 600f * (i % 2), 20f + 180f * (i / 2)) }) { drawWords(parts, 1_350L + i * 260L, light) }
+                    }
+                }
+            }
+        }
     }
 
     private fun shot(out: File, name: String, w: Int, h: Int, failures: MutableList<String>, content: @Composable () -> Unit) {
