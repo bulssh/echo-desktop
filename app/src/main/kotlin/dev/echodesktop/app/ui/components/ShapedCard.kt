@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
@@ -69,7 +70,7 @@ private const val SQUARE_CORNER = 16f
 
 /** Shape of an album in a row, [open] of the way to the plain rounded square that shows more of the picture. */
 private fun albumShape(place: Int, open: Float): Shape {
-    val (a, b, c, d) = ALBUM_CORNERS[place % ALBUM_CORNERS.size].map { CornerSize((it + (SQUARE_CORNER - it) * open).coerceIn(0f, 50f)) }
+    val (a, b, c, d) = ALBUM_CORNERS[place % ALBUM_CORNERS.size].map { CornerSize((it + (SQUARE_CORNER - it) * open).roundToInt().coerceIn(0, 50)) }
     return RoundedCornerShape(a, b, c, d)
 }
 

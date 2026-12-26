@@ -12,6 +12,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **Mini-lecteur du style Material 3** : la ligne de lecture ne passe plus sur la pochette et les boutons.
+- **Mini-lecteur** : il prend les couleurs de la pochette en cours, comme la fenêtre principale, quand ce réglage est actif.
 
 ## [0.7.0](releases/v0.7.0.md)
 
