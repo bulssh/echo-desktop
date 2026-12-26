@@ -216,7 +216,12 @@ class DevTelemetryTest {
     fun `samples hold the resources of the process`() {
         val t = telemetry(sampling = true)
         t.update(t.settings.value.copy(sampleMs = 250, hiddenSampleMs = 1_000))
-        Thread.sleep(4_500)
+        // A busy build machine can take long to start sampling.
+        val limit = System.nanoTime() + 30_000_000_000
+        do {
+            Thread.sleep(500)
+            val ready = t.console.series(t.sessionId, "ram_mb").size >= 2 && t.console.view("v_cost_by_screen").rows.isNotEmpty()
+        } while (!ready && System.nanoTime() < limit)
         val ram = t.console.series(t.sessionId, "ram_mb")
         assertTrue(ram.size >= 2 && ram.all { it.second > 10 }, "$ram")
         assertTrue(t.console.view("v_cost_by_screen").rows.isNotEmpty())
