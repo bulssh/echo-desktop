@@ -16,6 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,7 +85,10 @@ fun rememberOwnFavourites(extensionId: String?, actions: AppActions): OwnFavouri
 
 /** Text typed in the field of a page, and what the whole source has for it. */
 class PageSearch {
-    var query by mutableStateOf("")
+    val input = TextFieldState()
+    var query: String
+        get() = input.text.toString()
+        set(value) { input.setTextAndPlaceCursorAtEnd(value) }
     var found by mutableStateOf<List<Track>>(emptyList())
     var searching by mutableStateOf(false)
     var error by mutableStateOf<Throwable?>(null)
@@ -131,7 +139,7 @@ fun PageSearchField(search: PageSearch, source: String, modifier: Modifier = Mod
                 Text(tr("Search in {}", source), color = colors.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             BasicTextField(
-                search.query, { search.query = it.take(200) }, singleLine = true,
+                state = search.input, lineLimits = TextFieldLineLimits.SingleLine, inputTransformation = InputTransformation.maxLengthTrim(200),
                 textStyle = TextStyle(color = colors.onSurface, fontSize = TextSize.Body, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, platformStyle = SharpText),
                 cursorBrush = SolidColor(colors.primary),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.onPreviewKeyEvent { e ->
