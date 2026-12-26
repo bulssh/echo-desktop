@@ -104,9 +104,19 @@ fun keepLyricsFor(container: AppContainer): (java.io.File) -> Boolean = { file -
 }
 
 /** Root of the user interface. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun App(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
+    val sources by container.extensions.music.collectAsState()
+    val songSearch by androidx.compose.runtime.produceState<SongSearch?>(null, sources) { value = actions.songSearch() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSongSearch provides songSearch) {
+        MainWindow(container, navigator, actions, themeStore, searchHistory)
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun MainWindow(container: AppContainer, navigator: Navigator, actions: AppActions, themeStore: ThemeStore, searchHistory: SearchHistory) {
+    val songSearch = LocalSongSearch.current
     val current by container.extensions.current.collectAsState()
     val musicList by container.extensions.music.collectAsState()
     val lyricsList by container.extensions.lyrics.collectAsState()
@@ -171,6 +181,8 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     val dynamicPlayer = remember(settingsVersion) { container.settings.app.getBoolean(KEY_DYNAMIC_PLAYER) ?: true }
     val openArtist = {
         container.player?.state?.value?.let { s ->
+            // A radio has no page for its artists: the song on air is looked for instead.
+            s.onAir?.let { song -> songSearch?.run?.invoke(song.query) }
             val artist = (s.loadedTrack ?: s.current?.track)?.artists?.firstOrNull()
             if (artist != null && s.current != null) {
                 actions.nowPlayingOpen.value = false
@@ -197,7 +209,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         )
         return
     }
-    val shownTrack = playerState?.value?.let { it.loadedTrack ?: it.current?.track }
+    val shownTrack = playerState?.value?.shown
     val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
     Box(Modifier.fillMaxSize()) {
     WindowBackdrop(theme, shownTrack?.shownCover(), prefs.backgroundGradient)

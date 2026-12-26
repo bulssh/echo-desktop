@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
+internal fun copyText(text: String) = Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+
 /** User actions shared by every screen. */
 class AppActions(private val container: AppContainer, val navigator: Navigator) {
     private val scope get() = container.scope
@@ -306,6 +308,17 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         withContext(Dispatchers.IO) { runCatching { container.favourites.contains(extensionId, track.id) } }
             .onSuccess { setFavourite(extensionId, track, !it) }
             .onFailure { container.events.errors.emit(it) }
+    }
+
+    /** Search of the songs heard on the radio, on the music service that knows them. */
+    suspend fun songSearch(): SongSearch? {
+        val service = container.songService() ?: return null
+        return SongSearch(service.name) { query ->
+            nowPlayingOpen.value = false
+            container.extensions.select(service)
+            SearchModel.submit(service.id, query)
+            navigator.root(Screen.Search)
+        }
     }
 
     /** First page of what the source finds for [query], tracks only; nothing if it cannot search. */

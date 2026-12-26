@@ -621,4 +621,9 @@ internal val French: Map<String, String> = mapOf(
     "Everywhere in {}" to "Partout dans {}",
     "Click the heart of a title to find it here." to "Cliquez sur le cœur d'un titre pour le retrouver ici.",
     "No results" to "Aucun résultat",
+    "Heard on the radio" to "Entendus à la radio",
+    "The songs that stations announce will appear here." to "Les titres annoncés par les stations apparaîtront ici.",
+    "Copy artist and title" to "Copier l'artiste et le titre",
+    "Play the station" to "Écouter la station",
+    "Station" to "Station",
 )

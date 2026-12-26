@@ -586,5 +586,10 @@
 "Remove from favourites": "Poista suosikeista",
 "Everywhere in {}": "Kaikkialla: {}",
 "Click the heart of a title to find it here.": "Napsauta kappaleen sydäntä, niin löydät sen täältä.",
-"No results": "Ei tuloksia"
+"No results": "Ei tuloksia",
+"Heard on the radio": "Radiosta kuultua",
+"The songs that stations announce will appear here.": "Asemien ilmoittamat kappaleet näkyvät täällä.",
+"Copy artist and title": "Kopioi esittäjä ja nimi",
+"Play the station": "Toista asema",
+"Station": "Asema"
 }

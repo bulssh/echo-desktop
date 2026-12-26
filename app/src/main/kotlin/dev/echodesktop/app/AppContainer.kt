@@ -116,6 +116,18 @@ class AppContainer(
         dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::coverServices)
     }
 
+    /**
+     * The service to look in for a song heard on the radio: Deezer, else the first one that can be searched.
+     * The sources without likes are stations themselves; the library of this computer does not know every song.
+     */
+    suspend fun songService(): dev.brahmkshatriya.echo.common.MusicExtension? = extensions.music.value
+        .filter { it.isEnabled && it.id != OfflineExtension.ID && it.id != UnifiedExtension.ID }
+        .sortedByDescending { it.id == dev.echodesktop.app.ui.components.MissingCovers.EXTENSION }
+        .firstOrNull {
+            val client = it.instance.value().getOrNull()
+            client is dev.brahmkshatriya.echo.common.clients.SearchFeedClient && client is dev.brahmkshatriya.echo.common.clients.LikeClient
+        }
+
     /** The music extensions that can have the covers a service lacks, that service first. */
     private fun coverServices(): List<dev.echodesktop.app.ui.components.MissingCovers.Service> {
         val own = setOf(dev.echodesktop.app.builtin.UnifiedExtension.ID, dev.echodesktop.app.builtin.OfflineExtension.ID)
@@ -206,6 +218,7 @@ class AppContainer(
     }
 
     init {
+        player?.songDetails = { song -> songService()?.let { song.completedWith(searchForCovers(it, song.query).filterIsInstance<Track>()) } ?: song }
         // TrackMix also draws from the local library when the Offline extension is enabled.
         player?.trackMixer?.providers = listOf(
             dev.echodesktop.core.playback.mix.MixCandidateProvider { query ->

@@ -176,6 +176,8 @@ fun TrackRow(
     /** Whether the heart of the row is filled; null for no heart. */
     favourite: Boolean? = null,
     onFavourite: () -> Unit = {},
+    /** Takes the place of the duration. */
+    end: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -223,7 +225,7 @@ fun TrackRow(
                     )
                 }
                 // A live station has no duration: its heart takes the place.
-                if (favourite == null || track.duration != null) Text(formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {

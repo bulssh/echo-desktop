@@ -586,5 +586,10 @@
 "Remove from favourites": "Quitar de favoritos",
 "Everywhere in {}": "En todo {}",
 "Click the heart of a title to find it here.": "Haz clic en el corazón de una canción para encontrarla aquí.",
-"No results": "Sin resultados"
+"No results": "Sin resultados",
+"Heard on the radio": "Escuchado en la radio",
+"The songs that stations announce will appear here.": "Las canciones que anuncien las emisoras aparecerán aquí.",
+"Copy artist and title": "Copiar artista y título",
+"Play the station": "Reproducir la emisora",
+"Station": "Emisora"
 }

@@ -586,5 +586,10 @@
 "Remove from favourites": "Suprimeix dels preferits",
 "Everywhere in {}": "A tot {}",
 "Click the heart of a title to find it here.": "Fes clic al cor d'una pista per trobar-la aquí.",
-"No results": "Cap resultat"
+"No results": "Cap resultat",
+"Heard on the radio": "Escoltat a la ràdio",
+"The songs that stations announce will appear here.": "Les cançons que anuncien les emissores apareixeran aquí.",
+"Copy artist and title": "Copia l'artista i el títol",
+"Play the station": "Reprodueix l'emissora",
+"Station": "Emissora"
 }

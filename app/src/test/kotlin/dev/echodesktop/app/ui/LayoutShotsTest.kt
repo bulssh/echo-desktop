@@ -34,7 +34,9 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.telemetry.AppTelemetry
 import dev.echodesktop.app.ui.player.SidePanelTab
 import dev.echodesktop.app.ui.player.fullPlayerTab
+import dev.echodesktop.app.ui.screens.HeardHistory
 import dev.echodesktop.core.AppPaths
+import dev.echodesktop.core.playback.OnAirSong
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
 import dev.echodesktop.app.ui.m3.AppStyle
@@ -430,11 +432,51 @@ class LayoutShotsTest {
                 })
             }
         }
+        songOnAir(out, container, navigator, actions, store, failures, app)
         before.current?.let { player.play(it.extensionId, before.items.map { item -> item.track }, before.index) }
         Thread.sleep(1_500)
         player.pause()
         player.seekTo(2_200)
         Thread.sleep(300)
+    }
+
+    /** The station says what it plays: player, details, mini player, and the songs heard in the history. */
+    private fun songOnAir(
+        out: File, container: AppContainer, navigator: Navigator, actions: AppActions, store: ThemeStore, failures: MutableList<String>, app: @Composable () -> Unit,
+    ) {
+        val player = container.player ?: return
+        SampleRadio.sound = File.createTempFile("station", ".wav").apply { deleteOnExit(); writeBytes(silentWav(title = "Paper Boats", artist = "The Lanterns")) }.toURI().toString()
+        player.play(SampleRadio.ID, SampleRadio.stations)
+        Thread.sleep(1_500)
+        player.pause()
+        Thread.sleep(300)
+        val station = player.state.value.current
+        if (player.state.value.byline != "The Lanterns · Harbour FM" || station == null) return failures.plusAssign("no song on air: ${player.state.value.byline}")
+        val now = System.currentTimeMillis()
+        for ((i, text) in listOf("Ada Quill - Slow Tide", "Copper Kites - North of Here", "Hollow Pines - Lamplight").withIndex()) {
+            player.heard.add(checkNotNull(OnAirSong.parse(text, emptyList())), station, now + (i - 3) * 240_000L)
+        }
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+        shot(out, "onair-home", 1280, 800, failures, app)
+        shot(out, "onair-home-narrow", 480, 800, failures, app)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.History) }
+        shot(out, "onair-history", 1280, 800, failures, app)
+        Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Info; actions.nowPlayingOpen.value = true }
+        shot(out, "onair-NowPlaying", 1280, 800, failures, app)
+        Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
+        val theme = store.settings.value
+        val withService: @Composable (@Composable () -> Unit) -> Unit = { content ->
+            EchoTheme(theme, true) { CompositionLocalProvider(LocalSongSearch provides SongSearch("Sample Music") {}) { androidx.compose.material3.Surface { content() } } }
+        }
+        shot(out, "onair-SidePanel", 340, 900, failures) { withService { QueuePanel(player, SidePanelTab.Info, lyrics = {}, onClose = {}) } }
+        shot(out, "onair-history-radio", 1000, 700, failures) { withService { HeardHistory(player, player.heard.items.value, actions) {} } }
+        shot(out, "onair-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
+            EchoTheme(theme, true) {
+                MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
+                })
+            }
+        }
     }
 
     /** Lyrics while nobody sings, in the panel, larger, and in the mini player. */
@@ -577,11 +619,18 @@ class LayoutShotsTest {
         return LrcFiles.formatWords(listOf(words.mapIndexed { i, word -> Lyrics.Item(word, start + i * step, start + (i + 1) * step) })).trim()
     }
 
-    private fun silentWav(seconds: Int = 12, rate: Int = 8_000): ByteArray {
+    private fun silentWav(seconds: Int = 12, rate: Int = 8_000, title: String? = null, artist: String? = null): ByteArray {
         val data = rate * seconds * 2
-        val b = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
+        val tags = listOfNotNull(title?.let { "INAM" to it }, artist?.let { "IART" to it }).map { (name, text) -> name to text.toByteArray().let { it.copyOf((it.size + 2) / 2 * 2) } }
+        val list = if (tags.isEmpty()) 0 else 4 + tags.sumOf { 8 + it.second.size }
+        val extra = if (list == 0) 0 else 8 + list
+        val b = java.nio.ByteBuffer.allocate(44 + extra + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + extra + data).put("WAVE".toByteArray())
         b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+        if (list > 0) {
+            b.put("LIST".toByteArray()).putInt(list).put("INFO".toByteArray())
+            tags.forEach { (name, text) -> b.put(name.toByteArray()).putInt(text.size).put(text) }
+        }
         b.put("data".toByteArray()).putInt(data)
         return b.array()
     }

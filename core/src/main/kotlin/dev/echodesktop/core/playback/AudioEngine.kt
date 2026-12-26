@@ -1,5 +1,6 @@
 package dev.echodesktop.core.playback
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -92,6 +93,9 @@ interface AudioEngine : AutoCloseable {
     val state: StateFlow<EngineState>
     val events: SharedFlow<EngineEvent>
 
+    /** What the live stream being heard says it is playing (ICY titles, tags of Ogg stations); null when it says nothing. */
+    val streamTitle: StateFlow<StreamTitle?> get() = NO_TITLE
+
     fun load(source: EngineSource, startMs: Long = 0, play: Boolean = true)
     fun play()
     fun pause()
@@ -127,6 +131,10 @@ interface AudioEngine : AutoCloseable {
      * repaints less often during playback. Audio is not affected.
      */
     fun setLowPower(enabled: Boolean) {}
+
+    private companion object {
+        val NO_TITLE = MutableStateFlow<StreamTitle?>(null)
+    }
 }
 
 /** Labels of [AudioEngine.diagnostics] entries that the monitor formats itself. */

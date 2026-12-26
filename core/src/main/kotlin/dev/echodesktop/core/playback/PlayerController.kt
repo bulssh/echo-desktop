@@ -6,6 +6,7 @@ import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.TrackerClient
 import dev.brahmkshatriya.echo.common.clients.TrackerMarkClient
+import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Streamable
@@ -34,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
@@ -79,6 +81,8 @@ data class PlayerUiState(
     /** TrackMix (endless radio from a track) is running / starting. */
     val trackMix: Boolean = false,
     val trackMixLoading: Boolean = false,
+    /** Song that the station says it is playing. */
+    val onAir: OnAirSong? = null,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
@@ -88,6 +92,18 @@ data class PlayerUiState(
      */
     val isStation: Boolean
         get() = isLive || (soundSource == null && current?.track?.let { it.artists.isEmpty() && (it.duration ?: 0) <= 0 } == true)
+
+    /** What to show as playing: the current track, or the song on air, which has the cover of the station until its own is found. */
+    val shown: Track? get() {
+        val track = loadedTrack ?: current?.track ?: return null
+        val song = onAir ?: return track
+        return track.copy(title = song.title, artists = listOfNotNull(song.artist).map { Artist("", it) }, album = null, cover = song.cover ?: track.cover)
+    }
+
+    /** Line under the title: the artists, then the station when a song on air has taken its name's place. */
+    val byline: String? get() = shown?.let { track ->
+        listOfNotNull(track.artists.joinToString(", ") { it.name }.ifBlank { null }, current?.track?.title.takeIf { onAir != null }).joinToString(" · ")
+    }
 
     /** Position to show: the one of [engine], or where playback will start while nothing is loaded. */
     fun positionMs(engine: EngineState): Long = if (engine.isIdle) resumeMs else engine.positionMs
@@ -132,6 +148,9 @@ class PlayerController(
      */
     var downloadedFile: (String, Track) -> File? = { _, _ -> null }
 
+    /** Completes the song on air with what a music service knows of it (cover, spelling). */
+    var songDetails: suspend (OnAirSong) -> OnAirSong = { it }
+
     private var loadJob: Job? = null
     private var sleepJob: Job? = null
     private var markJob: Job? = null
@@ -145,11 +164,15 @@ class PlayerController(
     /** The queue item whose source the engine was last given: engine errors belong to it. */
     @Volatile private var engineItem: QueueItem? = null
 
+    /** Address given to the engine for [engineItem] when it is live: titles of any other stream come too late. */
+    @Volatile private var liveUrl: String? = null
+
     /** Whether the last load was to play, or to stay paused. */
     @Volatile private var playAsked = false
 
     init {
         scope.launch { engine.events.collect(::onEngineEvent) }
+        scope.launch { engine.streamTitle.collectLatest(::onStreamTitle) }
         // The heart of the player follows the ones of the lists.
         favourites?.let { own ->
             scope.launch {
@@ -569,7 +592,8 @@ class PlayerController(
         probe.requested(item, why, startMs, play, commandOrigin)
         playAsked = play
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
-        _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null) }
+        _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null, onAir = null) }
+        liveUrl = null
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
@@ -614,6 +638,7 @@ class PlayerController(
                         as? Streamable.Media.Subtitle
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engineItem = item
+                liveUrl = source.url.takeIf { source.isLive }
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
                 val mode = when {
                     source.isLive -> "live"
@@ -846,6 +871,32 @@ class PlayerController(
 
     /** Download rate of the engine's own connections, for the resource monitor. */
     fun engineNetworkRate(): Long? = runCatching { engine.networkRate() }.getOrNull()
+
+    /** Songs that the stations announced, saved next to the listening history. */
+    val heard = HeardSongs(File(queueFile.absoluteFile.parentFile, "heard.json"))
+
+    private suspend fun onStreamTitle(title: StreamTitle?) {
+        val item = engineItem ?: return
+        if (title != null && title.source != liveUrl) return
+        val announced = title?.let { OnAirSong.parse(it.text, listOf(item.track.title, it.station)) }
+        val song = announced?.let { heard.known(it.text) ?: it }
+        setFor(item) { it.copy(onAir = song) }
+        // Without an artist it may be the name of a programme: shown, but not kept as a song.
+        if (song?.artist == null) return
+        heard.add(song, item, clock())
+        if (song.cover != null) return
+        // A newer title cancels this search.
+        val complete = try {
+            songDetails(song)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.debug("Nothing more is known of the song on air: {}", e.toString())
+            return
+        }
+        heard.complete(complete)
+        setFor(item) { if (it.onAir?.text == complete.text) it.copy(onAir = complete) else it }
+    }
 
     /** Listening history (the "History" page), saved next to the queue. */
     val history = PlayHistory(File(queueFile.absoluteFile.parentFile, "history.json"))

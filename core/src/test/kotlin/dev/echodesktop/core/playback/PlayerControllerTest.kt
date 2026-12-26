@@ -63,6 +63,7 @@ class PlayerControllerTest {
         val seeks = CopyOnWriteArrayList<Long>()
         override val state = MutableStateFlow(EngineState())
         override val events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 8)
+        override val streamTitle = MutableStateFlow<StreamTitle?>(null)
         override fun load(source: EngineSource, startMs: Long, play: Boolean) {
             state.value = state.value.copy(isIdle = false, isPaused = !play, positionMs = startMs)
             loaded += source
@@ -197,6 +198,48 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("bare", "Bare")))
         waitUntil { player.state.value.current?.track?.id == "bare" && player.state.value.soundSource != null }
         assertEquals(false, player.state.value.isStation)
+    }
+
+    @Test
+    fun `the song on air is shown, completed and kept`() {
+        val engine = FakeEngine()
+        val player = controller(engine).first
+        val cover = "https://example.org/a.jpg".toImageHolder()
+        val searched = CopyOnWriteArrayList<String>()
+        player.songDetails = { searched += it.text; if (it.title == "Broken") error("no answer") else it.copy(cover = cover) }
+        fun say(text: String) { engine.streamTitle.value = StreamTitle(engine.loaded.last().url, text) }
+        player.play("music", listOf(Track("station", "Harbour FM"), Track("a", "A", artists = listOf(Artist("x", "X")))))
+        waitUntil { player.state.value.isLive }
+        say("Harbour FM")
+        say("The Lanterns - Paper Boats")
+        waitUntil { player.state.value.shown?.cover == cover }
+        with(player.state.value) {
+            assertEquals("Paper Boats", shown?.title)
+            assertEquals("The Lanterns · Harbour FM", byline)
+            assertEquals("Harbour FM", loadedTrack?.title) // The station stays the track: its heart, its place in the queue.
+            assertTrue(isStation)
+        }
+        assertEquals(cover, player.heard.items.value.single().song.cover)
+        say("The morning show")
+        waitUntil { player.state.value.shown?.title == "The morning show" }
+        assertEquals("Harbour FM", player.state.value.byline)
+        say("Ada - Broken")
+        waitUntil { "Ada - Broken" in searched }
+        say("The Lanterns - Paper Boats") // Known: not searched again.
+        waitUntil { player.state.value.onAir?.cover == cover }
+        assertEquals(listOf("The Lanterns - Paper Boats", "Ada - Broken"), searched.toList())
+        // Nothing more is said, then a title of the station that was left.
+        engine.streamTitle.value = null
+        waitUntil { player.state.value.onAir == null }
+        assertEquals("Harbour FM", player.state.value.shown?.title)
+        val old = engine.loaded.last().url
+        player.next()
+        waitUntil { player.state.value.loadedTrack?.id == "a" }
+        engine.streamTitle.value = StreamTitle(old, "The Lanterns - Too Late")
+        Thread.sleep(200)
+        assertEquals("A", player.state.value.shown?.title)
+        assertEquals("X", player.state.value.byline)
+        assertEquals(listOf("Paper Boats", "Broken", "Paper Boats"), player.heard.items.value.map { it.song.title })
     }
 
     @Test

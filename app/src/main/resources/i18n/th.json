@@ -586,5 +586,10 @@
 "Remove from favourites": "นำออกจากรายการโปรด",
 "Everywhere in {}": "ทั้งหมดใน {}",
 "Click the heart of a title to find it here.": "คลิกหัวใจของเพลงเพื่อให้พบได้ที่นี่",
-"No results": "ไม่มีผลลัพธ์"
+"No results": "ไม่มีผลลัพธ์",
+"Heard on the radio": "เพลงที่ได้ยินทางวิทยุ",
+"The songs that stations announce will appear here.": "เพลงที่สถานีแจ้งจะปรากฏที่นี่",
+"Copy artist and title": "คัดลอกศิลปินและชื่อเพลง",
+"Play the station": "เล่นสถานีนี้",
+"Station": "สถานี"
 }

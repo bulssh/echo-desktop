@@ -586,5 +586,10 @@
 "Remove from favourites": "お気に入りから削除",
 "Everywhere in {}": "{} 全体",
 "Click the heart of a title to find it here.": "曲のハートをクリックすると、ここに表示されます。",
-"No results": "結果がありません"
+"No results": "結果がありません",
+"Heard on the radio": "ラジオで聴いた曲",
+"The songs that stations announce will appear here.": "放送局が知らせる曲がここに表示されます。",
+"Copy artist and title": "アーティストとタイトルをコピー",
+"Play the station": "この局を再生",
+"Station": "放送局"
 }

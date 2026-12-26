@@ -586,5 +586,10 @@
 "Remove from favourites": "প্রিয় থেকে সরান",
 "Everywhere in {}": "{}-এর সর্বত্র",
 "Click the heart of a title to find it here.": "এখানে পেতে কোনো গানের হৃদয় চিহ্নে ক্লিক করুন।",
-"No results": "কোনো ফলাফল নেই"
+"No results": "কোনো ফলাফল নেই",
+"Heard on the radio": "রেডিওতে শোনা",
+"The songs that stations announce will appear here.": "স্টেশনগুলো যেসব গানের নাম জানায় সেগুলো এখানে দেখা যাবে।",
+"Copy artist and title": "শিল্পী ও শিরোনাম কপি করুন",
+"Play the station": "স্টেশনটি চালান",
+"Station": "স্টেশন"
 }

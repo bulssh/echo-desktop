@@ -586,5 +586,10 @@
 "Remove from favourites": "حذف از موارد دلخواه",
 "Everywhere in {}": "در همه‌جای {}",
 "Click the heart of a title to find it here.": "روی قلب یک آهنگ کلیک کنید تا اینجا پیدایش کنید.",
-"No results": "نتیجه‌ای نیست"
+"No results": "نتیجه‌ای نیست",
+"Heard on the radio": "شنیده‌شده از رادیو",
+"The songs that stations announce will appear here.": "آهنگ‌هایی که ایستگاه‌ها اعلام می‌کنند اینجا نمایش داده می‌شوند.",
+"Copy artist and title": "کپی هنرمند و عنوان",
+"Play the station": "پخش ایستگاه",
+"Station": "ایستگاه"
 }

@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.ImageHolder
-import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.Corners
@@ -72,7 +71,7 @@ internal fun ExpressiveNowPlaying(
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     val item = state.current ?: run { onClose(); return }
-    val track = state.loadedTrack ?: item.track
+    val track = state.shown ?: item.track
     val picker = remember(track.id) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
@@ -108,7 +107,7 @@ internal fun ExpressiveNowPlaying(
                             Column(Modifier.width(maxOf(art, 440.dp).coerceAtMost(left - 112.dp))) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     if (!stacked) cover(56.dp)
-                                    Names(track, onOpenArtist, Modifier.weight(1f), large = true)
+                                    Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = true)
                                     like()
                                 }
                                 Spacer(Modifier.height(8.dp))
@@ -120,7 +119,7 @@ internal fun ExpressiveNowPlaying(
                 } else {
                     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         cover(if (this@BoxWithConstraints.maxHeight < 460.dp) 48.dp else 84.dp)
-                        Names(track, onOpenArtist, Modifier.weight(1f), large = false)
+                        Names(track.title, state.byline.orEmpty(), onOpenArtist, Modifier.weight(1f), large = false)
                         like()
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) { panel() }
@@ -161,9 +160,8 @@ private fun Header(narrow: Boolean, station: Boolean, onPickLyrics: () -> Unit, 
 }
 
 @Composable
-private fun Names(track: Track, onOpenArtist: () -> Unit, modifier: Modifier, large: Boolean) = Column(modifier) {
-    Text(track.title, style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    val names = track.artists.joinToString(", ") { it.name }
+private fun Names(title: String, names: String, onOpenArtist: () -> Unit, modifier: Modifier, large: Boolean) = Column(modifier) {
+    Text(title, style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (names.isNotEmpty()) {
         Text(names, Modifier.clip(Corners.Item).clickable(onClick = onOpenArtist), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

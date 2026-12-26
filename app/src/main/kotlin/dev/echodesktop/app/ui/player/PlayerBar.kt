@@ -63,6 +63,7 @@ import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.PlayerUiState
 import dev.echodesktop.core.playback.RepeatMode
 import dev.echodesktop.app.ui.components.sliderKeys
+import dev.echodesktop.app.ui.LocalSongSearch
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.drawThickTrack
 import dev.echodesktop.app.ui.m3.drawWaveTrack
@@ -96,7 +97,7 @@ fun PlayerBar(
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     // The bar stays visible with an empty state, so the layout never jumps when playback starts.
-    val track = state.loadedTrack ?: state.current?.track
+    val track = state.shown
     var seeking by remember { mutableStateOf<Float?>(null) }
     val duration = if (state.isLive) 0L else engine.durationMs ?: track?.duration ?: 0L
 
@@ -137,7 +138,7 @@ fun PlayerBar(
                     if (error != null) {
                         Text(dev.echodesktop.app.i18n.I18n.message(error), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.error)
                     } else {
-                        Text(track?.artists?.joinToString(", ") { it.name } ?: tr("Pick a track to start listening"), maxLines = 1,
+                        Text(state.byline ?: tr("Pick a track to start listening"), maxLines = 1,
                             overflow = TextOverflow.Ellipsis, fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                             modifier = Modifier.clickable(enabled = track != null, onClick = onOpenArtist))
                     }
@@ -180,7 +181,7 @@ fun PlayerBar(
                             modifier = Modifier.weight(1f, fill = false).clickable(onClick = onOpenNowPlaying))
                         state.streamLabel?.let { QualityBadge(it) }
                     }
-                    Text(track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(state.byline.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                         modifier = Modifier.clickable(onClick = onOpenArtist))
                     state.error?.let {
@@ -364,6 +365,10 @@ internal fun MoreMenu(
                 if (downloaded) item(LineIcons.Check, tr("Downloaded"), active = true, enabled = false) {}
                 else if (onDownload != null) item(LineIcons.ArrowDown, tr("Download this track"), onClick = onDownload)
                 HorizontalDivider(color = colors.outlineVariant)
+            }
+            val songSearch = LocalSongSearch.current
+            state.onAir?.let { song ->
+                if (songSearch != null) item(LineIcons.Search, tr("Search in {}", songSearch.source)) { songSearch.run(song.query) }
             }
             item(LineIcons.MiniPlayer, tr("Mini player"), onClick = onMiniPlayer)
             item(LineIcons.Expand, tr("Full-screen player (F11)"), onClick = onOpenNowPlaying)
