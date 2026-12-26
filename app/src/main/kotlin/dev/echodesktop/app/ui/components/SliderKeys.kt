@@ -62,7 +62,7 @@ fun sliderStep(
  * Makes any slider usable from the keyboard: Left/Down lower it by [step], Right/Up raise it,
  * Shift+arrow and Page Up/Down move by [bigStep], Home/End jump to the ends. Each press calls
  * [onChange] then [onFinished] (like a click). Clicking the slider gives it focus, so arrows work
- * right after a mouse change; a ring shows which slider has focus. Ctrl/Alt+arrows are left to the
+ * right after a mouse change. A ring shows the slider reached with Tab, never the one that was clicked. Ctrl/Alt+arrows are left to the
  * window shortcuts (next track, volume, back/forward).
  *
  * [ownFocus] = false for sliders that already hold a focus target (Material `Slider`): the ring
@@ -79,7 +79,7 @@ fun Modifier.sliderKeys(
     snap: Boolean = true,
     ownFocus: Boolean = true,
 ): Modifier = composed {
-    var focused by remember { mutableStateOf(false) }
+    var reachedWithTab by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
@@ -88,7 +88,7 @@ fun Modifier.sliderKeys(
     var m = this
         .drawWithContent {
             drawContent()
-            if (focused && enabled) {
+            if (reachedWithTab && enabled) {
                 val w = 1.5.dp.toPx()
                 val r = 6.dp.toPx()
                 drawRoundRect(ring, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r, r), style = Stroke(w))
@@ -99,14 +99,19 @@ fun Modifier.sliderKeys(
             awaitPointerEventScope {
                 while (true) {
                     val e = awaitPointerEvent(PointerEventPass.Initial)
-                    if (e.type == PointerEventType.Press) runCatching { requester.requestFocus() }
+                    if (e.type == PointerEventType.Press) {
+                        reachedWithTab = false
+                        runCatching { requester.requestFocus() }
+                    }
                 }
             }
         }
-        .onFocusChanged { focused = it.hasFocus }
+        .onFocusChanged { if (!it.hasFocus) reachedWithTab = false }
         .focusRequester(requester)
     if (ownFocus) m = m.focusable(enabled)
     m.onPreviewKeyEvent { e ->
+        // Tab goes down on the element before, and comes up on this one.
+        if (e.key == Key.Tab && e.type == KeyEventType.KeyUp) reachedWithTab = true
         if (!enabled || e.type != KeyEventType.KeyDown || e.isCtrlPressed || e.isAltPressed) return@onPreviewKeyEvent false
         val move = when (e.key) {
             Key.DirectionRight, Key.DirectionUp -> if (e.isShiftPressed) SliderMove.BigUp else SliderMove.Up
