@@ -5,6 +5,7 @@ import dev.echodesktop.app.builtin.BuiltinDownloader
 import dev.echodesktop.app.builtin.LocalLibrary
 import dev.echodesktop.app.builtin.UnifiedExtension
 import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.core.extensions.ExtensionEntry
 import dev.echodesktop.core.extensions.ExtensionSource
 import dev.echodesktop.core.library.PlaylistStore
@@ -12,6 +13,7 @@ import dev.echodesktop.core.library.SavedItems
 import dev.echodesktop.core.downloads.DownloadTask
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.playback.SourceFetcher
+import dev.echodesktop.services.radio.RadioBrowser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -39,6 +41,8 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
         UnifiedExtension(unifiedPlaylists, savedItems, ::finished, { (offline.value as OfflineExtension).current(it) }) { container.extensions.music.value }
     }
 
+    private val radio: Lazy<ExtensionClient> = lazy { RadioBrowser(container.http, { tr(it) }) }
+
     private val state = MutableStateFlow<List<Result<ExtensionEntry>>?>(null)
     override val extensions: StateFlow<List<Result<ExtensionEntry>>?> = state
 
@@ -46,6 +50,7 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
         state.value = listOf(
             Result.success(UnifiedExtension.metadata to unified),
             Result.success(OfflineExtension.metadata to offline),
+            Result.success(RadioBrowser.metadata to radio),
             Result.success(BuiltinDownloader.metadata to downloader),
         )
     }

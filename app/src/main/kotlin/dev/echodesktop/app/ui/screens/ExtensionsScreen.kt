@@ -222,7 +222,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
     var items by remember(id) { mutableStateOf<List<Setting>?>(null) }
     var error by remember(id) { mutableStateOf<Throwable?>(null) }
     var isLogin by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(id) {
+    LaunchedEffect(id, ext.metadata.importType) {
         ext.get { getSettingItems() }.onSuccess { items = it }.onFailure { error = it }
         isLogin = ext.get { this is LoginClient }.getOrDefault(false)
     }
@@ -251,6 +251,16 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
                         }
                     }
                 }) { Text(tr("Uninstall")) }
+            }
+        }
+        // Echo has this service built in and its file is installed too: either can be used.
+        container.extensions.replaceable.collectAsState().value[type to id]?.let { file ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Use the installed .eapk"), fontWeight = FontWeight.Medium)
+                    Text(tr("Off: the version built into Echo. Playlists and favourites are the same."), style = MaterialTheme.typography.bodySmall)
+                }
+                EchoSwitch(file, onCheckedChange = { container.extensions.useFile(type, id, it) })
             }
         }
         error?.let { ErrorBox(it, onRetry = null) }

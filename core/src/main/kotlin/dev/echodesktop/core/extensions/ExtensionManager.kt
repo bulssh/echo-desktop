@@ -9,6 +9,7 @@ import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.LoginClient
 import dev.brahmkshatriya.echo.common.helpers.Injectable
 import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Metadata
 import dev.brahmkshatriya.echo.common.providers.GlobalSettingsProvider
 import dev.brahmkshatriya.echo.common.providers.LyricsExtensionsProvider
@@ -66,17 +67,26 @@ class ExtensionManager(
     /** Load errors of individual extensions (shown in the extension manager). */
     val loadErrors = MutableStateFlow<List<Throwable>>(emptyList())
 
+    private val fileChosen = MutableStateFlow(settings.getString(FILE_CHOSEN_KEY).orEmpty().split(',').filter(String::isNotBlank).toSet())
+
+    /** Services that are both built in and installed as a file: true when the installed file is the one in use. */
+    val replaceable = MutableStateFlow<Map<Pair<ExtensionType, String>, Boolean>>(emptyMap())
+
     private val merged = combine(sources.map { it.extensions }) { lists ->
         if (lists.all { it == null }) null else lists.filterNotNull().flatten()
     }
 
-    private val injected = merged.map { list ->
+    private val injected = merged.combine(fileChosen) { list, chosen ->
         val all = list.orEmpty()
         loadErrors.value = all.mapNotNull { it.exceptionOrNull() }
-        all.mapNotNull { it.getOrNull() }
-            .groupBy { it.first.type to it.first.id }
-            // Same id provided twice: prefer the source with the lowest ImportType ordinal.
-            .map { (_, entries) -> entries.minBy { it.first.importType.ordinal } }
+        val byId = all.mapNotNull { it.getOrNull() }.groupBy { it.first.type to it.first.id }
+        replaceable.value = byId.filterValues { entries -> entries.any { it.isBuiltIn() } && entries.any { !it.isBuiltIn() } }
+            .mapValues { (id, _) -> key(id.first, id.second) in chosen }
+        // Same id provided twice: the built-in one, unless the user chose the installed file.
+        byId.map { (id, entries) ->
+            val preferred = if (key(id.first, id.second) in chosen) entries.filterNot { it.isBuiltIn() }.ifEmpty { entries } else entries
+            preferred.minBy { it.first.importType.ordinal }
+        }
     }.combine(enabledOverrides) { list, enabled ->
         list.map { (metadata, lazy) ->
             val isEnabled = enabled[key(metadata.type, metadata.id)] ?: metadata.isEnabled
@@ -194,6 +204,13 @@ class ExtensionManager(
         settings.putString(ENABLED_KEY, updated.entries.joinToString(",") { "${it.key}=${it.value}" })
     }
 
+    /** Uses the installed file of a service that is also built in, or the built-in version again. */
+    fun useFile(type: ExtensionType, id: String, file: Boolean) {
+        fileChosen.value = if (file) fileChosen.value + key(type, id) else fileChosen.value - key(type, id)
+        Telemetry.event("extension.version") { this["extension"] = id; this["type"] = type.name; this["file"] = file }
+        settings.putString(FILE_CHOSEN_KEY, fileChosen.value.joinToString(","))
+    }
+
     fun setPriority(type: ExtensionType, orderedIds: List<String>) {
         priorityMap.getValue(type).value = orderedIds
         settings.putString(type.priorityKey(), orderedIds.joinToString(","))
@@ -217,8 +234,10 @@ class ExtensionManager(
     companion object {
         const val LAST_EXTENSION_KEY = "last_extension"
         private const val ENABLED_KEY = "extensions_enabled"
+        private const val FILE_CHOSEN_KEY = "extensions_file_chosen"
 
         fun ExtensionType.priorityKey() = "priority_$feature"
+        private fun ExtensionEntry.isBuiltIn() = first.importType == ImportType.BuiltIn
         private fun key(type: ExtensionType, id: String) = "${type.feature}:$id"
 
         private fun <T, R : Extension<*>> T.provide(required: List<String>, extensions: List<R>, set: T.(List<R>) -> Unit) {

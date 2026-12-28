@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":voice"))
     implementation(project(":data"))
     implementation(project(":platform-windows"))
+    implementation(project(":services"))
     implementation(libs.jna)
 
     implementation(compose.desktop.currentOs)

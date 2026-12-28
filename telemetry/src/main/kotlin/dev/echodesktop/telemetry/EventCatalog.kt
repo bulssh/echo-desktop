@@ -53,6 +53,7 @@ internal object EventCatalog {
         type("extension.inventory", "Extensions installées", "extensions", "load_errors"),
         type("extension.selected", "Source de musique choisie", "extension", "manual"),
         type("extension.enabled", "Extension activée ou désactivée", "extension", "type", "enabled"),
+        type("extension.version", "Choix entre la version intégrée et le .eapk installé", "extension", "type", "file"),
         type("extension.loaded", "Extension convertie et chargée", "extension", "version", "file", "size_bytes", "sha256"),
         type("extension.installed", "Extension installée ou mise à jour", "extension", "version", "previous_version", "file"),
         type("extension.uninstalled", "Extension désinstallée", "extension", "delete_data"),

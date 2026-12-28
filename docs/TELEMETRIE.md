@@ -132,6 +132,7 @@ Suffixes : `_ms` durées, `_mb` et `_bytes` tailles, `_pct` pourcentages (`cpu_c
 | `extension.inventory` | 1 | Extensions installées | `extensions`, `load_errors` |
 | `extension.selected` | 1 | Source de musique choisie | `extension`, `manual` |
 | `extension.enabled` | 1 | Extension activée ou désactivée | `extension`, `type`, `enabled` |
+| `extension.version` | 1 | Choix entre la version intégrée et le .eapk installé | `extension`, `type`, `file` |
 | `extension.loaded` | 1 | Extension convertie et chargée | `extension`, `version`, `file`, `size_bytes`, `sha256` |
 | `extension.installed` | 1 | Extension installée ou mise à jour | `extension`, `version`, `previous_version`, `file` |
 | `extension.uninstalled` | 1 | Extension désinstallée | `extension`, `delete_data` |
