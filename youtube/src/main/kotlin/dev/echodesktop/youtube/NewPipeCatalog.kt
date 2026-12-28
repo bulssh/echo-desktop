@@ -26,13 +26,12 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
-import java.io.IOException
 import java.util.Locale
 
 /** YouTube and YouTube Music, read by NewPipeExtractor without an account. */
-class NewPipeCatalog(http: OkHttpClient, locale: Locale = Locale.getDefault()) : YoutubeCatalog {
+class NewPipeCatalog(http: OkHttpClient, private val locale: Locale = Locale.getDefault()) : YoutubeCatalog {
     private val youtube by lazy {
-        // Trending music depends on the country; without one in the system settings, the extractor's own is used.
+        // What is found depends on the country; without one in the system settings, the extractor's own is used.
         val country = locale.country.takeIf { it.length == 2 }?.let(::ContentCountry) ?: ContentCountry.DEFAULT
         NewPipe.init(ExtractorHttp(http), Localization("en", "GB"), country)
         ServiceList.YouTube
@@ -53,14 +52,8 @@ class NewPipeCatalog(http: OkHttpClient, locale: Locale = Locale.getDefault()) :
 
     override fun suggestions(query: String): List<String> = youtube.suggestionExtractor.suggestionList(query)
 
-    override fun trending(): CatalogPage<Track> {
-        val extractor = youtube.kioskList.getExtractorById(TRENDING_MUSIC, null)
-        extractor.fetchPage()
-        val page = extractor.initialPage
-        // A refusal of YouTube Charts comes out of the extractor as an empty chart.
-        if (page.items.isEmpty()) throw page.errors.firstOrNull() ?: IOException("YouTube Charts gave nothing")
-        return pages(extractor) { (it as? StreamInfoItem)?.let(::track) }
-    }
+    /** The charts themselves refuse to be read; YouTube Music also publishes them as playlists, one per country. */
+    override fun trending(): CatalogPage<Track> = list(CHARTS[locale.country] ?: CHART_WORLD).tracks
 
     override fun list(id: String): ListPage {
         // A mix is opened from the video it starts with.
@@ -169,7 +162,9 @@ class NewPipeCatalog(http: OkHttpClient, locale: Locale = Locale.getDefault()) :
         /** Prefix of YouTube Music's own mix made from a song. */
         const val SONG_MIX = "RDAMVM"
         private const val VIDEO_ID_LENGTH = 11
-        private const val TRENDING_MUSIC = "trending_music"
+        /** "Top 100 Songs" of YouTube Music. */
+        private const val CHART_WORLD = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i"
+        private val CHARTS = mapOf("FR" to "PL4fGSI1pDJn7bK3y1Hx-qpHBqfr6cesNs")
         private const val TOPIC = " - Topic"
         private const val COVER_PIXELS = 544
         private val MUSIC_TABS = setOf(ChannelTabs.TRACKS, ChannelTabs.VIDEOS, ChannelTabs.ALBUMS, ChannelTabs.PLAYLISTS)

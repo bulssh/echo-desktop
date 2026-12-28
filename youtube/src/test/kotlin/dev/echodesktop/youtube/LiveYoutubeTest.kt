@@ -23,9 +23,7 @@ import kotlin.test.assertTrue
 /** The real YouTube, to notice when they change: ./gradlew :youtube:test -Pecho.liveYoutube */
 @EnabledIfSystemProperty(named = "echo.liveYoutube", matches = "true")
 class LiveYoutubeTest {
-    private val http = OkHttpClient.Builder().addInterceptor { chain ->
-        chain.proceed(chain.request()).also { if (it.request.url.host.startsWith("charts")) println("LIVE charts answer ${it.code}: ${it.peekBody(CHART_SAMPLE).string().replace(Regex("\\s+"), " ")}") }
-    }.build()
+    private val http = OkHttpClient()
     private val catalog = NewPipeCatalog(http, Locale.US)
     private val music = YoutubeMusic(catalog)
     private fun search(kind: SearchKind): List<EchoMediaItem> = catalog.search(QUERY, kind).items
@@ -70,11 +68,13 @@ class LiveYoutubeTest {
                 val media = music.loadStreamableMedia(loaded.servers.first(), false) as Streamable.Media.Server
                 media.sources.map { source ->
                     val request = (source as Streamable.Source.Http).request
-                    // A piece at the start and one far in the file: some refusals only come after the first megabyte.
-                    val codes = listOf("bytes=0-65535", "bytes=1500000-1600000").map { range ->
-                        http.newCall(Request.Builder().url(request.url).header("Range", range).build()).execute().use { it.body.bytes(); it.code }
-                    }
-                    assertEquals(listOf(206, 206), codes, source.title)
+                    // A piece at the start and the last one: some refusals only come after the first megabyte.
+                    fun piece(range: String) = http.newCall(Request.Builder().url(request.url).header("Range", range).build()).execute()
+                        .use { it.body.bytes(); it.code to it.header("Content-Range") }
+                    val (code, sizes) = piece("bytes=0-65535")
+                    assertEquals(206, code, source.title)
+                    val size = sizes!!.substringAfterLast('/').toLong()
+                    assertEquals(206, piece("bytes=${size - 65_536}-${size - 1}").first, source.title)
                     "${source.title} ${source.quality}"
                 }
             }
@@ -82,7 +82,6 @@ class LiveYoutubeTest {
     }
 
     private companion object {
-        const val CHART_SAMPLE = 6000L
         const val QUERY = "Daft Punk"
     }
 }
