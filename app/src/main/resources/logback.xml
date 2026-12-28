@@ -56,6 +56,8 @@
   <logger name="dev.echodesktop" level="DEBUG"/>
   <logger name="EchoDesktop" level="DEBUG"/>
   <logger name="okhttp3" level="WARN"/>
+  <!-- Writes several lines per music file, with their names. -->
+  <logger name="org.jaudiotagger" level="OFF"/>
   <logger name="org.jetbrains.skiko" level="WARN"/>
   <root level="INFO">
     <appender-ref ref="FILE"/>

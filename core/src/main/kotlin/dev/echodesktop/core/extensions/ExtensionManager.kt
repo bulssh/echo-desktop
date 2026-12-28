@@ -67,6 +67,8 @@ class ExtensionManager(
     /** Load errors of individual extensions (shown in the extension manager). */
     val loadErrors = MutableStateFlow<List<Throwable>>(emptyList())
 
+    private val log = org.slf4j.LoggerFactory.getLogger(ExtensionManager::class.java)
+    @Volatile private var logged = ""
     private val fileChosen = MutableStateFlow(settings.getString(FILE_CHOSEN_KEY).orEmpty().split(',').filter(String::isNotBlank).toSet())
 
     /** Services that are both built in and installed as a file: true when the installed file is the one in use. */
@@ -93,6 +95,7 @@ class ExtensionManager(
             metadata.copy(isEnabled = isEnabled) to lazy
         }
     }.map { list ->
+        logOnce(list.map { it.first })
         list.map { (metadata, lazy) -> metadata to lazy.injected(metadata) }
     }.combine(users.currentUsers) { list, currentUsers ->
         list.onEach { (metadata, injectable) ->
@@ -109,6 +112,14 @@ class ExtensionManager(
                 }
             }
         }
+    }
+
+    /** The flow is read once per kind of extension: only a change is written. */
+    private fun logOnce(list: List<Metadata>) {
+        val text = list.joinToString { "${it.id} ${it.version} (${if (it.importType == ImportType.BuiltIn) "built in" else "file"}${if (it.isEnabled) "" else ", off"})" }
+        if (text == logged) return
+        logged = text
+        log.info("Extensions: {}", text)
     }
 
     private fun Lazy<ExtensionClient>.injected(metadata: Metadata) = Injectable(
