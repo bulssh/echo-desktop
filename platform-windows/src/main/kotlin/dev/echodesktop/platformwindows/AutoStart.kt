@@ -2,6 +2,7 @@ package dev.echodesktop.platformwindows
 
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg
+import dev.echodesktop.core.Edition
 import org.slf4j.LoggerFactory
 import java.io.File
 
@@ -12,7 +13,7 @@ import java.io.File
 object AutoStart {
     private val log = LoggerFactory.getLogger(AutoStart::class.java)
     private const val KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-    private const val VALUE = "Echo Desktop"
+    private val VALUE = Edition.name
     const val BACKGROUND_ARG = "--background"
 
     fun set(executable: File?, enabled: Boolean) {

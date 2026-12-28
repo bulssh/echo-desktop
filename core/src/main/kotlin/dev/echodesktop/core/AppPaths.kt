@@ -21,7 +21,7 @@ data class AppPaths(val root: File, val musicFolder: File) {
     }
 
     companion object {
-        const val APP_FOLDER = "EchoDesktop"
+        val APP_FOLDER = Edition.folder
 
         /** `%LOCALAPPDATA%\EchoDesktop` on Windows, XDG data home elsewhere. */
         fun default(): AppPaths {

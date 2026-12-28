@@ -10,6 +10,10 @@ plugins {
 
 val appVersion = providers.gradleProperty("app.version").get()
 
+// Empty for the real Echo. With a name, a trial Echo that installs beside it (Edition.kt).
+val edition = providers.gradleProperty("app.edition").orNull?.takeIf { it.isNotBlank() }
+val appName = "Echo ${edition ?: "Desktop"}"
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":extensions"))
@@ -18,6 +22,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":platform-windows"))
     implementation(project(":services"))
+    implementation(project(":youtube"))
     implementation(libs.jna)
 
     implementation(compose.desktop.currentOs)
@@ -51,7 +56,7 @@ val msiVersion = providers.gradleProperty("msi.version").orElse(appVersion.subst
 val packagedJava = providers.environmentVariable("JAVA_HOME_25_X64").orNull?.takeIf { it.isNotBlank() }
 
 tasks.jar {
-    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "Echo Desktop") }
+    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to appName) }
 }
 
 compose.desktop {
@@ -78,6 +83,7 @@ compose.desktop {
             "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
             "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
         )
+        edition?.let { jvmArgs += "-Decho.edition=$it" }
         // Start-up archive of the loaded classes: see startupClasses below and StartupArchive.kt. This mode
         // keeps java.exe and Java's own archive in the shipped Java, which making ours needs.
         // No ProGuard: extensions load app classes by reflection.
@@ -87,10 +93,10 @@ compose.desktop {
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            packageName = "Echo Desktop"
+            packageName = appName
             packageVersion = msiVersion
             description = "Extension-based music player"
-            vendor = "Echo Desktop"
+            vendor = appName
             copyright = "Echo Desktop contributors. UPL / GPLv3."
             licenseFile.set(rootProject.file("LICENSE.md"))
             // jdk.jfr: recordings that show where the time goes on a computer without a JDK. It does nothing until one is asked for.
@@ -98,7 +104,7 @@ compose.desktop {
                 "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management", "jdk.jfr",
             )
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
-            fileAssociation(
+            if (edition == null) fileAssociation(
                 mimeType = "application/vnd.echo.extension",
                 extension = "eapk",
                 description = "Echo extension",
@@ -108,9 +114,9 @@ compose.desktop {
                 perUserInstall = true
                 dirChooser = false
                 menu = true
-                menuGroup = "Echo Desktop"
+                menuGroup = appName
                 shortcut = true
-                upgradeUuid = "6f0f6c43-2b7e-4d6a-9a54-8f3f1f7d8c21"
+                upgradeUuid = if (edition == null) "6f0f6c43-2b7e-4d6a-9a54-8f3f1f7d8c21" else "e2c57b90-1a3d-4f6e-b7c4-5d90a8f3261b"
                 iconFile.set(project.file("icons/echo.ico"))
             }
         }
@@ -137,13 +143,13 @@ tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(jn
 val CLASS_NUMBER = Regex(" id: \\d+$")
 val startupClasses = tasks.register("startupClasses") {
     dependsOn("createReleaseDistributable")
-    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/Echo Desktop")
+    val image = layout.buildDirectory.dir("compose/binaries/main-release/app/$appName")
     val listed = layout.buildDirectory.file("startup.classes")
     onlyIf { System.getProperty("os.name").startsWith("Windows") }
     doLast {
         val root = image.get().asFile
         // Without the options of AppCdsAuto: Java would record while it runs, and start in 10 s until Echo quits.
-        val config = root.resolve("app/Echo Desktop.cfg")
+        val config = root.resolve("app/$appName.cfg")
         config.writeText(config.readLines(Charsets.ISO_8859_1).filterNot { "SharedArchive" in it }.joinToString("\r\n", postfix = "\r\n"), Charsets.ISO_8859_1)
         val list = listed.get().asFile
         // Not in the output of Gradle: nothing reads that pipe in its background process, and once it is
@@ -152,7 +158,7 @@ val startupClasses = tasks.register("startupClasses") {
         // Each look has its own components: without a run of its own, their classes would be read from the jars.
         val lines = listOf("light", "material3").flatMap { style ->
             list.delete()
-            val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+            val run = ProcessBuilder(root.resolve("$appName.exe").path).apply {
                 environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true -Decho.style=$style"
             }.redirectErrorStream(true).redirectOutput(output).start()
             if (!run.waitFor(3, TimeUnit.MINUTES)) {

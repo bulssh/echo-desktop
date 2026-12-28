@@ -234,7 +234,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             Toggle(
                 tr("Instant opening"),
                 tr("Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed, so it opens instantly. It uses no CPU while hidden."),
-                store.getBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN) ?: true,
+                store.getBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN) ?: dev.echodesktop.core.Edition.isMain,
             ) { on ->
                 store.putBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN, on)
                 Thread({

@@ -43,6 +43,7 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import dev.echodesktop.core.security.KeyProtector
 import dev.echodesktop.platformwindows.Dpapi
+import dev.echodesktop.core.Edition
 import dev.echodesktop.platformwindows.ProtocolRegistration
 import org.slf4j.LoggerFactory
 import org.slf4j.bridge.SLF4JBridgeHandler
@@ -207,8 +208,9 @@ fun main(args: Array<String>) {
         // Registry work off the start-up path (JNA + registry calls take a noticeable moment).
         if (!TRAINING_RUN) {
             val launcher = ProtocolRegistration.launcher()
-            launcher?.let(ProtocolRegistration::register)
-            dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: true)
+            // A trial edition takes neither the links nor a place in the start of Windows, unless asked to in its settings.
+            if (Edition.isMain) launcher?.let(ProtocolRegistration::register)
+            dev.echodesktop.platformwindows.AutoStart.set(launcher, container.settings.app.getBoolean(KEY_INSTANT_OPEN) ?: Edition.isMain)
             StartupArchive.prepareLater()
             runCatching { dev.echodesktop.app.ui.m3.TaskbarFlower.updateShortcuts(paths.settings) }
                 .onFailure { log.warn("The icon of the shortcuts was not updated", it) }
@@ -246,7 +248,7 @@ fun main(args: Array<String>) {
         // "close_player" (Android key): when off, closing the window keeps the music playing in the tray.
         val settingsVersionTray = container?.settings?.app?.changes?.collectAsState()?.value
         val stopOnClose = remember(container, settingsVersionTray) { container?.settings?.app?.getBoolean(KEY_CLOSE_PLAYER) ?: true }
-        val instantOpen = remember(container, settingsVersionTray) { container?.settings?.app?.getBoolean(KEY_INSTANT_OPEN) ?: true }
+        val instantOpen = remember(container, settingsVersionTray) { container?.settings?.app?.getBoolean(KEY_INSTANT_OPEN) ?: Edition.isMain }
         val keepInTray = (instantOpen || !stopOnClose) && androidx.compose.ui.window.isTraySupported
         // Started hidden, but nothing would be left to open the window from.
         LaunchedEffect(container) { if (container != null && !keepInTray) windowVisible = true }

@@ -1,8 +1,10 @@
 # Fails if telemetry writes while it is off, or nothing while it is on; prints what it costs.
 param([Parameter(Mandatory)][string]$Exe, [int]$Rounds = 1)
 $ErrorActionPreference = 'Stop'
-$folder = "$env:LOCALAPPDATA\EchoDesktop\dev-telemetry"
-$log = (Get-ChildItem "$env:LOCALAPPDATA\EchoDesktop\logs" -Filter *.log | Select-Object -First 1).FullName
+$name = [IO.Path]::GetFileNameWithoutExtension($Exe)
+$data = "$env:LOCALAPPDATA\$($name -replace ' ', '')"
+$folder = "$data\dev-telemetry"
+$log = (Get-ChildItem "$data\logs" -Filter *.log | Select-Object -First 1).FullName
 # Same launch with telemetry on and off in turn, all warm: the difference is what it costs.
 $cost = foreach ($round in 1..$Rounds) {
   foreach ($on in $true, $false) {
@@ -11,8 +13,8 @@ $cost = foreach ($round in 1..$Rounds) {
     $app = Start-Process $Exe -PassThru
     Start-Sleep -Seconds 8
     if ($app.HasExited) { throw "application exited early with telemetry $on" }
-    $cpu = (Get-Process "Echo Desktop" | Measure-Object -Property CPU -Sum).Sum
-    $ram = (Get-Process "Echo Desktop" | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
+    $cpu = (Get-Process $name | Measure-Object -Property CPU -Sum).Sum
+    $ram = (Get-Process $name | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
     Stop-Process -Id $app.Id -Force
     Start-Sleep -Seconds 1
     $after = (Get-Item "$folder\telemetry.db*" | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" }) -join ';'

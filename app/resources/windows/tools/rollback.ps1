@@ -17,11 +17,14 @@
 #>
 param(
     [string]$Msi,
+    # "Echo Test" for the trial edition.
+    [string]$Name = 'Echo Desktop',
     [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
-$archive = Join-Path $env:LOCALAPPDATA 'EchoDesktop\installers'
-$logDir = Join-Path $env:LOCALAPPDATA 'EchoDesktop\logs'
+$data = Join-Path $env:LOCALAPPDATA ($Name -replace ' ', '')
+$archive = Join-Path $data 'installers'
+$logDir = Join-Path $data 'logs'
 New-Item -ItemType Directory -Force -Path $archive, $logDir | Out-Null
 
 if (-not $Msi) {
@@ -53,11 +56,11 @@ $copy = Join-Path $archive (Split-Path -Leaf $Msi)
 if (-not (Test-Path -LiteralPath $copy)) { Copy-Item -LiteralPath $Msi -Destination $copy }
 
 if (-not $Yes) {
-    $answer = Read-Host 'Close Echo Desktop, then type Y to replace the installed version'
+    $answer = Read-Host "Close $Name, then type Y to replace the installed version"
     if ($answer -notmatch '^[yYoO]') { Write-Host 'Cancelled.'; exit 1 }
 }
 
-Get-Process -Name 'Echo Desktop' -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
+Get-Process -Name $Name -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 # The MSI registers itself under HKLM even for this per-user install, so look everywhere.
@@ -66,10 +69,10 @@ $keys = @(
     'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
     'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
 )
-$installed = @(Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Desktop' })
-if ($installed.Count -eq 0) { Write-Host 'No installed Echo Desktop found, installing directly.' }
+$installed = @(Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $Name })
+if ($installed.Count -eq 0) { Write-Host "No installed $Name found, installing directly." }
 foreach ($app in $installed) {
-    Write-Host "Uninstalling Echo Desktop $($app.DisplayVersion)..."
+    Write-Host "Uninstalling $Name $($app.DisplayVersion)..."
     $code = $app.PSChildName
     $p = Start-Process msiexec -ArgumentList "/x $code /qn /l*v `"$logDir\uninstall-$stamp.log`"" -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Uninstall failed (code $($p.ExitCode)), see $logDir\uninstall-$stamp.log" }
@@ -78,5 +81,5 @@ foreach ($app in $installed) {
 Write-Host 'Installing...'
 $p = Start-Process msiexec -ArgumentList "/i `"$Msi`" /qn /l*v `"$logDir\install-$stamp.log`"" -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "Install failed (code $($p.ExitCode)), see $logDir\install-$stamp.log" }
-$now = Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Echo Desktop' } | Select-Object -First 1
-Write-Host "Done: Echo Desktop $($now.DisplayVersion) is installed."
+$now = Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $Name } | Select-Object -First 1
+Write-Host "Done: $Name $($now.DisplayVersion) is installed."
