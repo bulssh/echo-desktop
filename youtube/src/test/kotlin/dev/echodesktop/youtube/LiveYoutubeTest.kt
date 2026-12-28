@@ -49,6 +49,14 @@ class LiveYoutubeTest {
                 assertTrue(shelves.isNotEmpty())
                 shelves.map { it.id to (it as Shelf.Lists<*>).list.size }
             },
+            check("recordings of another service") {
+                val known = listOf("One More Time" to 320L, "Harder, Better, Faster, Stronger" to 226L, "Around the World" to 429L)
+                val matched = known.count { (title, seconds) ->
+                    val wanted = Track("x", title, artists = listOf(Artist("", "Daft Punk")), duration = seconds * 1000)
+                    catalog.search("$title Daft Punk", SearchKind.Songs).items.filterIsInstance<Track>().any { SameRecording.check(wanted, it) }
+                }
+                assertEquals(known.size, matched)
+            },
             check("mix") { music.loadTracks(music.radio(search(SearchKind.Songs).first(), null)).loadAll().also { assertTrue(it.size > 10) }.size },
         )
     }

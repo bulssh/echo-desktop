@@ -34,6 +34,7 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 import org.slf4j.LoggerFactory
 import java.io.IOException
+import kotlin.math.abs
 
 /** YouTube Music as a source of Echo: home, search, artists, albums, playlists, mixes and playback. */
 class YoutubeMusic(
@@ -189,6 +190,21 @@ class YoutubeMusic(
         return Streamable.Media.Server(sources, merged = false)
     }
 
+    /** The sound of [track], known from another service; null when YouTube Music does not surely have this recording. */
+    suspend fun soundOf(track: Track): Streamable.Media.Server? {
+        val id = matches[track.id] ?: run {
+            val query = "${track.title} ${track.artists.take(2).joinToString(" ") { it.name }}".take(MAX_QUERY)
+            val songs = ask { search(query, SearchKind.Songs) }.items.filterIsInstance<Track>().filter { SameRecording.check(track, it) }
+            val found = songs.minByOrNull { abs((it.duration ?: 0) - (track.duration ?: 0)) } ?: return null
+            if (matches.size > MAX_MATCHES) matches.clear()
+            found.id.also { matches[track.id] = it }
+        }
+        return loadStreamableMedia(Streamable.server(id, 0), false) as Streamable.Media.Server
+    }
+
+    /** Tracks of other services already found here. */
+    private val matches = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     private class Remembered(val sources: List<Streamable.Source.Http>, val at: Long)
     private val streams = java.util.concurrent.ConcurrentHashMap<String, Remembered>()
 
@@ -331,6 +347,7 @@ class YoutubeMusic(
         private const val MIX_TRACKS = 60
         private const val MAX_QUERY = 200
         private const val MAX_REMEMBERED = 50
+        private const val MAX_MATCHES = 5_000
         private const val FRESH_NANOS = 60L * 60 * 1_000_000_000
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
         private val LIST_ID = Regex("[A-Za-z0-9_-]{10,100}")

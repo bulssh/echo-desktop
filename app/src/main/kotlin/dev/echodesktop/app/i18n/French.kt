@@ -577,6 +577,21 @@ internal val French: Map<String, String> = mapOf(
     "Invalid YouTube address" to "Adresse YouTube invalide",
     "This artist has no page on YouTube" to "Cet artiste n'a pas de page sur YouTube",
     "Only your own playlists can be edited" to "Seules vos propres playlists peuvent être modifiées",
+    // Deezer, built in
+    "Catalogue of Deezer, with the sound of YouTube Music" to "Catalogue de Deezer, avec le son de YouTube Music",
+    "Deezer profile" to "Profil Deezer",
+    "Address of your profile page on deezer.com: its public playlists, albums and artists are shown in the library." to
+        "Adresse de votre page de profil sur deezer.com : ses playlists, albums et artistes publics s'affichent dans la bibliothèque.",
+    "Favourite tracks on Deezer" to "Coups de cœur Deezer",
+    "New releases" to "Nouveautés",
+    "Most played tracks" to "Titres les plus écoutés",
+    "Popular albums" to "Albums populaires",
+    "Popular artists" to "Artistes populaires",
+    "Similar artists" to "Artistes similaires",
+    "This recording was not found on YouTube Music. The Deezer .eapk, once installed, plays it from Deezer." to
+        "Cet enregistrement est introuvable sur YouTube Music. Le .eapk Deezer, une fois installé, le lit depuis Deezer.",
+    "Deezer has no mix for this" to "Deezer n'a pas de mix pour cet élément",
+    "Invalid Deezer address" to "Adresse Deezer invalide",
     // Lyrics, built in
     "Lyrics timed word by word, from betterlyrics.org" to "Paroles calées mot à mot, de betterlyrics.org",
     "Synced lyrics from the open database lrclib.net" to "Paroles synchronisées de la base ouverte lrclib.net",

@@ -1,10 +1,12 @@
 package dev.echodesktop.services
 
 import dev.brahmkshatriya.echo.common.clients.LyricsClient
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.lyrics.toLines
+import dev.echodesktop.services.deezer.DeezerCatalog
 import dev.echodesktop.services.lyrics.BetterLyrics
 import dev.echodesktop.services.lyrics.GeniusLyrics
 import dev.echodesktop.services.lyrics.LrclibLyrics
@@ -22,6 +24,8 @@ import kotlin.test.assertTrue
 class LiveServicesTest {
     private val http = OkHttpClient()
     private val track = Track("t", "One More Time", artists = listOf(Artist("a", "Daft Punk")), duration = 320_000)
+
+    private val deezer = DeezerCatalog(http, { null })
 
     private fun check(name: String, block: suspend () -> Any?): DynamicTest = dynamicTest(name) {
         println("LIVE $name: ${runCatching { runBlocking { block() } }.onFailure { println("LIVE $name FAILED: $it") }.getOrThrow()}")
@@ -41,6 +45,11 @@ class LiveServicesTest {
         lyrics("Better Lyrics", BetterLyrics(http)),
         lyrics("LRCLIB", LrclibLyrics(http)),
         lyrics("Genius", GeniusLyrics(http)),
+        check("Deezer home") { deezer.loadHomeFeed().loadAll().also { assertTrue(it.size > 3) }.map { it.id } },
+        check("Deezer search") { deezer.loadSearchFeed("Daft Punk").run { getPagedData(tabs.first()).pagedData.loadAll() }.also { assertTrue(it.size == 4) }.map { it.id } },
+        check("Deezer album") { deezer.loadTracks(deezer.loadAlbum(Album("302127", ""))).loadAll().also { assertTrue(it.size > 5) }.size },
+        check("Deezer artist") { deezer.loadFeed(Artist("27", "")).loadAll().also { assertTrue(it.isNotEmpty()) }.map { it.id } },
+        check("Deezer mix") { deezer.loadTracks(deezer.radio(Artist("27", ""), null)).loadAll().also { assertTrue(it.isNotEmpty()) }.size },
         check("Radio Browser") { RadioBrowser(http).loadSearchFeed("fip").loadAll().also { assertTrue(it.isNotEmpty()) }.size },
     )
 }

@@ -2,6 +2,8 @@ package dev.echodesktop.app
 
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.echodesktop.app.builtin.BuiltinDownloader
+import dev.echodesktop.app.builtin.DeezerExtension
+import dev.echodesktop.app.builtin.DeviceLibrary
 import dev.echodesktop.app.builtin.LocalLibrary
 import dev.echodesktop.app.builtin.UnifiedExtension
 import dev.echodesktop.app.builtin.OfflineExtension
@@ -14,17 +16,22 @@ import dev.echodesktop.core.library.SavedItems
 import dev.echodesktop.core.downloads.DownloadTask
 import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.playback.SourceFetcher
+import dev.echodesktop.services.deezer.DeezerCatalog
 import dev.echodesktop.services.lyrics.BetterLyrics
 import dev.echodesktop.services.lyrics.GeniusLyrics
 import dev.echodesktop.services.lyrics.LrclibLyrics
 import dev.echodesktop.services.radio.RadioBrowser
 import dev.echodesktop.youtube.NewPipeCatalog
+import dev.echodesktop.youtube.YoutubeMusic
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Extensions shipped with the application. */
-class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : ExtensionSource {
+class BuiltinExtensions(container: AppContainer, private val cipher: SecretCipher) : ExtensionSource {
+    private val database = container.paths.database
     val library = LocalLibrary(File(container.paths.database, "local-library.json"))
 
     private val offlinePlaylists = PlaylistStore(File(container.paths.database, "playlists/offline"))
@@ -48,12 +55,22 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
 
     private val radio: Lazy<ExtensionClient> = lazy { RadioBrowser(container.http, { tr(it) }) }
 
+    private val youtubePlaylists = PlaylistStore(File(database, "playlists/youtube"))
+    private val youtubeMusic by lazy {
+        YoutubeMusic(NewPipeCatalog(container.http), { tr(it) }) {
+            withContext(Dispatchers.IO) { youtubePlaylists.find(PlaylistStore.LIKED)?.tracks.orEmpty() }
+        }
+    }
+
+    private fun saved(name: String) = SavedItems(File(database, "playlists/saved-$name.json"), cipher, DeviceLibrary::itemKey)
+
     private val youtube: Lazy<ExtensionClient> = lazy {
-        YoutubeExtension(
-            NewPipeCatalog(container.http),
-            PlaylistStore(File(container.paths.database, "playlists/youtube")),
-            SavedItems(File(container.paths.database, "playlists/saved-youtube.json"), cipher, YoutubeExtension::itemKey),
-        )
+        YoutubeExtension(youtubeMusic, DeviceLibrary(youtubePlaylists, saved("youtube"), youtubeMusic))
+    }
+
+    private val deezer: Lazy<ExtensionClient> = lazy {
+        val catalog = DeezerCatalog(container.http, { youtubeMusic.soundOf(it) }, { tr(it) })
+        DeezerExtension(catalog, PlaylistStore(File(database, "playlists/deezer")), saved("deezer"))
     }
 
     private val betterLyrics: Lazy<ExtensionClient> = lazy { BetterLyrics(container.http) }
@@ -68,6 +85,7 @@ class BuiltinExtensions(container: AppContainer, cipher: SecretCipher) : Extensi
             Result.success(UnifiedExtension.metadata to unified),
             Result.success(OfflineExtension.metadata to offline),
             Result.success(YoutubeExtension.metadata to youtube),
+            Result.success(DeezerExtension.metadata to deezer),
             Result.success(RadioBrowser.metadata to radio),
             Result.success(BuiltinDownloader.metadata to downloader),
             Result.success(BetterLyrics.metadata to betterLyrics),
