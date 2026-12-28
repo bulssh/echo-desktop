@@ -9,10 +9,11 @@ import dev.brahmkshatriya.echo.common.clients.TrackerMarkClient
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ImageHolder
-import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.models.TrackDetails
+import dev.echodesktop.core.extensions.WholeList
+import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.AppEvents
 import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
@@ -362,7 +363,7 @@ class PlayerController(
         _state.update { it.copy(radioLoading = true) }
         val result = extension.getAs<RadioClient, List<Track>> {
             val radio = radio(item, context)
-            loadTracks(loadRadio(radio)).loadAll()
+            loadTracks(loadRadio(radio)).loadWhole(WholeList.MAX_MIX)
         }
         _state.update { it.copy(radioLoading = false) }
         return result.getOrElse { events.errors.emit(it); null }?.takeIf { it.isNotEmpty() }
