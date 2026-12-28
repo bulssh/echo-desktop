@@ -14,6 +14,9 @@ allprojects {
 }
 
 subprojects {
+    // YouTube is read with the light Protocol Buffers, the extensions with the full ones, which hold the same
+    // classes and more: only the full ones are kept, in the version the light ones come in.
+    configurations.configureEach { exclude(group = "com.google.protobuf", module = "protobuf-javalite") }
     pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(21)

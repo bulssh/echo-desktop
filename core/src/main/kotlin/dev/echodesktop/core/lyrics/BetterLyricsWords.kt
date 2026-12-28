@@ -14,8 +14,11 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /** Timed text (TTML) as music services write it: a `p` per line, a `span` per word or syllable. */
 object TimedText {
-    /** Lines of [xml] with their words; null when it cannot be read or when no line has word times. */
-    fun parse(xml: String): List<List<Lyrics.Item>>? = runCatching {
+    /**
+     * Lines of [xml] with their words; null when it cannot be read or, with [wordsOnly], when no line has word times:
+     * each line is then one single word.
+     */
+    fun parse(xml: String, wordsOnly: Boolean = true): List<List<Lyrics.Item>>? = runCatching {
         val factory = DocumentBuilderFactory.newInstance()
         // No outside file is ever read for a text that comes from the network.
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
@@ -23,7 +26,7 @@ object TimedText {
         val document = factory.newDocumentBuilder().apply { setErrorHandler(null) }.parse(org.xml.sax.InputSource(StringReader(xml)))
         val all = document.getElementsByTagName("p")
         val lines = (0 until all.length).map { all.item(it) as Element }.mapNotNull(::line)
-        lines.takeIf { found -> found.any { it.size > 1 } }
+        lines.takeIf { found -> if (wordsOnly) found.any { it.size > 1 } else found.isNotEmpty() }
     }.getOrNull()
 
     private fun line(p: Element): List<Lyrics.Item>? {
@@ -72,10 +75,15 @@ object QrcText {
  * Better Lyrics (https://betterlyrics.org), the database of the lyrics extension of that name, which only
  * hands over the times of the lines. Songs already known there are answered without a key. [get] gives a page, or null.
  */
-class BetterLyricsWords(private val get: suspend (url: String) -> String?) : WordSource {
+class BetterLyricsWords(private val server: String = "https://api.betterlyrics.org", private val get: suspend (url: String) -> String?) : WordSource {
     override val name = "Better Lyrics"
 
-    override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? {
+    override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? = ask(track, durationMs, wordsOnly = true)
+
+    /** The same, with the times of the lines alone when those of the words are not known. */
+    suspend fun any(track: Track, durationMs: Long?): FoundLyrics? = ask(track, durationMs, wordsOnly = false)
+
+    private suspend fun ask(track: Track, durationMs: Long?, wordsOnly: Boolean): FoundLyrics? {
         val artists = track.artists.map { it.name }.filter { it.isNotBlank() }
         val artist = artists.firstOrNull() ?: return null
         val seconds = durationMs?.takeIf { it > 0 }?.let { "&d=${(it + 500) / 1000}" }.orEmpty()
@@ -83,20 +91,18 @@ class BetterLyricsWords(private val get: suspend (url: String) -> String?) : Wor
         val album = track.album?.title?.takeIf { it.isNotBlank() }?.let { "&al=${encoded(it)}" }.orEmpty()
         // The answers are kept there under the exact question: with the album, then without it.
         for (question in listOf(song + album + seconds, song + seconds, song).distinct()) {
-            text(get("$ADDRESS/getLyrics?$question"), "ttml")?.let(TimedText::parse)?.let { return found(it) }
+            text(get("$server/getLyrics?$question"), "ttml")?.let { TimedText.parse(it, wordsOnly) }?.let { return found(it) }
         }
-        return text(get("$ADDRESS/qq/getLyrics?$song$seconds"), "lyrics")?.let(QrcText::parse)?.let(::found)
+        return text(get("$server/qq/getLyrics?$song$seconds"), "lyrics")?.let(QrcText::parse)?.let(::found)
     }
 
     private fun found(words: List<List<Lyrics.Item>>): FoundLyrics {
         val sung = Lyrics.WordByWord(words)
-        return FoundLyrics(name, sung.toLines(), sung.toWords())
+        return FoundLyrics(name, sung.toLines(), sung.toWords()?.takeIf { lines -> lines.any { it.size > 1 } })
     }
 
     private fun text(page: String?, field: String): String? =
         page?.let { (Json.parseToJsonElement(it).jsonObject[field] as? JsonPrimitive)?.contentOrNull }
 
     private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8)
-
-    private companion object { const val ADDRESS = "https://api.betterlyrics.org" }
 }

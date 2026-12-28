@@ -49,6 +49,11 @@ class BetterLyricsWordsTest {
         assertEquals(listOf("/getLyrics?s=Song&a=Ann&al=Disc&d=200", "/getLyrics?s=Song&a=Ann&d=200"), asked)
         assertEquals("Brilliant light", found.lines.first().text)
         assertNull(BetterLyricsWords { null }.find(track, null))
+        val linesOnly = buildJsonObject { put("ttml", JsonPrimitive("""<tt><p begin="1" end="2">Two words</p></tt>""")) }.toString()
+        assertNull(BetterLyricsWords { linesOnly }.find(track, null))
+        val lines = BetterLyricsWords { linesOnly }.any(track, null)!!
+        assertEquals("Two words" to 1_000L, lines.lines.single().let { it.text to it.startTime })
+        assertNull(lines.words)
         assertNull(BetterLyricsWords { error("not asked") }.find(Track("x", "No artist"), 200_000))
     }
 }

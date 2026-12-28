@@ -35,7 +35,7 @@ class RealWordTimesTest {
                 if (r.isSuccessful) r.body.string() else null
             }
         }
-        for (service in listOf(BetterLyricsWords(get), LrclibWords(get))) for (song in songs) {
+        for (service in listOf(BetterLyricsWords(get = get), LrclibWords(get))) for (song in songs) {
             codes.clear()
             val found = runCatching { runBlocking { service.find(song, song.duration) } }
             val words = found.getOrNull()?.words

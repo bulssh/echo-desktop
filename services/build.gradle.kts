@@ -11,6 +11,7 @@ dependencies {
     api(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.slf4j.api)
+    implementation(libs.jsoup)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
@@ -19,4 +20,13 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testRuntimeOnly(libs.junit.launcher)
     testRuntimeOnly(libs.logback.classic)
+}
+
+// Asks the real services (LiveServicesTest): only with -Pecho.liveServices, never in a normal build.
+tasks.test {
+    if (providers.gradleProperty("echo.liveServices").isPresent) {
+        systemProperty("echo.liveServices", "true")
+        outputs.upToDateWhen { false }
+        testLogging.showStandardStreams = true
+    }
 }

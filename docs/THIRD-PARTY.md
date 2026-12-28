@@ -9,6 +9,10 @@
 | JSON-java (org.json) | API org.json d'Android pour les extensions | Domaine public |
 | Coil 3 | Chargement d'images | Apache 2.0 |
 | dex2jar (de.femtopedia) | Conversion dex → JVM des extensions | Apache 2.0 |
+| NewPipeExtractor (TeamNewPipe) | Lecture de YouTube et YouTube Music | GPL 3.0 ou ultérieure |
+| nanojson, jsoup, Rhino, Protocol Buffers | Dépendances de NewPipeExtractor ; jsoup lit aussi les pages de Genius | Apache 2.0 ou MIT, MIT, MPL 2.0, BSD |
+| Better Lyrics, LRCLIB, Genius (services en ligne) | Paroles, interrogées sans compte | Aucun contenu fourni avec l'application |
+| Radio Browser (service en ligne) | Annuaire de stations | Domaine public |
 | JNA / JNA Platform | Accès à libmpv et aux API Windows (DPAPI, registre) | Apache 2.0 / LGPL 2.1 |
 | libmpv (mpv) | Lecture audio, contrôles média Windows | GPL (la DLL fournie contient Rubber Band) |
 | Rubber Band (inclus dans libmpv) | Ralenti sans changement de hauteur | GPL 2.0+ |
