@@ -1,5 +1,6 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.AppConfig
 import dev.brahmkshatriya.echo.common.Extension
@@ -8,7 +9,6 @@ import dev.brahmkshatriya.echo.common.clients.DownloadClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
-import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.NetworkConnection
 import dev.brahmkshatriya.echo.common.models.Playlist
@@ -260,8 +260,8 @@ class AppContainer(
         val ext = extensions.music.value.find { it.id == extensionId } ?: error("Extension $extensionId is not available")
         return when (item) {
             is Track -> listOf(item)
-            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }.getOrThrow()
-            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }.getOrThrow()
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadWhole().orEmpty() }.getOrThrow()
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadWhole() }.getOrThrow()
             else -> throw IllegalArgumentException("This item cannot be downloaded")
         }
     }

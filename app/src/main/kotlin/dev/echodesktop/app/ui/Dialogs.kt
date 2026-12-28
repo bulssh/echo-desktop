@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.EchoField
@@ -39,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
-import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
@@ -289,7 +289,7 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                     targets.forEach { p ->
                         ext?.getAs<PlaylistEditClient, Unit> {
                             val loaded = loadPlaylist(p)
-                            val existing = loadTracks(loaded).loadAll()
+                            val existing = loadTracks(loaded).loadWhole()
                             editing(loaded, existing) { addTracksToPlaylist(loaded, existing, existing.size, tracks) }
                         }?.onSuccess { tracks.forEach { t -> Telemetry.preference("playlist", true, r.extensionId, t) } }
                             ?.onFailure { container.events.errors.emit(it) }
