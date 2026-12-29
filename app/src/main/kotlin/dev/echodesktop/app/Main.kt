@@ -633,17 +633,27 @@ internal object SystemLook {
     }
 }
 
-/** The application icon, decoded once ([StartupWarmUp] does it ahead of the window). */
+/** The application icon, made once ([StartupWarmUp] does it ahead of the window). */
 internal object AppIcon {
-    val painter: BitmapPainter? by lazy {
-        runCatching {
-            if (dev.echodesktop.app.ui.m3.Look.material3) return@runCatching BitmapPainter(dev.echodesktop.app.ui.m3.FlowerArt.picture())
+    private const val SIDE = 128
+    private var made: BitmapPainter? = null
+
+    /** Null when it cannot be made; tried again the next time, since the notification area has no icon without it. */
+    val painter: BitmapPainter?
+        @Synchronized get() = made ?: runCatching { BitmapPainter(picture(dev.echodesktop.app.ui.m3.Look.material3)) }
+            .onFailure { LoggerFactory.getLogger(AppIcon::class.java).warn("The icon of Echo was not made", it) }
+            .getOrNull().also { made = it }
+
+    /** Without the drawing of Compose, which only works once its first window is being made. */
+    internal fun picture(material3: Boolean): androidx.compose.ui.graphics.ImageBitmap =
+        if (material3) {
+            dev.echodesktop.app.ui.m3.FlowerArt.frame(SIDE, 0f).toComposeImageBitmap()
+        } else {
             AppInfo::class.java.getResourceAsStream("/echo.png")!!.use {
                 // Not with ImageIO, which looks for its plug-ins first.
-                BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap())
+                org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()
             }
-        }.getOrNull()
-    }
+        }
 }
 
 /** Machine facts useful to troubleshoot (no user data): memory, CPUs, screens and scaling, locale. */

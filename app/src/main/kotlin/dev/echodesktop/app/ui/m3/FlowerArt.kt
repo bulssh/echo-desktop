@@ -4,17 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import java.awt.RenderingHints
 import java.awt.geom.GeneralPath
 import java.awt.image.BufferedImage
@@ -103,13 +98,6 @@ object FlowerArt {
         g.drawImage(src, 0, 0, to, to, null)
         g.dispose()
         return out
-    }
-
-    /** The still icon as one picture, for the window and the notification area. */
-    fun picture(size: Int = 256): ImageBitmap = ImageBitmap(size, size).also { image ->
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(size.toFloat(), size.toFloat())) {
-            flower(FlowerColours.Echo, FlowerPose.Rest, FlowerShake.None, 0f)
-        }
     }
 
     /** The still icon as a Windows icon file, for the shortcuts. */

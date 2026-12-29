@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## [0.12.6](releases/v0.12.6.md)
+
+### Corrigé
+- **Icône de la zone de notification** : avec le style Material 3, l'icône d'Echo près de l'horloge n'apparaissait pas. Elle était dessinée avant que le moteur graphique soit prêt, et l'échec était gardé jusqu'à la fermeture. Elle ne dépend plus de ce moteur, et un échec est noté dans le journal puis suivi d'un nouvel essai.
+
 ## [0.12.5](releases/v0.12.5.md)
 
 ### Corrigé
