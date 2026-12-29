@@ -9,7 +9,7 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1"; }
 tap() {
   # Something that moves all the time makes the first tries fail.
   adb shell rm -f /sdcard/ui.xml
-  for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q dumped && break; done
+  for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tee "$OUT/dump.txt" | grep -q dumped && break; done; grep -q dumped "$OUT/dump.txt" || cat "$OUT/dump.txt"
   rm -f "$OUT/ui.xml"; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
   local at
   at=$(python3 - "$OUT/ui.xml" "$1" <<'P'
@@ -28,6 +28,8 @@ P
 }
 alive() { adb shell pidof $APP >/dev/null || { echo "ECHO IS NOT RUNNING ($1)"; FAILED=1; }; }
 FAILED=0
+# Not a word about the other applications of a slow machine.
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 # Songs of a fictional library, with a cover for each album.
 n=0
@@ -42,22 +44,27 @@ done
 rm -f "$OUT/cover.jpg"
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
 adb install -g "$APK" || exit 1
+# The names on screen can only be read when nothing moves: the music is paused to touch them.
+pause() { adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
+play() { adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; }
 up() { adb shell input swipe 540 1500 540 "${1:-700}" 300; sleep 2; }
 open_echo() { adb shell am start -W -n $APP/dev.echodesktop.app.MainActivity >/dev/null; sleep "${1:-3}"; }
 open_echo 4; shot 01-start
 sleep 14; shot 02-home; alive start
-tap Search; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; shot 03-search
+tap Search; sleep 3; shot 03-search
+# The first one closes the keyboard, the second the page.
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; open_echo
 tap Library; sleep 3; shot 03-library; tap "Available offline"; sleep 6; shot 04-offline
-up; shot 04-offline-scrolled; tap "Demo song 09" || tap "Demo song 05"; sleep 6; alive playing
-tap Home; sleep 4; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scrolled
-echo "--- media session"; adb shell dumpsys media_session | grep -A25 "$APP" | grep -E "state=|metadata|active=" | head
+up; shot 04-offline-scrolled; tap "Demo song 09" || tap "Demo song 05"; sleep 6; alive playing; shot 04-playing
+pause; tap Home; sleep 4; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scrolled
+play; echo "--- media session"; adb shell dumpsys media_session | grep -A25 "$APP" | grep -E "state=|metadata|active=" | head
 echo "--- audio"; adb shell dumpsys audio | grep -E "$APP|state:started" | head -5
 adb shell cmd statusbar expand-notifications; sleep 3; shot 06-notification; adb shell cmd statusbar collapse; sleep 2
 adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell wm dismiss-keyguard; sleep 2
-tap "Full screen"; sleep 5; shot 07-player
+pause; tap "Full screen"; sleep 3; shot 07-player-paused; play; shot 07-player; pause
 for tab in Queue Effects Lyrics; do tap "$tab"; sleep 3; shot "08-$tab"; done
 tap Lyrics; tap More; sleep 3; shot 08-menu; adb shell input keyevent KEYCODE_BACK; sleep 2
-tap Next; sleep 3; shot 09-next; alive next
+tap Next; sleep 3; shot 09-next; alive next; pause
 # The other shapes of screen: 16:9, 21:9, then held sideways.
 for size in 1080x1920 1080x2520; do adb shell wm size $size; sleep 5; shot "10-player-$size"; done
 adb shell wm size reset
@@ -66,7 +73,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 11-home-sideways; alive sid
 adb shell settings put system user_rotation 0; sleep 4
 # A finger on the small player: the next song.
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); H=${SIZE#*x}
-adb shell input swipe 600 $((H - 350)) 150 $((H - 350)) 250; sleep 3; shot 12-mini-swiped
+adb shell input swipe 600 $((H - 350)) 150 $((H - 350)) 250; sleep 3; shot 12-mini-swiped; pause
 tap Settings; sleep 3; shot 13-settings; tap Appearance; sleep 3; shot 13-appearance; adb shell input keyevent KEYCODE_BACK; sleep 2
 tap Extensions; sleep 3; shot 13-extensions; adb shell input keyevent KEYCODE_BACK; sleep 2
 tap About; sleep 3; for i in 1 2 3; do up 500; done; tap "Developer mode"; sleep 2; up 500; up 500; shot 14-developer
@@ -76,5 +83,5 @@ adb shell input keyevent KEYCODE_HOME; sleep 5; alive background
 echo "--- service"; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" | head
 adb logcat -d > "$OUT/logcat.txt"
 echo "--- errors"; grep -E "FATAL|AndroidRuntime| E .*[Ee]cho|ANR in" "$OUT/logcat.txt" | head -60
-rm -f "$OUT/ui.xml"
+rm -f "$OUT/ui.xml" "$OUT/dump.txt"
 exit $FAILED
