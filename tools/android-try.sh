@@ -5,8 +5,13 @@ set -u
 APK=$1 OUT=$2 APP=dev.echodesktop.android
 mkdir -p "$OUT"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1"; }
-# Touches the first element whose text or description is $1.
+# Touches the first element whose text or description is $1. A slow machine can cover Echo with "Pixel Launcher isn't responding".
 tap() {
+  touch_named "$1" && return
+  grep -q "responding" "$OUT/ui.xml" 2>/dev/null || return 1
+  touch_named Wait; sleep 2; touch_named "$1"
+}
+touch_named() {
   # Something that moves all the time makes the first tries fail.
   adb shell rm -f /sdcard/ui.xml
   for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tee "$OUT/dump.txt" | grep -q dumped && break; done; grep -q dumped "$OUT/dump.txt" || cat "$OUT/dump.txt"
