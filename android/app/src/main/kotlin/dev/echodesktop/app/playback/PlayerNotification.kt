@@ -25,6 +25,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaStyleNotificationHelper
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import dev.echodesktop.app.R
@@ -33,6 +34,8 @@ import dev.echodesktop.app.i18n.tr
 /**
  * The song and its buttons on one line, in the notifications and on the locked screen. Without the media style on purpose:
  * since Android 13 the system draws the ones that have it by itself, in a large card that cannot be made smaller.
+ * The phones of Samsung are the exception since One UI 7: that style is what puts the song in the small "Now bar"
+ * at the bottom of the locked screen.
  */
 @OptIn(UnstableApi::class)
 internal class PlayerNotification(private val context: Context) : MediaNotification.Provider {
@@ -40,6 +43,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
     private val power = context.getSystemService(PowerManager::class.java)
     private var cover: Pair<Any, Bitmap?>? = null
     private var tick: Runnable? = null
+    private val nowBar = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     init {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -73,7 +77,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
     private fun follow(session: MediaSession, again: () -> Unit) {
         tick?.let(main::removeCallbacks)
         tick = null
-        if (!session.player.isPlaying) return
+        if (nowBar || !session.player.isPlaying) return // The system moves its own line.
         tick = object : Runnable {
             override fun run() {
                 if (!PlaybackService.running || !session.player.isPlaying) return
@@ -87,6 +91,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
         val player = session.player
         val song = player.mediaMetadata
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
+        if (nowBar) return MediaNotification(ID, mediaStyle(session, actions, playing))
         val view = RemoteViews(context.packageName, R.layout.notification_player).apply {
             // Before Android 12 the line goes from one edge of the notification to the other.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) (16 * context.resources.displayMetrics.density).toInt().let { setViewPadding(R.id.player, it, 0, it / 2, 0) }
@@ -103,17 +108,27 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
                 setOnClickPendingIntent(button, actions.createMediaActionPendingIntent(session, command.toLong()))
             }
         }
-        val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(song.title).setContentText(song.artist).setCustomContentView(view).setCustomBigContentView(view)
-            .setContentIntent(session.sessionActivity).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-            .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
-        return MediaNotification(ID, notification)
+        return MediaNotification(ID, base(session, playing).setCustomContentView(view).setCustomBigContentView(view).build())
+    }
+
+    private fun base(session: MediaSession, playing: Boolean) = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(session.player.mediaMetadata.title).setContentText(session.player.mediaMetadata.artist)
+        .setContentIntent(session.sessionActivity).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+        .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+    private fun mediaStyle(session: MediaSession, actions: MediaNotification.ActionFactory, playing: Boolean): Notification {
+        fun action(icon: Int, label: String, command: Int) = NotificationCompat.Action(icon, tr(label), actions.createMediaActionPendingIntent(session, command.toLong()))
+        return base(session, playing).setLargeIcon(cover?.second)
+            .addAction(action(R.drawable.ic_previous, "Previous", Player.COMMAND_SEEK_TO_PREVIOUS))
+            .addAction(action(if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) "Pause" else "Play", Player.COMMAND_PLAY_PAUSE))
+            .addAction(action(R.drawable.ic_next, "Next", Player.COMMAND_SEEK_TO_NEXT))
+            .setStyle(MediaStyleNotificationHelper.MediaStyle(session).setShowActionsInCompactView(0, 1, 2)).build()
     }
 
     override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle): Boolean = false
 
-    private fun picture(loading: ListenableFuture<Bitmap>): Bitmap? = runCatching { loading.get().rounded() }.getOrNull()
+    private fun picture(loading: ListenableFuture<Bitmap>): Bitmap? = runCatching { loading.get().let { if (nowBar) it else it.rounded() } }.getOrNull()
 
     /** Small, because a notification may not carry much, and with the corners of the covers of Echo. */
     private fun Bitmap.rounded(): Bitmap {
