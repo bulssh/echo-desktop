@@ -102,6 +102,12 @@ class PlayQueue(private val random: Random = Random.Default) {
         index = items.indexOfFirst { it.uid == currentUid }
     }
 
+    /** Takes the place of the item that has the same uid, wherever it is. */
+    fun replace(item: QueueItem) {
+        items = items.map { if (it.uid == item.uid) item else it }
+        original = original?.map { if (it.uid == item.uid) item else it }
+    }
+
     fun clear() = set(emptyList())
 
     fun jumpTo(position: Int): Boolean {

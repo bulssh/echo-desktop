@@ -4,6 +4,10 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import dev.echodesktop.core.library.ShelfFilter
+import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.echodesktop.app.builtin.LocalCovers
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.I18n
@@ -64,6 +68,7 @@ class EchoApplication : Application() {
                 paths.create()
                 val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), KeystoreProtector))
                 container.player?.preparesNext = true
+                container.player?.findSongs = { id, words -> songs(container, id, words) }
                 val settings = container.settings.app
                 ImageCache.install(File(paths.cache, "images"), settings)
                 LocalCovers.install(File(paths.cache, "local-covers"))
@@ -74,6 +79,16 @@ class EchoApplication : Application() {
                 Session(container)
             }.onSuccess { _session.value = it }.onFailure { log.error("Fatal start-up error", it); failure.value = it }
         }, "services").start()
+    }
+
+    /** Songs that a source finds; its tab of songs has more of them than its first page. */
+    private suspend fun songs(container: AppContainer, extensionId: String, words: String): List<Track> {
+        val extension = container.extensions.music.value.find { it.id == extensionId } ?: return emptyList()
+        return extension.getIf<SearchFeedClient, List<Track>> {
+            val feed = loadSearchFeed(words)
+            val tab = feed.notSortTabs.find { tab -> listOf("song", "track", "titre").any { it in tab.id.lowercase() || it in tab.title.lowercase() } } ?: feed.notSortTabs.firstOrNull()
+            ShelfFilter.tracks(feed.getPagedData(tab).pagedData.loadPage(null).data)
+        }.getOrThrow().orEmpty()
     }
 
     /** Extensions and the saved queue load once the first picture is on screen. */

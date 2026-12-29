@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -100,7 +101,7 @@ data class PlayerUiState(
      * (introduction, scenes, live). Only its cover, a still picture of the video, and its missing album tell it from a song there.
      */
     val isVideoClip: Boolean
-        get() = current?.track?.let { it.album == null && (it.cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url?.startsWith(VIDEO_STILLS) == true } == true
+        get() = current?.track?.let(SongOfClip::isClip) == true
 
     /** No lyrics are looked for nor offered. */
     val noLyrics: Boolean get() = isStation
@@ -122,10 +123,6 @@ data class PlayerUiState(
 
     /** Chapter playing at [positionMs], if any. */
     fun chapterAt(positionMs: Long): Chapter? = chapters.lastOrNull { it.startTime <= positionMs }
-
-    private companion object {
-        const val VIDEO_STILLS = "https://i.ytimg.com/vi"
-    }
 }
 
 /**
@@ -169,6 +166,10 @@ class PlayerController(
 
     /** Asks the source for the next song while the current one plays, so that it starts without waiting for the answers. */
     var preparesNext = false
+
+    /** First results of a source (id of the extension, words): with it, the song of the album is played in place of its video. */
+    var findSongs: (suspend (String, String) -> List<Track>)? = null
+    private val songsOfClips = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<Track>>()
 
     /** What the source answered for a song that is not played yet. */
     private class Prepared(val uid: String, val preference: QualityPreference, val track: Track, val server: Streamable, val media: Streamable.Media, val at: Long)
@@ -616,6 +617,7 @@ class PlayerController(
         loadJob?.cancel()
         markJob?.cancel()
         val item = queue.current ?: return
+        val queued = item
         val probe = probe
         probe.requested(item, why, startMs, play, commandOrigin)
         playAsked = play
@@ -640,6 +642,7 @@ class PlayerController(
                 }
                 if (localUid == item.uid) localUid = null
                 val extension = musicExtension(item.extensionId) ?: return@launch
+                val item = songInstead(queued)
                 val preference = currentQuality()
                 val ready = if (why == "retry") null else takePrepared(item, preference)
                 val track = ready?.track ?: extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
@@ -705,6 +708,31 @@ class PlayerController(
         }
     }
 
+    /** [item] with the song of the album when it is a video that has one; it takes its place in the queue. */
+    private suspend fun songInstead(item: QueueItem): QueueItem {
+        val find = findSongs ?: return item
+        if (!SongOfClip.isClip(item.track)) return item
+        val key = "${item.extensionId}\n${item.track.id}"
+        val known = songsOfClips[key] ?: try {
+            withTimeoutOrNull(SONG_SEARCH_MS) { java.util.Optional.ofNullable(SongOfClip.choose(item.track, find(item.extensionId, SongOfClip.query(item.track)))) }
+                ?.also { songsOfClips[key] = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.info("The song of a video was not looked for: {}", e.message)
+            null
+        }
+        val song = known?.orElse(null)
+        log.info("Video {} of {} ms: {}", item.track.id, item.track.duration, if (song == null) "no song of an album found" else "song ${song.id} of ${song.duration} ms played instead")
+        if (song == null) return item
+        val changed = item.copy(track = song)
+        mutex.withLock {
+            queue.replace(changed)
+            publish()
+        }
+        return changed
+    }
+
     /** Waits for the answers that are on their way: asking again would take longer. */
     private suspend fun takePrepared(item: QueueItem, preference: QualityPreference): Prepared? {
         preparing?.takeIf { it.first == item.uid }?.second?.join()
@@ -718,12 +746,14 @@ class PlayerController(
         scope.launch {
             delay(PREPARE_AFTER_MS)
             val item = mutex.withLock { queue.nextIndex()?.let(queue.items::getOrNull) } ?: return@launch
+            val upcoming = item
             if (item.uid == queue.current?.uid || prepared?.uid == item.uid || preparing?.let { it.first == item.uid && it.second.isActive } == true) return@launch
             preparing?.second?.cancel()
             preparing = item.uid to scope.launch {
                 try {
                     if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && runCatching { downloadedFile(item.extensionId, item.track) }.getOrNull()?.isFile == true) return@launch
                     val extension = extensions.music.value.find { it.id == item.extensionId } ?: return@launch
+                    val item = songInstead(upcoming)
                     val preference = currentQuality()
                     val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
                     if (track.isPlayable != Track.Playable.Yes) return@launch
@@ -1099,6 +1129,9 @@ class PlayerController(
 
         /** The song that starts has the network for itself at first. */
         private const val PREPARE_AFTER_MS = 1_500L
+
+        /** Past that, the video is played. */
+        private const val SONG_SEARCH_MS = 4_000L
 
         /** The addresses of streams expire, most after some hours. */
         private const val PREPARED_FOR_NS = 20 * 60_000_000_000L

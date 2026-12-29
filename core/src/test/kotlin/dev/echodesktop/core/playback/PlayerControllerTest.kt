@@ -185,6 +185,26 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `the song of the album takes the place of its video`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        val artist = listOf(Artist("x", "The Demo Band"))
+        val clip = Track("clip", "Harbour (Official Video)", cover = "https://i.ytimg.com/vi/x/hq720.jpg".toImageHolder(), artists = artist, duration = 251_000)
+        player.findSongs = { _, _ -> listOf(Track("song", "Harbour", artists = artist, album = Album("al", "First Album"), duration = 225_000)) }
+        player.play("music", listOf(clip, Track("b", "B")))
+        waitUntil { engine.loaded.size == 1 }
+        assertTrue(engine.loaded.single().url.endsWith("s-song"))
+        waitUntil { player.state.value.loadedTrack?.id == "song" }
+        assertEquals(listOf("song", "b"), player.state.value.items.map { it.track.id })
+        assertFalse(player.state.value.isVideoClip)
+        // Its own length counts, not the one of the video.
+        engine.state.value = engine.state.value.copy(positionMs = 224_000)
+        engine.send(EngineEvent.Ended)
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.endsWith("s-b"))
+    }
+
+    @Test
     fun `a source without likes gets the favourites of Echo`() {
         val favourites = dev.echodesktop.core.library.Favourites(File(dir, "favourites"))
         val (player, _) = controller(FakeEngine(), favourites = favourites)

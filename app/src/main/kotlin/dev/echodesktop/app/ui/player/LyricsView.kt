@@ -327,9 +327,7 @@ fun rememberTrackLyrics(
     }
     val length = track?.duration?.takeIf { it > 0 } ?: player.engineState.value.durationMs
     val song = remember(lines, words, length) { lines?.let { LyricBreaks.mark(it, words, length) } }
-    // On a computer the words are soon placed by listening to the song. A phone does not listen: likely times would often
-    // light a word before it is sung, so the whole line lights up when no source knows its words.
-    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 && (IS_DESKTOP || words != null) })
+    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 })
 }
 
 @Composable
