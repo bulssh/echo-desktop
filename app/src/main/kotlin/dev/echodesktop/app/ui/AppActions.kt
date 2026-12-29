@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui
 
 import dev.echodesktop.app.platform.copyText
+import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.i18n.tr
 
@@ -23,7 +24,6 @@ import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.ShareClient
 import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
-import dev.brahmkshatriya.echo.common.models.Feed.Companion.loadAll
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Track
@@ -114,8 +114,8 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return null
         val result = when (item) {
             is Track -> Result.success(listOf(item))
-            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadAll().orEmpty() }
-            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadAll() }
+            is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadWhole().orEmpty() }
+            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadWhole() }
             // Artist: the tracks of the first page of the artist feed (top tracks first), else a radio.
             is Artist -> ext.getAs<ArtistClient, List<Track>> {
                 val feed = loadFeed(loadArtist(item))
