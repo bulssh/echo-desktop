@@ -374,6 +374,10 @@ fun main(args: Array<String>) {
             val playerOpen by actions.nowPlayingOpen.collectAsState()
             val fullScreen by actions.fullScreen.collectAsState()
             LaunchedEffect(playerOpen) { if (!playerOpen) actions.fullScreen.value = false }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                val fit = dev.echodesktop.app.ui.ScreenFit.follow(window)
+                onDispose { fit.close() }
+            }
             val wholeScreen = remember { dev.echodesktop.app.ui.WholeScreen(windowState) }
             LaunchedEffect(fullScreen) { if (fullScreen) wholeScreen.enter() else wholeScreen.leave() }
             LaunchedEffect(Unit) {
