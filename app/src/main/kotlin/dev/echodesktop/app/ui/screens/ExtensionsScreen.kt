@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.pickFile
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.Pane
 import dev.echodesktop.app.ui.components.EchoField
@@ -57,8 +58,6 @@ import dev.echodesktop.app.ui.components.SettingsForm
 import dev.echodesktop.core.extensions.ExtensionCalls.get
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import kotlinx.coroutines.launch
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 
 @Composable
@@ -86,12 +85,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         dev.echodesktop.app.ui.components.WrappingRow {
             Button(enabled = !installing, onClick = {
-                val dialog = FileDialog(null as Frame?, "Install an extension (.eapk)", FileDialog.LOAD).apply {
-                    setFilenameFilter { _, name -> name.endsWith(".eapk", true) || name.endsWith(".apk", true) }
-                    isVisible = true
-                }
-                val f = dialog.files?.firstOrNull()
-                if (f != null) install(f)
+                pickFile("Install an extension (.eapk)", setOf("eapk", "apk")) { install(it) }
             }) { Text(tr(if (installing) "Installing…" else "Install from file")) }
             SecondaryButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
             SecondaryButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {

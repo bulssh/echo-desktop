@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.blurredShapes
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
@@ -18,12 +19,9 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.toAwtImage
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import dev.echodesktop.core.util.BoxBlur
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -63,18 +61,7 @@ fun Modifier.cachedTextBlur(radius: Dp, key: Any, ink: Color, alpha: () -> Float
         if (layer.size.width <= 2 * pad || layer.size.height <= 2 * pad) return@LaunchedEffect
         val captured = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@LaunchedEffect
         if (captured.width <= 2 * pad || captured.height <= 2 * pad) return@LaunchedEffect
-        val image = withContext(Dispatchers.Default) {
-            val awt = captured.toAwtImage()
-            val w = awt.width
-            val h = awt.height
-            val pixels = awt.getRGB(0, 0, w, h, null, 0, w)
-            // White everywhere, only the alpha differs: blurring all channels then blurs the alpha
-            // alone, with no dark fringe from transparent (black) pixels.
-            for (i in pixels.indices) pixels[i] = pixels[i] or 0x00FFFFFF
-            val out = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            out.setRGB(0, 0, w, h, BoxBlur.blur(pixels, w, h, boxRadius), 0, w)
-            out.toComposeImageBitmap()
-        }
+        val image = withContext(Dispatchers.Default) { blurredShapes(captured, boxRadius) }
         copy = BlurredCopy(radiusPx, pad, image)
     }
     // The fade is applied outside the recording so that the capture stays opaque.

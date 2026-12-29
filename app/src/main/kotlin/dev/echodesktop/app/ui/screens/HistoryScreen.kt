@@ -37,7 +37,7 @@ import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.ItemAction
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.TrackRow
-import dev.echodesktop.app.ui.copyText
+import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.core.playback.HeardSong
 import dev.echodesktop.core.playback.PlayerController
 import java.time.Instant

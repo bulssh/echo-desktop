@@ -1,5 +1,15 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.systemName
+import dev.echodesktop.app.platform.setStartsWithSystem
+import dev.echodesktop.app.platform.saveFile
+import dev.echodesktop.app.platform.pickFile
+import dev.echodesktop.app.platform.openFolder
+import dev.echodesktop.app.platform.hasSystemAccent
+import dev.echodesktop.app.platform.hasDiagnostics
+import dev.echodesktop.app.platform.copyText
+import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.LocalAccent
 import dev.echodesktop.app.ui.components.ChoiceGap
@@ -62,9 +72,6 @@ import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.Desktop
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import dev.echodesktop.core.telemetry.Telemetry
 import kotlin.math.roundToInt
@@ -148,15 +155,15 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                             modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
                         )
                     }
-                    if (dev.echodesktop.platformwindows.WindowsPlatform.isWindows) {
-                        ChoiceChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr("Windows color")) },
+                    if (hasSystemAccent) {
+                        ChoiceChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr(SYSTEM_ACCENT_LABEL)) },
                             modifier = Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }
             }
             Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
-            if (Look.material3) Toggle(tr("Shaped cover"), tr("Full-screen player (F11)"), store.getBoolean(KEY_SHAPED_COVER) ?: true) {
+            if (Look.material3) Toggle(tr("Shaped cover"), tr(if (IS_DESKTOP) "Full-screen player (F11)" else "Full screen"), store.getBoolean(KEY_SHAPED_COVER) ?: true) {
                 store.putBoolean(KEY_SHAPED_COVER, it)
             } else Toggle(tr("Player colors from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
@@ -167,7 +174,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             if (!Look.material3) Toggle(tr("Background gradient"), null, store.getBoolean(UiPrefs.KEY_BG_GRADIENT) ?: true) {
                 store.putBoolean(UiPrefs.KEY_BG_GRADIENT, it)
             }
-            Toggle(tr("Scroll bar"), null, store.getBoolean(UiPrefs.KEY_SCROLLBAR) ?: true) {
+            if (IS_DESKTOP) Toggle(tr("Scroll bar"), null, store.getBoolean(UiPrefs.KEY_SCROLLBAR) ?: true) {
                 store.putBoolean(UiPrefs.KEY_SCROLLBAR, it)
             }
             Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(UiPrefs.KEY_BIG_COVER) ?: false) {
@@ -228,18 +235,16 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             Toggle(tr("Start radio when the queue ends"), null, store.getBoolean(PlayerController.KEY_AUTO_RADIO) ?: true) {
                 store.putBoolean(PlayerController.KEY_AUTO_RADIO, it)
             }
-            Toggle(tr("Stop when the window is closed"), tr("When off, Echo keeps playing in the notification area (tray)"), store.getBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER) ?: true) {
+            if (IS_DESKTOP) Toggle(tr("Stop when the window is closed"), tr("When off, Echo keeps playing in the notification area (tray)"), store.getBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER) ?: true) {
                 store.putBoolean(dev.echodesktop.app.KEY_CLOSE_PLAYER, it)
             }
-            Toggle(
+            if (IS_DESKTOP) Toggle(
                 tr("Instant opening"),
                 tr("Echo starts with Windows, hidden in the notification area, and stays ready when the window is closed, so it opens instantly. It uses no CPU while hidden."),
                 store.getBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN) ?: true,
             ) { on ->
                 store.putBoolean(dev.echodesktop.app.KEY_INSTANT_OPEN, on)
-                Thread({
-                    dev.echodesktop.platformwindows.AutoStart.set(dev.echodesktop.platformwindows.ProtocolRegistration.launcher(), on)
-                }, "autostart").apply { isDaemon = true }.start()
+                Thread({ setStartsWithSystem(on) }, "autostart").apply { isDaemon = true }.start()
             }
             Toggle(tr("Show video"), tr("Shows the video of tracks that have one in the full-screen player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO, it)
@@ -339,23 +344,24 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
         Section(tr("Data"), SettingsPage.Data) {
             Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                 SecondaryButton(onClick = {
-                    val d = FileDialog(null as Frame?, "Export settings", FileDialog.SAVE).apply { file = "echo-settings.json"; isVisible = true }
-                    val f = d.files?.firstOrNull() ?: return@SecondaryButton
-                    scope.launch {
-                        runCatching { f.writeText(store.exportJson()) }
-                            .onSuccess { container.events.messages.emit(Message("Settings exported")) }
-                            .onFailure { container.events.errors.emit(it) }
+                    saveFile("Export settings", "echo-settings.json") { f ->
+                        val written = runCatching { f.writeText(store.exportJson()) }
+                        scope.launch {
+                            written.onSuccess { container.events.messages.emit(Message("Settings exported")) }
+                                .onFailure { container.events.errors.emit(it) }
+                        }
                     }
                 }) { Text(tr("Export settings")) }
                 SecondaryButton(onClick = {
-                    val d = FileDialog(null as Frame?, "Import settings", FileDialog.LOAD).apply { isVisible = true }
-                    val f = d.files?.firstOrNull() ?: return@SecondaryButton
-                    scope.launch {
-                        runCatching {
+                    pickFile("Import settings") { f ->
+                        val read = runCatching {
                             require(f.length() <= 4 * 1024 * 1024) { "This file is too large to be a settings file" }
                             store.importJson(f.readText())
-                        }.onSuccess { container.events.messages.emit(Message("Settings imported")) }
-                            .onFailure { container.events.errors.emit(it) }
+                        }
+                        scope.launch {
+                            read.onSuccess { container.events.messages.emit(Message("Settings imported")) }
+                                .onFailure { container.events.errors.emit(it) }
+                        }
                     }
                 }) { Text(tr("Import settings")) }
             } }
@@ -405,10 +411,10 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
 
         Section(tr("About"), SettingsPage.About) {
             Loose { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val about = "${AppInfo.NAME} ${AppInfo.VERSION} · ${System.getProperty("os.name")} ${System.getProperty("os.arch")} · Java ${System.getProperty("java.version")}"
+                val about = "${AppInfo.NAME} ${AppInfo.VERSION} · $systemName"
                 Text(about)
                 SecondaryButton(onClick = {
-                    java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(about), null)
+                    copyText(about)
                 }) { Text(tr("Copy")) }
             } }
             Loose { Text(tr("Desktop port of Echo (brahmkshatriya/echo). Licensed under the UPL; see LICENSE and NOTICE."), style = MaterialTheme.typography.bodySmall) }
@@ -420,13 +426,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                 store.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, it)
             }
             if (developer) {
-                Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
+                if (IS_DESKTOP) Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
                     store.getBoolean(UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
                     store.putBoolean(UiPrefs.KEY_RESOURCE_MONITOR, it)
                 }
                 Telemetry.backend?.console?.let { Loose { TelemetrySwitch(it) } }
                 Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                    if (Telemetry.backend != null) SecondaryButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
+                    if (hasDiagnostics) SecondaryButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
                     SecondaryButton(onClick = { openFolder(container.paths.logs) }) { Text(tr("Open log folder")) }
                     SecondaryButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
                 } }
@@ -434,10 +440,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             }
         }
     }
-}
-
-private fun openFolder(dir: File) {
-    runCatching { dir.mkdirs(); Desktop.getDesktop().open(dir) }
 }
 
 /** How often the size of the playback cache is read again while the settings are open. */

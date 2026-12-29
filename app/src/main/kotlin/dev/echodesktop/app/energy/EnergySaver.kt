@@ -1,5 +1,8 @@
 package dev.echodesktop.app.energy
 
+import dev.echodesktop.app.platform.setEfficiencyMode
+import dev.echodesktop.app.platform.powerStatus
+import dev.echodesktop.app.platform.PowerStatus
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,8 +11,6 @@ import dev.echodesktop.core.energy.EnergyReason
 import dev.echodesktop.core.energy.EnergySetting
 import dev.echodesktop.core.energy.decideEnergy
 import dev.echodesktop.core.settings.KeyValueStore
-import dev.echodesktop.platformwindows.PowerStatus
-import dev.echodesktop.platformwindows.WindowsResources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -59,11 +60,11 @@ object EnergySaver {
     fun start(store: KeyValueStore, scope: CoroutineScope, onChange: (Boolean) -> Unit = {}) {
         listener = onChange
         scope.launch(Dispatchers.Default) {
-            power = runCatching { WindowsResources.powerStatus() }.getOrNull()
+            power = runCatching { powerStatus() }.getOrNull()
             while (true) {
                 val version = store.changes.value
                 val setting = setting(store)
-                if (setting == EnergySetting.Auto) power = runCatching { WindowsResources.powerStatus() }.getOrNull()
+                if (setting == EnergySetting.Auto) power = runCatching { powerStatus() }.getOrNull()
                 apply(decideEnergy(setting, power?.onBattery, power?.windowsSaverOn))
                 // Sleeps until the settings change; in automatic mode, also re-reads the power source.
                 val timeout = if (setting == EnergySetting.Auto) POWER_PERIOD_MS else Long.MAX_VALUE
@@ -79,8 +80,8 @@ object EnergySaver {
         if (changed) {
             initialised = true
             val useEcoQos = dev.echodesktop.app.ui.components.PerfFlags.ecoQos
-            efficiencyMode = next.active && useEcoQos && runCatching { WindowsResources.setEfficiencyMode(true) }.getOrDefault(false)
-            if (!next.active && useEcoQos) runCatching { WindowsResources.setEfficiencyMode(false) }
+            efficiencyMode = next.active && useEcoQos && runCatching { setEfficiencyMode(true) }.getOrDefault(false)
+            if (!next.active && useEcoQos) runCatching { setEfficiencyMode(false) }
             runCatching { listener(next.active) }.onFailure { log.warn("Energy saver listener failed", it) }
             log.info("Energy saver: {} ({}); Windows efficiency mode: {}; power: {}",
                 if (next.active) "on" else "off", next.reason, efficiencyMode, power)

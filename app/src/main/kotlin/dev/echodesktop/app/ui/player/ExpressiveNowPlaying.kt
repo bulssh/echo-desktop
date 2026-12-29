@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.platform.VideoSurface
 import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background

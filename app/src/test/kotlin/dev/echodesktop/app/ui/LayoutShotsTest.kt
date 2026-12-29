@@ -2,6 +2,7 @@
 
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.ui.m3.frame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor

@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.pickFile
+import dev.echodesktop.app.platform.cleanJpeg
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import dev.echodesktop.app.ui.m3.Look
@@ -331,9 +333,7 @@ private fun PlaylistMetadataDialog(
                 if (canEditCover) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         TextButton(onClick = {
-                            scope.launch {
-                                PlaylistCover.pick()?.onSuccess { cover = it }?.onFailure { container.events.errors.emit(it) }
-                            }
+                            PlaylistCover.pick(scope) { image -> image.onSuccess { cover = it }.onFailure { container.events.errors.emit(it) } }
                         }) { Text(tr("Change image…")) }
                         cover?.let { Text(tr("New image: {}", it.name), style = androidx.compose.material3.MaterialTheme.typography.bodySmall) }
                     }
@@ -373,33 +373,15 @@ private object PlaylistCover {
     private const val MAX_SIDE = 1500
     private val allowed = setOf("jpg", "jpeg", "png", "bmp", "gif")
 
-    suspend fun pick(): Result<java.io.File>? {
-        val dialog = java.awt.FileDialog(null as java.awt.Frame?, tr("Choose an image"), java.awt.FileDialog.LOAD).apply {
-            setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in allowed }
-            isVisible = true
-        }
-        val name = dialog.file ?: return null
-        val source = java.io.File(dialog.directory, name)
-        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { convert(source) } }
+    /** Asks for an image, then gives it, or why it cannot be used. */
+    fun pick(scope: kotlinx.coroutines.CoroutineScope, use: suspend (Result<java.io.File>) -> Unit) = pickFile(tr("Choose an image"), allowed) { source ->
+        scope.launch { use(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { convert(source) } }) }
     }
 
     private fun convert(source: java.io.File): java.io.File {
         require(source.extension.lowercase() in allowed) { "Unsupported image type" }
         require(source.length() in 1..MAX_BYTES) { "The image must be smaller than 15 MB" }
-        val image = javax.imageio.ImageIO.read(source) ?: error("This file is not a readable image")
-        val scale = minOf(1.0, MAX_SIDE.toDouble() / maxOf(image.width, image.height))
-        val w = (image.width * scale).toInt().coerceAtLeast(1)
-        val h = (image.height * scale).toInt().coerceAtLeast(1)
-        val rgb = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
-        val g = rgb.createGraphics()
-        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-        g.color = java.awt.Color.BLACK
-        g.fillRect(0, 0, w, h)
-        g.drawImage(image, 0, 0, w, h, null)
-        g.dispose()
-        val out = java.io.File.createTempFile("echo-cover-", ".jpg").apply { deleteOnExit() }
-        check(javax.imageio.ImageIO.write(rgb, "jpg", out)) { "Cannot encode the image" }
-        return out
+        return cleanJpeg(source, MAX_SIDE)
     }
 }
 

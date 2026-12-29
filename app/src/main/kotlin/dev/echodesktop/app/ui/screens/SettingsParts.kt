@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.hasSystemAccent
+import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,7 +76,6 @@ import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.core.settings.KeyValueStore
-import dev.echodesktop.platformwindows.WindowsPlatform
 
 /** Pages of the settings in the Material 3 look; the other look shows them all one below the other. */
 enum class SettingsPage(val label: String, val icon: () -> ImageVector) {
@@ -195,7 +196,7 @@ internal fun PaletteSetting(store: KeyValueStore, themeStore: ThemeStore, theme:
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
             ChoiceChip(!fromCover && !themeStore.followsWindows && !other, { use { themeStore.setAccent(ThemeSettings.DEFAULT_ACCENT) } }, { Text("Echo") })
             ChoiceChip(fromCover, { picking = false; store.putBoolean(KEY_APP_COLOR_FROM_COVER, true) }, { Text(tr("Cover color")) })
-            if (WindowsPlatform.isWindows) ChoiceChip(!fromCover && themeStore.followsWindows, { use(themeStore::followWindows) }, { Text(tr("Windows color")) })
+            if (hasSystemAccent) ChoiceChip(!fromCover && themeStore.followsWindows, { use(themeStore::followWindows) }, { Text(tr(SYSTEM_ACCENT_LABEL)) })
             ChoiceChip(other, { use { if (themeStore.followsWindows) themeStore.setAccent(ThemeSettings.DEFAULT_ACCENT) }; picking = true }, { Text(tr("Other color")) })
         }
     }

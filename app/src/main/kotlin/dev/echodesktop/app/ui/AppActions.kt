@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.i18n.tr
 
@@ -39,10 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.awt.Toolkit
-import java.awt.datatransfer.StringSelection
-
-internal fun copyText(text: String) = Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
 
 /** User actions shared by every screen. */
 class AppActions(private val container: AppContainer, val navigator: Navigator) {
@@ -168,7 +165,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
         ext.getAs<ShareClient, String> { onShare(item) }
             .onSuccess {
-                Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null)
+                copyText(it)
                 Telemetry.preference("share", true, extensionId, item)
                 container.events.messages.emit(Message("Link copied to the clipboard"))
             }

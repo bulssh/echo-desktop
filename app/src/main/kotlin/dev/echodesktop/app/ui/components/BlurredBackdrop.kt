@@ -1,5 +1,9 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.toImageBitmap
+import dev.echodesktop.app.platform.decodePicture
+import dev.echodesktop.app.platform.blurredSquare
+import dev.echodesktop.app.platform.DecodedPicture
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,16 +17,12 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.ContentScale
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 import dev.echodesktop.app.ui.player.SharedHttp
-import dev.echodesktop.core.util.BoxBlur
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
 
 /**
  * Very blurred cover drawn as a background. The blur is computed once per cover on a 64 px copy
@@ -53,26 +53,26 @@ internal object CoverPictures {
     }
 
     /** Blocking; null when there is no such picture or when it cannot be decoded. */
-    fun read(image: ImageHolder?): BufferedImage? = when (image) {
+    fun read(image: ImageHolder?): DecodedPicture? = when (image) {
         is ImageHolder.ResourceUriImageHolder -> local(image.uri)
         is ImageHolder.NetworkRequestImageHolder -> download(image)
         else -> null
     }
 
-    private fun download(holder: ImageHolder.NetworkRequestImageHolder): BufferedImage? {
+    private fun download(holder: ImageHolder.NetworkRequestImageHolder): DecodedPicture? {
         val request = okhttp3.Request.Builder().url(holder.request.url).apply { holder.request.headers.forEach { (k, v) -> header(k, v) } }.build()
         val bytes = SharedHttp.client.newCall(request).execute().use { r ->
             if (!r.isSuccessful) return null
             r.body.source().readByteArray(minOf(r.body.contentLength().takeIf { it > 0 } ?: MAX_IMAGE, MAX_IMAGE))
         }
-        return javax.imageio.ImageIO.read(bytes.inputStream())
+        return decodePicture(bytes)
     }
 
     /** Local files (downloads, local library): file: URIs only. */
-    private fun local(uri: String): BufferedImage? {
+    private fun local(uri: String): DecodedPicture? {
         val file = java.io.File(java.net.URI(uri))
         dev.echodesktop.app.builtin.LocalCovers.ensure(file)
-        return if (file.isFile && file.length() <= MAX_IMAGE) javax.imageio.ImageIO.read(file) else null
+        return if (file.isFile && file.length() <= MAX_IMAGE) decodePicture(file) else null
     }
 }
 
@@ -98,25 +98,11 @@ object BlurredCovers {
         val key = CoverPictures.key(image) ?: return null
         synchronized(cache) { cache[key] }?.let { return it }
         return withContext(Dispatchers.IO) {
-            runCatching { CoverPictures.read(image)?.let { blurred(it).toComposeImageBitmap() } }
+            runCatching { CoverPictures.read(image)?.let { blurred(it).toImageBitmap() } }
                 .getOrNull()?.also { b -> synchronized(cache) { cache[key] = b } }
         }
     }
 
     /** Centre square of [source] shrunk to 64 px, then box-blurred. */
-    fun blurred(source: BufferedImage): BufferedImage {
-        val side = minOf(source.width, source.height)
-        val small = BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB)
-        small.createGraphics().apply {
-            setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-            setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
-            val x = (source.width - side) / 2
-            val y = (source.height - side) / 2
-            drawImage(source, 0, 0, SIZE, SIZE, x, y, x + side, y + side, null)
-            dispose()
-        }
-        val pixels = small.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)
-        small.setRGB(0, 0, SIZE, SIZE, BoxBlur.blur(pixels, SIZE, SIZE, RADIUS), 0, SIZE)
-        return small
-    }
+    fun blurred(source: DecodedPicture): DecodedPicture = blurredSquare(source, SIZE, RADIUS)
 }

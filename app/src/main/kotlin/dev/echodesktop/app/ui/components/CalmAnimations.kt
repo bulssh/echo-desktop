@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.screenRate
 import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -17,7 +18,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.GraphicsEnvironment
 
 /**
  * Animations that come back all the time while music plays, such as the lyrics moving at each line. Every frame repaints
@@ -48,8 +48,7 @@ internal object CalmAnimations {
         val now = System.nanoTime()
         if (askedAt?.let { now - it < SCREENS_KNOWN_NS } != true) {
             askedAt = now
-            fast = !GraphicsEnvironment.isHeadless() &&
-                runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any { it.displayMode.refreshRate > FAST_HZ } }.getOrDefault(false)
+            fast = (screenRate() ?: 0) > FAST_HZ
         }
         return fast
     }

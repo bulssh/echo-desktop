@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.doubleClickMillis
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -9,7 +10,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import java.awt.Toolkit
 
 /**
  * Calls [action] on a double-click. Unlike `detectTapGestures`, no event is consumed, so a press
@@ -46,7 +46,3 @@ fun Modifier.onDoubleClick(enabled: Boolean = true, action: () -> Unit): Modifie
         }
     }
 }
-
-/** Double-click speed set in the system's mouse settings (Windows), or its usual default. */
-private fun doubleClickMillis(): Int =
-    runCatching { Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") as? Int }.getOrNull() ?: 500

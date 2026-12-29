@@ -1,5 +1,8 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.app.ui.components.SIZES
+import dev.echodesktop.app.ui.components.VinylArt
+import dev.echodesktop.app.ui.components.frame
 import dev.echodesktop.app.ui.isDark
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.telemetry.WindowTelemetry
@@ -49,16 +52,6 @@ import org.slf4j.bridge.SLF4JBridgeHandler
 import java.io.File
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
-
-/** Settings key shared with Android: stop everything when the window is closed (default) or keep playing in the tray. */
-const val KEY_CLOSE_PLAYER = "close_player"
-const val KEY_PAUSE_ON_DISCONNECT = "pause_on_disconnect"
-
-/** Keep Echo loaded in the tray (start with Windows, close = hide) so it opens instantly. */
-const val KEY_INSTANT_OPEN = "instant_open"
-
-/** Whether the mini player shows its live lyrics strip (remembered between sessions). */
-const val KEY_MINI_LYRICS = "mini_player_lyrics"
 
 private const val MAX_REQUEST = 300
 
@@ -605,7 +598,7 @@ private object TaskbarVinyl {
     @Volatile private var cache: List<List<java.awt.Image>>? = null
 
     suspend fun frames(): List<List<java.awt.Image>> = cache ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        (0 until (360 / STEP).toInt()).map { i -> dev.echodesktop.app.ui.components.VinylArt.SIZES.map { dev.echodesktop.app.ui.components.VinylArt.frame(it, i * STEP) } }
+        (0 until (360 / STEP).toInt()).map { i -> VinylArt.SIZES.map { VinylArt.frame(it, i * STEP) } }
     }.also { cache = it }
 }
 

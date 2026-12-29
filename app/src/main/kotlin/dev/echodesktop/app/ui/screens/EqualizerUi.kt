@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.saveFile
+import dev.echodesktop.app.platform.pickFile
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.components.RoundButton
@@ -54,8 +56,6 @@ import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EqBand
 import dev.echodesktop.core.playback.EqFilterType
 import dev.echodesktop.core.playback.ParametricEq
-import java.awt.FileDialog
-import java.awt.Frame
 import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.pow
@@ -171,18 +171,18 @@ fun ParametricEqualizer(eq: ParametricEq, onChange: (ParametricEq) -> Unit, onMe
             ) { Text(tr("Add a band")) }
             SecondaryButton(onClick = { onChange(ParametricEq(eq.enabled)) }) { Text(tr("Reset")) }
             SecondaryButton(onClick = {
-                val d = FileDialog(null as Frame?, tr("Import an AutoEQ / Equalizer APO file"), FileDialog.LOAD).apply { isVisible = true }
-                val f = d.files?.firstOrNull() ?: return@SecondaryButton
-                runCatching {
-                    require(f.length() <= 256 * 1024) { "File too large" }
-                    ParametricEq.parseApo(f.readText(), eq.enabled)
-                }.onSuccess { onChange(it); onMessage(trCount(it.bands.size, "{} band imported", "{} bands imported")) }
-                    .onFailure { onMessage(tr("This file could not be read")) }
+                pickFile(tr("Import an AutoEQ / Equalizer APO file")) { f ->
+                    runCatching {
+                        require(f.length() <= 256 * 1024) { "File too large" }
+                        ParametricEq.parseApo(f.readText(), eq.enabled)
+                    }.onSuccess { onChange(it); onMessage(trCount(it.bands.size, "{} band imported", "{} bands imported")) }
+                        .onFailure { onMessage(tr("This file could not be read")) }
+                }
             }) { Text(tr("Import (AutoEQ / APO)")) }
             SecondaryButton(onClick = {
-                val d = FileDialog(null as Frame?, tr("Export"), FileDialog.SAVE).apply { file = "ParametricEQ.txt"; isVisible = true }
-                val f = d.files?.firstOrNull() ?: return@SecondaryButton
-                runCatching { f.writeText(eq.toApo()) }.onSuccess { onMessage(tr("Equalizer exported")) }
+                saveFile(tr("Export"), "ParametricEQ.txt") { f ->
+                    runCatching { f.writeText(eq.toApo()) }.onSuccess { onMessage(tr("Equalizer exported")) }
+                }
             }) { Text(tr("Export")) }
         }
     }

@@ -1,5 +1,12 @@
 package dev.echodesktop.app
 
+import dev.echodesktop.app.platform.watchOutput
+import dev.echodesktop.app.platform.voiceModels
+import dev.echodesktop.app.platform.isMetered
+import dev.echodesktop.app.platform.decodeSound
+import dev.echodesktop.app.platform.createMediaControls
+import dev.echodesktop.app.platform.createEngine
+import dev.echodesktop.app.platform.createBrowser
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.AppConfig
 import dev.brahmkshatriya.echo.common.Extension
@@ -32,16 +39,10 @@ import dev.echodesktop.core.security.SecretCipher
 import dev.echodesktop.data.EncryptedUserStore
 import dev.echodesktop.data.StoredSettings
 import dev.echodesktop.extensions.FileExtensionSource
-import dev.echodesktop.platformwindows.OutputLoss
-import dev.echodesktop.platformwindows.WindowsAudioOutput
-import dev.echodesktop.platformwindows.WindowsMediaControls
-import dev.echodesktop.platformwindows.WindowsPlatform
 import dev.echodesktop.playback.StreamProxy
-import dev.echodesktop.playback.mpv.MpvEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,7 +52,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Builds and owns every service of the application (manual dependency injection). */
@@ -91,16 +91,16 @@ class AppContainer(
     /** Finds when each word is sung in the songs that are played; its models come with the installer. */
     val heardWords = dev.echodesktop.voice.HeardWords(
         File(paths.cache, "word-times"),
-        dev.echodesktop.voice.VoiceListener(File(System.getProperty("compose.application.resources.dir").orEmpty(), "voice")),
-        { source, target, stopped -> dev.echodesktop.playback.mpv.SoundDecoder.decode(source, target, stopped) },
+        dev.echodesktop.voice.VoiceListener(voiceModels()),
+        { source, target, stopped -> decodeSound(source, target, stopped) },
     ).also { WordServices.heard = it }
 
     val settings = StoredSettings(paths, cipher)
     val users = EncryptedUserStore(File(paths.database, "accounts.bin"), cipher)
     val fileExtensions = FileExtensionSource(paths)
     val builtins = BuiltinExtensions(this, cipher)
-    /** Embedded browser, created lazily (Chromium is downloaded on first use). */
-    val web = dev.echodesktop.app.web.JcefWebView(File(paths.root, "chromium"), File(paths.cache, "web"))
+    /** The browser in which extensions sign in. */
+    val web = createBrowser(paths)
 
     val extensions = ExtensionManager(
         sources = listOf(builtins, fileExtensions) + moreExtensions,
@@ -164,12 +164,9 @@ class AppContainer(
     val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
     val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache).also { WordServices.streams = it }
 
-    /** Null when libmpv cannot be loaded; the UI then explains the problem. */
+    /** Null when it cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
-        MpvEngine(
-            File(paths.cache, "mpv"), audioOutput = audioOutput,
-            bufferMb = config.playback.bufferMb, networkTimeoutSeconds = config.playback.networkTimeoutSeconds,
-        )
+        createEngine(paths, config, audioOutput)
     } catch (e: Throwable) {
         log.error("Audio engine unavailable", e)
         null
@@ -187,10 +184,8 @@ class AppContainer(
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites)
     }
 
-    /** Keyboard media keys, headset buttons and the Windows media overlay. */
-    private val mediaControls: SystemMediaControls? = player?.takeIf { WindowsPlatform.isWindows }?.let {
-        WindowsMediaControls(onCommand = it::onRemoteCommand, onSeek = it::seekTo)
-    }
+    /** Media keys, headset buttons and what the system shows of the player. */
+    private val mediaControls: SystemMediaControls? = player?.let(::createMediaControls)
 
     val downloads = DownloadManager(
         env = object : DownloadEnvironment {
@@ -276,11 +271,12 @@ class AppContainer(
             .toMap()
         dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(downloads.tasks.value)
         scope.launch { downloads.tasks.collectLatest { dev.echodesktop.app.builtin.LocalCovers.downloadCovers = downloadCovers(it) } }
-        if (WindowsPlatform.isWindows && engine != null && player != null) watchOutput(engine, player)
+        if (engine != null && player != null) watchOutput(scope, engine, player) { settings.app.getBoolean(KEY_PAUSE_ON_DISCONNECT) != false }
         // Limited connection (phone hotspot…): the stream quality and the extensions follow it.
-        if (WindowsPlatform.isWindows) scope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             while (true) {
-                events.network.value = if (dev.echodesktop.platformwindows.WindowsNetwork.isMetered()) NetworkConnection.Metered else NetworkConnection.Unmetered
+                val metered = isMetered() ?: break
+                events.network.value = if (metered) NetworkConnection.Metered else NetworkConnection.Unmetered
                 delay(60_000)
             }
         }
@@ -310,32 +306,6 @@ class AppContainer(
             downloads.resume()
             extensionUpdates.startAutoCheck()
             dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
-        }
-    }
-
-    /** Pauses when the headphones being used go away, rather than playing on the speakers. */
-    private fun watchOutput(engine: AudioEngine, player: PlayerController) {
-        // Windows wants its audio objects used from the thread that opened them.
-        val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "audio-output").apply { isDaemon = true } }.asCoroutineDispatcher()
-        scope.launch(thread) {
-            engine.state.map { !it.isPaused && !it.isIdle }.distinctUntilChanged().collectLatest { playing ->
-                if (!playing) return@collectLatest
-                try {
-                    WindowsAudioOutput().use { output ->
-                        val loss = OutputLoss(output::isActive)
-                        while (true) {
-                            if (loss.look(output.defaultId()) && settings.app.getBoolean(KEY_PAUSE_ON_DISCONNECT) != false) {
-                                log.info("The audio output in use is gone: paused")
-                                player.pause()
-                            }
-                            delay(500)
-                        }
-                    }
-                } catch (e: IllegalStateException) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    log.warn("The audio output cannot be watched", e)
-                }
-            }
         }
     }
 

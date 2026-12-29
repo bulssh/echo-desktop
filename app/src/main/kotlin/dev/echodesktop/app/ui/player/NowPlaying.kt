@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.platform.VideoSurface
+import dev.echodesktop.app.platform.DecodedPicture
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
@@ -332,31 +334,6 @@ private fun TrackNames(track: Track, byline: String?, centred: Boolean, onOpenAr
     }
 }
 
-/** Canvas whose native window is lent to the media engine while it exists. */
-private class VideoCanvas(private val player: PlayerController) : java.awt.Canvas() {
-    init { background = java.awt.Color.BLACK }
-
-    override fun addNotify() {
-        super.addNotify()
-        runCatching { player.setVideoWindow(com.sun.jna.Native.getComponentID(this)) }
-    }
-
-    override fun removeNotify() {
-        // Detach before the window is destroyed.
-        runCatching { player.setVideoWindow(null) }
-        super.removeNotify()
-    }
-}
-
-/** Video of the current stream, drawn by libmpv in a native child window. */
-@Composable
-internal fun VideoSurface(player: PlayerController, modifier: Modifier) {
-    androidx.compose.ui.awt.SwingPanel(
-        factory = { VideoCanvas(player) },
-        modifier = modifier,
-    )
-}
-
 /** Horizontal scroll distance (trackpad two-finger swipe) that changes the track. */
 private const val SWIPE_TRACK_THRESHOLD = 14f
 
@@ -500,7 +477,7 @@ object Palette {
     }
 
     /** With [neutral], a cover without colour gives [Neutral] instead of null. */
-    fun fromPixels(img: java.awt.image.BufferedImage, neutral: Boolean = false): Color? {
+    fun fromPixels(img: DecodedPicture, neutral: Boolean = false): Color? {
         var r = 0L; var g = 0L; var b = 0L; var n = 0; var seen = 0
         val stepX = (img.width / 32).coerceAtLeast(1)
         val stepY = (img.height / 32).coerceAtLeast(1)

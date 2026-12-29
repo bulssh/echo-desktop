@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.copyText
 import androidx.compose.material3.IconButton
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
@@ -142,7 +143,7 @@ private fun NoticeRow(n: Notice) {
         }
         if (expanded) {
             Row(Modifier.padding(start = 15.dp)) {
-                TextButton(onClick = { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection("${n.time.format(clock)} ${n.title}\n${n.detail}"), null) }) { Text(tr("Copy")) }
+                TextButton(onClick = { copyText("${n.time.format(clock)} ${n.title}\n${n.detail}") }) { Text(tr("Copy")) }
                 n.action?.let { (label, run) -> TextButton(onClick = run) { Text(label) } }
             }
         }

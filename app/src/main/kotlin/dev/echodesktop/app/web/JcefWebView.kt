@@ -1,5 +1,9 @@
 package dev.echodesktop.app.web
 
+import dev.echodesktop.app.ui.components.VinylArt
+import dev.echodesktop.app.ui.components.icons
+import dev.echodesktop.app.ui.m3.FlowerArt
+import dev.echodesktop.app.ui.m3.icons
 import dev.brahmkshatriya.echo.common.helpers.WebViewClient
 import dev.brahmkshatriya.echo.common.helpers.WebViewRequest
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
@@ -48,14 +52,14 @@ import javax.swing.SwingUtilities
  * Embedded Chromium (JCEF) used for web logins and for extensions that need a browser.
  * Chromium is downloaded on first use (about 100 MB) into the application data folder.
  */
-class JcefWebView(private val installDir: File, private val cacheDir: File) {
+class JcefWebView(private val installDir: File, private val cacheDir: File) : WebBrowser {
     private val log = LoggerFactory.getLogger(JcefWebView::class.java)
     private val initLock = Mutex()
     private val runLock = Mutex()
     private var app: CefApp? = null
 
     /** Progress of the first-time Chromium download, for the UI. */
-    @Volatile var status: String = ""
+    @Volatile override var status: String = ""
         private set
 
     private suspend fun app(): CefApp = initLock.withLock {
@@ -75,7 +79,7 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) {
     }
 
     /** Runs [request] in a browser window (hidden unless [show]). Returns null when closed or timed out. */
-    suspend fun <T> run(title: String, show: Boolean, request: WebViewRequest<T>): T? = runLock.withLock {
+    override suspend fun <T> run(title: String, show: Boolean, request: WebViewRequest<T>): T? = runLock.withLock {
         val cef = app()
         val result = CompletableDeferred<T?>()
         val intercepted = Collections.synchronizedList(mutableListOf<NetworkRequest>())
@@ -146,7 +150,7 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) {
         val frame = JFrame(title)
         withContext(Dispatchers.Main) {
             frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-            frame.iconImages = if (dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerArt.icons() else dev.echodesktop.app.ui.components.VinylArt.icons()
+            frame.iconImages = if (dev.echodesktop.app.ui.m3.Look.material3) FlowerArt.icons() else VinylArt.icons()
             frame.layout = BorderLayout()
             if (show) frame.add(JLabel("  " + dev.echodesktop.app.i18n.tr("Sign in, the window closes by itself when done.")), BorderLayout.NORTH)
             frame.add(browser.uiComponent, BorderLayout.CENTER)
@@ -197,13 +201,13 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) {
         Base64.getEncoder().encodeToString(bytes)
     }.getOrNull()
 
-    fun close() {
+    override fun close() {
         runCatching { app?.dispose() }
         log.debug("JCEF closed")
     }
 
     /** [WebViewClient] given to extensions (hidden browser unless they ask to show it). */
-    fun clientFor(extensionName: String) = object : WebViewClient {
+    override fun clientFor(extensionName: String): WebViewClient = object : WebViewClient {
         override suspend fun await(showWebView: Boolean, reason: String, request: WebViewRequest<String>): Result<String?> =
             runCatching { run("$extensionName — $reason", showWebView, request) }
     }

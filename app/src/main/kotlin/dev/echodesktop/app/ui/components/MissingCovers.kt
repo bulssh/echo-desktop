@@ -1,10 +1,12 @@
 package dev.echodesktop.app.ui.components
 
+import coil3.Bitmap
+import dev.echodesktop.app.platform.imageContext
+import dev.echodesktop.app.platform.colorAt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
@@ -25,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.skia.Bitmap
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
@@ -156,7 +157,7 @@ object MissingCovers {
 
     /** Loads a picture, which [Watcher] looks at on its way. */
     private suspend fun load(url: String): Boolean {
-        val context = PlatformContext.INSTANCE
+        val context = imageContext
         val request = coil3.request.ImageRequest.Builder(context).data(url).size(SIDE, SIDE).build()
         return SingletonImageLoader.get(context).execute(request) is SuccessResult
     }
@@ -174,7 +175,7 @@ object MissingCovers {
     }
 
     private fun isGreyDisc(bitmap: Bitmap): Boolean = isGreyDisc(IntArray(SAMPLES * SAMPLES) { i ->
-        bitmap.getColor((i % SAMPLES * 2 + 1) * bitmap.width / (2 * SAMPLES), (i / SAMPLES * 2 + 1) * bitmap.height / (2 * SAMPLES))
+        bitmap.colorAt((i % SAMPLES * 2 + 1) * bitmap.width / (2 * SAMPLES), (i / SAMPLES * 2 + 1) * bitmap.height / (2 * SAMPLES))
     })
 
     /** One light grey nearly everywhere, and no other colour. */

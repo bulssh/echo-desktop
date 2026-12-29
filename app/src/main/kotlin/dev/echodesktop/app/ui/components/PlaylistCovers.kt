@@ -1,10 +1,13 @@
 package dev.echodesktop.app.ui.components
 
+import coil3.Bitmap
+import dev.echodesktop.app.platform.mosaicJpeg
+import dev.echodesktop.app.platform.imageContext
+import dev.echodesktop.app.platform.colorAt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.request.SuccessResult
 import coil3.size.Precision
@@ -20,12 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.Rect
-import org.jetbrains.skia.SamplingMode
-import org.jetbrains.skia.Surface
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.security.MessageDigest
@@ -88,8 +85,8 @@ object PlaylistCovers {
                     } else {
                         val pictures = tracks(extensionId, playlist).mapNotNull { it.cover ?: it.album?.cover }.distinct().take(MOST_READ).let { load(it) }
                         if (pictures.isNotEmpty()) {
-                            AtomicFiles.write(one, mosaic(pictures.take(1)))
-                            AtomicFiles.write(four, mosaic(if (pictures.size < 4) pictures.take(1) else pictures))
+                            AtomicFiles.write(one, mosaicJpeg(pictures.take(1), SIDE))
+                            AtomicFiles.write(four, mosaicJpeg(if (pictures.size < 4) pictures.take(1) else pictures, SIDE))
                             show()
                         }
                     }
@@ -113,7 +110,7 @@ object PlaylistCovers {
     }
 
     private suspend fun picture(cover: ImageHolder?): Bitmap? {
-        val context = PlatformContext.INSTANCE
+        val context = imageContext
         val request = when (cover) {
             is ImageHolder.NetworkRequestImageHolder -> cover.toRequest(context)
             is ImageHolder.ResourceUriImageHolder -> coil3.request.ImageRequest.Builder(context).data(cover.uri)
@@ -127,7 +124,7 @@ object PlaylistCovers {
         if (cover == null || cover is ImageHolder.HexColorImageHolder) return true
         val bitmap = picture(cover) ?: throw java.io.IOException("cover not loaded")
         return isPlain(IntArray(SAMPLES * SAMPLES) { i ->
-            bitmap.getColor((i % SAMPLES * 2 + 1) * bitmap.width / (2 * SAMPLES), (i / SAMPLES * 2 + 1) * bitmap.height / (2 * SAMPLES))
+            bitmap.colorAt((i % SAMPLES * 2 + 1) * bitmap.width / (2 * SAMPLES), (i / SAMPLES * 2 + 1) * bitmap.height / (2 * SAMPLES))
         })
     }
 
@@ -141,19 +138,6 @@ object PlaylistCovers {
 
     /** The playlist of liked tracks has a picture of its own, a heart on a plain colour. */
     internal fun isFavourites(title: String): Boolean = title.lowercase().let { t -> FAVOURITES.any { it in t } }
-
-    /** One picture, or four in a square. */
-    private fun mosaic(pictures: List<Bitmap>): ByteArray {
-        val surface = Surface.makeRasterN32Premul(SIDE, SIDE)
-        val across = if (pictures.size < 4) 1 else 2
-        val side = SIDE.toFloat() / across
-        pictures.take(across * across).forEachIndexed { i, bitmap ->
-            val edge = minOf(bitmap.width, bitmap.height).toFloat()
-            val from = Rect.makeXYWH((bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge)
-            surface.canvas.drawImageRect(Image.makeFromBitmap(bitmap), from, Rect.makeXYWH(i % across * side, i / across * side, side, side), SamplingMode.MITCHELL, null, true)
-        }
-        return checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 90)) { "not encoded" }.bytes
-    }
 
     /** Another cover on the service gives another key: a picture chosen there is seen at once. */
     private fun key(extensionId: String, playlist: Playlist): String {

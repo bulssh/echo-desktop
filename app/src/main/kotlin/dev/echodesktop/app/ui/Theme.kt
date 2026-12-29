@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.systemAccent
+import dev.echodesktop.app.platform.SystemText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,16 +129,8 @@ fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     )
 }
 
-/**
- * Sharp text: subpixel (ClearType-like) anti-aliasing, light hinting so glyph stems land on
- * whole pixels at 100–150 % scaling, and subpixel positioning so spacing stays even at any
- * scale. Skia's default on Windows is greyscale anti-aliasing, which looks soft.
- */
-@OptIn(ExperimentalTextApi::class)
-val SharpText = PlatformTextStyle(
-    PlatformSpanStyle(),
-    PlatformParagraphStyle(FontRasterizationSettings(FontSmoothing.SubpixelAntiAlias, FontHinting.Slight, true, false)),
-)
+/** How the letters are drawn, see [SystemText]. */
+val SharpText = SystemText
 
 /** The five sizes of [TextSize], on every style of the Material components. */
 private val AppTypography = Typography().let { t ->
@@ -196,7 +190,7 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
 
     private fun load() = ThemeSettings(
         mode = ThemeMode.entries.find { it.key == store.getString(KEY_MODE) } ?: ThemeMode.Glass,
-        accent = (if (followsWindows) dev.echodesktop.platformwindows.WindowsAccent.read()?.let { Color(it) }
+        accent = (if (followsWindows) systemAccent()?.let { Color(it) }
         else store.getString(KEY_ACCENT)?.toLongOrNull(16)?.let { Color(it.toInt()) }) ?: ThemeSettings.DEFAULT_ACCENT,
         amoled = store.getBoolean(KEY_AMOLED) ?: false,
     )

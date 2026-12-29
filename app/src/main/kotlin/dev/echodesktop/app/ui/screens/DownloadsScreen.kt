@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.openFolder
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.PageMargin
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.core.downloads.DownloadTask
-import java.awt.Desktop
 import java.io.File
 
 /** Sections of the downloads screen, in display order; [open] = expanded the first time. */
@@ -100,7 +100,7 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().padding(horizontal = PageMargin, vertical = if (Look.material3) 12.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> if (!Look.material3) PageTitle(tr("Downloads"), narrow) }) {
             SecondaryButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
-            SecondaryButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
+            SecondaryButton(onClick = { openFolder(container.paths.downloads) }) { Text(tr("Open folder"), maxLines = 1) }
             SecondaryButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
         }
         if (sorted.isEmpty()) {
@@ -188,7 +188,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
             SecondaryButton(onClick = onShowDownloads) {
                 Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"), maxLines = 1)
             }
-            SecondaryButton(onClick = { runCatching { container.paths.downloads.mkdirs(); Desktop.getDesktop().open(container.paths.downloads) } }) { Text(tr("Open folder"), maxLines = 1) }
+            SecondaryButton(onClick = { openFolder(container.paths.downloads) }) { Text(tr("Open folder"), maxLines = 1) }
         }
         Text(tr("Files are saved in {} and appear in the Offline extension.", container.paths.downloads),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -224,7 +224,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
                                 Text(task.context.track.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(task.file!!).parentFile) } }) { Text(tr("Show")) }
+                            TextButton(onClick = { File(task.file!!).parentFile?.let(::openFolder) }) { Text(tr("Show")) }
                         }
                     }
                 }
@@ -262,7 +262,7 @@ private fun DownloadRow(container: AppContainer, task: DownloadTask, checked: Bo
             DownloadTask.Status.Failed, DownloadTask.Status.Cancelled ->
                 TextButton(onClick = { container.downloads.retry(task.id) }) { Text(tr("Retry")) }
             DownloadTask.Status.Completed -> task.file?.let { path ->
-                TextButton(onClick = { runCatching { Desktop.getDesktop().open(File(path).parentFile) } }) { Text(tr("Show")) }
+                TextButton(onClick = { File(path).parentFile?.let(::openFolder) }) { Text(tr("Show")) }
             }
         }
         TextButton(onClick = { container.downloads.remove(task.id) }) { Text(tr("Remove from list")) }

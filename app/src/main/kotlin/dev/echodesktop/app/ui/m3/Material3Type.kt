@@ -1,10 +1,10 @@
 package dev.echodesktop.app.ui.m3
 
+import dev.echodesktop.app.platform.bundledFont
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.ui.SharpText
@@ -13,7 +13,7 @@ import dev.echodesktop.app.ui.TextSize
 /** Fonts of the Material 3 look (Google Sans Flex, SIL Open Font License, docs/THIRD-PARTY.md). */
 object Flex {
     private fun font(name: String, weight: Int) =
-        Font("material3-$name", Look::class.java.getResourceAsStream("/material3/$name.ttf")!!.use { it.readBytes() }, FontWeight(weight))
+        bundledFont(name, FontWeight(weight))
 
     /** Running text. */
     val Text: FontFamily by lazy { FontFamily(font("regular", 400), font("medium", 500), font("medium", 600), font("bold", 700), font("bold", 800)) }
