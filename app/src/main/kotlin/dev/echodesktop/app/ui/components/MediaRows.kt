@@ -311,8 +311,8 @@ fun friendlyTitle(error: Throwable): String = when {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(start = PageMargin, end = 24.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(modifier.fillMaxWidth().padding(start = PageMargin, end = if (IS_DESKTOP) 24.dp else 6.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = if (IS_DESKTOP) 1 else 2, overflow = TextOverflow.Ellipsis)
         if (onMore != null) {
             Row(
                 Modifier.clip(Corners.Pill).clickable(onClick = onMore).padding(horizontal = 14.dp, vertical = 8.dp),

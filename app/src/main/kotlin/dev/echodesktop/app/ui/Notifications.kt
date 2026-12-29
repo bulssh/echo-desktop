@@ -106,7 +106,7 @@ fun NotificationBell() {
             RoundButton(LineIcons.Bell, tr("Notifications"), size = if (IS_DESKTOP) 36.dp else 48.dp, iconSize = if (IS_DESKTOP) 20.dp else 24.dp) { open = !open; NotificationCenter.unread = 0; NotificationCenter.toast = null }
             if (NotificationCenter.unread > 0) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).offset((-4).dp, 4.dp).size(8.dp).clip(CircleShape)
+                    Modifier.align(Alignment.TopEnd).then(if (IS_DESKTOP) Modifier.offset((-4).dp, 4.dp) else Modifier.offset((-12).dp, 12.dp)).size(8.dp).clip(CircleShape)
                         .background(if (NotificationCenter.items.firstOrNull()?.error == true) colors.error else colors.primary),
                 )
             }

@@ -17,6 +17,8 @@ data class SystemMediaState(
     val isPlaying: Boolean,
     val positionMs: Long,
     val durationMs: Long?,
+    /** Nothing is heard yet, or no more, until the sound arrives: the position does not move. */
+    val isWaiting: Boolean = false,
 )
 
 /** Media session of the operating system (SMTC on Windows). Implementations must be thread-safe. */
@@ -43,5 +45,6 @@ fun PlayerController.systemMedia(): Flow<SystemMediaState?> = combine(state, eng
         isPlaying = !engine.isPaused,
         positionMs = engine.positionMs,
         durationMs = if (player.isLive) null else engine.durationMs ?: track.duration,
+        isWaiting = !engine.isPaused && (player.isLoading || engine.isBuffering),
     )
 }.distinctUntilChangedBy { it?.copy(positionMs = it.positionMs / POSITION_REFRESH_MS) }

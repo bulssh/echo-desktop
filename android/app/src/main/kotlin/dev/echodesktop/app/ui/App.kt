@@ -300,7 +300,7 @@ private fun Header(container: AppContainer, navigator: Navigator, current: Music
     val colors = MaterialTheme.colorScheme
     val style = frame.style
     @Composable
-    fun Modifier.bubble(of: TopBarStyle): Modifier = if (style == of) glass(frame.glass, RoundedCornerShape(28.dp), colors.surfaceContainer, visible = frame.floating) else this
+    fun Modifier.bubble(of: TopBarStyle): Modifier = if (style == of) glass(frame.glass, RoundedCornerShape(28.dp), colors.surfaceContainer, clear = 0.8f, visible = frame.floating) else this
     Box(Modifier.fillMaxWidth()) {
         if (style == TopBarStyle.Fade) Box(
             Modifier.fillMaxWidth().height(top + HEADER + 24.dp).graphicsLayer { alpha = frame.floating().coerceIn(0f, 1f) }

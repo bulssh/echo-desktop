@@ -18,6 +18,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -26,6 +27,8 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
@@ -127,7 +130,15 @@ class Media3Engine(context: Context, private val config: AppConfig) : AudioEngin
         val agent = headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value
         val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(timeout).setReadTimeoutMs(timeout)
             .setUserAgent(agent ?: "Echo").setDefaultRequestProperties(headers.filterKeys { !it.equals("user-agent", true) })
-        return DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http))
+        return DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http)).setLoadErrorHandlingPolicy(Refusals)
+    }
+
+    /** An address that is refused stays refused: Echo asks for another one at once, instead of trying it again for four seconds. */
+    private object Refusals : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            val status = generateSequence<Throwable>(info.exception) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+            return if (status in 400..499 && status != 408 && status != 429) C.TIME_UNSET else super.getRetryDelayMsFor(info)
+        }
     }
 
     private fun address(url: String) = if ("://" in url) url.toUri() else File(url).toUri()

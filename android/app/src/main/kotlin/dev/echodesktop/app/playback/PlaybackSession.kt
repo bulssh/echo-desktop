@@ -78,7 +78,7 @@ class PlaybackSession(private val context: Context, private val controller: Play
         }
 
         private fun position(now: SystemMediaState): Long {
-            val passed = if (now.isPlaying) (System.nanoTime() - since) / 1_000_000 else 0
+            val passed = if (now.isPlaying && !now.isWaiting) (System.nanoTime() - since) / 1_000_000 else 0
             return (now.positionMs + passed).coerceIn(0, now.durationMs ?: Long.MAX_VALUE)
         }
 
@@ -95,9 +95,9 @@ class PlaybackSession(private val context: Context, private val controller: Play
                 .setIsSeekable(now.durationMs != null).setIsDynamic(now.durationMs == null)
                 .build()
             val position = position(now)
-            return builder.setPlaylist(listOf(item)).setCurrentMediaItemIndex(0).setPlaybackState(Player.STATE_READY)
+            return builder.setPlaylist(listOf(item)).setCurrentMediaItemIndex(0).setPlaybackState(if (now.isWaiting) Player.STATE_BUFFERING else Player.STATE_READY)
                 .setPlayWhenReady(now.isPlaying, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-                .setContentPositionMs(if (now.isPlaying) PositionSupplier.getExtrapolating(position, 1f) else PositionSupplier.getConstant(position))
+                .setContentPositionMs(if (now.isPlaying && !now.isWaiting) PositionSupplier.getExtrapolating(position, 1f) else PositionSupplier.getConstant(position))
                 .build()
         }
 
