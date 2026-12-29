@@ -94,7 +94,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
             }
         }
         val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(song.title).setContentText(song.artist).setCustomContentView(view)
+            .setContentTitle(song.title).setContentText(song.artist).setCustomContentView(view).setCustomBigContentView(view)
             .setContentIntent(session.sessionActivity).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()

@@ -30,6 +30,7 @@ alive() { adb shell pidof $APP >/dev/null || { echo "ECHO IS NOT RUNNING ($1)"; 
 FAILED=0
 # Not a word about the other applications of a slow machine.
 adb shell settings put global hide_error_dialogs 1
+adb shell locksettings set-disabled false
 adb logcat -c
 # Songs of a fictional library, with a cover for each album.
 n=0

@@ -45,13 +45,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -317,10 +319,15 @@ internal fun MiniBar(player: PlayerController, onOpen: () -> Unit) {
     val duration = engine.durationMs ?: (state.loadedTrack ?: state.current?.track)?.duration ?: 0L
     val done = if (state.isStation || duration <= 0) 0f else (state.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f)
     val line = colors.primary
+    val label = tr("Full screen")
     Row(
         Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(26.dp)).background(colors.surfaceContainerHighest.copy(alpha = 0.55f))
-            .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width * done, 3.dp.toPx())) }
-            .clickable(onClickLabel = tr("Full screen"), onClick = onOpen).padding(end = 6.dp),
+            .drawBehind {
+                // Between the round corners.
+                val y = size.height - 2.5.dp.toPx()
+                val start = 22.dp.toPx()
+                if (done > 0f) drawLine(line, Offset(start, y), Offset(start + (size.width - 2 * start) * done, y), 2.5.dp.toPx(), StrokeCap.Round)
+            }.semantics { contentDescription = label }.clickable(onClickLabel = label, onClick = onOpen).padding(end = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val before = state.items.getOrNull(state.index - 1)
