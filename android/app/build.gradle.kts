@@ -1,0 +1,124 @@
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kotlin.compose)
+}
+
+val desktop = rootProject.file("..")
+val appVersion = Properties().apply { desktop.resolve("gradle.properties").reader().use(::load) }.getProperty("app.version")!!
+val build = providers.gradleProperty("android.build").orElse("1").get().toInt()
+
+android {
+    namespace = "dev.echodesktop.app"
+    compileSdk = 37
+    defaultConfig {
+        applicationId = "dev.echodesktop.android"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = build
+        versionName = "$appVersion-android.$build"
+    }
+    // The key is never in the repository: the one of the builder signs when none is given.
+    val key = providers.environmentVariable("ECHO_ANDROID_KEYSTORE").orNull?.let(::file)?.takeIf { it.isFile }
+    if (key != null) signingConfigs.create("release") {
+        storeFile = key
+        storePassword = providers.environmentVariable("ECHO_ANDROID_KEYSTORE_PASSWORD").get()
+        keyAlias = providers.environmentVariable("ECHO_ANDROID_KEY_ALIAS").get()
+        keyPassword = storePassword
+    }
+    buildTypes {
+        release {
+            // Extensions find the classes of the application by name: nothing may be renamed nor removed.
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
+    }
+    buildFeatures.buildConfig = false
+    packaging.resources {
+        excludes += listOf("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/{AL2.0,LGPL2.1,LICENSE*,NOTICE*,DEPENDENCIES,INDEX.LIST}")
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    sourceSets["main"].kotlin.srcDir("src/main/kotlin")
+    sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("shared/resources"))
+}
+
+/** What the desktop has and a phone has not, or has in its own way (src/main/kotlin, same names). */
+val desktopOnly = listOf(
+    "platform/**", "web/JcefWebView.kt", "telemetry/**", "monitor/**", "builtin/LibraryWatcher.kt",
+    "AppInfo.kt", "Main.kt", "Startup*.kt", "Splash*.kt", "SingleInstance.kt", "CpuWatch.kt", "LaunchHandler.kt",
+    "ui/App.kt", "ui/FileDrop.kt", "ui/TaskbarControls.kt", "ui/WholeScreen.kt", "ui/WindowsScreen.kt", "ui/WindowsTitleBar.kt",
+    "ui/components/ContextMenu.kt", "ui/components/ResourceMonitor.kt", "ui/components/VinylPictures.kt",
+    "ui/m3/FlowerPictures.kt", "ui/m3/TaskbarFlower.kt", "ui/player/MiniPlayer.kt", "ui/player/MiniPlayerWindows.kt",
+    "ui/player/ExpressiveMiniStrip.kt", "ui/player/MiniVolume.kt", "ui/screens/Diagnostics*.kt",
+)
+
+val sharedSources = tasks.register<Sync>("sharedSources") {
+    from(desktop.resolve("app/src/main/kotlin")) { exclude(desktopOnly.map { "dev/echodesktop/app/$it" }) }
+    // Only how an extension is read: Android runs its code by itself.
+    from(desktop.resolve("extensions/src/main/kotlin")) {
+        include("dev/echodesktop/extensions/*.kt", "dev/echodesktop/extensions/eapk/**", "dev/echodesktop/extensions/axml/**", "dev/echodesktop/extensions/update/**")
+    }
+    into(layout.buildDirectory.dir("shared/kotlin"))
+}
+val sharedResources = tasks.register<Sync>("sharedResources") {
+    from(desktop.resolve("app/src/main/resources")) { exclude("logback.xml", "echo.png") }
+    into(layout.buildDirectory.dir("shared/resources"))
+}
+kotlin {
+    jvmToolchain(21)
+    compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+    sourceSets["main"].kotlin.srcDir(sharedSources)
+}
+tasks.withType<KotlinCompile>().configureEach { dependsOn(sharedSources) }
+tasks.matching { it.name.startsWith("process") && it.name.endsWith("JavaRes") }.configureEach { dependsOn(sharedResources) }
+
+configurations.configureEach {
+    // Libraries of the desktop that the shared modules ask for.
+    exclude(group = "net.java.dev.jna")
+    exclude(group = "org.xerial")
+}
+
+dependencies {
+    implementation(project(":core"))
+    implementation(project(":data"))
+    implementation(project(":playback"))
+    implementation(project(":voice"))
+
+    val compose = libs.versions.compose.get()
+    implementation("org.jetbrains.compose.foundation:foundation:$compose")
+    implementation("org.jetbrains.compose.ui:ui:$compose")
+    implementation("org.jetbrains.compose.animation:animation:$compose")
+    implementation("org.jetbrains.compose.material3:material3:$compose")
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:${libs.versions.coroutines.get()}")
+
+    val media3 = "1.8.0"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-exoplayer-dash:$media3")
+    implementation("androidx.media3:media3-session:$media3")
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.jaudiotagger)
+    implementation(libs.slf4j.api)
+    // Also reads the body of the requests of a page, which Android's own browser does not give.
+    implementation("com.github.acsbendi:Android-Request-Inspector-WebView:1.0.12")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+}

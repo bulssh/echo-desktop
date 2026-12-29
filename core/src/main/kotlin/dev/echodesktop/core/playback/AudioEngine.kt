@@ -1,5 +1,6 @@
 package dev.echodesktop.core.playback
 
+import dev.brahmkshatriya.echo.common.models.Streamable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,8 @@ data class EngineSource(
     val isVideo: Boolean = false,
     /** A live stream (radio): no fixed duration, no seeking. */
     val isLive: Boolean = false,
+    /** What the extension says of the stream; the engines that look at it themselves ignore this. */
+    val type: Streamable.SourceType = Streamable.SourceType.Progressive,
 )
 
 /** Snapshot of the low-level player state. Times are in milliseconds. */

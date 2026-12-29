@@ -49,6 +49,12 @@ data class EqBand(
         return 10 * log10((num / den).coerceAtLeast(1e-12))
     }
 
+    /** b0, b1, b2, a1, a2 for a [sampleRate], with a0 = 1: what an engine without FFmpeg filters the samples with. */
+    fun biquad(sampleRate: Double): DoubleArray {
+        val c = coefficients(sampleRate)
+        return doubleArrayOf(c.b0 / c.a0, c.b1 / c.a0, c.b2 / c.a0, c.a1 / c.a0, c.a2 / c.a0)
+    }
+
     private class Coefficients(val b0: Double, val b1: Double, val b2: Double, val a0: Double, val a1: Double, val a2: Double)
 
     private fun coefficients(sampleRate: Double): Coefficients {

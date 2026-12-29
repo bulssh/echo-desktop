@@ -208,7 +208,7 @@ private fun WideItem(d: Destination, selected: Boolean, onClick: () -> Unit) {
 
 /** Music source in use, with its own shape; a click lists the others. */
 @Composable
-private fun SourceBadge(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, expanded: Boolean) {
+internal fun SourceBadge(current: MusicExtension?, list: List<MusicExtension>, onSelect: (MusicExtension) -> Unit, expanded: Boolean) {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val name = current?.name ?: tr("Choose an extension")

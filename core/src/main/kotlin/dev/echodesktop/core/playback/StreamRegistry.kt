@@ -95,7 +95,7 @@ object SourceResolver {
                 request.url.startsWith("file:", ignoreCase = true) ->
                     EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo, isLive = source.isLive)
                 source.type != Streamable.SourceType.Progressive ->
-                    EngineSource(request.url, headers = request.headers, isVideo = source.isVideo, isLive = source.isLive)
+                    EngineSource(request.url, headers = request.headers, isVideo = source.isVideo, isLive = source.isLive, type = source.type)
                 needsProxy -> EngineSource(registry.register(request, key), isVideo = source.isVideo, isLive = source.isLive)
                 else -> EngineSource(request.url, isVideo = source.isVideo, isLive = source.isLive)
             }

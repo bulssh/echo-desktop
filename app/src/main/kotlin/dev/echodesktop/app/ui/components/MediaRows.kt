@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
@@ -101,7 +102,7 @@ fun MediaCard(
         Column(
             Modifier.width(width).clip(Corners.Card)
                 .hoverable(interaction)
-                .combinedClickable(onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
+                .combinedClickable(onClick = onClick, onLongClick = if (IS_DESKTOP) ({ actions.firstOrNull()?.run?.invoke() }) else null),
         ) {
             Box {
                 Cover(PlaylistCovers.coverOf(extensionId, item), width, circle = item is Artist, shape = shape)

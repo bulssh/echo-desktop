@@ -93,17 +93,7 @@ object AudioFilters {
      * (its preamp included) give to any frequency; 0 when nothing is boosted.
      */
     fun peakBoostDb(effects: AudioEffects): Double {
-        val bands = buildList {
-            if (effects.equalizerEnabled) {
-                AudioEffects.EQ_BANDS_HZ.zip(effects.equalizerDb).forEach { (hz, db) ->
-                    val gain = db.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB)
-                    // FFmpeg "equalizer" with a one-octave width is a peak filter of Q ≈ 1.41.
-                    if (gain != 0) add(EqBand(EqFilterType.Peak, hz.toDouble(), gain.toDouble(), ONE_OCTAVE_Q))
-                }
-            }
-            val bass = effects.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB)
-            if (bass > 0) add(EqBand(EqFilterType.LowShelf, BASS_HZ, bass.toDouble(), BASS_Q))
-        }
+        val bands = equalizerBands(effects) + listOfNotNull(bassShelf(effects))
         val eq = effects.parametric.sanitized()
         val parametric = if (eq.enabled) eq.bands.filter { it.enabled } else emptyList()
         val preamp = if (eq.enabled) eq.preampDb else 0.0
@@ -114,6 +104,19 @@ object AudioFilters {
         }
         return peak.coerceAtLeast(0.0)
     }
+
+    /** The simple equalizer as filters. */
+    fun equalizerBands(effects: AudioEffects): List<EqBand> = if (!effects.equalizerEnabled) emptyList() else {
+        AudioEffects.EQ_BANDS_HZ.zip(effects.equalizerDb).mapNotNull { (hz, db) ->
+            val gain = db.coerceIn(-AudioEffects.MAX_GAIN_DB, AudioEffects.MAX_GAIN_DB)
+            // FFmpeg "equalizer" with a one-octave width is a peak filter of Q ≈ 1.41.
+            if (gain == 0) null else EqBand(EqFilterType.Peak, hz.toDouble(), gain.toDouble(), ONE_OCTAVE_Q)
+        }
+    }
+
+    /** The bass boost as a filter; null when it is off. */
+    fun bassShelf(effects: AudioEffects): EqBand? = effects.bassBoostDb.coerceIn(0, AudioEffects.MAX_GAIN_DB)
+        .takeIf { it > 0 }?.let { EqBand(EqFilterType.LowShelf, BASS_HZ, it.toDouble(), BASS_Q) }
 
     private const val STRETCH = "rubberband=engine=finer"
     const val VISUALIZER_LABEL = "viz"

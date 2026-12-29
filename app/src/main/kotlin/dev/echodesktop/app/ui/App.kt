@@ -4,7 +4,6 @@ import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.screens.LibraryTabs
 import androidx.compose.ui.graphics.Brush
 import dev.echodesktop.core.telemetry.Telemetry
-import dev.echodesktop.app.ui.components.loginTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
@@ -14,7 +13,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
-import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -51,22 +49,10 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.echodesktop.app.AppContainer
-import dev.echodesktop.app.ui.components.friendlyTitle
 import dev.echodesktop.app.ui.player.LyricsView
 import dev.echodesktop.app.ui.player.NowPlaying
 import dev.echodesktop.app.ui.player.PlayerBar
 import dev.echodesktop.app.ui.player.QueuePanel
-import dev.echodesktop.app.ui.screens.ExtensionDetailsScreen
-import dev.echodesktop.app.ui.screens.ExtensionsScreen
-import dev.echodesktop.app.ui.screens.FeedPageScreen
-import dev.echodesktop.app.ui.screens.HomeScreen
-import dev.echodesktop.app.ui.screens.LibraryScreen
-import dev.echodesktop.app.ui.screens.LoginScreen
-import dev.echodesktop.app.ui.screens.MediaScreen
-import dev.echodesktop.app.ui.screens.NoExtension
-import dev.echodesktop.app.ui.screens.SearchScreen
-import dev.echodesktop.app.ui.screens.SettingsScreen
-import dev.echodesktop.app.ui.screens.DownloadsScreen
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
@@ -78,30 +64,8 @@ import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.player.SidePanelTab
 import kotlin.math.abs
 
-const val KEY_DYNAMIC_PLAYER = "dynamic_player"
-const val KEY_APP_COLOR_FROM_COVER = "player_app_color"
-const val KEY_ANIMATIONS = "animations"
-const val KEY_SHOW_VIDEO = "show_video"
-
 /** Horizontal trackpad swipe distance (in scroll units) that triggers "back". */
 private const val SWIPE_BACK_THRESHOLD = 12f
-
-/** Audio file on this computer for a track (local file or finished download), whose saved .lrc lyrics work offline. */
-fun localLyricsAudio(container: AppContainer): (extensionId: String, trackId: String) -> java.io.File? =
-    { extensionId: String, trackId: String ->
-        if (extensionId == dev.echodesktop.app.builtin.OfflineExtension.ID) java.io.File(trackId)
-        // Same lookup as playback, so the lyrics always belong to the file being played.
-        else container.player?.let { player ->
-            // The whole track when it is the one playing: in Unified, only the track tells its service.
-            val track = player.state.value.current?.track?.takeIf { it.id == trackId } ?: dev.brahmkshatriya.echo.common.models.Track(trackId, "")
-            player.downloadedFile(extensionId, track)
-        }
-    }
-
-/** Lyrics are saved only next to files the app downloaded, never in the user's own music folders. */
-fun keepLyricsFor(container: AppContainer): (java.io.File) -> Boolean = { file ->
-    runCatching { file.canonicalPath.startsWith(container.paths.downloads.canonicalPath + java.io.File.separator) }.getOrDefault(false)
-}
 
 /** Root of the user interface. */
 @Composable
@@ -142,33 +106,9 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     val shownTab = if (station && Look.material3) SidePanelTab.Queue else panelTab.shownFor(playerState?.value?.noLyrics == true)
     val currentTrackId = playerState?.value?.current?.track?.id
 
-    LaunchedEffect(Unit) {
-        container.events.messages.collect { NotificationCenter.post(false, dev.echodesktop.app.i18n.I18n.message(it.message), "") }
-    }
-    LaunchedEffect(Unit) {
-        container.events.errors.collect { e ->
-            // Every error shown to the user is also logged (messages only, never credentials).
-            org.slf4j.LoggerFactory.getLogger("dev.echodesktop.app.ui.Errors").warn("Error shown to the user", e)
-            Telemetry.event("error.reported") { error = e }
-            val login = loginTarget(e)
-            // Errors go to the notification centre (top right): a short toast, then the full detail under the bell.
-            NotificationCenter.post(
-                true, tr(friendlyTitle(e)),
-                dev.echodesktop.app.ui.components.errorText(e).take(300) + "\n\n" + NotificationCenter.describe(e),
-                action = login?.let { l -> tr("Log in") to { navigator.open(Screen.Login(l.type, l.id)); Unit } },
-            )
-        }
-    }
-
+    ShowReports(container, navigator)
     DialogHost(container, actions)
-    val downloadTasks by container.downloads.tasks.collectAsState()
-    val availability = remember(downloadTasks) {
-        val done = downloadTasks.filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed }
-        dev.echodesktop.app.ui.components.Availability(
-            done.map { it.context.track.id }.toSet(),
-            done.mapNotNull { it.context.context?.id }.toSet(),
-        )
-    }
+    val availability = rememberAvailability(container)
     // Playlists of the current source for the sidebar; reloaded after each dialog (new playlist, edits).
     val openDialog by actions.dialog.collectAsState()
     var sidebarPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
@@ -435,46 +375,14 @@ private fun Content(
     current: MusicExtension?,
     currentTrackId: String?,
 ) {
-    if (Look.material3) return LibraryTabs(navigator, screen) { Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) }
-    Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId)
+    if (Look.material3) return LibraryTabs(navigator, screen) {
+        Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }
+    }
+    Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }
 }
 
 @Composable
-private fun Page(
-    screen: Screen,
-    container: AppContainer,
-    navigator: Navigator,
-    actions: AppActions,
-    themeStore: ThemeStore,
-    searchHistory: SearchHistory,
-    current: MusicExtension?,
-    currentTrackId: String?,
-) {
-    when (screen) {
-        Screen.Extensions -> ExtensionsScreen(container, navigator, actions)
-        Screen.Settings -> SettingsScreen(container, themeStore, onRestart = actions.restart) { navigator.root(Screen.Diagnostics) }
-        Screen.Diagnostics -> Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) }
-        Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
-        Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
-        Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
-        is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, actions, screen.type, screen.id)
-        is Screen.Login -> LoginScreen(container, screen.type, screen.id)
-        else -> {
-            if (current == null) return NoExtension { navigator.root(Screen.Extensions) }
-            when (screen) {
-                Screen.Home -> HomeScreen(current, actions, currentTrackId, container.player)
-                Screen.Library -> LibraryScreen(current, actions, currentTrackId)
-                Screen.Search -> SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add)
-                is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId,
-                    sourceName = container.extensions.music.value.find { it.id == screen.extensionId }?.name)
-                is Screen.Media -> {
-                    val ext = container.extensions.music.value.find { it.id == screen.extensionId } ?: current
-                    MediaScreen(ext, screen.item, actions, currentTrackId)
-                }
-            }
-        }
-    }
-}
+private fun Diagnostics() = Telemetry.backend?.let { dev.echodesktop.app.ui.screens.DiagnosticsScreen(it.console) } ?: Unit
 
 /** Below this width the sidebar leaves the window and opens as a drawer from the top bar. */
 private val SIDEBAR_DRAWER_WIDTH = 640.dp

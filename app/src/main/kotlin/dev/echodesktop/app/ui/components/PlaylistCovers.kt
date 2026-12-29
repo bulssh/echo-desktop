@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui.components
 
 import coil3.Bitmap
 import dev.echodesktop.app.platform.mosaicJpeg
+import dev.echodesktop.app.platform.readable
 import dev.echodesktop.app.platform.imageContext
 import dev.echodesktop.app.platform.colorAt
 import androidx.compose.runtime.Composable
@@ -116,7 +117,7 @@ object PlaylistCovers {
             is ImageHolder.ResourceUriImageHolder -> coil3.request.ImageRequest.Builder(context).data(cover.uri)
             else -> return null
         }.size(SIDE, SIDE).precision(Precision.INEXACT).build()
-        return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+        return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.readable()
     }
 
     /** False when it could not be read: a picture that may be a real one stays. */

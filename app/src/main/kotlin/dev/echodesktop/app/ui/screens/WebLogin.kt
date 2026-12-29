@@ -22,6 +22,7 @@ import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.User
 import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,7 +38,7 @@ fun WebLogin(container: AppContainer, ext: Extension<*>, type: ExtensionType, on
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr("{} signs in through its website.", ext.name), style = MaterialTheme.typography.bodyMedium)
-        Text(tr("The first time, the embedded browser (about 100 MB) is downloaded. Your password is typed on the service's own page and never stored by Echo."),
+        if (IS_DESKTOP) Text(tr("The first time, the embedded browser (about 100 MB) is downloaded. Your password is typed on the service's own page and never stored by Echo."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(enabled = !running, onClick = {
             running = true

@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui.components
 
 import coil3.Bitmap
 import dev.echodesktop.app.platform.imageContext
+import dev.echodesktop.app.platform.readable
 import dev.echodesktop.app.platform.colorAt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -168,7 +169,7 @@ object MissingCovers {
             val url = chain.request.data as? String
             val result = chain.proceed()
             if (url != null && result is SuccessResult && comesFromService(url) && checked.add(url)) {
-                withContext(Dispatchers.Default) { if (isGreyDisc(result.image.toBitmap())) { log.info("A cover is missing on {}", EXTENSION); missing[url] = Unit } }
+                withContext(Dispatchers.Default) { if (isGreyDisc(result.image.toBitmap().readable())) { log.info("A cover is missing on {}", EXTENSION); missing[url] = Unit } }
             }
             return result
         }

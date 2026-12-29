@@ -88,7 +88,7 @@ class SingleInstance(private val dir: File) : AutoCloseable {
     }
 
     companion object {
-        const val FOCUS = "--focus"
+        const val FOCUS = DeepLinks.FOCUS
         private const val MAX_ARGS = 16
         private const val MAX_ARG_LENGTH = 4096
     }

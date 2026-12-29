@@ -24,6 +24,9 @@ sealed interface LaunchRequest {
  * Unknown or malformed input is ignored (never executed).
  */
 object DeepLinks {
+    /** Asks only for the window to come to the front. */
+    const val FOCUS = "--focus"
+
     private val ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
     private val AUDIO = setOf("mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "wma", "webm", "mka", "alac", "aiff", "ape", "wv")
 
@@ -32,7 +35,7 @@ object DeepLinks {
         val result = mutableListOf<LaunchRequest>()
         for (arg in args) {
             when {
-                arg == SingleInstance.FOCUS -> result += LaunchRequest.Focus
+                arg == FOCUS -> result += LaunchRequest.Focus
                 arg.startsWith("echo:", ignoreCase = true) -> parseLink(arg)?.let { result += it }
                 else -> {
                     val f = runCatching { File(arg).canonicalFile }.getOrNull() ?: continue

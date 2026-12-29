@@ -78,6 +78,7 @@ import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.m3.Look
 
 /** Search typed in the top bar, shared with the search page. One per window. */
@@ -441,7 +442,7 @@ internal fun SearchField(navigator: Navigator, current: MusicExtension?, modifie
                 tint = colors.onSurfaceVariant,
             )
         }
-        Text("Ctrl K", fontSize = TextSize.Small, color = colors.onSurfaceVariant, maxLines = 1)
+        if (IS_DESKTOP) Text("Ctrl K", fontSize = TextSize.Small, color = colors.onSurfaceVariant, maxLines = 1)
     }
 }
 

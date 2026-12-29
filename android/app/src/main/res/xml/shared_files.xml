@@ -1,0 +1,4 @@
+<paths>
+    <files-path name="logs" path="echo/logs/" />
+    <cache-path name="shared" path="shared/" />
+</paths>

@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.components
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -96,7 +97,7 @@ internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<
     ContextMenuArea(items = { actions.menuItems() }) {
         Column(
             Modifier.width(width).hoverable(interaction)
-                .combinedClickable(interaction, null, onClick = onClick, onLongClick = { actions.firstOrNull()?.run?.invoke() }),
+                .combinedClickable(interaction, null, onClick = onClick, onLongClick = if (IS_DESKTOP) ({ actions.firstOrNull()?.run?.invoke() }) else null),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box {

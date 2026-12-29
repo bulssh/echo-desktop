@@ -79,6 +79,9 @@ fun cleanJpeg(source: File, maxSide: Int): File {
 
 val imageContext: PlatformContext get() = PlatformContext.INSTANCE
 
+/** The picture with its pixels in memory, for [colorAt]. */
+fun Bitmap.readable(): Bitmap = this
+
 fun Bitmap.colorAt(x: Int, y: Int): Int = getColor(x, y)
 
 /** One picture, or four in a square, as a JPEG of [size] pixels. */
