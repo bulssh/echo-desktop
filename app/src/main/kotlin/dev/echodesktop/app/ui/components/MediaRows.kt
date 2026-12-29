@@ -194,7 +194,7 @@ fun TrackRow(
                     .padding(horizontal = if (Look.material3) 12.dp else 8.dp, vertical = if (Look.material3) 8.dp else 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (numbered) Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                if (numbered) Box(Modifier.width(if (IS_DESKTOP) 38.dp else 28.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
                         isCurrent -> Icon(if (Look.material3) LineIcons.Music else LineIcons.Volume, null, Modifier.size(if (Look.material3) 20.dp else 15.dp), tint = colors.onSurface)
@@ -226,9 +226,10 @@ fun TrackRow(
                     )
                 }
                 // A live station has no duration: its heart takes the place.
-                if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), Modifier.width(56.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), if (IS_DESKTOP) Modifier.width(56.dp) else Modifier.padding(start = 8.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
-                Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                // On a phone the menu opens with a long press.
+                if (IS_DESKTOP) Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {
                         RoundButton(LineIcons.More, tr("More"), size = 30.dp, iconSize = 18.dp) { menu = true }
                     }

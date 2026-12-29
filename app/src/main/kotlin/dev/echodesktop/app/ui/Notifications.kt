@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.runtime.DisposableEffect
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.copyText
 import androidx.compose.material3.IconButton
@@ -72,12 +73,15 @@ object NotificationCenter {
     var unread by mutableIntStateOf(0)
     var toast by mutableStateOf<Notice?>(null)
 
+    /** The list of notifications is on screen: it already shows what the brief message says. */
+    var listed by mutableStateOf(false)
+
     fun post(error: Boolean, title: String, detail: String, action: Pair<String, () -> Unit>? = null) {
         val notice = Notice(next++, LocalTime.now(), error, title, detail, action)
         items.add(0, notice)
         while (items.size > MAX) items.removeAt(items.lastIndex)
         unread++
-        toast = notice
+        if (!listed) toast = notice
         Telemetry.event("ui.notification") { this["title"] = title; this["error"] = error; this["detail"] = detail.ifEmpty { null } }
     }
 
@@ -92,10 +96,14 @@ private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
 @Composable
 fun NotificationBell() {
     var open by remember { mutableStateOf(false) }
+    DisposableEffect(open) {
+        NotificationCenter.listed = open
+        onDispose { NotificationCenter.listed = false }
+    }
     val colors = MaterialTheme.colorScheme
     Box {
         Box {
-            RoundButton(LineIcons.Bell, tr("Notifications"), size = if (IS_DESKTOP) 36.dp else 48.dp, iconSize = if (IS_DESKTOP) 20.dp else 24.dp) { open = !open; NotificationCenter.unread = 0 }
+            RoundButton(LineIcons.Bell, tr("Notifications"), size = if (IS_DESKTOP) 36.dp else 48.dp, iconSize = if (IS_DESKTOP) 20.dp else 24.dp) { open = !open; NotificationCenter.unread = 0; NotificationCenter.toast = null }
             if (NotificationCenter.unread > 0) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset((-4).dp, 4.dp).size(8.dp).clip(CircleShape)
@@ -131,7 +139,7 @@ private fun NoticeRow(n: Notice) {
             ) {
                 Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(20.dp), tint = if (n.error) colors.onErrorContainer else colors.onPrimaryContainer)
             } else Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
-            Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = if (IS_DESKTOP) 1 else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(n.time.format(clock), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
         }
         if (n.detail.isNotBlank()) {
@@ -151,25 +159,27 @@ private fun NoticeRow(n: Notice) {
     }
 }
 
-/** Brief message on a light bar, whatever the theme. */
+/** Brief message: on a light bar over the pages of a computer, in the greys of the theme on a phone, where white dazzles. */
 @Composable
 private fun ExpressiveToast(n: Notice) {
     val colors = MaterialTheme.colorScheme
+    val back = if (IS_DESKTOP) colors.inverseSurface else colors.surfaceContainerHighest
+    val ink = if (IS_DESKTOP) colors.inverseOnSurface else colors.onSurface
     Row(
-        Modifier.width(380.dp).shadow(8.dp, Corners.Item).clip(Corners.Item).background(colors.inverseSurface).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.width(380.dp).shadow(8.dp, Corners.Item).clip(Corners.Item).background(back).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (n.error) Icon(LineIcons.Alert, null, Modifier.size(20.dp), tint = colors.inverseOnSurface)
+        if (n.error) Icon(LineIcons.Alert, null, Modifier.size(20.dp), tint = ink)
         Column(Modifier.weight(1f)) {
-            Text(n.title, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(n.title, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = if (IS_DESKTOP) 1 else 2, overflow = TextOverflow.Ellipsis)
             if (n.detail.isNotBlank()) {
-                Text(n.detail.lineSequence().first(), style = MaterialTheme.typography.bodySmall, color = colors.inverseOnSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(n.detail.lineSequence().first(), style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         n.action?.let { (label, run) ->
-            TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label, color = colors.inversePrimary) }
+            TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label, color = if (IS_DESKTOP) colors.inversePrimary else colors.primary) }
         }
-        IconButton(onClick = { NotificationCenter.toast = null }, Modifier.size(36.dp)) { Icon(LineIcons.Close, tr("Close"), Modifier.size(20.dp), tint = colors.inverseOnSurface) }
+        IconButton(onClick = { NotificationCenter.toast = null }, Modifier.size(36.dp)) { Icon(LineIcons.Close, tr("Close"), Modifier.size(20.dp), tint = ink) }
     }
 }
 

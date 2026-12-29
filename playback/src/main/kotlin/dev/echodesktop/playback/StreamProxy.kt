@@ -44,7 +44,7 @@ class StreamProxy(
     private val log = LoggerFactory.getLogger(StreamProxy::class.java)
     private val random = SecureRandom()
     private val routes = ConcurrentHashMap<String, Route>()
-    private val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())
+    private val server = ServerSocket(0, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
     private val executor = Executors.newCachedThreadPool { r -> Thread(r, "stream-proxy").apply { isDaemon = true } }
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
 

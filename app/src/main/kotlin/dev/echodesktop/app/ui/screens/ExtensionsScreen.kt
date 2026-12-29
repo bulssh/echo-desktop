@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.IS_DESKTOP
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.offset
 import dev.echodesktop.app.ui.FormMargin
 import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.platform.pickFile
@@ -279,7 +282,16 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
             Pane(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cover(user.cover, 40.dp, circle = true)
-                    Text(user.name + if (user.id == currentId) "  " + tr("(current)") else "", Modifier.weight(1f))
+                    val name = user.name + if (user.id == currentId) "  " + tr("(current)") else ""
+                    if (IS_DESKTOP) Text(name, Modifier.weight(1f))
+                    else Column(Modifier.weight(1f)) {
+                        Text(name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(Modifier.offset(x = (-12).dp)) {
+                            if (user.id != currentId) TextButton(onClick = { scope.launch { container.users.setCurrent(type, id, user.id) } }) { Text(tr("Use")) }
+                            TextButton(onClick = { scope.launch { container.users.remove(type, id, user.id); users = container.users.users(type, id) } }) { Text(tr("Log out")) }
+                        }
+                    }
+                    if (!IS_DESKTOP) return@Row
                     TextButton(onClick = { scope.launch { container.users.setCurrent(type, id, user.id) } }) { Text(tr("Use")) }
                     TextButton(onClick = { scope.launch { container.users.remove(type, id, user.id); users = container.users.users(type, id) } }) { Text(tr("Log out")) }
                 }

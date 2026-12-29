@@ -340,11 +340,11 @@ private fun SourceButton(container: AppContainer, current: MusicExtension?, sour
     val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = tr("Music source"), role = Role.Button) { open = true }.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = tr("Music source"), role = Role.Button) { open = true }.padding(start = 2.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (current != null) ServiceBadge(current.name, current.id, 40.dp)
-        Text(current?.name ?: tr("Choose an extension"), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(current?.name ?: tr("Choose an extension"), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(LineIcons.Down, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
     }
     if (open) BottomSheet({ open = false }) {
@@ -398,7 +398,11 @@ private fun BottomBar(navigator: Navigator, frame: FrameState, nav: Dp, wide: Bo
     ) {
         if (mini != null) Box(Modifier.padding(horizontal = 6.dp).padding(top = 6.dp, bottom = if (wide) 6.dp else 0.dp)) { mini() }
         if (!wide) Row(Modifier.fillMaxWidth().height(lerp(TABS, 60.dp, t)).padding(horizontal = 8.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-            rememberTabs().forEach { tab -> TabButton(tab, navigator, t, Modifier.weight(1f)) }
+            rememberTabs().forEach { tab ->
+                // Floating, the chosen tab has its name beside its icon: it needs more room than the others.
+                val room by animateFloatAsState(if (navigator.top in tab.holds) 1f + 0.9f * t else 1f, Springs.effectsF())
+                TabButton(tab, navigator, t, Modifier.weight(room))
+            }
         }
     }
 }
@@ -419,7 +423,7 @@ private fun TabButton(tab: Tab, navigator: Navigator, floating: Float, modifier:
         ) {
             Icon(if (selected) tab.filled else tab.icon, null, Modifier.size(24.dp), tint = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant)
             AnimatedVisibility(selected && floating > 0.5f) {
-                Text(label, Modifier.padding(start = 8.dp).clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, color = colors.onSecondaryContainer, maxLines = 1, softWrap = false)
+                Text(label, Modifier.padding(start = 8.dp).clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, color = colors.onSecondaryContainer, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         if (floating < 0.95f) Text(

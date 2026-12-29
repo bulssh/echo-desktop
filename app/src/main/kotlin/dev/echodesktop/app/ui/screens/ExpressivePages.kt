@@ -1,5 +1,8 @@
 package dev.echodesktop.app.ui.screens
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.Layout
 import dev.echodesktop.app.ui.components.formatDuration
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.echodesktop.app.ui.BelowBar
@@ -116,7 +119,7 @@ private fun PhoneHero(player: PlayerController, onOpen: () -> Unit) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(tr("Resume"), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer, maxLines = 1)
-            Text(track.title, style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(track.title, style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer, maxLines = 3, overflow = TextOverflow.Ellipsis)
             state.byline?.ifBlank { null }?.let { Text(it, color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             val label = tr(if (engine.isPaused) "Resume" else "Pause")
             MorphButton(player::togglePlay, label, Modifier.padding(top = 10.dp), 48.dp, square = !engine.isPaused, container = colors.onPrimaryContainer, content = colors.primaryContainer, tooltip = false) {
@@ -126,7 +129,7 @@ private fun PhoneHero(player: PlayerController, onOpen: () -> Unit) {
                 }
             }
         }
-        Cover(track.shownCover(), 140.dp, shape = Shapes3.Cookie9)
+        Cover(track.shownCover(), 128.dp, shape = Shapes3.Cookie9)
     }
 }
 
@@ -134,11 +137,46 @@ private fun PhoneHero(player: PlayerController, onOpen: () -> Unit) {
 @Composable
 internal fun PageAction(icon: ImageVector, label: String, enabled: Boolean = true, main: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    if (!main) return MorphIconButton(icon, label, enabled = enabled, onClick = onClick)
-    MorphButton(onClick, label, height = 56.dp, square = true, enabled = enabled, container = colors.primary, content = colors.onPrimary, tooltip = false) {
-        Row(Modifier.buttonPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, Modifier.size(24.dp))
-            Text(label, style = MaterialTheme.typography.titleMedium)
+    val size = if (IS_DESKTOP) 56.dp else 48.dp
+    if (!main) return MorphIconButton(icon, label, size, enabled = enabled, onClick = onClick)
+    MorphButton(onClick, label, height = size, square = true, enabled = enabled, container = colors.primary, content = colors.onPrimary, tooltip = false) {
+        Row(
+            if (IS_DESKTOP) Modifier.buttonPadding() else Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (IS_DESKTOP) 10.dp else 6.dp),
+        ) {
+            Icon(icon, null, Modifier.size(if (IS_DESKTOP) 24.dp else 20.dp))
+            Text(label, style = if (IS_DESKTOP) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = IS_DESKTOP)
+        }
+    }
+}
+
+/**
+ * Buttons of an album or playlist page on a phone. The first one takes the room that the round ones leave on their line;
+ * when its name does not fit there, it has a line of its own.
+ */
+@Composable
+internal fun PhoneActions(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { parts, limits ->
+    val gap = 6.dp.roundToPx()
+    val width = limits.maxWidth
+    if (parts.isEmpty()) return@Layout layout(width, 0) {}
+    val free = Constraints(maxWidth = width)
+    val others = parts.drop(1).map { it.measure(free) }
+    val left = width - others.sumOf { it.width + gap }
+    val beside = left >= parts[0].maxIntrinsicWidth(Constraints.Infinity)
+    val main = parts[0].measure(if (beside) Constraints(minWidth = left, maxWidth = left) else Constraints(minWidth = width, maxWidth = width))
+    val lines = mutableListOf(mutableListOf(main))
+    if (!beside) lines += mutableListOf<Placeable>()
+    for (one in others) {
+        if (lines.last().sumOf { it.width + gap } + one.width > width) lines += mutableListOf<Placeable>()
+        lines.last() += one
+    }
+    val rows = lines.filter { it.isNotEmpty() }
+    layout(width, rows.sumOf { row -> row.maxOf { it.height } } + gap * (rows.size - 1)) {
+        var y = 0
+        for (row in rows) {
+            var x = (width - row.sumOf { it.width } - gap * (row.size - 1)) / 2
+            for (one in row) { one.placeRelative(x, y); x += one.width + gap }
+            y += row.maxOf { it.height } + gap
         }
     }
 }

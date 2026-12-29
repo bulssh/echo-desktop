@@ -278,6 +278,13 @@ fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, action
     FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) }, searchIn = sourceName)
 }
 
+private val ENGLISH_COUNT = Regex("(\\d+) (?:songs?|tracks?)\\b", RegexOption.IGNORE_CASE)
+
+/** Some extensions always write the number of tracks in English ("50 Songs"). */
+internal fun inOurWords(subtitle: String) = ENGLISH_COUNT.replace(subtitle) { found ->
+    found.groupValues[1].toIntOrNull()?.let { trCount(it, "{} track", "{} tracks") } ?: found.value
+}
+
 /** Album, artist, playlist, radio or user page. */
 @Composable
 fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActions, currentTrackId: String?) {
@@ -354,7 +361,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                 Cover(cover, 220.dp, Modifier.padding(bottom = 10.dp), shape = pageCoverShape(loaded))
                 val centred = androidx.compose.ui.text.style.TextAlign.Center
                 Text(loaded.title, style = MaterialTheme.typography.headlineMedium, textAlign = centred, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                loaded.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = centred, maxLines = 2) }
+                loaded.subtitleWithE?.let { Text(inOurWords(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = centred, maxLines = 2) }
                 loaded.description?.takeIf { it.isNotBlank() }?.let {
                     Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = centred, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -379,10 +386,10 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             tracks?.let { original ->
                 val total = original.sumOf { it.duration ?: 0 }
                 if (original.isNotEmpty()) Row(Modifier.padding(horizontal = PageMargin), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(trCount(original.size, "{} track", "{} tracks") + " · ${formatDuration(total)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(trCount(original.size, "{} track", "{} tracks") + " · ${formatDuration(total)}", Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     var open by remember { mutableStateOf(false) }
                     Box {
-                        TextButton(onClick = { open = true }) { Text(tr("Sort") + ": " + tr(sort.label)) }
+                        TextButton(onClick = { open = true }) { Text(if (IS_DESKTOP) tr("Sort") + ": " + tr(sort.label) else tr(sort.label), maxLines = 1) }
                         androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }) {
                             TrackSort.entries.forEach { s ->
                                 androidx.compose.material3.DropdownMenuItem(text = { MenuText(tr(s.label)) }, onClick = { sort = s; open = false })
@@ -409,6 +416,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
 /** Line of buttons under the title of an album, artist or playlist. */
 @Composable
 private fun PageActions(content: @Composable () -> Unit) {
+    if (!IS_DESKTOP && LocalWindowInfo.current.containerDpSize.width < 600.dp) return PhoneActions(Modifier.padding(top = 10.dp).widthIn(max = 420.dp), content)
     if (Look.material3) {
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
