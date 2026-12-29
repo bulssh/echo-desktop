@@ -119,7 +119,8 @@ fun VerticalGainSlider(value: Float, range: Float, onChange: (Float) -> Unit, mo
     fun fromY(y: Float, height: Float) = ((1f - (y / height).coerceIn(0f, 1f)) * 2f - 1f) * range
     Canvas(
         modifier.sliderKeys(value, -range..range, 1f, { change(it) })
-            .width(30.dp).height(150.dp)
+            // Same drawing on a phone, but the finger may land anywhere in the column.
+            .then(if (IS_DESKTOP) Modifier.width(30.dp) else Modifier.fillMaxWidth()).height(150.dp)
             .pointerInput(range) {
                 detectTapGestures(
                     onDoubleTap = { change(0f) },
@@ -127,7 +128,16 @@ fun VerticalGainSlider(value: Float, range: Float, onChange: (Float) -> Unit, mo
                 )
             }
             .pointerInput(range) {
-                detectVerticalDragGestures { c, _ -> change(fromY(c.position.y, size.height.toFloat())) }
+                if (IS_DESKTOP) detectVerticalDragGestures { c, _ -> change(fromY(c.position.y, size.height.toFloat())) }
+                else {
+                    // The band moves from where it is: the finger does not have to aim at the knob.
+                    var moved = 0f
+                    detectVerticalDragGestures(onDragStart = { moved = current }) { c, dy ->
+                        c.consume()
+                        moved = (moved - dy / size.height * 2 * range).coerceIn(-range, range)
+                        change(moved)
+                    }
+                }
             }
             .pointerInput(range) {
                 awaitPointerEventScope {
