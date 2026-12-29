@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
 private enum class PhoneTab(val label: String) { Lyrics("Lyrics"), Queue("Queue"), Effects("Effects"), Info("Info") }
 
 /** Under this height (16:9 phones), what is used less goes to the menu so that the buttons keep their size. */
-private val LOW = 700.dp
+private val LOW = 760.dp
 
 /**
  * Player that fills a phone: the cover first. The lyrics, the queue and the effects take its place, and the cover then

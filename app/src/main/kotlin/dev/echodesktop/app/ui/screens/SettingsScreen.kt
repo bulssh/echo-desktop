@@ -115,7 +115,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
 
     SettingsFrame {
         Section(tr("Appearance"), SettingsPage.Appearance) {
-            StyleSetting(container, onRestart)
+            if (IS_DESKTOP) StyleSetting(container, onRestart)
             Labeled(tr("Theme"), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     // Without a blurred cover, "Glass" and "Dark" are the same in Material 3.
@@ -413,7 +413,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
         Section(tr("About"), SettingsPage.About) {
             Loose { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val about = "${AppInfo.NAME} ${AppInfo.VERSION} · $systemName"
-                Text(about)
+                Text(about, Modifier.weight(1f, fill = false))
                 SecondaryButton(onClick = {
                     copyText(about)
                 }) { Text(tr("Copy")) }

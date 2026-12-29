@@ -61,7 +61,7 @@ pause; sleep 2; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scro
 play; echo "--- media session"; adb shell dumpsys media_session | grep -A25 "$APP" | grep -E "state=|metadata|active=" | head
 echo "--- audio"; adb shell dumpsys audio | grep -E "$APP|state:started" | head -5
 adb shell cmd statusbar expand-notifications; sleep 3; shot 06-notification; adb shell cmd statusbar collapse; sleep 2
-adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell wm dismiss-keyguard; sleep 2
+adb shell input keyevent KEYCODE_POWER; sleep 7; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell wm dismiss-keyguard; sleep 2
 pause; tap "Full screen"; sleep 3; shot 07-player-paused; play; shot 07-player; pause
 for tab in Queue Effects Lyrics; do tap "$tab"; sleep 3; shot "08-$tab"; done
 tap Lyrics; tap More; sleep 3; shot 08-menu; adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -80,6 +80,11 @@ tap Extensions; sleep 3; shot 13-extensions; adb shell input keyevent KEYCODE_BA
 tap About; sleep 3; for i in 1 2 3; do up 500; done; tap "Developer mode"; sleep 2; up 500; up 500; shot 14-developer
 for style in "One bubble per button" "One capsule" "No bubble, faded"; do tap "$style"; sleep 2; shot "14-bar-${style// /-}"; done
 alive settings
+tap "Two bubbles"
+# The page of an album, then its colours in the player.
+for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_echo; tap Home; sleep 3; tap Unified; sleep 3; shot 15-sources; adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects
+adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 2; tap Appearance; sleep 2; tap Light; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-light
 adb shell input keyevent KEYCODE_HOME; sleep 5; alive background
 echo "--- service"; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" | head
 adb logcat -d > "$OUT/logcat.txt"

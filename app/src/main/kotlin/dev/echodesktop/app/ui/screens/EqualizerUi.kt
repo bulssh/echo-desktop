@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.saveFile
 import dev.echodesktop.app.platform.pickFile
 import dev.echodesktop.app.ui.components.MenuText
@@ -87,19 +88,23 @@ fun SimpleEqualizer(effects: AudioEffects, onChange: (AudioEffects) -> Unit) {
             }
         }
         LeftToRight {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(46.dp)) {
-                        val db = effects.equalizerDb[i]
-                        Text((if (db > 0) "+" else "") + "$db dB", fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        VerticalGainSlider(
-                            db.toFloat(), AudioEffects.MAX_GAIN_DB.toFloat(),
-                            onChange = { v -> onChange(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.roundToInt() })) },
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                        Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = TextSize.Small, fontWeight = null)
-                    }
+            val band = @Composable { i: Int, hz: Int, place: Modifier ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = place) {
+                    val db = effects.equalizerDb[i]
+                    Text((if (db > 0) "+" else "") + if (IS_DESKTOP) "$db dB" else "$db", fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    VerticalGainSlider(
+                        db.toFloat(), AudioEffects.MAX_GAIN_DB.toFloat(),
+                        onChange = { v -> onChange(effects.copy(equalizerDb = effects.equalizerDb.toMutableList().also { it[i] = v.roundToInt() })) },
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                    Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", fontSize = TextSize.Small, fontWeight = null, maxLines = 1)
                 }
+            }
+            if (IS_DESKTOP) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz -> band(i, hz, Modifier.width(46.dp)) }
+            } else Row(Modifier.fillMaxWidth()) {
+                // All the bands side by side: a curve cannot be read on two lines.
+                AudioEffects.EQ_BANDS_HZ.forEachIndexed { i, hz -> band(i, hz, Modifier.weight(1f)) }
             }
         }
     }

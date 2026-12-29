@@ -8,6 +8,7 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Shader
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -80,6 +81,8 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
         val song = player.mediaMetadata
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
         val view = RemoteViews(context.packageName, R.layout.notification_player).apply {
+            // Before Android 12 the line goes from one edge of the notification to the other.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) (16 * context.resources.displayMetrics.density).toInt().let { setViewPadding(R.id.player, it, 0, it / 2, 0) }
             setTextViewText(R.id.title, song.title ?: "Echo")
             setTextViewText(R.id.artist, song.artist ?: "")
             cover?.second?.let { setImageViewBitmap(R.id.cover, it) } ?: setImageViewResource(R.id.cover, R.drawable.ic_launcher_foreground)
