@@ -390,10 +390,7 @@ private fun rememberTabs() = remember {
     )
 }
 
-private fun Navigator.choose(tab: Tab) {
-    root(tab.screen)
-    if (tab.screen == Screen.Search) SearchModel.requestFocus()
-}
+private fun Navigator.choose(tab: Tab) = root(tab.screen)
 
 /** A bar over the whole width at rest, one floating pill while the page scrolls. With [wide], the destinations are elsewhere. */
 @Composable

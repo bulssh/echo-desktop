@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.MusicExtension
 import dev.echodesktop.app.AppInfo
@@ -120,7 +121,8 @@ object SearchModel {
         if (query.trim() == last && submitted[extensionId] != last) submitted[extensionId] = last
     }
 
-    fun requestFocus() { focusRequests++ }
+    /** Puts the cursor in the field. On a phone only a touch on the field does it, because it opens the keyboard. */
+    fun requestFocus() { if (IS_DESKTOP) focusRequests++ }
 
     /** Incremented by Escape in the field: the search page hides its suggestions. */
     var dismissals by mutableIntStateOf(0)
@@ -394,6 +396,10 @@ internal fun SearchField(navigator: Navigator, current: MusicExtension?, modifie
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(SearchModel.focusRequests) { if (SearchModel.focusRequests > 0) runCatching { focus.requestFocus() } }
+    // On a phone, a search that is run gives its place back to the results: the keyboard closes and stays closed.
+    val focusManager = LocalFocusManager.current
+    val shown = current?.let { SearchModel.submitted(it.id) }
+    if (!IS_DESKTOP) LaunchedEffect(shown) { if (shown != null) focusManager.clearFocus() }
     // Typing opens the search page, where suggestions appear.
     LaunchedEffect(Unit) {
         snapshotFlow { SearchModel.input.text.toString() }.drop(1).collect { text ->
@@ -403,6 +409,7 @@ internal fun SearchField(navigator: Navigator, current: MusicExtension?, modifie
     fun submit() {
         val id = current?.id ?: return
         SearchModel.submit(id, SearchModel.query)
+        if (!IS_DESKTOP) focusManager.clearFocus()
         if (navigator.top != Screen.Search) navigator.root(Screen.Search)
     }
     Row(
