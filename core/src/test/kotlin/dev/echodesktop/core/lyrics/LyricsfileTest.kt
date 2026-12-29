@@ -62,14 +62,14 @@ class LyricsfileTest {
 
     @Test
     fun `LRCLIB is asked for the song and its length only`() = runBlocking {
-        var asked = ""
+        val asked = mutableListOf<String>()
         val track = Track("private-id", "Été & co", artists = listOf(Artist("a", "Ann")))
         fun answer(sync: Boolean) = buildJsonObject { put("hasWordSync", JsonPrimitive(sync)); put("lyricsfile", JsonPrimitive(file)) }.toString()
-        val found = LrclibWords { asked = it; answer(true) }.find(track, 200_400)!!
-        assertEquals("https://lrclib.net/api/get?track_name=%C3%89t%C3%A9+%26+co&artist_name=Ann&duration=200", asked)
+        val found = LrclibWords { asked += it; answer(true) }.find(track, 200_400)!!
+        assertEquals("https://lrclib.net/api/get?track_name=%C3%89t%C3%A9+%26+co&artist_name=Ann&duration=200", asked.single())
         assertEquals(listOf("It's a line", "without words"), found.lines.map { it.text })
         assertTrue(found.timed)
-        assertNull(LrclibWords { answer(false) }.find(track, 200_400))
+        assertNull(LrclibWords { url -> answer(false).takeIf { "/get?" in url } }.find(track, 200_400))
         assertNull(LrclibWords { null }.find(track, 200_400))
         assertNull(LrclibWords { error("not asked") }.find(Track("x", "No artist"), 200_400))
     }
@@ -77,11 +77,40 @@ class LyricsfileTest {
     @Test
     fun `lrclib gives the times of the lines when it has none for the words, from a single question`() = runBlocking {
         var asked = 0
-        val lrclib = LrclibWords { asked++; """{"hasWordSync":false,"syncedLyrics":"[00:01.00] One\n[00:03.00] Two","lyricsfile":null}""" }
+        val lrclib = LrclibWords { url -> if ("/v2/search" in url) "[]" else """{"hasWordSync":false,"syncedLyrics":"[00:01.00] One\n[00:03.00] Two","lyricsfile":null}""".also { asked++ } }
         val track = Track("t", "Port", artists = listOf(Artist("a", "Ann")))
         assertNull(lrclib.find(track, 200_400))
         assertEquals(listOf("One", "Two"), lrclib.lines(track, 200_400)!!.lines.map { it.text })
         assertEquals(1, asked)
         assertNull(LrclibWords { """{"syncedLyrics":null}""" }.lines(track, 200_400))
+    }
+
+    @Test
+    fun `another entry of the same length is looked for when the first has no word times`() = runBlocking {
+        fun entry(id: Int, seconds: Double, title: String = "Port", artist: String = "Ann", sync: Boolean = true, instrumental: Boolean = false) =
+            """{"id":$id,"trackName":"$title","artistName":"$artist","duration":$seconds,"hasWordSync":$sync,"instrumental":$instrumental}"""
+        val list = listOf(
+            entry(1, 200.0), entry(2, 202.0), entry(3, 200.4), entry(4, 200.2, sync = false), entry(5, 200.2, instrumental = true),
+            entry(6, 260.0), entry(7, 200.2, artist = "Someone Else"), entry(8, 200.2, title = "Entirely Different"),
+        ).joinToString(",", "[", "]")
+        val asked = mutableListOf<String>()
+        val lrclib = LrclibWords { url ->
+            asked += url.substringAfter("/api/")
+            when {
+                "/v2/search" in url -> list
+                "/get?" in url -> """{"id":1,"hasWordSync":false}"""
+                else -> buildJsonObject { put("hasWordSync", JsonPrimitive(true)); put("lyricsfile", JsonPrimitive(file)) }.toString()
+            }
+        }
+        val track = Track("t", "Port (2011 Remaster)", artists = listOf(Artist("a", "Ann")))
+        assertTrue(lrclib.find(track, 200_300)?.words != null)
+        assertEquals(listOf("v2/search?track_name=Port&artist_name=Ann", "get/3"), asked.drop(1))
+        asked.clear()
+        // Those that do not suit are passed over, up to a limit.
+        assertNull(lrclib.find(track, 200_300) { false })
+        assertEquals(listOf("get/3", "get/2"), asked.filter { it.startsWith("get/") })
+        asked.clear()
+        assertNull(lrclib.find(track, null))
+        assertEquals(1, asked.size)
     }
 }
