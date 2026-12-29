@@ -3,7 +3,7 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## Prochaine version
+## [0.12.5](releases/v0.12.5.md)
 
 ### Corrigé
 - **Changement d'écran** : la fenêtre principale gardait sa taille réelle en passant d'un grand écran à un petit, qu'elle couvrait presque entièrement. Elle s'adapte maintenant à l'écran où elle arrive et retrouve sa taille en revenant sur le précédent. Une fenêtre agrandie ou ancrée à un bord n'est pas touchée.
