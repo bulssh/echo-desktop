@@ -81,6 +81,12 @@ class StreamProxy(
             out.flush()
         }
 
+        /** The position is past the end. The length goes with it: a player that asks for the very end then knows that it has it all. */
+        fun pastEnd(total: Long) {
+            head(416, mapOf("Content-Range" to "bytes */$total"), 0)
+            out.flush()
+        }
+
         private fun reason(code: Int) = when (code) {
             200 -> "OK"
             206 -> "Partial Content"
@@ -243,7 +249,7 @@ class StreamProxy(
         val whole = (0..(info.total - 1) / StreamCache.PIECE).all { entry.has(it, info) }
         val range = if (whole) Range.parse(request.header("Range")) else null
         val start = range?.start ?: 0L
-        if (start >= info.total) return response.empty(416)
+        if (start >= info.total) return response.pastEnd(info.total)
         val end = minOf(range?.end ?: Long.MAX_VALUE, info.total - 1)
         val headers = linkedMapOf("Accept-Ranges" to if (whole) "bytes" else "none", "Content-Type" to (info.type ?: "application/octet-stream"))
         if (range != null) headers["Content-Range"] = "bytes $start-$end/${info.total}"
@@ -307,7 +313,7 @@ class StreamProxy(
         }
         if (start >= info.total) {
             first?.close()
-            response.empty(416)
+            response.pastEnd(info.total)
             return true
         }
         val end = minOf(range?.end ?: Long.MAX_VALUE, info.total - 1)

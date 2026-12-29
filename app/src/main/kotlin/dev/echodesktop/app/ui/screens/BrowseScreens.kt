@@ -27,6 +27,10 @@ import dev.brahmkshatriya.echo.common.clients.QuickSearchClient
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.i18n.trCount
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.launch
 
 import dev.echodesktop.app.ui.components.ItemAction
@@ -122,7 +126,10 @@ fun ExtensionFeedScreen(
 }
 
 @Composable
-fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, player: PlayerController? = null) =
+fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: String?, player: PlayerController? = null) {
+    val deezer = extension.id.contains("deezer", ignoreCase = true)
+    // Desktop keeps the order of Deezer.
+    val loved = remember(extension.id) { if (deezer && !IS_DESKTOP) AtomicReference<Playlist?>() else null }
     ExtensionFeedScreen(
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
         emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
@@ -131,8 +138,21 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
         // The history is in the top bar, and the open page says that this is the home page.
         header = if (Look.material3 && player != null) ({ ResumeHero(player) { actions.nowPlayingOpen.value = true } }) else null,
         // Unified shows the home page of Deezer in a tab.
-        arrange = if (extension.id.contains("deezer", ignoreCase = true) || extension.id == dev.echodesktop.app.builtin.UnifiedExtension.ID) DeezerHome::arrange else null,
-    ) { getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() } }
+        arrange = if (deezer || extension.id == dev.echodesktop.app.builtin.UnifiedExtension.ID) ({ sections, more ->
+            DeezerHome.arrange(sections, more).let { if (loved == null) it else DeezerHome.withLoved(it, loved.get()) }
+        }) else null,
+    ) {
+        coroutineScope {
+            val search = if (loved == null) null else async { withTimeoutOrNull(LOVED_WAIT_MS) { DeezerHome.loved(extension) } }
+            val home = getAs<HomeFeedClient, Feed<Shelf>> { loadHomeFeed() }
+            search?.await()?.let { loved?.set(it) }
+            home
+        }
+    }
+}
+
+/** The home page does not wait longer than this for the playlist of liked tracks. */
+private const val LOVED_WAIT_MS = 4_000L
 
 /** "History" link at the top right of the home page. */
 @Composable

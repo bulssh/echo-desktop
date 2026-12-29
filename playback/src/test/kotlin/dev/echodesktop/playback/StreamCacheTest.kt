@@ -72,6 +72,11 @@ class StreamCacheTest {
             assertEquals(206, code)
             assertContentEquals(song.copyOfRange(1_048_000, 2_100_001), part)
             assertEquals(416, get(again, "bytes=9999999-").first)
+            // A player that asks for the very end learns that there is nothing left.
+            val end = URI(again).toURL().openConnection() as HttpURLConnection
+            end.setRequestProperty("Range", "bytes=${song.size}-")
+            assertEquals(416, end.responseCode)
+            assertEquals("bytes */${song.size}", end.getHeaderField("Content-Range"))
         }
     }
 
