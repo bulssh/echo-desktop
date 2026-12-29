@@ -4,7 +4,7 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 
 | Élément | État au 26/12/2026 |
 |---|---|
-| Version de référence | v0.12.3, développement en pause ensuite |
+| Version de référence | v0.12.4, développement en pause |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 2,3 s à chaud avec la v0.12.1 ; 1,3 s avec la v0.10.2, écart à expliquer |
 | En cours | Rien. Les prochains chantiers sont aux points 1 et 3 |

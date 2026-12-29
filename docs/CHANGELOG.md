@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## [0.12.4](releases/v0.12.4.md)
+
+### Corrigé
+- **Blocage d'Echo sur certaines listes** : quand un service n'annonçait jamais la fin d'une playlist, d'un album ou d'une radio de titres, Echo la lisait sans fin, remplissait la mémoire puis se figeait. La lecture s'arrête maintenant dès que la même page revient ou que plus rien de nouveau n'arrive, et au plus tard à 200 titres pour une radio de titres et 20 000 pour une playlist ou un album.
+
 ## [0.12.3](releases/v0.12.3.md)
 
 ### Corrigé
