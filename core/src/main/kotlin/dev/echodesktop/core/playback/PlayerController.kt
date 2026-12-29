@@ -167,6 +167,15 @@ class PlayerController(
     /** Completes the song on air with what a music service knows of it (cover, spelling). */
     var songDetails: suspend (OnAirSong) -> OnAirSong = { it }
 
+    /** Asks the source for the next song while the current one plays, so that it starts without waiting for the answers. */
+    var preparesNext = false
+
+    /** What the source answered for a song that is not played yet. */
+    private class Prepared(val uid: String, val preference: QualityPreference, val track: Track, val server: Streamable, val media: Streamable.Media, val at: Long)
+
+    @Volatile private var prepared: Prepared? = null
+    @Volatile private var preparing: Pair<String, Job>? = null
+
     private var loadJob: Job? = null
     private var sleepJob: Job? = null
     private var markJob: Job? = null
@@ -631,17 +640,18 @@ class PlayerController(
                 }
                 if (localUid == item.uid) localUid = null
                 val extension = musicExtension(item.extensionId) ?: return@launch
-                val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
+                val preference = currentQuality()
+                val ready = if (why == "retry") null else takePrepared(item, preference)
+                val track = ready?.track ?: extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
                 probe.resolved(item, track)
                 if (track.isPlayable != Track.Playable.Yes) {
                     throw SourceResolver.UnsupportedStreamException(playableMessage(track.isPlayable))
                 }
-                val preference = currentQuality()
                 val servers = track.servers
-                val server = servers.getOrNull(_state.value.serverIndex)
+                val server = ready?.server ?: servers.getOrNull(_state.value.serverIndex)
                     ?: StreamSelection.server(servers, preference)
                     ?: throw SourceResolver.UnsupportedStreamException("No stream available for this track")
-                val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
+                val media = ready?.media ?: extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
                 val serverMedia = media as? Streamable.Media.Server
                     ?: throw SourceResolver.UnsupportedStreamException("Unexpected stream type")
                 // Some extensions only give the length in their lists, and some not even in the results of a search.
@@ -691,6 +701,40 @@ class PlayerController(
                     return@launch
                 }
                 onLoadFailure(item, e)
+            }
+        }
+    }
+
+    /** Waits for the answers that are on their way: asking again would take longer. */
+    private suspend fun takePrepared(item: QueueItem, preference: QualityPreference): Prepared? {
+        preparing?.takeIf { it.first == item.uid }?.second?.join()
+        val found = prepared?.takeIf { it.uid == item.uid } ?: return null
+        prepared = null
+        return found.takeIf { it.preference == preference && System.nanoTime() - it.at < PREPARED_FOR_NS }
+    }
+
+    private fun prepareNext() {
+        if (!preparesNext) return
+        scope.launch {
+            delay(PREPARE_AFTER_MS)
+            val item = mutex.withLock { queue.nextIndex()?.let(queue.items::getOrNull) } ?: return@launch
+            if (item.uid == queue.current?.uid || prepared?.uid == item.uid || preparing?.let { it.first == item.uid && it.second.isActive } == true) return@launch
+            preparing?.second?.cancel()
+            preparing = item.uid to scope.launch {
+                try {
+                    if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && runCatching { downloadedFile(item.extensionId, item.track) }.getOrNull()?.isFile == true) return@launch
+                    val extension = extensions.music.value.find { it.id == item.extensionId } ?: return@launch
+                    val preference = currentQuality()
+                    val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
+                    if (track.isPlayable != Track.Playable.Yes) return@launch
+                    val server = StreamSelection.server(track.servers, preference) ?: return@launch
+                    val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow()
+                    prepared = Prepared(item.uid, preference, track, server, media, System.nanoTime())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log.debug("The next song cannot be prepared: {}", e.message) // Told, if it lasts, when the song is played.
+                }
             }
         }
     }
@@ -791,7 +835,7 @@ class PlayerController(
     private suspend fun onEngineEvent(event: EngineEvent) {
         if (event == EngineEvent.Ended && endedEarly()) return
         when (event) {
-            EngineEvent.Loaded -> readFormat()
+            EngineEvent.Loaded -> { readFormat(); prepareNext() }
             EngineEvent.Ended -> mutex.withLock {
                 consecutiveErrors = 0
                 commandOrigin = "auto"
@@ -1052,6 +1096,12 @@ class PlayerController(
         private const val LOWEST_BITRATE = 8_000L
         private const val MAX_CONSECUTIVE_ERRORS = 3
         private const val MAX_ADDRESSES = 4
+
+        /** The song that starts has the network for itself at first. */
+        private const val PREPARE_AFTER_MS = 1_500L
+
+        /** The addresses of streams expire, most after some hours. */
+        private const val PREPARED_FOR_NS = 20 * 60_000_000_000L
         private const val REFUSED_AT_ONCE_NS = 3_000_000_000L
         private const val RETRY_PAUSE_MS = 500L
 

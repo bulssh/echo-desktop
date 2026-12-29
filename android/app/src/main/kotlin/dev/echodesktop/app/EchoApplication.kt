@@ -63,6 +63,7 @@ class EchoApplication : Application() {
             runCatching {
                 paths.create()
                 val container = AppContainer(paths, KeyFileCipher(File(paths.settings, "data.key"), KeystoreProtector))
+                container.player?.preparesNext = true
                 val settings = container.settings.app
                 ImageCache.install(File(paths.cache, "images"), settings)
                 LocalCovers.install(File(paths.cache, "local-covers"))

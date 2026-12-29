@@ -80,19 +80,19 @@ class PlayerControllerTest {
     }
 
     /** Same extension with a radio (only for the TrackMix tests: a radio also continues at the end of the queue). */
-    private class FakeRadioMusic : FakeMusic(emptyList()), RadioClient {
+    private inner class FakeRadioMusic : FakeMusic(emptyList()), RadioClient {
         override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?) = Radio("r-${item.id}", "Radio")
         override suspend fun loadRadio(radio: Radio) = radio
         override suspend fun loadTracks(radio: Radio): Feed<Track> =
             (1..30).map { Track("mix$it", "Mix $it", artists = listOf(Artist("ar${it % 6}", "Artist ${it % 6}"))) }.toFeed()
     }
 
-    private open class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
+    private open inner class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
         private val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         override suspend fun getSettingItems(): List<Setting> = emptyList()
         override fun setSettings(settings: Settings) {}
         override suspend fun loadTrack(track: Track, isDownload: Boolean) =
-            if (track.id == "broken" || track.id == "fails once" && failed.add(track.id)) error("server down") else track.copy(
+            if (asked.add(track.id) && (track.id == "broken" || track.id == "fails once" && failed.add(track.id))) error("server down") else track.copy(
                 streamables = listOfNotNull(Streamable.server("s-${track.id}", 0), Streamable.server("other-${track.id}", 0).takeIf { track.id == "two streams" }),
                 duration = track.duration.takeIf { track.id != "length only in lists" },
             )
@@ -103,6 +103,7 @@ class PlayerControllerTest {
         override suspend fun getChapters(track: Track) = chapters
     }
 
+    private val asked = CopyOnWriteArrayList<String>()
     private val keptKeys = CopyOnWriteArrayList<String>()
 
     private val registry = object : StreamRegistry {
@@ -161,6 +162,26 @@ class PlayerControllerTest {
         player.play("music", listOf(Track("a video", "No length in the results of a search")))
         waitUntil { engine.loaded.size == 3 }
         assertEquals(2, keptKeys.size)
+    }
+
+    @Test
+    fun `the next song is asked for once, while the current one plays`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine)
+        player.preparesNext = true
+        player.play("music", listOf(Track("a", "A"), Track("b", "B"), Track("c", "C")))
+        waitUntil { engine.loaded.size == 1 }
+        engine.send(EngineEvent.Loaded)
+        waitUntil { "b" in asked }
+        assertEquals(1, engine.loaded.size)
+        player.next()
+        waitUntil { engine.loaded.size == 2 }
+        assertTrue(engine.loaded.last().url.endsWith("s-b"))
+        assertEquals(listOf("a", "b"), asked.toList())
+        // Another song than the one that was prepared.
+        player.play("music", listOf(Track("d", "D")))
+        waitUntil { engine.loaded.size == 3 }
+        assertTrue(engine.loaded.last().url.endsWith("s-d"))
     }
 
     @Test

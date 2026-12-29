@@ -309,7 +309,7 @@ private fun Header(container: AppContainer, navigator: Navigator, current: Music
         // The clock of the phone stays readable over what passes under it.
         else Box(
             Modifier.fillMaxWidth().height(top + 12.dp).graphicsLayer { alpha = frame.floating().coerceIn(0f, 1f) }
-                .background(Brush.verticalGradient(0f to colors.surface.copy(alpha = 0.96f), 0.7f to colors.surface.copy(alpha = 0.88f), 1f to colors.surface.copy(alpha = 0f))),
+                .background(Brush.verticalGradient(0f to colors.surface, 0.68f to colors.surface, 1f to colors.surface.copy(alpha = 0f))),
         )
         Column(Modifier.fillMaxWidth().padding(top = top)) {
             Row(
@@ -317,13 +317,13 @@ private fun Header(container: AppContainer, navigator: Navigator, current: Music
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    Row(Modifier.bubble(TopBarStyle.Two).bubble(TopBarStyle.Each).height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.bubble(TopBarStyle.Two).bubble(TopBarStyle.Each).height(56.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (onBack != null) RoundButton(LineIcons.Left, tr("Back"), size = 48.dp, iconSize = 24.dp, onClick = onBack)
                         else SourceButton(container, current, sources, navigator)
                     }
                 }
                 Row(Modifier.bubble(TopBarStyle.Two).height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (style == TopBarStyle.Each) 6.dp else 0.dp)) {
-                    val one = @Composable { button: @Composable () -> Unit -> Box(Modifier.size(52.dp).bubble(TopBarStyle.Each), contentAlignment = Alignment.Center) { button() } }
+                    val one = @Composable { button: @Composable () -> Unit -> Box(Modifier.size(48.dp).bubble(TopBarStyle.Each), contentAlignment = Alignment.Center) { button() } }
                     one { RoundButton(LineIcons.Clock, tr("History"), size = 48.dp, iconSize = 24.dp) { navigator.open(Screen.History) } }
                     one { NotificationBell() }
                     one { RoundButton(LineIcons.Settings, tr("Settings"), size = 48.dp, iconSize = 24.dp) { PhoneSettings.open = false; navigator.open(Screen.Settings) } }
@@ -343,7 +343,7 @@ private fun SourceButton(container: AppContainer, current: MusicExtension?, sour
         Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = tr("Music source"), role = Role.Button) { open = true }.padding(start = 2.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (current != null) ServiceBadge(current.name, current.id, 40.dp)
+        if (current != null) ServiceBadge(current.name, current.id, 36.dp)
         Text(current?.name ?: tr("Choose an extension"), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(LineIcons.Down, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
     }
