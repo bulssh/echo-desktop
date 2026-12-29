@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.platform.deviceAbis
 import dev.echodesktop.extensions.eapk.EapkFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,7 +22,7 @@ import java.util.UUID
 /** Checks installed extensions for updates and installs extensions from links. */
 class ExtensionUpdates(private val container: AppContainer) {
     private val log = LoggerFactory.getLogger(ExtensionUpdates::class.java)
-    private val updater = ExtensionUpdater(container.http, maxSize = container.config.updates.maxExtensionSizeMb * 1024L * 1024L)
+    private val updater = ExtensionUpdater(container.http, maxSize = container.config.updates.maxExtensionSizeMb * 1024L * 1024L, abis = deviceAbis())
     private val lock = Mutex()
     private val _available = MutableStateFlow<Map<String, RemoteExtension>>(emptyMap())
     val available: StateFlow<Map<String, RemoteExtension>> = _available

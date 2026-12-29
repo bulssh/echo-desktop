@@ -32,6 +32,8 @@ class ExtensionUpdater(
     private val allowHttp: Boolean = false,
     /** Largest accepted extension file (configurable, never above [MAX_SIZE]). */
     maxSize: Long = MAX_SIZE,
+    /** Processors of this device, as Android names them, best first; null on the desktop. */
+    private val abis: List<String>? = null,
 ) {
     private val maxSize = maxSize.coerceIn(1, MAX_SIZE)
     private val json = Json { ignoreUnknownKeys = true }
@@ -56,7 +58,7 @@ class ExtensionUpdater(
         val version = release["tag_name"]?.jsonPrimitive?.content ?: return null
         val assets = release["assets"]?.jsonArray.orEmpty().map { it.jsonObject }
             .filter { it["name"]?.jsonPrimitive?.content.orEmpty().endsWith(".eapk", true) }
-        val asset = pickAsset(assets.map { it["name"]!!.jsonPrimitive.content }) ?: return null
+        val asset = pickAsset(assets.map { it["name"]!!.jsonPrimitive.content }, abis) ?: return null
         val obj = assets.first { it["name"]!!.jsonPrimitive.content == asset }
         val download = obj["browser_download_url"]?.jsonPrimitive?.content ?: return null
         check(download)
@@ -164,12 +166,24 @@ class ExtensionUpdater(
         fun normalize(v: String) = v.trim().removePrefix("v").removePrefix("V")
 
         /** Several ABI builds (EchoDown): prefer x86_64, then a universal file, never ARM-only when another exists. */
-        fun pickAsset(names: List<String>): String? {
+        fun pickAsset(names: List<String>, abis: List<String>? = null): String? {
             if (names.size <= 1) return names.firstOrNull()
+            if (abis != null) return pickForPhone(names, abis)
             val lower = names.associateBy { it.lowercase() }
             return lower.entries.firstOrNull { "x86_64" in it.key || "x64" in it.key }?.value
                 ?: lower.entries.firstOrNull { listOf("arm", "x86").none { abi -> abi in it.key } }?.value
                 ?: names.first()
+        }
+
+        /** The build for the processor of the phone, else the universal one. */
+        private fun pickForPhone(names: List<String>, abis: List<String>): String {
+            fun find(match: (String) -> Boolean) = names.firstOrNull { match(it.lowercase()) }
+            return abis.firstNotNullOfOrNull { abi ->
+                find { name ->
+                    // "x86" is also the start of "x86_64".
+                    if (abi == "x86") "x86" in name.replace("x86_64", "") else abi in name || (abi == "arm64-v8a" && "arm64" in name) || (abi == "x86_64" && "x64" in name)
+                }
+            } ?: find { name -> listOf("arm", "x86", "x64").none { it in name } } ?: names.first()
         }
     }
 }

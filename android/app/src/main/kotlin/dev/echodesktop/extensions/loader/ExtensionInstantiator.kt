@@ -68,7 +68,9 @@ class ExtensionInstantiator(private val codeDir: File, private val host: ClassLo
         check(partial.setReadOnly()) { "the code cannot be made read-only" }
         copy.delete()
         check(partial.renameTo(copy)) { "the code cannot be put in place" }
-        codeDir.listFiles { f -> f.name.startsWith(eapk.manifest.id + "-") && !f.name.startsWith(name) }?.forEach { it.deleteRecursively() }
+        // Older versions of this extension only: the identifier of another one may start with the same words.
+        val older = Regex(Regex.escape(eapk.manifest.id) + "-[0-9a-f]{$HASH}(-lib)?\\..*|" + Regex.escape(eapk.manifest.id) + "-[0-9a-f]{$HASH}-lib")
+        codeDir.listFiles { f -> older.matches(f.name) && !f.name.startsWith(name) }?.forEach { it.deleteRecursively() }
         return copy
     }
 

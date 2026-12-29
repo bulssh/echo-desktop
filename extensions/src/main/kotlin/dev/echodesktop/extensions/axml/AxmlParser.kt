@@ -187,8 +187,8 @@ object AxmlParser {
         len() // UTF-16 length, unused.
         val byteLen = len()
         if (p + byteLen > end) fail("string exceeds pool")
-        val bytes = ByteArray(byteLen)
-        buf.get(p, bytes, 0, byteLen)
+        // Read one by one: the bulk read at an offset only exists since Android 15.
+        val bytes = ByteArray(byteLen) { i -> buf.get(p + i) }
         return String(bytes, StandardCharsets.UTF_8)
     }
 

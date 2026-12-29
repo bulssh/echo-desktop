@@ -22,6 +22,9 @@ import java.io.File
 
 const val IS_DESKTOP = false
 
+/** Processors of this phone, best first: some extensions have one build for each. */
+fun deviceAbis(): List<String>? = android.os.Build.SUPPORTED_ABIS.toList()
+
 @Suppress("UNUSED_PARAMETER")
 fun createEngine(paths: AppPaths, config: AppConfig, audioOutput: String?): AudioEngine = Media3Engine(EchoApplication.instance, config)
 

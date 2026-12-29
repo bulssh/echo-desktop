@@ -29,6 +29,9 @@ import java.util.concurrent.Executors
 /** True in the desktop application: windows, tray, keyboard and mouse. */
 const val IS_DESKTOP = true
 
+/** Processors of a phone, which has its own build of some extensions; null on the desktop. */
+fun deviceAbis(): List<String>? = null
+
 /** [audioOutput] is an mpv audio output driver; null lets mpv choose. Fails when libmpv cannot be loaded. */
 fun createEngine(paths: AppPaths, config: AppConfig, audioOutput: String?): AudioEngine = MpvEngine(
     File(paths.cache, "mpv"), audioOutput = audioOutput,

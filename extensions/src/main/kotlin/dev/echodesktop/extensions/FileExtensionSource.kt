@@ -140,7 +140,7 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
             val target = File(paths.extensions, "$id.eapk")
             loaders.remove(target.absolutePath)?.close()
             target.delete()
-            paths.extensionCode.listFiles { f -> f.name.startsWith("$id-") }?.forEach { it.delete() }
+            paths.extensionCode.listFiles { f -> f.name.startsWith("$id-") }?.forEach { it.deleteRecursively() }
             if (deleteData) {
                 File(paths.extensionData, id).deleteRecursively()
                 File(paths.cache, "extensions/$id").deleteRecursively()
