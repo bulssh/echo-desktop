@@ -1,10 +1,17 @@
 <resources>
     <string name="app_name" translatable="false">Echo</string>
     <color name="icon_background">#FFD3E4FF</color>
-    <color name="window">#FFF8F9FF</color>
+    <color name="window">#FFE3E3E0</color>
     <style name="Theme.Echo" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="notification_ink">#DE000000</color>
+    <style name="NotificationButton">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
     </style>
 </resources>

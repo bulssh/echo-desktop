@@ -219,7 +219,7 @@ private const val TURN_SPEED = 0.06f
 
 /** Wave with its times under it, then large buttons. */
 @Composable
-internal fun ExpressiveControls(player: PlayerController, small: Boolean = false) {
+internal fun ExpressiveControls(player: PlayerController, small: Boolean = false, /** Shuffle and repeat, when they have no other place. */ modes: Boolean = true) {
     val state by player.state.collectAsState()
     if (state.isStation) return StationControls(player, small)
     val engine by player.engineState.collectAsState()
@@ -251,14 +251,14 @@ internal fun ExpressiveControls(player: PlayerController, small: Boolean = false
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (small) 4.dp else 14.dp), contentAlignment = Alignment.Center) {
                 // Two small buttons, two round ones and the wide one share the width.
-                val height = if (small) 48.dp else ((maxWidth - 88.dp - 32.dp) / 4.4f).coerceIn(48.dp, 80.dp)
+                val height = if (small) 48.dp else ((maxWidth - (if (modes) 120.dp else 16.dp)) / 4.4f).coerceIn(48.dp, if (modes) 80.dp else 84.dp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, size = 44.dp, iconSize = 24.dp) { player.setShuffle(!state.shuffle) }
+                    if (modes) BarButton(LineIcons.Shuffle, tr("Shuffle"), active = state.shuffle, size = 44.dp, iconSize = 24.dp) { player.setShuffle(!state.shuffle) }
                     TransportGroup(
                         engine.isPaused, state.isLoading || engine.isBuffering, state.canNext, player::previous, player::togglePlay, player::next,
                         height = height, playWidth = height * 2.4f, tag = "now playing",
                     )
-                    RepeatButton(state, player)
+                    if (modes) RepeatButton(state, player)
                 }
             }
         }

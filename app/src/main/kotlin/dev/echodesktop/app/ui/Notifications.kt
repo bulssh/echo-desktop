@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.copyText
 import androidx.compose.material3.IconButton
 import dev.echodesktop.app.ui.m3.Look
@@ -94,7 +95,7 @@ fun NotificationBell() {
     val colors = MaterialTheme.colorScheme
     Box {
         Box {
-            RoundButton(LineIcons.Bell, tr("Notifications")) { open = !open; NotificationCenter.unread = 0 }
+            RoundButton(LineIcons.Bell, tr("Notifications"), size = if (IS_DESKTOP) 36.dp else 48.dp, iconSize = if (IS_DESKTOP) 20.dp else 24.dp) { open = !open; NotificationCenter.unread = 0 }
             if (NotificationCenter.unread > 0) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset((-4).dp, 4.dp).size(8.dp).clip(CircleShape)

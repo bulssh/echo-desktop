@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.listRoom
 import dev.echodesktop.app.platform.openFolder
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.Look
@@ -128,7 +129,7 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
             TextButton(onClick = { dm.cancelAll(target) }) { Text(tr("Cancel all")) }
             TextButton(onClick = { dm.removeAll(target); selected = emptySet() }) { Text(tr("Remove from list")) }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(contentPadding = listRoom(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DownloadSection.entries.forEach { sec ->
                 val list = groups[sec].orEmpty()
                 if (list.isEmpty()) return@forEach
@@ -201,7 +202,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
             Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
             return@Column
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(contentPadding = listRoom(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             groups.forEach { (title, group) ->
                 val key = "off-$title"
                 item(key = key) {

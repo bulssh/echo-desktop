@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.listRoom
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.RowMargin
 import dev.echodesktop.app.ui.components.SecondaryButton
@@ -69,7 +70,7 @@ fun HistoryScreen(container: AppContainer, actions: AppActions, currentTrackId: 
                 modifier = Modifier.padding(horizontal = PageMargin))
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = RowMargin)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = RowMargin), contentPadding = listRoom()) {
             days.forEach { (label, list) ->
                 item(key = "day-$label") {
                     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 6.dp))
@@ -113,7 +114,7 @@ internal fun HeardHistory(player: PlayerController, heard: List<HeardSong>, acti
                 modifier = Modifier.padding(horizontal = PageMargin, vertical = 12.dp))
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = RowMargin)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = RowMargin), contentPadding = listRoom()) {
             days.forEach { (label, list) ->
                 item(key = "day-$label") {
                     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 6.dp))

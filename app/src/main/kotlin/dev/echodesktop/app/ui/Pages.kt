@@ -102,15 +102,16 @@ internal fun Page(
         Screen.Diagnostics -> diagnostics()
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
-        Screen.History -> dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId)
+        Screen.History -> BelowBar { dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId) }
         is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, actions, screen.type, screen.id)
         is Screen.Login -> LoginScreen(container, screen.type, screen.id)
         else -> {
-            if (current == null) return NoExtension { navigator.root(Screen.Extensions) }
+            if (current == null) return BelowBar { NoExtension { navigator.root(Screen.Extensions) } }
             when (screen) {
                 Screen.Home -> HomeScreen(current, actions, currentTrackId, container.player)
                 Screen.Library -> LibraryScreen(current, actions, currentTrackId)
-                Screen.Search -> SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add)
+                Screen.Search -> if (SearchModel.submitted(current.id) == null) BelowBar { SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add) }
+                    else SearchScreen(current, actions, currentTrackId, searchHistory, searchHistory::add)
                 is Screen.FeedPage -> FeedPageScreen(screen.extensionId, screen.title, screen.feed, actions, currentTrackId,
                     sourceName = container.extensions.music.value.find { it.id == screen.extensionId }?.name)
                 is Screen.Media -> {

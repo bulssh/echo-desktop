@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.LineIcons
+import androidx.compose.runtime.key
+import androidx.compose.runtime.compositionLocalOf
+import dev.echodesktop.app.platform.IS_DESKTOP
+import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.platform.hasSystemAccent
 import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
 import androidx.compose.animation.animateColorAsState
@@ -88,6 +93,14 @@ enum class SettingsPage(val label: String, val icon: () -> ImageVector) {
     }
 }
 
+/** On a phone the settings are a list of pages, opened one at a time. */
+object PhoneSettings {
+    var open by mutableStateOf(false)
+}
+
+/** The extensions are one of the settings of a phone, which has no other button for them. */
+val LocalOpenExtensions = compositionLocalOf<() -> Unit> { {} }
+
 /** Cookie shape of the cover in the full-screen player (Material 3). */
 const val KEY_SHAPED_COVER = "shaped_cover"
 
@@ -103,18 +116,19 @@ internal fun SettingsFrame(content: @Composable () -> Unit) {
             content()
         }
     }
+    if (!IS_DESKTOP) return PhoneFrame(content)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val page = SettingsPage.current
         val wide = maxWidth >= 760.dp
         val tight = maxWidth < 480.dp
         Row(Modifier.fillMaxSize()) {
-            if (wide) Column(Modifier.width(248.dp).verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 28.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (wide) Column(Modifier.width(248.dp).verticalScroll(rememberScrollState()).pageRoom().padding(start = 16.dp, top = 28.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tr("Settings"), Modifier.padding(start = 20.dp, bottom = 16.dp), style = MaterialTheme.typography.headlineSmall)
                 SettingsPage.entries.forEach { PageEntry(it, it == page) { SettingsPage.current = it } }
             }
             // A new scroll position for each page.
             Column(
-                Modifier.weight(1f).verticalScroll(remember(page) { androidx.compose.foundation.ScrollState(0) })
+                Modifier.weight(1f).verticalScroll(remember(page) { androidx.compose.foundation.ScrollState(0) }).pageRoom()
                     .padding(horizontal = if (tight) 12.dp else 28.dp, vertical = 24.dp).readableWidth(900.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
@@ -125,6 +139,38 @@ internal fun SettingsFrame(content: @Composable () -> Unit) {
                 content()
             }
         }
+    }
+}
+
+@Composable
+private fun PhoneFrame(content: @Composable () -> Unit) {
+    // Another scroll position for the list and for each page.
+    key(PhoneSettings.open, SettingsPage.current) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageRoom().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp).readableWidth(900.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(tr(if (PhoneSettings.open) SettingsPage.current.label else "Settings"), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineLarge)
+            if (PhoneSettings.open) return@Column content()
+            val extensions = LocalOpenExtensions.current
+            Column(Modifier.fillMaxWidth().clip(Corners.Card), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                PhoneEntry(LineIcons.Puzzle, tr("Extensions"), extensions)
+                SettingsPage.entries.forEach { page -> PhoneEntry(page.icon(), tr(page.label)) { SettingsPage.current = page; PhoneSettings.open = true } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneEntry(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colors.surfaceContainer).clickable(onClick = onClick).heightIn(min = 68.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(40.dp).clip(Corners.Pill).background(colors.secondaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = colors.onSecondaryContainer) }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        Icon(LineIcons.Right, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
     }
 }
 

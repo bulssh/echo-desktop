@@ -112,7 +112,7 @@ object AndroidBrowser : WebBrowser {
         }
 
         override fun shouldInterceptRequest(view: WebView, webViewRequest: PageRequest): WebResourceResponse? {
-            look(NetworkRequest(webViewRequest.url, webViewRequest.headers, method(webViewRequest.method), webViewRequest.body.takeIf { it.isNotEmpty() }?.encodeToByteArray()))
+            look(NetworkRequest(method(webViewRequest.method), webViewRequest.url, webViewRequest.headers, webViewRequest.body.takeIf { it.isNotEmpty() }?.encodeToByteArray()))
             return null
         }
 

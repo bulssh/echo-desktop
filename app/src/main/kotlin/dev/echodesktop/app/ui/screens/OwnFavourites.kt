@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.LocalPageHeader
+import dev.echodesktop.app.ui.listRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -169,7 +171,9 @@ fun FavouritesRow(tracks: List<Track>, extensionId: String, actions: AppActions)
 /** Library of a source that has none: the favourites kept by Echo. */
 @Composable
 fun FavouritesPage(tracks: List<Track>, extensionId: String, actions: AppActions, currentTrackId: String?, header: @Composable () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val above = LocalPageHeader.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listRoom(24.dp)) {
+        if (above != null) item("above") { above() }
         item("header") { header() }
         item("title") { SectionTitle(tr("Favourites")) }
         if (tracks.isEmpty()) item("empty") {

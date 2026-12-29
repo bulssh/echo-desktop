@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.FormMargin
+import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.platform.pickFile
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.Pane
@@ -79,7 +81,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
         installing = false
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageRoom().padding(horizontal = FormMargin, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("Extensions"), style = MaterialTheme.typography.headlineMedium)
         Text(tr("Echo hosts no content. Extensions are third-party code that you install at your own risk: only install files you trust."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -221,7 +223,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
         isLogin = ext.get { this is LoginClient }.getOrDefault(false)
     }
     val store = container.settings.forExtension(type.name, id)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageRoom().padding(horizontal = FormMargin, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Cover(ext.metadata.icon, 64.dp, circle = true)
             Column {
@@ -270,7 +272,7 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
         users = container.users.users(type, id)
         client = ext.instance.value().getOrNull()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageRoom().padding(horizontal = FormMargin, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("Accounts for {}", ext.name), style = MaterialTheme.typography.headlineMedium)
         val currentId = current[type to id]
         users.forEach { user ->

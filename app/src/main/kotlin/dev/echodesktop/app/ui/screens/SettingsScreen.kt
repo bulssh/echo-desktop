@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.TopBarStyle
 import dev.echodesktop.app.platform.systemName
 import dev.echodesktop.app.platform.setStartsWithSystem
 import dev.echodesktop.app.platform.saveFile
@@ -429,6 +430,12 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                 if (IS_DESKTOP) Toggle(tr("Resource monitor"), tr("Processor and memory use of Echo in the top bar; click it for details"),
                     store.getBoolean(UiPrefs.KEY_RESOURCE_MONITOR) ?: true) {
                     store.putBoolean(UiPrefs.KEY_RESOURCE_MONITOR, it)
+                }
+                if (!IS_DESKTOP) Labeled(tr("Top bar while scrolling"), tr("At the top of a page, the bar never has a bubble")) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+                        val bar = TopBarStyle.read(store)
+                        TopBarStyle.entries.forEach { s -> ChoiceChip(s == bar, onClick = { store.putString(TopBarStyle.KEY, s.key) }, label = { Text(tr(s.label)) }) }
+                    }
                 }
                 Telemetry.backend?.console?.let { Loose { TelemetrySwitch(it) } }
                 Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {

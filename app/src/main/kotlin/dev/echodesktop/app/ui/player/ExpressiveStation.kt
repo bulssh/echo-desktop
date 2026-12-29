@@ -188,7 +188,7 @@ private val TIMER_ROOM = 28.dp
 
 /** Technical quality of the stream; a click offers the other ones when the station has several. */
 @Composable
-private fun StreamQuality(player: PlayerController, state: PlayerUiState) {
+internal fun StreamQuality(player: PlayerController, state: PlayerUiState) {
     val label = state.streamLabel ?: return
     val servers = state.loadedTrack?.servers.orEmpty()
     var open by remember { mutableStateOf(false) }
@@ -443,6 +443,9 @@ private fun FindTile(tall: Boolean, wide: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Height of the mini player in this look, see MiniPlayerSize. */
+private val MINI_HEIGHT = 128.dp
+
 /** Mini player: no position to show, so the cover and the names take the whole height. */
 @Composable
 internal fun StationMiniStrip(
@@ -454,7 +457,7 @@ internal fun StationMiniStrip(
     val playing = !engine.isPaused
     val song = state.onAir
     Row(
-        Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().height(MINI_HEIGHT).padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.onDoubleClick(action = onOpenNowPlaying)) { StationArt(state, 104.dp, playing) }

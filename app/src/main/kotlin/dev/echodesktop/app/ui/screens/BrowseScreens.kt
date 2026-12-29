@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import dev.echodesktop.app.ui.pageRoom
+import dev.echodesktop.app.ui.LocalPageRoom
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.RowMargin
@@ -182,7 +187,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             if (query != dismissedFor) suggestions = found
         }
         if (suggestions.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.padding(top = LocalPageRoom.current.top).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 suggestions.forEach { s ->
                     TextButton(onClick = {
                         when (s) {
@@ -195,11 +200,11 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
         }
         if (q == null) {
             if (suggestions.isEmpty()) {
-                Column(Modifier.padding(horizontal = PageMargin, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
-                    Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column((if (IS_DESKTOP) Modifier else Modifier.verticalScroll(rememberScrollState()).pageRoom()).padding(horizontal = PageMargin, vertical = if (IS_DESKTOP) 28.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (IS_DESKTOP) Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
+                    if (IS_DESKTOP) Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (recent.isNotEmpty()) {
-                        Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.padding(top = if (IS_DESKTOP) 16.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge)
                             TextButton(onClick = history::clear) { Text(tr("Clear")) }
                         }
@@ -313,6 +318,48 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     val editable = sort == TrackSort.Original && !reversed
     FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
         Column {
+            val narrow = LocalWindowInfo.current.containerDpSize.width < 600.dp
+            val cover = dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extension.id, loaded)
+            val buttons = @Composable {
+                PageActions {
+                    val all = tracks.orEmpty()
+                    ActionButton(LineIcons.Play, tr("Play"), all.isNotEmpty(), main = true) { actions.playTracks(extension.id, all, 0, loaded) }
+                    ActionButton(LineIcons.Shuffle, tr("Shuffle"), all.isNotEmpty()) { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }
+                    if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+                        // Asks the quality first (the qualities the tracks really offer), like the track menu.
+                        ActionButton(LineIcons.ArrowDown, tr("Download"), all.isNotEmpty()) { actions.download(extension.id, loaded) }
+                    }
+                    if (loaded.isRadioSupported) ActionButton(LineIcons.Radio, tr("Radio")) { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }
+                    FollowButton(extension, loaded, actions)
+                    val current = loaded
+                    if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
+                        val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
+                        if (!fixed) ActionButton(LineIcons.Edit, tr("Edit")) { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }
+                        ActionButton(LineIcons.Plus, tr("Add tracks")) { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }
+                        if (!fixed) ActionButton(LineIcons.Trash, tr("Delete")) {
+                            actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
+                                scope.launch {
+                                    extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
+                                        .onSuccess { actions.navigator.back() }
+                                        .onFailure { actions.reportError(it) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!IS_DESKTOP && narrow) Column(
+                Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Cover(cover, 220.dp, Modifier.padding(bottom = 10.dp), shape = pageCoverShape(loaded))
+                val centred = androidx.compose.ui.text.style.TextAlign.Center
+                Text(loaded.title, style = MaterialTheme.typography.headlineMedium, textAlign = centred, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                loaded.subtitleWithE?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = centred, maxLines = 2) }
+                loaded.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = centred, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                buttons()
+            } else
             Row(Modifier.padding(start = PageMargin, end = PageMargin, top = if (Look.material3) 24.dp else 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 32.dp else 24.dp), verticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Bottom) {
                 Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extension.id, loaded),
                     if (Look.material3 && LocalWindowInfo.current.containerDpSize.width < 720.dp) 120.dp
@@ -326,32 +373,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     loaded.description?.takeIf { it.isNotBlank() }?.let {
                         Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                     }
-                    PageActions {
-                        val all = tracks.orEmpty()
-                        ActionButton(LineIcons.Play, tr("Play"), all.isNotEmpty(), main = true) { actions.playTracks(extension.id, all, 0, loaded) }
-                        ActionButton(LineIcons.Shuffle, tr("Shuffle"), all.isNotEmpty()) { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }
-                        if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
-                            // Asks the quality first (the qualities the tracks really offer), like the track menu.
-                            ActionButton(LineIcons.ArrowDown, tr("Download"), all.isNotEmpty()) { actions.download(extension.id, loaded) }
-                        }
-                        if (loaded.isRadioSupported) ActionButton(LineIcons.Radio, tr("Radio")) { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }
-                        FollowButton(extension, loaded, actions)
-                        val current = loaded
-                        if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
-                            val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
-                            if (!fixed) ActionButton(LineIcons.Edit, tr("Edit")) { actions.dialog.value = DialogRequest.EditPlaylist(extension.id, current) { reload++ } }
-                            ActionButton(LineIcons.Plus, tr("Add tracks")) { actions.dialog.value = DialogRequest.AddTracks(extension.id, current, tracks.orEmpty()) { reload++ } }
-                            if (!fixed) ActionButton(LineIcons.Trash, tr("Delete")) {
-                                actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
-                                    scope.launch {
-                                        extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
-                                            .onSuccess { actions.navigator.back() }
-                                            .onFailure { actions.reportError(it) }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    buttons()
                 }
             }
             tracks?.let { original ->

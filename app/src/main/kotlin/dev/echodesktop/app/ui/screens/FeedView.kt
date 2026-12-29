@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.LocalPageHeader
+import dev.echodesktop.app.ui.listRoom
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.RowMargin
@@ -117,8 +119,10 @@ fun FeedView(
     // Track shelves opened with "Show all", by position in the feed.
     var expanded by remember(state, search.query) { mutableStateOf(emptySet<Int>()) }
     val entries = remember(shown, search.query, alreadyListed) { derivedStateOf { feedEntries(shown.value, expanded, alreadyListed) } }
+    val above = LocalPageHeader.current
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = listRoom(24.dp)) {
+            if (above != null) item("above") { above() }
             if (header != null) item("header") { header() }
             if (searchable) item("search") { PageSearchField(search, searchIn.orEmpty(), Modifier.padding(start = PageMargin, end = PageMargin, top = if (showFavourites && Look.material3) 12.dp else 0.dp, bottom = 12.dp)) }
             val favourites = own?.tracks.orEmpty()

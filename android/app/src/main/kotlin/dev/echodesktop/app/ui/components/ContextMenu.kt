@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,18 +49,25 @@ internal fun menuLabel(label: String, live: (suspend () -> String?)?): String {
 
 /** The menu of a long press comes up from the bottom of the screen, under the thumb. */
 class EchoContextMenu : ContextMenuRepresentation {
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Representation(state: ContextMenuState, items: () -> List<ContextMenuItem>) {
         val close = { state.isOpen = false }
         val entries = remember { items() }
-        ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp).navigationBarsPadding()) {
-                entries.forEach { item -> if (item.label.isEmpty()) Spacer(Modifier.height(8.dp)) else Entry(item) { close(); item.onClick() } }
-            }
-        }
+        BottomSheet(close) { entries.forEach { item -> SheetEntry(item) { close(); item.onClick() } } }
     }
 }
+
+/** What comes up from the bottom of the screen; it scrolls when it is higher. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BottomSheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp).navigationBarsPadding(), content = content)
+    }
+
+/** An entry of a sheet, or a space for the one without a name. */
+@Composable
+internal fun SheetEntry(item: ContextMenuItem, onClick: () -> Unit = item.onClick) = if (item.label.isEmpty()) Spacer(Modifier.height(8.dp)) else Entry(item, onClick)
 
 @Composable
 private fun Entry(item: ContextMenuItem, onClick: () -> Unit) {

@@ -48,8 +48,10 @@ jobs:
           mkdir -p ~/.android
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
       - name: Build
-        run: ./gradlew -p android --no-daemon :app:assembleRelease -Pandroid.build=${{ github.run_number }}
+        run: ./android/gradlew -p android --no-daemon :app:assembleRelease -Pandroid.build=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: echo-android

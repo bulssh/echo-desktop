@@ -1,8 +1,9 @@
 <resources>
-    <color name="window">#FF111318</color>
+    <color name="window">#FF0E0E0D</color>
     <style name="Theme.Echo" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <color name="notification_ink">#FFFFFFFF</color>
 </resources>

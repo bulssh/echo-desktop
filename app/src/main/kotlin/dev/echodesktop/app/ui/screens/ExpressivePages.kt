@@ -1,5 +1,10 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.ui.components.formatDuration
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.echodesktop.app.ui.BelowBar
+import dev.echodesktop.app.ui.LocalPageHeader
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.components.shownCover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +58,7 @@ import dev.echodesktop.core.playback.PlayerController
 /** Large block at the top of the home page: the queue, where it was left. */
 @Composable
 internal fun ResumeHero(player: PlayerController, onOpen: () -> Unit) {
+    if (!IS_DESKTOP) return PhoneHero(player, onOpen)
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     val track = state.shown ?: return
@@ -96,6 +102,34 @@ internal fun ResumeHero(player: PlayerController, onOpen: () -> Unit) {
     }
 }
 
+/** On a phone: the title on two lines, one button, and the cover beside them. */
+@Composable
+private fun PhoneHero(player: PlayerController, onOpen: () -> Unit) {
+    val state by player.state.collectAsState()
+    val engine by player.engineState.collectAsState()
+    val track = state.shown ?: return
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 8.dp, bottom = 16.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(32.dp)).background(colors.primaryContainer)
+            .clickable(onClickLabel = tr("Full screen"), onClick = onOpen).padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tr("Resume"), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer, maxLines = 1)
+            Text(track.title, style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            state.byline?.ifBlank { null }?.let { Text(it, color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            val label = tr(if (engine.isPaused) "Resume" else "Pause")
+            MorphButton(player::togglePlay, label, Modifier.padding(top = 10.dp), 48.dp, square = !engine.isPaused, container = colors.onPrimaryContainer, content = colors.primaryContainer, tooltip = false) {
+                Row(Modifier.buttonPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlayPauseIcon(engine.isPaused, Modifier.size(24.dp))
+                    Text(if (state.isStation) label else formatDuration(state.positionMs(engine)), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                }
+            }
+        }
+        Cover(track.shownCover(), 140.dp, shape = Shapes3.Cookie9)
+    }
+}
+
 /** Button of an album or playlist page: the main one with its name, the others as round icons. */
 @Composable
 internal fun PageAction(icon: ImageVector, label: String, enabled: Boolean = true, main: Boolean = false, onClick: () -> Unit) {
@@ -113,15 +147,29 @@ internal fun PageAction(icon: ImageVector, label: String, enabled: Boolean = tru
 @Composable
 internal fun LibraryTabs(navigator: Navigator, screen: Screen, content: @Composable () -> Unit) {
     if (screen !in LIBRARY_PAGES) return content()
-    Column(Modifier.fillMaxSize()) {
+    val tabs = @Composable { LibraryTitle(navigator, screen) }
+    if (IS_DESKTOP) return Column(Modifier.fillMaxSize()) {
+        tabs()
+        Box(Modifier.weight(1f)) { content() }
+    }
+    // The list of the library takes the tabs with it when it scrolls under the bar; the other two pages have buttons that stay.
+    if (screen == Screen.Library) return CompositionLocalProvider(LocalPageHeader provides tabs, content = content)
+    BelowBar {
+        Column(Modifier.fillMaxSize()) {
+            tabs()
+            Box(Modifier.weight(1f)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun LibraryTitle(navigator: Navigator, screen: Screen) = Column {
         PageTitle(tr("Library"))
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
             for ((page, label) in listOf(Screen.Library to "All", Screen.Offline to "Available offline", Screen.Downloads to "Downloads in progress")) {
                 ChoiceChip(page == screen, { navigator.root(page) }, { Text(tr(label), maxLines = 1) })
             }
         }
-        Box(Modifier.weight(1f)) { content() }
-    }
 }
 
 /** Shape of the picture of a page. */

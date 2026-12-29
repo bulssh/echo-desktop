@@ -4,7 +4,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.compose)
 }
@@ -15,7 +14,7 @@ val build = providers.gradleProperty("android.build").orElse("1").get().toInt()
 
 android {
     namespace = "dev.echodesktop.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "dev.echodesktop.android"
         minSdk = 26
@@ -51,8 +50,8 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
-    sourceSets["main"].kotlin.srcDir("src/main/kotlin")
-    sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("shared/resources"))
+    sourceSets["main"].kotlin.directories += layout.buildDirectory.dir("shared/kotlin").get().asFile.path
+    sourceSets["main"].resources.directories += layout.buildDirectory.dir("shared/resources").get().asFile.path
 }
 
 /** What the desktop has and a phone has not, or has in its own way (src/main/kotlin, same names). */
@@ -80,7 +79,6 @@ val sharedResources = tasks.register<Sync>("sharedResources") {
 kotlin {
     jvmToolchain(21)
     compilerOptions { jvmTarget = JvmTarget.JVM_17 }
-    sourceSets["main"].kotlin.srcDir(sharedSources)
 }
 tasks.withType<KotlinCompile>().configureEach { dependsOn(sharedSources) }
 tasks.matching { it.name.startsWith("process") && it.name.endsWith("JavaRes") }.configureEach { dependsOn(sharedResources) }

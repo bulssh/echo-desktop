@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         val failure by echo.failure.collectAsState()
         if (session == null) {
             // The same colours as the first picture of Android, until the services are ready.
-            Box(Modifier.fillMaxSize().background(if (isSystemInDarkTheme()) Color(0xFF111318) else Color(0xFFF9F9FF)).padding(24.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(if (isSystemInDarkTheme()) Color(0xFF0E0E0D) else Color(0xFFE3E3E0)).padding(24.dp), contentAlignment = Alignment.Center) {
                 failure?.let { Text("Echo could not start: ${it.message ?: it::class.simpleName}", color = MaterialTheme.colorScheme.error) }
             }
             return

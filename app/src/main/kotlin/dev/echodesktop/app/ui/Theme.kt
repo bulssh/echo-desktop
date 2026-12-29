@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.systemAccent
 import dev.echodesktop.app.platform.SystemText
 import androidx.compose.foundation.background
@@ -9,13 +10,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.FontHinting
-import androidx.compose.ui.text.FontRasterizationSettings
-import androidx.compose.ui.text.FontSmoothing
-import androidx.compose.ui.text.PlatformParagraphStyle
-import androidx.compose.ui.text.PlatformSpanStyle
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,9 +79,22 @@ object Tones {
  * kept for the switches ([LocalAccent]). Boxes are light washes ([pane], [hover], [selected]) over
  * the window's background: the blurred cover ([CoverBackdrop]), or a plain colour with [ThemeMode.Dark].
  */
+/** Seed of the greys that a phone shows as long as no other colour is chosen. */
+val NeutralSeed = Color(0xFF80807C)
+
+/** A phone is often looked at in the dark: its light theme has no white page. */
+private fun ColorScheme.softened(): ColorScheme {
+    fun Color.lower() = lerp(this, Color.Black, 0.08f)
+    return copy(
+        background = background.lower(), surface = surface.lower(), surfaceBright = surfaceBright.lower(), surfaceContainerLowest = surfaceContainerLowest.lower(),
+        surfaceContainerLow = surfaceContainerLow.lower(), surfaceContainer = surfaceContainer.lower(), surfaceContainerHigh = surfaceContainerHigh.lower(),
+        surfaceContainerHighest = surfaceContainerHighest.lower(), secondaryContainer = lerp(secondaryContainer, Color.Black, 0.12f),
+    )
+}
+
 fun colorScheme(settings: ThemeSettings, systemDark: Boolean): ColorScheme {
     val dark = settings.isDark(systemDark)
-    if (Look.material3) return material3Colors(settings.accent.takeIf { it != ThemeSettings.DEFAULT_ACCENT } ?: EchoBlue, dark, settings.amoled)
+    if (Look.material3) return material3Colors(settings.accent.takeIf { it != ThemeSettings.DEFAULT_ACCENT } ?: if (IS_DESKTOP) EchoBlue else NeutralSeed, dark, settings.amoled).let { if (IS_DESKTOP || dark) it else it.softened() }
     val text = if (dark) Color.White else Tones.Ink
     val inverse = if (dark) Tones.Ink else Color.White
     val muted = if (dark) Color.White.copy(alpha = 0.8f) else Color(0xFF4A4F57)

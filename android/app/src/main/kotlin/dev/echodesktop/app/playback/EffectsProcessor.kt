@@ -124,7 +124,7 @@ internal class Biquad(band: EqBand, rate: Double, private val channels: Int) {
 }
 
 /** Boosts what is below 200 Hz, less when it is already loud: slow enough to follow the track and not each beat. */
-internal class AdaptiveBass(shelf: EqBand, rate: Double, private val channels: Int) {
+internal class AdaptiveBass(shelf: EqBand, private val rate: Double, private val channels: Int) {
     private fun split(type: EqFilterType) = List(2) { Biquad(EqBand(type, SPLIT_HZ, 0.0, BUTTERWORTH_Q), rate, channels) }
     private val low = split(EqFilterType.LowPass)
     private val high = split(EqFilterType.HighPass)
