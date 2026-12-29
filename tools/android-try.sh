@@ -82,11 +82,14 @@ alive settings
 tap "Two bubbles"
 # Real extensions, from their public releases (not stored, not redistributed).
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap Extensions; sleep 3
-for repo in ${EXTENSIONS:-}; do
+n=0
+for link in ${EXTENSIONS:-}; do
+  n=$((n + 1)); echo "installing $link"
   tap "Repository code (e.g. extension), GitHub link or .eapk link"; sleep 1
-  adb shell input text "https://github.com/$repo"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; tap Add; sleep 12
-  shot "17-install-${repo#*/}"; tap Install; sleep 10; alive "$repo"
+  adb shell input text "$link"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; tap Add; sleep 10
+  shot "17-install-$n"; tap Install; sleep 8; alive "$link"
 done
+tap Notifications; sleep 2; shot 17-notices; adb shell input keyevent KEYCODE_BACK; sleep 1
 shot 17-extensions
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Unified; sleep 3; shot 17-sources
 if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension; adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
@@ -97,6 +100,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 2; tap Appea
 adb shell input keyevent KEYCODE_HOME; sleep 5; alive background
 echo "--- service"; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" | head
 adb logcat -d > "$OUT/logcat.txt"
+echo "--- warnings of Echo"; grep -E " [WE] Echo/" "$OUT/logcat.txt" | cut -c1-240 | head -60
 echo "--- errors"; grep -E "FATAL|AndroidRuntime| E .*[Ee]cho|ANR in" "$OUT/logcat.txt" | head -60
 rm -f "$OUT/ui.xml" "$OUT/dump.txt"
 exit $FAILED

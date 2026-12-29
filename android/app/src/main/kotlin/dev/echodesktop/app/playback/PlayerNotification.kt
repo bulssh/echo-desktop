@@ -1,5 +1,6 @@
 package dev.echodesktop.app.playback
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -42,7 +43,13 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
 
     init {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, tr("Playback"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            // Android hides from the locked screen what is of low importance: this one is higher, but makes no sound.
+            NotificationChannel(CHANNEL, tr("Playback"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
         )
     }
 
@@ -99,7 +106,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
         val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(song.title).setContentText(song.artist).setCustomContentView(view).setCustomBigContentView(view)
             .setContentIntent(session.sessionActivity).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-            .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
+            .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
         return MediaNotification(ID, notification)
     }
@@ -121,7 +128,7 @@ internal class PlayerNotification(private val context: Context) : MediaNotificat
     }
 
     private companion object {
-        const val CHANNEL = "playback"
+        const val CHANNEL = "player"
         const val ID = 1001
         const val EVERY = 5_000L
         const val SIDE = 160
