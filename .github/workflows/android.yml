@@ -80,6 +80,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg imagemagick
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Installed in the application as anyone would, to check that Android runs them.
+          EXTENSIONS: m-tki/echo-radiobrowser-extension LuftVerbot/echo-deezer-extension Abhishek890/Eco-Youtube_Music
+          EXTENSION_NAME: Radio Browser
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

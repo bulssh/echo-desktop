@@ -30,7 +30,6 @@ alive() { adb shell pidof $APP >/dev/null || { echo "ECHO IS NOT RUNNING ($1)"; 
 FAILED=0
 # Not a word about the other applications of a slow machine.
 adb shell settings put global hide_error_dialogs 1
-adb shell locksettings set-disabled false
 adb logcat -c
 # Songs of a fictional library, with a cover for each album.
 n=0
@@ -61,7 +60,7 @@ pause; sleep 2; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scro
 play; echo "--- media session"; adb shell dumpsys media_session | grep -A25 "$APP" | grep -E "state=|metadata|active=" | head
 echo "--- audio"; adb shell dumpsys audio | grep -E "$APP|state:started" | head -5
 adb shell cmd statusbar expand-notifications; sleep 3; shot 06-notification; adb shell cmd statusbar collapse; sleep 2
-adb shell input keyevent KEYCODE_POWER; sleep 7; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell wm dismiss-keyguard; sleep 2
+adb shell locksettings set-pin 1234 >/dev/null; adb shell input keyevent KEYCODE_POWER; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell locksettings clear --old 1234 >/dev/null; adb shell wm dismiss-keyguard; sleep 2
 pause; tap "Full screen"; sleep 3; shot 07-player-paused; play; shot 07-player; pause
 for tab in Queue Effects Lyrics; do tap "$tab"; sleep 3; shot "08-$tab"; done
 tap Lyrics; tap More; sleep 3; shot 08-menu; adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -81,6 +80,16 @@ tap About; sleep 3; for i in 1 2 3; do up 500; done; tap "Developer mode"; sleep
 for style in "One bubble per button" "One capsule" "No bubble, faded"; do tap "$style"; sleep 2; shot "14-bar-${style// /-}"; done
 alive settings
 tap "Two bubbles"
+# Real extensions, from their public releases (not stored, not redistributed).
+adb shell input keyevent KEYCODE_BACK; sleep 2; tap Extensions; sleep 3
+for repo in ${EXTENSIONS:-}; do
+  tap "Repository code (e.g. extension), GitHub link or .eapk link"; sleep 1
+  adb shell input text "https://github.com/$repo"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; tap Add; sleep 12
+  shot "17-install-${repo#*/}"; tap Install; sleep 10; alive "$repo"
+done
+shot 17-extensions
+adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Unified; sleep 3; shot 17-sources
+if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension; adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
 # The page of an album, then its colours in the player.
 for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_echo; tap Home; sleep 3; tap Unified; sleep 3; shot 15-sources; adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects
