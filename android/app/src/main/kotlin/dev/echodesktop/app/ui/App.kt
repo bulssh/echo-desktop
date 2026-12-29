@@ -306,6 +306,11 @@ private fun Header(container: AppContainer, navigator: Navigator, current: Music
             Modifier.fillMaxWidth().height(top + HEADER + 24.dp).graphicsLayer { alpha = frame.floating().coerceIn(0f, 1f) }
                 .background(Brush.verticalGradient(0f to colors.surface.copy(alpha = 0.96f), 0.6f to colors.surface.copy(alpha = 0.8f), 1f to colors.surface.copy(alpha = 0f))),
         )
+        // The clock of the phone stays readable over what passes under it.
+        else Box(
+            Modifier.fillMaxWidth().height(top + 12.dp).graphicsLayer { alpha = frame.floating().coerceIn(0f, 1f) }
+                .background(Brush.verticalGradient(0f to colors.surface.copy(alpha = 0.92f), 0.65f to colors.surface.copy(alpha = 0.75f), 1f to colors.surface.copy(alpha = 0f))),
+        )
         Column(Modifier.fillMaxWidth().padding(top = top)) {
             Row(
                 Modifier.fillMaxWidth().height(HEADER).padding(horizontal = 12.dp, vertical = 4.dp).bubble(TopBarStyle.Capsule).padding(horizontal = 0.dp),

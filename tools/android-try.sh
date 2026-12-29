@@ -55,8 +55,8 @@ tap Search; sleep 3; shot 03-search
 # The first one closes the keyboard, the second the page.
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; open_echo
 tap Library; sleep 3; shot 03-library; tap "Available offline"; sleep 6; shot 04-offline
-up; shot 04-offline-scrolled; tap "Demo song 09" || tap "Demo song 05"; sleep 6; alive playing; shot 04-playing
-pause; tap Home; sleep 4; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scrolled
+tap Home; sleep 3; tap "Demo song 21"; sleep 6; alive playing; shot 04-playing
+pause; sleep 2; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scrolled
 play; echo "--- media session"; adb shell dumpsys media_session | grep -A25 "$APP" | grep -E "state=|metadata|active=" | head
 echo "--- audio"; adb shell dumpsys audio | grep -E "$APP|state:started" | head -5
 adb shell cmd statusbar expand-notifications; sleep 3; shot 06-notification; adb shell cmd statusbar collapse; sleep 2

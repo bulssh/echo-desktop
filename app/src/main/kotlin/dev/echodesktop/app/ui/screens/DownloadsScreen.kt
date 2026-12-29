@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.screens
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.listRoom
 import dev.echodesktop.app.platform.openFolder
 import dev.echodesktop.app.ui.components.shownCover
@@ -105,7 +106,7 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
             SecondaryButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
         }
         if (sorted.isEmpty()) {
-            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
+            Text(nothingDownloaded())
             return@Column
         }
         // Bulk bar: select all, then pause / resume / retry / cancel / remove.
@@ -199,7 +200,7 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
         if (list.isEmpty()) {
-            Text(tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click)."))
+            Text(nothingDownloaded())
             return@Column
         }
         LazyColumn(contentPadding = listRoom(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,4 +313,10 @@ private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
 @Composable
 private fun PageTitle(text: String, narrow: Boolean) {
     Text(text, style = if (narrow) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
+}
+
+/** A phone has no right click: that part of the text is left out there. */
+private fun nothingDownloaded(): String {
+    val text = tr("Nothing downloaded yet. Use \"Download\" in the menu of a track, album or playlist (right-click).")
+    return if (IS_DESKTOP) text else text.replace(Regex("""\s*[(（][^)）]*[)）]"""), "")
 }
