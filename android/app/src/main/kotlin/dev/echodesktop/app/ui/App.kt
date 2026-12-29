@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui
 
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -269,7 +271,15 @@ private fun Player(player: PlayerController, container: AppContainer, navigator:
             player, lyrics = { picker -> LyricsView(player, lyricsList, localAudio, keepLyrics, picker) },
             effects = {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    SimpleEqualizer(effects) { container.audio.setEffects(it) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).toggleable(effects.equalizerEnabled, role = Role.Switch) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(tr("Equalizer"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(effects.equalizerEnabled, onCheckedChange = null)
+                    }
+                    // Whoever moves a band wants to hear it: it turns the equalizer on.
+                    SimpleEqualizer(effects) { container.audio.setEffects(it.copy(equalizerEnabled = true)) }
                     MorphButton({ SettingsPage.current = SettingsPage.Effects; PhoneSettings.open = true; close(); navigator.open(Screen.Settings) }, tr("Audio effects"), Modifier.fillMaxWidth(), tooltip = false) {
                         Text(tr("All the effects"), style = MaterialTheme.typography.titleSmall)
                     }

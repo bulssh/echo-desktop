@@ -18,7 +18,9 @@ object TimedText {
     fun parse(xml: String): List<List<Lyrics.Item>>? = runCatching {
         val factory = DocumentBuilderFactory.newInstance()
         // No outside file is ever read for a text that comes from the network.
-        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        val refused = runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }.isSuccess
+        // The reader of Android has no such setting.
+        if (!refused && xml.contains("<!DOCTYPE", ignoreCase = true)) return null
         factory.isExpandEntityReferences = false
         val document = factory.newDocumentBuilder().apply { setErrorHandler(null) }.parse(org.xml.sax.InputSource(StringReader(xml)))
         val all = document.getElementsByTagName("p")

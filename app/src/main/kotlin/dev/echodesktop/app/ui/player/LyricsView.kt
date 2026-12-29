@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.player
 
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.components.CalmAnimations
 import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.echodesktop.app.ui.components.shownCover
@@ -266,6 +267,8 @@ fun rememberTrackLyrics(
             this["found"] = found != null
             this["from"] = found?.source
             this["video"] = video
+            this["track_ms"] = duration
+            this["last_line_ms"] = found?.lines?.maxOfOrNull { it.startTime }
             this["synced"] = found?.lines?.any { it.startTime > 0 }
             this["lines"] = found?.lines?.size
             durationMs = (System.nanoTime() - start) / 1_000_000
@@ -324,7 +327,9 @@ fun rememberTrackLyrics(
     }
     val length = track?.duration?.takeIf { it > 0 } ?: player.engineState.value.durationMs
     val song = remember(lines, words, length) { lines?.let { LyricBreaks.mark(it, words, length) } }
-    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 })
+    // On a computer the words are soon placed by listening to the song. A phone does not listen: likely times would often
+    // light a word before it is sung, so the whole line lights up when no source knows its words.
+    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 && (IS_DESKTOP || words != null) })
 }
 
 @Composable

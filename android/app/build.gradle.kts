@@ -90,6 +90,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(project(":core"))
     implementation(project(":data"))
     implementation(project(":playback"))
