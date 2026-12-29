@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.brahmkshatriya.echo.common.MusicExtension
+import dev.echodesktop.app.logging.LogFile
 import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
@@ -136,6 +137,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
     }
     val settingsVersion by container.settings.app.changes.collectAsState()
     val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
+    LaunchedEffect(prefs.developerMode) { LogFile.detailed = prefs.developerMode }
     val signedIn by container.users.currentUsers.collectAsState(emptyMap())
     CompositionLocalProvider(
         LocalSongSearch provides songSearch,

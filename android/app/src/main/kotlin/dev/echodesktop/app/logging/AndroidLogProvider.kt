@@ -39,8 +39,8 @@ private class AndroidLogger(name: String) : LegacyAbstractLogger() {
     init { this.name = name }
 
     override fun isTraceEnabled() = false
-    override fun isDebugEnabled() = own
-    override fun isInfoEnabled() = true
+    override fun isDebugEnabled() = own && LogFile.detailed
+    override fun isInfoEnabled() = LogFile.detailed
     override fun isWarnEnabled() = true
     override fun isErrorEnabled() = true
     override fun getFullyQualifiedCallerName(): String? = null
@@ -65,6 +65,9 @@ object LogFile {
     private val clock = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "log-file").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     @Volatile private var file: File? = null
+
+    /** Each step is written in developer mode only; otherwise the log keeps the warnings and the errors. */
+    @Volatile var detailed = false
 
     fun open(folder: File) {
         folder.mkdirs()

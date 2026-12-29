@@ -13,6 +13,7 @@ import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.i18n.KEY_LANGUAGE
 import dev.echodesktop.app.logging.LogFile
+import dev.echodesktop.app.ui.UiPrefs
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.SearchHistory
@@ -74,6 +75,12 @@ class EchoApplication : Application() {
                 LocalCovers.install(File(paths.cache, "local-covers"))
                 I18n.select(settings.getString(KEY_LANGUAGE) ?: "system")
                 Look.load(settings)
+                // Versions under test left the technical tools open: they start hidden, once.
+                if (settings.getBoolean(KEY_TOOLS_HIDDEN) != true) {
+                    settings.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, false)
+                    settings.putBoolean(KEY_TOOLS_HIDDEN, true)
+                }
+                LogFile.detailed = UiPrefs.developerMode(settings)
                 if (settings.getBoolean(Look.KEY_OFFER) == true) settings.putBoolean(Look.KEY_OFFER, false)
                 EnergySaver.prepare()
                 Session(container)
@@ -112,6 +119,8 @@ class EchoApplication : Application() {
     }
 
     companion object {
+        private const val KEY_TOOLS_HIDDEN = "phone_tools_hidden"
+
         lateinit var instance: EchoApplication
             private set
     }
