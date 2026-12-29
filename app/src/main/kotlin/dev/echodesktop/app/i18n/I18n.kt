@@ -99,10 +99,13 @@ object I18n {
 
 fun tr(text: String) = I18n.tr(text)
 
+/** Both braces are escaped: Android refuses a lone one. */
+private val HOLE = Regex("""\{\}""")
+
 /** Translates [template] then fills its `{}` placeholders in order with [args]. */
 fun tr(template: String, vararg args: Any?): String {
     var i = 0
-    return Regex("\\{}").replace(I18n.tr(template)) { args.getOrNull(i++)?.toString() ?: "" }
+    return HOLE.replace(I18n.tr(template)) { args.getOrNull(i++)?.toString() ?: "" }
 }
 
 const val KEY_LANGUAGE = "language"
