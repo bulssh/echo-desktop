@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">Echo</string>
-    <color name="icon_background">#FFD3E4FF</color>
     <color name="window">#FFE3E3E0</color>
     <style name="Theme.Echo" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
