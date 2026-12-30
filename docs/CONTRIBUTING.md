@@ -15,7 +15,8 @@
 - Types : `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `ci`, `build`, `chore`.
 
 ## Avant de pousser
-- `./gradlew check detekt` sur les modules touchés. L'interface (`app`) peut n'être vérifiée que par la CI.
+- Essayer d'abord en local, interface comprise : [ESSAIS-RAPIDES.md](ESSAIS-RAPIDES.md). La CI ne sert qu'aux versions validées ; un commit intermédiaire porte `[skip ci]`.
+- `./gradlew test detekt` avant toute version.
 - Un bug corrigé vient avec un test qui l'empêche de revenir.
 - Aucune donnée personnelle dans le code, la documentation, les commits, les noms de branche ou les captures : ni nom, ni adresse, ni chemin local, ni détail de l'ordinateur, ni écoute réelle. Écrire « machine de test ».
 
@@ -35,6 +36,7 @@
 | [CHANGELOG.md](CHANGELOG.md) | Ce qui change pour l'utilisateur | À chaque version publiée |
 | [TESTS.md](TESTS.md) | Contrôles automatiques et à l'écran, avec la version | Après chaque contrôle |
 | [FEATURES.md](FEATURES.md) | Inventaire Android et statut | Quand un statut change |
+| [ESSAIS-RAPIDES.md](ESSAIS-RAPIDES.md) | Voir et vérifier une modification sans GitHub | Quand l'outil change |
 | [ADR-001](ADR-001-choix-technique.md), [ADR-002](ADR-002-portage-linux.md) | Décisions techniques | Nouvelle décision, nouveau fichier |
 | [COMPTE-RENDU.md](COMPTE-RENDU.md) | Bilan pédagogique | À chaque version stable |
 | [ROLLBACK.md](ROLLBACK.md) | Retour arrière, versions de référence | À chaque version de référence |

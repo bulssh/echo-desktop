@@ -169,6 +169,16 @@ val startupClasses = tasks.register("startupClasses") {
 }
 tasks.matching { it.name == "packageReleaseMsi" }.configureEach { dependsOn(startupClasses) }
 
+// Fast loop (docs/ESSAIS-RAPIDES.md): Echo running from the sources, in a data folder of its own so that
+// the installed one is never touched, with the native libraries of an installed Echo when a folder is given.
+tasks.withType<org.jetbrains.compose.reload.gradle.ComposeHotRun>().configureEach {
+    providers.gradleProperty("echo.devHome").orNull?.let { home ->
+        environment("LOCALAPPDATA", home)
+        environment("XDG_DATA_HOME", home)
+    }
+    providers.gradleProperty("echo.devResources").orNull?.let { systemProperty("compose.application.resources.dir", it) }
+}
+
 // Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
 tasks.test {
     providers.gradleProperty("echo.style").orNull?.let { systemProperty("echo.style", it) }
