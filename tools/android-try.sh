@@ -84,15 +84,8 @@ tap About; sleep 3; for i in 1 2 3; do up 500; done; tap "Developer mode"; sleep
 for style in "One bubble per button" "One capsule" "No bubble, faded"; do tap "$style"; sleep 2; shot "14-bar-${style// /-}"; done
 alive settings
 tap "Two bubbles"
-# Real extensions, from their public releases (not stored, not redistributed).
+# The usual extensions, which Echo fetched by itself since the start.
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap Extensions; sleep 3
-n=0
-for link in ${EXTENSIONS:-}; do
-  n=$((n + 1)); echo "installing $link"
-  tap "Repository code (e.g. extension), GitHub link or .eapk link"; sleep 1
-  adb shell input text "$link"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; tap Add; sleep 10
-  shot "17-install-$n"; tap Install; sleep 8; alive "$link"
-done
 tap Notifications; sleep 2; shot 17-notices; adb shell input keyevent KEYCODE_BACK; sleep 1
 shot 17-extensions
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Unified; sleep 3; shot 17-sources

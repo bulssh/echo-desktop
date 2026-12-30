@@ -79,16 +79,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg imagemagick
-      # Installed in the application as anyone would, to check that Android runs them. Asked here because GitHub limits
-      # the questions without an account.
-      - name: Addresses of real extensions (not stored, not redistributed)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for repo in m-tki/echo-radiobrowser-extension LuftVerbot/echo-deezer-extension Abhishek890/Eco-Youtube_Music; do
-            links="${links:-} $(gh api "repos/$repo/releases/latest" --jq '[.assets[]|select(.name|endswith(".eapk"))][0].browser_download_url' || true)"
-          done
-          echo "EXTENSIONS=$links" | tee -a "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           EXTENSION_NAME: Radio Browser
