@@ -49,15 +49,21 @@ class StarterExtensions(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.info("{} is not installed yet: {}", extension.name, e.message ?: e.javaClass.simpleName)
+                log.warn("{} is not installed yet: {}", extension.name, e.message ?: e.javaClass.simpleName)
                 missing += extension.name
             }
         }
         return Outcome(added, missing)
     }
 
+    private suspend fun find(extension: StarterExtension): RemoteExtension = try {
+        updater.latest(extension.url) ?: throw IOException("no .eapk file in the latest release")
+    } catch (e: IOException) {
+        extension.file?.let(updater::directLink) ?: throw e
+    }
+
     private suspend fun install(extension: StarterExtension) {
-        val remote = updater.latest(extension.url) ?: throw IOException("no .eapk file in the latest release")
+        val remote = find(extension)
         val file = File(temporary, "ext-download-${UUID.randomUUID()}.eapk")
         try {
             updater.download(remote, file)

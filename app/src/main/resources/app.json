@@ -13,11 +13,35 @@
     "resumeAttempts": 3
   },
   "starterExtensions": [
-    { "id": "deezer", "name": "Deezer", "url": "https://api.github.com/repos/LuftVerbot/echo-deezer-extension/releases/latest" },
-    { "id": "Youtube_music", "name": "YouTube Music", "url": "https://api.github.com/repos/Abhishek890/Eco-Youtube_Music/releases/latest" },
-    { "id": "spotify", "name": "Spotify", "url": "https://api.github.com/repos/itsmechinmoy/echo-spotify-extension/releases/latest" },
-    { "id": "radio_browser", "name": "Radio Browser", "url": "https://api.github.com/repos/m-tki/echo-radiobrowser-extension/releases/latest" },
-    { "id": "better_lyrics", "name": "Better Lyrics", "url": "https://api.github.com/repos/saizenasato/echo-betterlyrics-extension/releases/latest" },
-    { "id": "genius_lyrics", "name": "Genius", "url": "https://api.github.com/repos/shub39/echo-genius-extension/releases/latest" }
+    {
+      "id": "deezer", "name": "Deezer",
+      "url": "https://api.github.com/repos/LuftVerbot/echo-deezer-extension/releases/latest",
+      "file": "https://github.com/LuftVerbot/echo-deezer-extension/releases/download/vd67083d/deezer-d67083d.eapk"
+    },
+    {
+      "id": "Youtube_music", "name": "YouTube Music",
+      "url": "https://api.github.com/repos/Abhishek890/Eco-Youtube_Music/releases/latest",
+      "file": "https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/vba0fa73/Youtube_music-ba0fa73.eapk"
+    },
+    {
+      "id": "spotify", "name": "Spotify",
+      "url": "https://api.github.com/repos/itsmechinmoy/echo-spotify-extension/releases/latest",
+      "file": "https://github.com/itsmechinmoy/echo-spotify-extension/releases/download/vce35dbf/sp-ce35dbf.eapk"
+    },
+    {
+      "id": "radio_browser", "name": "Radio Browser",
+      "url": "https://api.github.com/repos/m-tki/echo-radiobrowser-extension/releases/latest",
+      "file": "https://github.com/m-tki/echo-radiobrowser-extension/releases/download/v41b125b/radio_browser-41b125b.eapk"
+    },
+    {
+      "id": "better_lyrics", "name": "Better Lyrics",
+      "url": "https://api.github.com/repos/saizenasato/echo-betterlyrics-extension/releases/latest",
+      "file": "https://github.com/saizenasato/echo-betterlyrics-extension/releases/download/v1.0.1/better_lyrics-v1.0.1.eapk"
+    },
+    {
+      "id": "genius_lyrics", "name": "Genius",
+      "url": "https://api.github.com/repos/shub39/echo-genius-extension/releases/latest",
+      "file": "https://github.com/shub39/echo-genius-extension/releases/download/vdd5b3bc/genius_lyrics-dd5b3bc.eapk"
+    }
   ]
 }

@@ -128,7 +128,8 @@ class ExtensionUpdater(
 
     private fun isLocal(url: String) = url.startsWith("http://127.0.0.1:") || url.startsWith("http://localhost:")
 
-    private fun directLink(url: String): RemoteExtension? {
+    /** The file at a direct `.eapk` link, without asking the releases API. */
+    fun directLink(url: String): RemoteExtension? {
         if (!url.substringBefore('?').endsWith(".eapk", true)) return null
         check(url)
         return RemoteExtension("", url.substringBefore('?').substringAfterLast('/'), url, -1)

@@ -6,6 +6,7 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.settings.KeyValueStore
 import dev.echodesktop.extensions.FileExtensionSource
 import dev.echodesktop.extensions.Fixtures
+import dev.echodesktop.extensions.eapk.EapkFile
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -35,6 +36,7 @@ class StarterExtensionsTest {
     private val files = HashMap<String, ByteArray>()
     private val requests = CopyOnWriteArrayList<String>()
     @Volatile private var online = true
+    @Volatile private var limited = false
     private val paths by lazy { AppPaths(File(dir, "echo"), File(dir, "music")) }
     private val source by lazy { FileExtensionSource(paths) }
 
@@ -45,6 +47,7 @@ class StarterExtensionsTest {
                 val path = request.url.encodedPath
                 requests += path
                 if (!online) return MockResponse.Builder().code(503).build()
+                if (limited && !path.endsWith(".eapk")) return MockResponse.Builder().code(403).build()
                 val id = path.trim('/').substringBefore('/')
                 val bytes = files[id] ?: return MockResponse.Builder().code(404).build()
                 return if (path.endsWith(".eapk")) MockResponse.Builder().body(Buffer().write(bytes)).build()
@@ -105,6 +108,13 @@ class StarterExtensionsTest {
     }
 
     @Test
+    fun `when the releases cannot be asked, the known file is taken`() {
+        limited = true
+        assertEquals(listOf("ONE"), launch(wanted("one")).missing)
+        assertEquals(listOf("ONE"), launch(wanted("one").map { it.copy(file = server.url("/one/one.eapk").toString()) }).added)
+    }
+
+    @Test
     fun `one that fails does not hold the others back`() {
         files.remove("one")
         assertEquals(StarterExtensions.Outcome(listOf("TWO"), listOf("ONE")), launch())
@@ -141,6 +151,9 @@ class StarterExtensionsTest {
                     assertEquals(listOf(extension.name), starters.installMissing().added)
                 }
                 assertTrue(source.isInstalled(extension.id))
+                val known = updater.directLink(extension.file!!)!!
+                val file = runBlocking { updater.download(known, File(dir, "known.eapk")) }
+                assertEquals(extension.id, EapkFile.open(file).manifest.id)
             }
         }
     }

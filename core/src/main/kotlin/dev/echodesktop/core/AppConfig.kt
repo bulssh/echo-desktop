@@ -21,9 +21,13 @@ data class AppConfig(
     /** Installed by themselves at the first launch; an empty list in `config.json` installs none. */
     val starterExtensions: List<StarterExtension> = emptyList(),
 ) {
-    /** An extension and the page of its author where its releases are. */
+    /**
+     * An extension and where its author publishes it. [file] is a known release, used when GitHub refuses to
+     * tell the latest one: it limits the requests of an address, which many phones can share. The usual
+     * update check then offers the newer one.
+     */
     @Serializable
-    data class StarterExtension(val id: String, val name: String, val url: String)
+    data class StarterExtension(val id: String, val name: String, val url: String, val file: String? = null)
 
     @Serializable
     data class Network(
