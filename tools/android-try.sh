@@ -105,9 +105,10 @@ if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension
   # One search for the countries, the categories and the stations.
   for words in jazz "jazz%sfrance"; do
     tap "<field>"; sleep 1; adb shell input text "$words"; sleep 7; adb shell input keyevent KEYCODE_BACK; sleep 2; shot "18-radio-${words//%s/-}"; alive "radio search"
-    tap Clear; sleep 2
+    # The blinking cursor hides the names on old versions: the words are rubbed out with the keyboard.
+    adb shell input keyevent $(printf '67 %.0s' {1..14}); sleep 2
   done
-  adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
+  adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; adb shell am force-stop $APP; open_echo; sleep 5; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
 # The page of an album, then its colours in the player.
 for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_echo; tap Home; sleep 3; tap Unified; sleep 3; shot 15-sources; adb shell input keyevent KEYCODE_BACK; sleep 2
 HOLD=1 tap "Green album"; sleep 2; shot 19-menu; tap "Pin to the home page"; sleep 2; shot 19-pinned; tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects

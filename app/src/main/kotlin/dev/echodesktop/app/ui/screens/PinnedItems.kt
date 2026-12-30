@@ -1,5 +1,7 @@
 package dev.echodesktop.app.ui.screens
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +33,7 @@ internal fun rememberPins(actions: AppActions): List<Pin> {
 
 /** The pinned covers side by side, from every source together: the same row on the home page of each. */
 @Composable
-internal fun PinnedRow(pins: List<Pin>, actions: AppActions) = Column {
+internal fun PinnedRow(pins: List<Pin>, actions: AppActions) = Column(Modifier.padding(bottom = 16.dp)) {
     SectionTitle(tr("Pinned"))
     LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
         itemsIndexed(pins, key = { _, pin -> pin.key }) { place, pin ->
