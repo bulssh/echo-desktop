@@ -11,5 +11,13 @@
     "bufferMb": 64,
     "networkTimeoutSeconds": 30,
     "resumeAttempts": 3
-  }
+  },
+  "starterExtensions": [
+    { "id": "deezer", "name": "Deezer", "url": "https://api.github.com/repos/LuftVerbot/echo-deezer-extension/releases/latest" },
+    { "id": "Youtube_music", "name": "YouTube Music", "url": "https://api.github.com/repos/Abhishek890/Eco-Youtube_Music/releases/latest" },
+    { "id": "spotify", "name": "Spotify", "url": "https://api.github.com/repos/itsmechinmoy/echo-spotify-extension/releases/latest" },
+    { "id": "radio_browser", "name": "Radio Browser", "url": "https://api.github.com/repos/m-tki/echo-radiobrowser-extension/releases/latest" },
+    { "id": "better_lyrics", "name": "Better Lyrics", "url": "https://api.github.com/repos/saizenasato/echo-betterlyrics-extension/releases/latest" },
+    { "id": "genius_lyrics", "name": "Genius", "url": "https://api.github.com/repos/shub39/echo-genius-extension/releases/latest" }
+  ]
 }

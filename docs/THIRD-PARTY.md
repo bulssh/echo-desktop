@@ -29,4 +29,4 @@
 |---|---|---|
 | [Better Lyrics](https://betterlyrics.org), [LRCLIB](https://lrclib.net) | Minutage des mots des paroles, style Material 3 seulement, quand les paroles trouvées n'ont pas le leur | Titre, artiste, album et durée du morceau |
 
-Aucune extension de contenu tierce n'est fournie avec l'application.
+Aucune extension de contenu tierce n'est fournie avec l'application. Celles du premier lancement (`starterExtensions` dans `app.json`) sont téléchargées chez leurs auteurs.

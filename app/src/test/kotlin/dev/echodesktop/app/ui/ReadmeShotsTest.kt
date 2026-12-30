@@ -83,7 +83,7 @@ class ReadmeShotsTest {
         AppTelemetry.connect(container)
         container.settings.app.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, "fr")
         I18n.select("fr")
-        container.start()
+        container.start(addExtensions = false)
         container.audio.setEffects(container.audio.effects.value.copy(visualizer = true))
         Thread.sleep(4_000)
         container.extensions.select(container.extensions.music.value.first { it.id == OfflineExtension.ID })

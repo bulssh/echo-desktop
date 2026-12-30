@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Nouveau
+- **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
+
 ## [0.13.0](releases/v0.13.0.md)
 
 ### Nouveau

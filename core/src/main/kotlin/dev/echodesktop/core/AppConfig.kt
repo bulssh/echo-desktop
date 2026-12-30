@@ -18,7 +18,13 @@ data class AppConfig(
     val network: Network = Network(),
     val updates: Updates = Updates(),
     val playback: Playback = Playback(),
+    /** Installed by themselves at the first launch; an empty list in `config.json` installs none. */
+    val starterExtensions: List<StarterExtension> = emptyList(),
 ) {
+    /** An extension and the page of its author where its releases are. */
+    @Serializable
+    data class StarterExtension(val id: String, val name: String, val url: String)
+
     @Serializable
     data class Network(
         val connectTimeoutSeconds: Int = 20,

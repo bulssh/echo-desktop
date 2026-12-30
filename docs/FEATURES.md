@@ -157,6 +157,7 @@ Exigences du projet : **toutes les fonctionnalités sont requises**. Extensions 
 | F24 | Cache et préférences par extension | — | SharedPreferences | Fichiers JSON par extension | 🟨 |
 | F25 | Raccourcis d'application par extension | `echo://music/<id>` | ShortcutManager | Clic droit sur l'icône de la barre des tâches : une entrée par source active | 🔁 |
 | F26 | **Isolation des extensions** | (aucune sur Android hors processus) | — | Chargeur de classes isolé, liste blanche de paquets partagés, dossier de données dédié, journalisation des erreurs ; voir ADR | 🟨 |
+| F27 | Extensions du premier lancement | Absent de l'original | — | Liste de `app.json` téléchargée chez les auteurs, une seule fois par extension | 🟨 |
 
 ## G. Extensions intégrées
 

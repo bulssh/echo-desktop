@@ -185,7 +185,7 @@ fun main(args: Array<String>) {
     // Extensions, player restore and downloads start once the first frame is on screen, so they
     // don't compete with the window for the CPU (a tray start has no frame: start right away).
     val servicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
-    val startServices: (AppContainer) -> Unit = { if (servicesStarted.compareAndSet(false, true)) it.start() }
+    val startServices: (AppContainer) -> Unit = { if (servicesStarted.compareAndSet(false, true)) it.start(addExtensions = !TRAINING_RUN) }
     Thread({
         // The window stays hidden until the services are there: a failure must be seen, not wait forever.
         val log = runCatching { startLogging(paths, args, mainEntered) }

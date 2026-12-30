@@ -263,7 +263,8 @@ class AppContainer(
 
     val extensionUpdates = ExtensionUpdates(this)
 
-    fun start() {
+    /** [addExtensions]: fetch the usual extensions if this is the first launch (not in tests nor in the build). */
+    fun start(addExtensions: Boolean = true) {
         // Covers of downloaded files for the Offline library and the saved queue (before either is shown).
         fun downloadCovers(tasks: List<dev.echodesktop.core.downloads.DownloadTask>) = tasks
             .filter { it.status == dev.echodesktop.core.downloads.DownloadTask.Status.Completed && it.file != null }
@@ -304,6 +305,7 @@ class AppContainer(
             player?.restore()
             mediaControls?.let { controls -> scope.launch { publishMedia(controls) } }
             downloads.resume()
+            if (addExtensions) extensionUpdates.installStarters()
             extensionUpdates.startAutoCheck()
             dev.echodesktop.app.telemetry.AppTelemetry.startupStep("ready", dev.echodesktop.app.StartupTimer.sinceLaunch())
         }

@@ -4,6 +4,8 @@ import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.echodesktop.extensions.update.ExtensionUpdater
 import dev.echodesktop.extensions.update.RemoteExtension
+import dev.echodesktop.extensions.update.StarterExtensions
+import dev.echodesktop.core.settings.KeyValueStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,23 @@ class ExtensionUpdates(private val container: AppContainer) {
         while (true) {
             if (autoCheck) runCatching { checkAll(quiet = true) }.onFailure { log.info("Update check failed: {}", it.message) }
             delay(container.config.updates.checkIntervalHours * 60 * 60 * 1000L)
+        }
+    }
+
+    /** Adds the usual extensions at the first launch, trying again until each could be fetched once. */
+    fun installStarters() = container.scope.launch {
+        val starters = StarterExtensions(
+            container.config.starterExtensions, updater, container.fileExtensions,
+            KeyValueStore(File(container.paths.settings, "starter-extensions.json")), container.paths.cache,
+        )
+        delay(FIRST_INSTALL_DELAY)
+        var wait = 30_000L
+        while (true) {
+            val outcome = lock.withLock { starters.installMissing() }
+            if (outcome.added.isNotEmpty()) container.events.tell(Message("${tr("Installed")}: ${outcome.added.joinToString()}"), Subject.Extensions)
+            if (outcome.missing.isEmpty()) break
+            delay(wait)
+            wait = (wait * 2).coerceAtMost(MAX_RETRY_DELAY)
         }
     }
 
@@ -85,6 +104,9 @@ class ExtensionUpdates(private val container: AppContainer) {
     }
 
     companion object {
+        /** The first page and the restored queue go first. */
+        private const val FIRST_INSTALL_DELAY = 2_000L
+        private const val MAX_RETRY_DELAY = 30 * 60_000L
         const val KEY_AUTO = "check_for_updates"
     }
 }

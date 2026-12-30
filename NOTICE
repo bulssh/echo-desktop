@@ -15,7 +15,8 @@ project. Modifications: desktop user interface, Windows integration,
 extension loading from .eapk files on the JVM, packaging.
 
 Echo Desktop hosts no content and ships no third-party content extension.
-Users install extensions themselves and are responsible for their use.
+At first launch it downloads a list of extensions (app.json) from the releases
+of their authors; users can remove them, and are responsible for their use.
 
 Third-party components bundled in the installer are listed with their
 licenses in docs/THIRD-PARTY.md.

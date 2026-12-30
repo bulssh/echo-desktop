@@ -110,7 +110,7 @@ class LayoutShotsTest {
         // Same image loader as the application (Main.kt).
         dev.echodesktop.app.ImageCache.install(File(paths.cache, "images"), container.settings.app)
         dev.echodesktop.app.builtin.LocalCovers.install(File(paths.cache, "local-covers"))
-        container.start()
+        container.start(addExtensions = false)
         Thread.sleep(4_000)
         // The home page shows the sample library: its first shelf is laid out as tiles, with covers.
         container.extensions.select(container.extensions.music.value.first { it.id == dev.echodesktop.app.builtin.OfflineExtension.ID })

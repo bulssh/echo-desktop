@@ -10,7 +10,7 @@
 
 Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmkshatriya/echo) et de son système d'extensions. Il y ajoute une interface de bureau, un moteur audio mpv, l'intégration à Windows et des outils de confort.
 
-> Projet personnel, **non officiel et non commercial**. Echo Desktop n'héberge aucun contenu et ne fournit aucune extension tierce : comme l'original, c'est un lecteur, et les sources sont des extensions que l'utilisateur installe lui-même. Voir [NOTICE](NOTICE).
+> Projet personnel, **non officiel et non commercial**. Echo Desktop n'héberge aucun contenu et ne fournit aucune extension tierce : comme l'original, c'est un lecteur, et les sources sont des extensions. Au premier lancement, Echo télécharge les plus courantes depuis les publications de leurs auteurs ; les autres s'ajoutent à la main. Voir [NOTICE](NOTICE).
 
 Une [application Android](docs/ADR-003-portage-android.md) reprend le même code pour les téléphones ; elle est en cours d'essai.
 
@@ -210,7 +210,7 @@ npx playwright screenshot --viewport-size=1280,640 docs/images/apercu-social.htm
 
 ### Configuration
 
-Les valeurs par défaut (délais réseau, tampon, reprises de flux) sont dans [`app/src/main/resources/app.json`](app/src/main/resources/app.json). Pour en changer une, créer `%LOCALAPPDATA%\EchoDesktop\config.json` avec uniquement les clés voulues :
+Les valeurs par défaut (délais réseau, tampon, reprises de flux, extensions du premier lancement) sont dans [`app/src/main/resources/app.json`](app/src/main/resources/app.json). Pour en changer une, créer `%LOCALAPPDATA%\EchoDesktop\config.json` avec uniquement les clés voulues :
 
 ```json
 { "network": { "readTimeoutSeconds": 120 } }

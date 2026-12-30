@@ -133,6 +133,8 @@ class FileExtensionSource(private val paths: AppPaths) : ExtensionSource {
         EapkFile.open(target)
     }
 
+    fun isInstalled(id: String) = File(paths.extensions, "$id.eapk").isFile
+
     /** Removes the extension file and, if [deleteData], its private data and cache. */
     suspend fun uninstall(id: String, deleteData: Boolean) = withContext(Dispatchers.IO) {
         require(id.matches(Regex("^[A-Za-z0-9._-]{1,64}$"))) { "invalid id" }
