@@ -1,5 +1,6 @@
 package dev.echodesktop.core.lyrics
 
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Track
 import kotlinx.coroutines.runBlocking
@@ -112,5 +113,26 @@ class LyricsfileTest {
         asked.clear()
         assertNull(lrclib.find(track, null))
         assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun `the album is asked for too when the list of a well-known song is full`() = runBlocking {
+        val entry = { id: Int, sync: Boolean -> """{"id":$id,"trackName":"Port","artistName":"Ann","duration":200.0,"hasWordSync":$sync,"instrumental":false}""" }
+        fun lrclib(entries: Int, asked: MutableList<String>) = LrclibWords { url ->
+            asked += url.substringAfter("/api/")
+            when {
+                "album_name" in url -> "[${entry(50, true)}]"
+                "/v2/search" in url -> (1..entries).joinToString(",", "[", "]") { entry(it, false) }
+                "/get?" in url -> null
+                else -> buildJsonObject { put("hasWordSync", JsonPrimitive(true)); put("lyricsfile", JsonPrimitive(file)) }.toString()
+            }
+        }
+        val track = Track("t", "Port", artists = listOf(Artist("a", "Ann")), album = Album("b", "Quays (Deluxe)"))
+        val asked = mutableListOf<String>()
+        assertTrue(lrclib(20, asked).find(track, 200_000)?.words != null)
+        assertEquals(listOf("v2/search?track_name=Port&artist_name=Ann&album_name=Quays", "get/50"), asked.drop(2))
+        asked.clear()
+        assertNull(lrclib(3, asked).find(track, 200_000))
+        assertEquals(2, asked.size)
     }
 }
