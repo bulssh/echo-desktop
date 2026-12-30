@@ -26,6 +26,8 @@ runtime() {
 case "${1:-}" in
 start)
     java=$(runtime)
+    # A second Echo would only hand over to the first one.
+    "$0" stop
     if ! xdotool getdisplaygeometry > /dev/null 2>&1; then
         nohup Xvfb "$DISPLAY" -screen 0 1600x1000x24 > "$dev/xvfb.log" 2>&1 &
         sleep 1
@@ -60,6 +62,10 @@ log)
     tail -n 15 "$dev/run.log" | cut -c1-300
     grep -vE "Picked up" "$state"/*.chr.log | tail -n 25 | cut -c1-300
     ;;
-stop) if [ -f "$dev/run.pid" ]; then kill -INT "$(cat "$dev/run.pid")" 2> /dev/null || true; rm -f "$dev/run.pid"; fi ;;
+stop)
+    # Gradle leaves the application open: it is found by the argument file of this checkout.
+    pkill -f "compose.reload.argfile=$state/main.argfile" || true
+    for _ in $(seq 1 20); do pgrep -f "compose.reload.argfile=$state/main.argfile" > /dev/null || break; sleep 0.5; done
+    ;;
 *) sed -n '2,9p' "$0"; exit 2 ;;
 esac

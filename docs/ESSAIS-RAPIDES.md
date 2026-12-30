@@ -7,7 +7,7 @@ GitHub ne sert plus qu'aux versions validées. Une petite modification se voit e
 | Besoin | Outil | Temps mesuré |
 |---|---|---|
 | Voir une modification de l'interface, version PC | Compose Hot Reload, `tools/dev.sh` | 1,4 à 3,7 s, sans relancer Echo |
-| Ouvrir Echo depuis les sources | `tools/dev.sh start` | 7 à 46 s |
+| Ouvrir Echo depuis les sources | `tools/dev.sh start` | 10 à 12 s, 46 s à froid |
 | Compiler l'application Android, essai | `:app:assembleDebug --configuration-cache` | 6 s |
 | Compiler l'application Android, version | `:app:assembleRelease --configuration-cache` | 19 à 23 s |
 | Tests de l'interface (`:app:test`) | Gradle | 31 s |
