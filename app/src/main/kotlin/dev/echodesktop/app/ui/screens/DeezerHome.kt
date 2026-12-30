@@ -5,6 +5,7 @@ import dev.brahmkshatriya.echo.common.clients.LibraryFeedClient
 import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.models.Playlist
 import dev.brahmkshatriya.echo.common.models.Shelf
+import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.ui.components.PlaylistCovers
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 
@@ -34,16 +35,20 @@ internal object DeezerHome {
         section.copy(list = list, more = section.more?.let { list.map { item -> item.toShelf() }.toFeed() })
     }
 
-    /** The playlist that Deezer fills with the liked tracks. The extension does not mark it: its name does, in the library of the account. */
+    /**
+     * The playlist that Deezer fills with the liked tracks. The extension does not mark it: its name does, in the library
+     * of the account. Some accounts do not have it there: [LikedTracks] then makes one from the tab with these tracks.
+     */
     suspend fun loved(extension: MusicExtension): Playlist? = extension.getIf<LibraryFeedClient, Playlist?> {
         val feed = loadLibraryFeed()
-        val tab = feed.notSortTabs.find { it.id == "playlists" } ?: return@getIf null
-        val playlists = feed.getPagedData(tab).pagedData.loadPage(null).data.mapNotNull { (it as? Shelf.Item)?.media as? Playlist }
+        val tab = feed.notSortTabs.find { it.id == "playlists" }
+        val playlists = tab?.let { feed.getPagedData(it).pagedData.loadPage(null).data }.orEmpty().mapNotNull { (it as? Shelf.Item)?.media as? Playlist }
         val named = playlists.filter { isLoved(it, null) }
         named.find { it.isEditable } ?: named.firstOrNull() ?: playlists.find { it.isEditable && PlaylistCovers.isFavourites(it.title) }
+            ?: LikedTracks.playlist().takeIf { LikedTracks.isIn(feed) }
     }.getOrNull()
 
-    private fun isLoved(item: Any, loved: Playlist?) = item is Playlist && (if (loved != null) item.id == loved.id else item.title.plain() in LOVED)
+    private fun isLoved(item: Any, loved: Playlist?) = item is Playlist && (if (loved != null && !LikedTracks.owns(loved)) item.id == loved.id else item.title.plain() in LOVED || LikedTracks.owns(item))
 
     private fun isFollowed(title: String) = title.plain() in FOLLOWED
 

@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.components
 
 import coil3.Bitmap
+import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.platform.mosaicJpeg
 import dev.echodesktop.app.platform.readable
 import dev.echodesktop.app.platform.imageContext
@@ -57,7 +58,7 @@ object PlaylistCovers {
     @Composable
     fun coverOf(extensionId: String?, item: EchoMediaItem, small: Boolean = false): ImageHolder? {
         if (item !is Playlist) return MissingCovers.coverOf(item)
-        if (extensionId == null || folder == null || isFavourites(item.title)) return item.cover
+        if (extensionId == null || folder == null || isFavourites(item.title) || LikedTracks.owns(item)) return item.cover
         val key = remember(extensionId, item.id, item.cover) { key(extensionId, item) }
         LaunchedEffect(key) { look(key, extensionId, item) }
         return made[key]?.let { if (small) it.first else it.second } ?: item.cover
@@ -135,6 +136,18 @@ object PlaylistCovers {
         val colour = pixels.first { it and 0xF0F0F0 == most }
         fun near(a: Int, b: Int) = (0..16 step 8).all { abs((a shr it and 0xFF) - (b shr it and 0xFF)) <= 20 }
         return pixels.count { near(it, colour) } >= pixels.size * PLAIN_SHARE
+    }
+
+    /** The heart of the liked tracks, for a service that does not give their playlist. */
+    internal fun liked(): ImageHolder? {
+        val file = File(folder ?: return null, "liked.png")
+        return runCatching {
+            if (!file.isFile) {
+                file.parentFile.mkdirs()
+                AtomicFiles.write(file, PlaylistCovers::class.java.getResourceAsStream("/liked.png")!!.use { it.readBytes() })
+            }
+            file.holder()
+        }.onFailure { log.warn("No cover for the liked tracks: {}", it.toString()) }.getOrNull()
     }
 
     /** The playlist of liked tracks has a picture of its own, a heart on a plain colour. */

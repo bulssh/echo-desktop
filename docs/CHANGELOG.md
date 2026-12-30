@@ -9,6 +9,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
 
 ### Corrigé
+- **Titres aimés de Deezer (Android)** : ils sont en premier dans « Playlists suivies » même quand l'extension ne donne pas la playlist qui les contient ; Echo la compose alors avec l'onglet des titres de la bibliothèque.
 - **Mises à jour des extensions** : Echo retient la dernière version publiée, et non la première de la liste de GitHub, qui n'est pas toujours dans l'ordre. Il pouvait proposer une version plus ancienne (Spotify) ou ne rien voir derrière une préversion sans fichier (Genius).
 
 ## [0.13.0](releases/v0.13.0.md)

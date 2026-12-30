@@ -7,6 +7,7 @@ import dev.echodesktop.app.platform.decodeSound
 import dev.echodesktop.app.platform.createMediaControls
 import dev.echodesktop.app.platform.createEngine
 import dev.echodesktop.app.platform.createBrowser
+import dev.echodesktop.app.LikedTracks.playlistTracks
 import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.core.AppConfig
@@ -256,7 +257,7 @@ class AppContainer(
         return when (item) {
             is Track -> listOf(item)
             is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadWhole().orEmpty() }.getOrThrow()
-            is Playlist -> ext.getAs<PlaylistClient, List<Track>> { loadTracks(loadPlaylist(item)).loadWhole() }.getOrThrow()
+            is Playlist -> ext.playlistTracks(item).getOrThrow()
             else -> throw IllegalArgumentException("This item cannot be downloaded")
         }
     }

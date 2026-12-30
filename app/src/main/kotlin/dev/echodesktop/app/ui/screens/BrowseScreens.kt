@@ -2,6 +2,7 @@ package dev.echodesktop.app.ui.screens
 
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.ui.LocalPageRoom
 import dev.echodesktop.app.platform.IS_DESKTOP
@@ -314,7 +315,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     var tracks by remember(item) { mutableStateOf<List<Track>?>(null) }
     var reload by remember(item) { mutableStateOf(0) }
     LaunchedEffect(item, reload, actions.navigator.refreshes) {
-        val full = when (item) {
+        val full = if (LikedTracks.owns(item)) item else when (item) {
             is Album -> extension.getIf<AlbumClient, EchoMediaItem> { loadAlbum(item) }
             is Playlist -> extension.getIf<PlaylistClient, EchoMediaItem> { loadPlaylist(item) }
             is Artist -> extension.getIf<ArtistClient, EchoMediaItem> { loadArtist(item) }
@@ -327,7 +328,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     val state = remember(item) {
         FeedState<Shelf>(scope) {
             val current = loaded
-            val feed = when (current) {
+            val feed = if (LikedTracks.owns(current)) null else when (current) {
                 is Album -> extension.getIf<AlbumClient, Feed<Shelf>?> { loadFeed(current) }.getOrThrow()
                 is Playlist -> extension.getIf<PlaylistClient, Feed<Shelf>?> { loadFeed(current) }.getOrThrow()
                 is Artist -> extension.getIf<ArtistClient, Feed<Shelf>> { loadFeed(current) }.getOrThrow()
@@ -469,7 +470,7 @@ private fun playlistTrackActions(
 
 @Composable
 private fun FollowButton(extension: MusicExtension, item: EchoMediaItem, actions: AppActions) {
-    if (actions.client(extension.id) !is FollowClient) return
+    if (LikedTracks.owns(item) || actions.client(extension.id) !is FollowClient) return
     val scope = rememberCoroutineScope()
     var following by remember(item) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(item) { following = extension.getAs<FollowClient, Boolean> { isFollowing(item) }.getOrNull() }
