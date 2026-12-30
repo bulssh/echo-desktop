@@ -1,49 +1,93 @@
 package dev.echodesktop.extensions
 
+import dev.brahmkshatriya.echo.common.models.Album
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.echodesktop.core.lyrics.BetterLyricsWords
 import dev.echodesktop.core.lyrics.LrclibWords
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
- * Report only: which of a few well-known songs the lyrics databases time word by word. No text is
+ * Report only: which of some well-known songs the lyrics databases time word by word, and what it costs. No text is
  * printed. Runs in the CI job that has an open network, with [RealExtensionsCompatTest].
  */
 class RealWordTimesTest {
-    private val songs = listOf(
-        track("Blinding Lights", "The Weeknd", 200), track("Bohemian Rhapsody", "Queen", 354), track("bad guy", "Billie Eilish", 194),
-        track("Alors on danse", "Stromae", 206), track("Formidable", "Stromae", 214), track("La Vie en rose", "Édith Piaf", 187),
-        track("DESPECHÁ", "ROSALÍA", 157), track("アイドル", "YOASOBI", 213), track("Get Lucky", "Daft Punk", 369), track("Jolene", "Dolly Parton", 161),
+    private val songs = mapOf(
+        "French, old" to listOf(
+            "La Vie en rose" to "Édith Piaf", "La Bohème" to "Charles Aznavour", "Ne me quitte pas" to "Jacques Brel", "Les Champs-Élysées" to "Joe Dassin",
+            "Que je t'aime" to "Johnny Hallyday", "Il est cinq heures, Paris s'éveille" to "Jacques Dutronc", "Voyage, voyage" to "Desireless", "Je te promets" to "Johnny Hallyday",
+            "L'Aigle noir" to "Barbara", "Et si tu n'existais pas" to "Joe Dassin", "La Javanaise" to "Serge Gainsbourg", "Mistral gagnant" to "Renaud", "Foule sentimentale" to "Alain Souchon",
+        ),
+        "French, recent" to listOf(
+            "Alors on danse" to "Stromae", "Formidable" to "Stromae", "Je veux" to "Zaz", "Dernière danse" to "Indila", "Balance ton quoi" to "Angèle",
+            "Djadja" to "Aya Nakamura", "Basique" to "Orelsan", "Avenir" to "Louane",
+            "Papaoutai" to "Stromae", "Sur ma route" to "Black M", "Bruxelles je t'aime" to "Angèle", "Andalouse" to "Kendji Girac", "Ramenez la coupe à la maison" to "Vegedream",
+        ),
+        "English" to listOf(
+            "Blinding Lights" to "The Weeknd", "Bohemian Rhapsody" to "Queen", "bad guy" to "Billie Eilish", "Get Lucky" to "Daft Punk", "Jolene" to "Dolly Parton",
+            "Wonderwall" to "Oasis", "Lose Yourself" to "Eminem", "Dreams" to "Fleetwood Mac",
+        ),
+        "Others" to listOf(
+            "DESPECHÁ" to "ROSALÍA", "Despacito" to "Luis Fonsi", "アイドル" to "YOASOBI", "99 Luftballons" to "Nena", "Volare" to "Domenico Modugno", "La camisa negra" to "Juanes", "Lemon" to "米津玄師", "Dragostea Din Tei" to "O-Zone",
+        ),
     )
-
-    private fun track(title: String, artist: String, seconds: Long) = Track(title, title, artists = listOf(Artist(artist, artist)), duration = seconds * 1000)
 
     @Test
     fun `sources of word times`() {
         assumeTrue(System.getenv("ECHO_REAL_EXTENSIONS_DIR") != null, "ECHO_REAL_EXTENSIONS_DIR not set")
         val http = OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build()
         val codes = mutableListOf<Int>()
+        var bytes = 0
         val get: suspend (String) -> String? = { url ->
+            Thread.sleep(PAUSE_MS) // The databases are free: stay well under what they allow.
             http.newCall(Request.Builder().url(url).header("User-Agent", "EchoDesktop/test").build()).execute().use { r ->
                 codes += r.code
-                if (r.isSuccessful) r.body.string() else null
+                if (r.isSuccessful) r.body.string().also { bytes += it.length } else null
             }
         }
-        for (service in listOf(BetterLyricsWords(get), LrclibWords(get))) for (song in songs) {
-            codes.clear()
-            val found = runCatching { runBlocking { service.find(song, song.duration) } }
-            val words = found.getOrNull()?.words
-            println("WORDS ${service.name}, ${song.title}: $codes " + when {
-                found.isFailure -> found.exceptionOrNull().toString().take(150)
-                words == null -> "nothing"
-                else -> "${words.size} lines, ${words.sumOf { it.size }} words, first at ${words.first().first().startTime} ms"
-            })
+        val services = listOf(LrclibWords(get), BetterLyricsWords(get))
+        for ((kind, list) in songs) {
+            val had = IntArray(services.size)
+            var exact = 0
+            var any = 0
+            for ((title, artist) in list) {
+                val known = runCatching { runBlocking { catalogue(title, artist, get) } }.getOrNull()
+                val seconds = known?.first
+                val song = Track(title, title, artists = listOf(Artist(artist, artist)), duration = seconds?.let { it * 1000 }, album = known?.second?.let { Album(it, it) })
+                val report = services.mapIndexed { i, service ->
+                    codes.clear(); bytes = 0
+                    val found = runCatching { runBlocking { service.find(song, song.duration) } }
+                    val words = found.getOrNull()?.words
+                    if (words != null) { had[i]++; if (i == 0 && codes.size == 1) exact++ }
+                    words to "${service.name} $codes ${bytes / 1024} KB: " + (found.exceptionOrNull()?.toString()?.take(100) ?: words?.let { "${it.size} lines, ${it.sumOf { line -> line.size }} words" } ?: "nothing")
+                }
+                if (report.any { it.first != null }) any++
+                println("WORDS $title, $seconds s | " + report.joinToString(" | ") { it.second })
+            }
+            println("WORDS TOTAL $kind, ${list.size} songs: LRCLIB $exact with the first entry, ${had[0]} with the others; Better Lyrics ${had[1]}; together $any")
         }
     }
+
+    /** Length and album of the song in the public catalogue of Deezer. */
+    private suspend fun catalogue(title: String, artist: String, get: suspend (String) -> String?): Pair<Long, String>? =
+        listOf("artist:\"$artist\" track:\"$title\"", "$artist $title").firstNotNullOfOrNull { question ->
+            val answer = get("https://api.deezer.com/search?limit=1&q=" + encoded(question)) ?: return@firstNotNullOfOrNull null
+            val first = Json.parseToJsonElement(answer).jsonObject["data"]?.jsonArray?.firstOrNull()?.jsonObject ?: return@firstNotNullOfOrNull null
+            first.getValue("duration").jsonPrimitive.long to first.getValue("album").jsonObject.getValue("title").jsonPrimitive.content
+        }
+
+    private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8)
+
+    private companion object { const val PAUSE_MS = 700L }
 }

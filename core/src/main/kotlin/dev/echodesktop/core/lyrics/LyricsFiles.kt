@@ -187,7 +187,9 @@ object LrcFiles {
 /** A service asked for the times of the words when the lyrics extensions only have those of the lines. */
 interface WordSource {
     val name: String
-    suspend fun find(track: Track, durationMs: Long?): FoundLyrics?
+
+    /** Its lyrics with the times of the words. A service that has several for the track gives the first that [suits]. */
+    suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean = { true }): FoundLyrics?
 
     /** Its lyrics for this very title and artist, even with the times of the lines only. */
     suspend fun lines(track: Track, durationMs: Long?): FoundLyrics? = null
@@ -283,24 +285,44 @@ object LyricsFetcher {
     }
 
     /**
-     * Lyrics of [track] with the times of the words, when [found] only has those of the lines: from the
+     * Lyrics of [track] with the times of the words, when [found] only has those of the lines or none at all: from the
      * [services], then from the other [sources]. Null when nobody has them, or only for another version of the song.
+     * A text without times also takes those of the lines.
      */
     private suspend fun withWords(
         found: FoundLyrics, sources: List<Extension<*>>, services: List<WordSource>, extensionId: String, track: Track,
         durationMs: Long?, asked: MutableMap<String, Answer?>,
     ): FoundLyrics? {
-        if (!found.timed || found.words != null) return null
-        fun FoundLyrics?.suits() = this?.words != null && sameVersion(found.lines, lines)
+        if (found.words != null) return null
+        fun FoundLyrics.fits() = when {
+            !timed -> false
+            // Without times to compare, only the text tells that it is the same song.
+            !found.timed -> LyricsCompare.sameSong(found.lines, lines) == true
+            else -> sameVersion(found.lines, lines) && commonLines(found.lines, lines).isNotEmpty()
+        }
+        fun FoundLyrics?.suits() = this?.words != null && fits()
+        var best: FoundLyrics? = null
         for (service in services) {
-            val answer = asking(service) { find(track, durationMs) }
-            answer?.checked(durationMs)?.takeIf { it.suits() && commonLines(found.lines, it.lines).isNotEmpty() }?.let { log.info("Word times from {}", service.name); return it }
+            val answer = asking(service) { find(track, durationMs) { it.checked(durationMs).suits() } }?.checked(durationMs)?.takeIf { it.suits() } ?: continue
+            if (best == null || answer.wordShare() > best.wordShare()) best = answer
+            // The next service is only asked when words are missing.
+            if (best.wordShare() >= ENOUGH_WORDS) break
+        }
+        best?.let { log.info("Word times from {}", it.source); return it }
+        if (!found.timed) for (service in services) {
+            asking(service) { lines(track, durationMs) }?.checked(durationMs)?.takeIf { it.fits() }?.let { log.info("Line times from {}", service.name); return it }
         }
         for (ext in sources) {
             if (ext.name == found.source) continue
             searchOnce(asked, ext, extensionId, track, durationMs)?.takeIf { it.fits }?.found?.takeIf { it.suits() }?.let { return it }
         }
         return null
+    }
+
+    /** Share of the lines of several words that have a time for each of them. */
+    private fun FoundLyrics.wordShare(): Float {
+        val long = lines.indices.filter { WordTimes.count(lines[it].text) > 1 }
+        return if (long.isEmpty()) 1f else long.count { (words?.getOrNull(it)?.size ?: 0) > 1 }.toFloat() / long.size
     }
 
     /** False when the lines that both have are sung at other moments. */
@@ -320,6 +342,7 @@ object LyricsFetcher {
     }
 
     private const val MIN_COMMON_LINES = 3
+    private const val ENOUGH_WORDS = 0.9f
     private const val MAX_GAP_MS = 1_500L
 
     private class Answer(val found: FoundLyrics, val fits: Boolean)

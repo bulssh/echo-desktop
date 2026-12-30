@@ -17,9 +17,13 @@ object WordTimes {
         val spans = lines.mapIndexed { i, line -> span(line, lines.getOrNull(i + 1)) }
         val pace = pace(chunks, spans)
         return lines.mapIndexed { i, line ->
-            known?.getOrNull(i)?.takeIf { it.isNotEmpty() } ?: estimate(chunks[i], line.startTime, spans[i], pace)
+            // A line given in one piece would light up at once.
+            known?.getOrNull(i)?.takeIf { it.size > 1 || (it.size == 1 && chunks[i].size <= 1) } ?: estimate(chunks[i], line.startTime, spans[i], pace)
         }
     }
+
+    /** How many words [text] has, or characters in the scripts written without spaces. */
+    internal fun count(text: String): Int = split(text).size
 
     private class Chunk(val text: String, val weight: Float, val pause: Float)
 

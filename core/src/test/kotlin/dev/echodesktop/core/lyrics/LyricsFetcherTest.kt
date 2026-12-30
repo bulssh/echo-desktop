@@ -167,7 +167,7 @@ class LyricsFetcherTest {
 
     private class Service(val answer: () -> FoundLyrics?) : WordSource {
         override val name = "service"
-        override suspend fun find(track: Track, durationMs: Long?) = answer()
+        override suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean) = answer()
     }
 
     @Test
@@ -179,6 +179,21 @@ class LyricsFetcherTest {
         assertEquals("service", words(found, lines, service = service)?.source)
         assertEquals(null, words(found, lines, service = Service { error("offline") }))
         assertEquals(null, words(fetch(FakeLyrics(listOf(sung(1_000)))), service = Service { error("not asked") }))
+    }
+
+    @Test
+    fun `the services are compared, and the next is asked only when words are missing`() = runBlocking {
+        val found = fetch(FakeLyrics(listOf(timed(1_000, 2_000))))!!
+        val whole = sung(1_000, 2_000)
+        val partial = whole.toWords()!!.mapIndexed { i, line -> if (i == 0) line else listOf(Lyrics.Item("line at 2000", 2_000, 3_000)) }
+        fun service(called: String, words: List<List<Lyrics.Item>>) = object : WordSource {
+            override val name = called
+            override suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean) = FoundLyrics(called, whole.toLines(), words)
+        }
+        suspend fun best(vararg services: WordSource) = LyricsFetcher.improve(found, emptyList(), services.toList(), "music", Track("t", "Song"), 200_000)?.source
+        val refused = Service { error("not asked") }
+        assertEquals("whole", best(service("partial", partial), service("whole", whole.toWords()!!), refused))
+        assertEquals("partial", best(service("partial", partial), refused))
     }
 
     @Test
@@ -242,7 +257,7 @@ class LyricsFetcherTest {
     fun `the right words in time are preferred to the right words alone`() {
         val service = object : WordSource {
             override val name = "service"
-            override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? = null
+            override suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean): FoundLyrics? = null
             override suspend fun lines(track: Track, durationMs: Long?) = FoundLyrics(name, synced(rightText).toLines())
         }
         val found = shown(synced(otherText), Named(Lyrics.Simple(rightText), "Marin"), service)
@@ -250,6 +265,20 @@ class LyricsFetcherTest {
         assertTrue(found.timed)
         // No extension names the artist: a service asked for this very artist is enough.
         assertEquals("service", shown(synced(otherText), Named(Lyrics.Simple(rightText), "exact"), service).source)
+    }
+
+    @Test
+    fun `a text without times takes those of a service for the same song only`() {
+        val plain = FoundLyrics("Texts", rightText.lines().map { Lyrics.Item(it, -1, -1) }, sure = true)
+        fun service(words: String?, lines: String?) = object : WordSource {
+            override val name = "service"
+            private fun found(text: String, withWords: Boolean) = synced(text).toLines().let { all -> FoundLyrics(name, all, if (withWords) all.map { listOf(it) } else null) }
+            override suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean) = words?.let { found(it, true) }
+            override suspend fun lines(track: Track, durationMs: Long?) = lines?.let { found(it, false) }
+        }
+        assertTrue(words(plain, service = service(rightText, null))?.words != null)
+        assertEquals(true, words(plain, service = service(null, rightText))?.timed)
+        assertEquals(null, words(plain, service = service(otherText, otherText)))
     }
 
     @Test

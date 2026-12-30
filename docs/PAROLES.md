@@ -9,6 +9,19 @@ Style Material 3. D'où viennent les temps des mots, dans l'ordre :
 | Fichier téléchargé ou local, sans temps des mots | **écoute de la voix sur l'ordinateur**, sans aucun serveur |
 | Écoute impossible (écriture non latine, plus de 15 min, modèles absents, économie d'énergie) | estimation d'après les syllabes (`WordTimes`) |
 
+## Fournisseurs des temps des mots
+
+Seuls le titre, l'artiste, l'album et la durée sont envoyés, une fois par morceau, quand les paroles trouvées n'ont pas de temps pour les mots. De 1 à 10 petites requêtes, 15 à 60 Ko en général.
+
+1. **Better Lyrics** : question exacte, puis plus large. Sans clé, seuls les titres déjà connus de son cache répondent.
+2. **LRCLIB** : la fiche exacte. La même chanson y est souvent plusieurs fois et seules certaines fiches ont les mots : à défaut, Echo lit la liste légère du titre (`/api/v2/search`, encore en bêta), puis la même avec l'album si elle est pleine (20 fiches), et ouvre au plus trois fiches de même longueur à 2,5 s près, en commençant par la plus proche.
+
+La réponse retenue doit tomber sur les mêmes lignes au même moment que les paroles affichées (`sameVersion`), ou avoir le même texte si celles-ci n'ont aucun temps (Genius) : ces paroles gagnent alors aussi les temps des lignes. Si le premier service n'a les mots que d'une partie des lignes, le second est interrogé et la réponse la plus complète est gardée. Une ligne donnée d'un seul bloc est estimée mot par mot.
+
+Mesure du 30/12/2026 sur 42 chansons connues (`RealWordTimesTest`, 26 françaises) : Better Lyrics 30, LRCLIB 22 avec la seule fiche exacte et 27 avec les autres fiches, les deux ensemble 34 (81 %). Les autres fiches de LRCLIB servent surtout quand Better Lyrics ne répond pas : dans cet échantillon, il avait déjà ces 5 titres.
+
+Écartés : **Unison** (base ouverte ; 4 titres sur 42, aucun des 8 manquants), **KuGou** par Better Lyrics (lignes seulement), **AMLL TTML DB** (3 500 titres, surtout chinois et japonais), et les relais qui servent les paroles d'Apple Music, Musixmatch, Spotify ou Deezer par des accès privés.
+
 Aucune parole pour les radios. Sur une vidéo YouTube Music, seules les paroles déjà synchronisées par une source sont montrées (`FoundLyrics.isReliable`) ; un texte sans temps y est écarté, sauf s'il est choisi à la main. Une vidéo a parfois une introduction, des scènes ou des coupures que la chanson n'a pas. YouTube Music fait correspondre les deux montages, mais ne donne pas cette table sans compte ; l'écoute seule laisse des lignes non placées. Une vidéo se reconnaît à sa pochette (`i.ytimg.com`) et à l'absence d'album (`PlayerUiState.isVideoClip`), car l'extension annonce le type « Song » pour tout.
 
 ## Paroles d'une autre chanson

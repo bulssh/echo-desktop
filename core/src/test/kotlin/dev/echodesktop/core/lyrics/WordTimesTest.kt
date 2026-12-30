@@ -60,4 +60,13 @@ class WordTimesTest {
         assertNull(WordTimes.complete(listOf(Lyrics.Item("text", -1, -1)), null))
         assertTrue(WordTimes.complete(lines(0L to "♪", 5_000L to "a"), null)!![0].isEmpty())
     }
+
+    @Test
+    fun `a line given in one piece by a source is still estimated word by word`() {
+        val lines = listOf(Lyrics.Item("three small words", 1_000, 4_000), Lyrics.Item("Alone", 5_000, 6_000))
+        val known = listOf(listOf(lines[0]), listOf(Lyrics.Item("Alone", 5_200, 5_900)))
+        val words = WordTimes.complete(lines, known)!!
+        assertEquals(3, words[0].size)
+        assertEquals(5_200, words[1].single().startTime)
+    }
 }

@@ -77,7 +77,7 @@ object QrcText {
 class BetterLyricsWords(private val get: suspend (url: String) -> String?) : WordSource {
     override val name = "Better Lyrics"
 
-    override suspend fun find(track: Track, durationMs: Long?): FoundLyrics? {
+    override suspend fun find(track: Track, durationMs: Long?, suits: (FoundLyrics) -> Boolean): FoundLyrics? {
         val artists = track.artists.map { it.name }.filter { it.isNotBlank() }
         val artist = artists.firstOrNull() ?: return null
         val seconds = durationMs?.takeIf { it > 0 }?.let { "&d=${(it + 500) / 1000}" }.orEmpty()
