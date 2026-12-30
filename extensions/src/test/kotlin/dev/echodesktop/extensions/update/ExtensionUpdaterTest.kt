@@ -58,6 +58,28 @@ class ExtensionUpdaterTest {
     }
 
     @Test
+    fun `the last published release counts, whatever the order of the list`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val api = server.url("/repos/a/b/releases").toString()
+            fun release(tag: String, published: String, file: String = "a.eapk", trial: Boolean = false) =
+                """{"tag_name":"$tag","published_at":"$published","prerelease":$trial,"assets":[{"name":"$file","browser_download_url":"${server.url("/$tag/a.eapk")}"}]}"""
+            fun answer(vararg releases: String) = server.enqueue(MockResponse.Builder().body(releases.joinToString(",", "[", "]")).build())
+            val old = release("old", "2026-11-06T05:29:00Z")
+            val new = release("new", "2026-11-06T05:44:00Z")
+            answer(old, new)
+            assertNull(updater.findUpdate(api, "new"))
+            answer(old, new)
+            assertEquals("new", updater.findUpdate(api, "old")?.version)
+            // Trial versions come after, and one without a file for Echo hides nothing.
+            answer(release("nightly", "2026-12-01T00:00:00Z", file = "a.other", trial = true), release("beta", "2026-12-02T00:00:00Z", trial = true), new)
+            assertEquals("new", updater.latest(api)?.version)
+            answer(release("nightly", "2026-12-03T00:00:00Z", file = "a.other", trial = true), release("beta", "2026-12-02T00:00:00Z", trial = true))
+            assertEquals("beta", updater.latest(api)?.version)
+        }
+    }
+
+    @Test
     fun `hostile responses fail cleanly`() = runBlocking {
         MockWebServer().use { server ->
             server.start()

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,21 +50,29 @@ class ExtensionUpdater(
         val api = toReleasesApi(url)
             ?: url.takeIf { allowHttp && isLocal(it) && "/releases" in it }
             ?: return directLink(url)
-        val releases = getJson(api)
-        val release = when (releases) {
-            is JsonArray -> releases.firstOrNull { !(it.jsonObject["draft"]?.jsonPrimitive?.content.toBoolean()) }?.jsonObject
-            is JsonObject -> releases
-            else -> null
-        } ?: return null
-        val version = release["tag_name"]?.jsonPrimitive?.content ?: return null
-        val assets = release["assets"]?.jsonArray.orEmpty().map { it.jsonObject }
-            .filter { it["name"]?.jsonPrimitive?.content.orEmpty().endsWith(".eapk", true) }
-        val asset = pickAsset(assets.map { it["name"]!!.jsonPrimitive.content }, abis) ?: return null
-        val obj = assets.first { it["name"]!!.jsonPrimitive.content == asset }
-        val download = obj["browser_download_url"]?.jsonPrimitive?.content ?: return null
-        check(download)
-        return RemoteExtension(version, asset, download, obj["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: -1)
+        val releases = when (val answer = getJson(api)) {
+            is JsonArray -> answer.map { it.jsonObject }.filter { !it.flag("draft") }
+            is JsonObject -> listOf(answer)
+            else -> emptyList()
+        }
+        // GitHub's list is not always in the order of publication, and starts with trial versions that may have no
+        // file for Echo: the last published one counts, a trial version only when there is nothing else.
+        return releases.sortedByDescending { it.text("published_at").orEmpty() }.sortedBy { it.flag("prerelease") }
+            .firstNotNullOfOrNull(::extensionOf)
     }
+
+    private fun extensionOf(release: JsonObject): RemoteExtension? {
+        val version = release.text("tag_name") ?: return null
+        val assets = release["assets"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it.text("name").orEmpty().endsWith(".eapk", true) }
+        val asset = pickAsset(assets.map { it.text("name")!! }, abis) ?: return null
+        val obj = assets.first { it.text("name") == asset }
+        val download = obj.text("browser_download_url") ?: return null
+        check(download)
+        return RemoteExtension(version, asset, download, obj.text("size")?.toLongOrNull() ?: -1)
+    }
+
+    private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.contentOrNull
+    private fun JsonObject.flag(name: String) = text(name).toBoolean()
 
     /** Parses an extension repository list (array of entries with an update URL). */
     suspend fun repository(url: String): List<RepoEntry> {
