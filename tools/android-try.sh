@@ -5,7 +5,7 @@ set -u
 APK=$1 OUT=$2 APP=dev.echodesktop.android
 mkdir -p "$OUT"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1"; }
-# Touches the first element whose text or description is $1. A slow machine can cover Echo with "Pixel Launcher isn't responding".
+# Touches the first element whose text or description is $1 ("Name…": starts with it; "<field>": a text field). A slow machine can cover Echo with "Pixel Launcher isn't responding".
 tap() {
   touch_named "$1" && return
   grep -q "responding" "$OUT/ui.xml" 2>/dev/null || return 1
@@ -23,7 +23,9 @@ import xml.etree.ElementTree as E
 try: root = E.parse(sys.argv[1]).getroot()
 except Exception: sys.exit()
 for n in root.iter('node'):
-    if sys.argv[2] in (n.get('text'), n.get('content-desc')):
+    names, want = (n.get('text') or '', n.get('content-desc') or ''), sys.argv[2]
+    found = n.get('class', '').endswith('EditText') if want == '<field>' else any(x.startswith(want[:-1]) for x in names) if want.endswith('…') else want in names
+    if found:
         a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
         print((a + c) // 2, (b + d) // 2); break
 P
@@ -32,7 +34,13 @@ P
   adb shell input tap $at; echo "touched $1"
 }
 alive() { adb shell pidof $APP >/dev/null || { echo "ECHO IS NOT RUNNING ($1)"; FAILED=1; }; }
+# The keyboard must be $1 (true or false) on screen.
+keyboard() {
+  local is; is=$(adb shell dumpsys input_method | grep -oE "mInputShown=(true|false)" | head -1)
+  echo "keyboard $2: $is"; [ "$is" = "mInputShown=$1" ] || { echo "WRONG KEYBOARD ($2)"; FAILED=1; }
+}
 FAILED=0
+adb shell settings put secure show_ime_with_hard_keyboard 1
 # Not a word about the other applications of a slow machine.
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c
@@ -56,9 +64,11 @@ up() { adb shell input swipe 540 1500 540 "${1:-700}" 300; sleep 2; }
 open_echo() { adb shell am start -W -n $APP/dev.echodesktop.app.MainActivity >/dev/null; sleep "${1:-3}"; }
 open_echo 4; shot 01-start
 sleep 14; shot 02-home; alive start
-tap Search; sleep 3; shot 03-search
-# The first one closes the keyboard, the second the page.
-adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; open_echo
+# The tab leaves the keyboard closed, the field opens it, a search closes it, and the way back keeps it closed.
+tap Search; sleep 3; shot 03-search; keyboard false "on the tab"
+tap "<field>"; sleep 3; keyboard true "in the field"
+adb shell input text demo; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 5; shot 03-search-done; keyboard false "after a search"
+tap Library; sleep 2; tap Search; sleep 3; keyboard false "back on the tab"
 tap Library; sleep 3; shot 03-library; tap "Available offline"; sleep 6; shot 04-offline
 tap Home; sleep 3; tap "Demo song 21"; sleep 6; alive playing; shot 04-playing
 pause; sleep 2; shot 05-home; up 1200; shot 05-home-moved; up; shot 05-home-scrolled
@@ -86,7 +96,9 @@ alive settings
 tap "Two bubbles"
 # The usual extensions, which Echo fetched by itself since the start.
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap Extensions; sleep 3
-tap Notifications; sleep 2; shot 17-notices; adb shell input keyevent KEYCODE_BACK; sleep 1
+shot 17-extensions-list
+# A notice leads to the page it is about.
+adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Notifications; sleep 2; shot 17-notices; tap "Installed…"; sleep 3; shot 17-notice-touched
 shot 17-extensions
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Unified; sleep 3; shot 17-sources
 if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension; adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
