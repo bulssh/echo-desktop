@@ -49,7 +49,25 @@ class StreamProxy(
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
 
     private sealed interface Route { val key: String? }
-    private data class RawRoute(val provider: Streamable.InputProvider, override val key: String?) : Route
+    private class RawRoute(val provider: Streamable.InputProvider, override val key: String?) : Route {
+        /** Of the whole file, once it is known. */
+        @Volatile private var size = 0L
+
+        /**
+         * The stream from [start], and the size of the whole file or a value below 1. Extensions give what is left from
+         * [start], as the player of Android wants it, and others the size of the file: only at the very start is it the same.
+         */
+        fun read(start: Long, length: Long, known: Long?): Pair<InputStream, Long> = runBlocking {
+            val (stream, given) = provider.provide(start, length)
+            when {
+                start == 0L && length < 0 -> size = given
+                // What is kept on disk may be of another file: its size is only believed when the source agrees.
+                known != null && (given == known || given == known - start) -> size = known
+                size <= 0 || known != null -> size = provider.provide(0, -1).let { (whole, all) -> whole.close(); all }
+            }
+            stream to size
+        }
+    }
     private data class HttpRoute(val request: NetworkRequest, override val key: String?) : Route
 
     /** What another route keeps on disk, piece after piece: nothing is asked to the source. */
@@ -226,9 +244,9 @@ class StreamProxy(
         val route = routes[token] ?: return response.empty(404)
         val key = route.key
         if (route is FollowRoute) return serveFollowed(request, response, token, (cache ?: return response.empty(404)).entry(route.key))
-        if (cache != null && key != null && cache.isEnabled && serveKept(request, response, cache, cache.entry(key)) { open(route, it) }) return
+        if (cache != null && key != null && cache.isEnabled && serveKept(request, response, cache, cache.entry(key)) { start, known -> open(route, start, known) }) return
         when (route) {
-            is RawRoute -> serveRaw(request, response, route.provider)
+            is RawRoute -> serveRaw(request, response, route)
             is HttpRoute -> serveHttp(request, response, route.request)
             is FollowRoute -> Unit
         }
@@ -274,9 +292,9 @@ class StreamProxy(
     }
 
     /** Null when the source cannot start at any position or does not tell its length: it is then not kept. */
-    private fun open(route: Route, start: Long): Upstream? = when (route) {
+    private fun open(route: Route, start: Long, known: Long?): Upstream? = when (route) {
         is RawRoute -> {
-            val (stream, total) = runBlocking { route.provider.provide(start, -1) }
+            val (stream, total) = route.read(start, -1, known)
             if (total > 0) Upstream(stream, StreamCache.Info(total, null), stream) else { stream.close(); null }
         }
         is FollowRoute -> null
@@ -301,11 +319,11 @@ class StreamProxy(
      * Answers with the pieces kept on disk and asks the source only for the others, which are kept in
      * turn. False when this stream cannot be kept: nothing has been sent yet.
      */
-    private fun serveKept(request: ClientRequest, response: Response, cache: StreamCache, entry: StreamCache.Entry, open: (Long) -> Upstream?): Boolean {
+    private fun serveKept(request: ClientRequest, response: Response, cache: StreamCache, entry: StreamCache.Entry, open: (Long, Long?) -> Upstream?): Boolean {
         val range = Range.parse(request.header("Range"))
         val start = range?.start ?: 0L
         val known = entry.info()
-        val first = if (known == null) open(start) ?: return false else null
+        val first = if (known == null) open(start, null) ?: return false else null
         val info = known ?: first!!.info
         if (first != null && !cache.accepts(info.total)) {
             first.close()
@@ -334,7 +352,7 @@ class StreamProxy(
 
     /** One answer made of kept and downloaded pieces. */
     private inner class KeptCopy(
-        private val entry: StreamCache.Entry, private val info: StreamCache.Info, private val open: (Long) -> Upstream?, private var upstream: Upstream?,
+        private val entry: StreamCache.Entry, private val info: StreamCache.Info, private val open: (Long, Long?) -> Upstream?, private var upstream: Upstream?,
     ) : AutoCloseable {
         private var attempt = 0
         private val buffer = ByteArray(64 * 1024)
@@ -385,7 +403,7 @@ class StreamProxy(
         }
 
         private fun source(position: Long): Upstream = upstream ?: run {
-            val opened = open(position) ?: throw IOException("The source no longer answers")
+            val opened = open(position, info.total) ?: throw IOException("The source no longer answers")
             if (opened.info.total != info.total) {
                 opened.close()
                 entry.delete()
@@ -411,11 +429,11 @@ class StreamProxy(
         }
     }
 
-    private fun serveRaw(request: ClientRequest, response: Response, provider: Streamable.InputProvider) {
+    private fun serveRaw(request: ClientRequest, response: Response, route: RawRoute) {
         val range = Range.parse(request.header("Range"))
         val start = range?.start ?: 0L
         val requested = range?.end?.let { it - start + 1 } ?: -1L
-        val (stream, total) = runBlocking { provider.provide(start, requested) }
+        val (stream, total) = route.read(start, requested, null)
         stream.use { input ->
             val headers = linkedMapOf("Accept-Ranges" to "bytes", "Content-Type" to "application/octet-stream")
             val length = when {

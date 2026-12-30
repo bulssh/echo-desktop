@@ -58,6 +58,43 @@ class StreamCacheTest {
 
     private fun MockWebServer.request() = NetworkRequest(url("/song").toString())
 
+    /** As extensions do for Android: what is left from the position is given, not the size of the file. The first stream breaks after [cutAt]. */
+    private fun left(cutAt: Int = Int.MAX_VALUE) = Streamable.InputProvider { position, _ ->
+        asked += "$position"
+        val rest = song.copyOfRange(position.toInt(), song.size).inputStream()
+        val stream = if (position > 0) rest else object : java.io.FilterInputStream(rest) {
+            private var given = 0
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (given >= cutAt) throw java.io.IOException("cut")
+                return super.read(b, off, minOf(len, cutAt - given)).also { given += it }
+            }
+        }
+        stream to song.size - position
+    }
+
+    @Test
+    fun `a decoded stream cut near its end goes on to the end`() {
+        StreamProxy(cache = cache).use { proxy ->
+            assertContentEquals(song, get(proxy.register(left(cutAt = 3_000_000), "a")).second)
+            // The address changed and a piece is missing on disk: it is still the same file.
+            cache.entry("a").delete()
+            val (code, part) = get(proxy.register(left(), "a"), "bytes=3000000-")
+            assertEquals(206, code)
+            assertContentEquals(song.copyOfRange(3_000_000, song.size), part)
+        }
+        // A jump into the song, before and after its middle.
+        cache.entry("a").delete()
+        StreamProxy(cache = cache).use { proxy ->
+            val url = proxy.register(left(), "a")
+            get(url, "bytes=0-1000")
+            for (position in listOf(1_600_000, 2_900_000)) assertContentEquals(song.copyOfRange(position, song.size), get(url, "bytes=$position-").second)
+            assertContentEquals(song, get(url).second)
+        }
+        StreamProxy().use { proxy ->
+            assertContentEquals(song.copyOfRange(3_000_000, song.size), get(proxy.register(left()), "bytes=3000000-").second)
+        }
+    }
+
     @Test
     fun `a track heard once is played again without the server`() {
         val server = server()

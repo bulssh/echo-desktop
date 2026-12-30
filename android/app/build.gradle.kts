@@ -16,7 +16,10 @@ android {
     namespace = "dev.echodesktop.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
-        applicationId = "dev.echodesktop.android"
+        // With a name of its own, a trial is installed beside the application: -Pandroid.beside=Essai
+        val beside = providers.gradleProperty("android.beside").orNull
+        applicationId = "dev.echodesktop.android" + beside?.let { ".${it.lowercase()}" }.orEmpty()
+        manifestPlaceholders["label"] = if (beside == null) "@string/app_name" else "Echo $beside"
         minSdk = 26
         targetSdk = 36
         versionCode = build
