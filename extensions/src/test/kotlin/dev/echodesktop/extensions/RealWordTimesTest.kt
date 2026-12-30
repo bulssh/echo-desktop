@@ -7,7 +7,6 @@ import dev.echodesktop.core.lyrics.BetterLyricsWords
 import dev.echodesktop.core.lyrics.LrclibWords
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -74,7 +73,7 @@ class RealWordTimesTest {
                     words to "${service.name} $codes ${bytes / 1024} KB: " + (found.exceptionOrNull()?.toString()?.take(100) ?: words?.let { "${it.size} lines, ${it.sumOf { line -> line.size }} words" } ?: "nothing")
                 }
                 if (report.any { it.first != null }) any++
-                println("WORDS $title, $seconds s | " + report.joinToString(" | ") { it.second } + " | " + unison(song, get) + " | " + kugou(song, get))
+                println("WORDS $title, $seconds s | " + report.joinToString(" | ") { it.second })
             }
             println("WORDS TOTAL $kind, ${list.size} songs: LRCLIB $exact with the first entry, ${had[0]} with the others; Better Lyrics ${had[1]}; together $any")
         }
@@ -87,22 +86,6 @@ class RealWordTimesTest {
             val first = Json.parseToJsonElement(answer).jsonObject["data"]?.jsonArray?.firstOrNull()?.jsonObject ?: return@firstNotNullOfOrNull null
             first.getValue("duration").jsonPrimitive.long to first.getValue("album").jsonObject.getValue("title").jsonPrimitive.content
         }
-
-    /** Not used by the application: what the KuGou part of Better Lyrics answers. */
-    private fun kugou(song: Track, get: suspend (String) -> String?): String = runCatching {
-        val page = runBlocking { get("https://api.betterlyrics.org/kugou/getLyrics?s=${encoded(song.title)}&a=${encoded(song.artists.first().name)}&d=${(song.duration ?: 0) / 1000}") } ?: return "KuGou: nothing"
-        val fields = Json.parseToJsonElement(page).jsonObject
-        val text = (fields["lyrics"] as? JsonPrimitive)?.content.orEmpty()
-        "KuGou: ${fields.keys}, words ${Regex("""<\d+,\d+""").containsMatchIn(text)}"
-    }.getOrElse { "KuGou: ${it.toString().take(80)}" }
-
-    /** Not used by the application: what the Unison database would add. */
-    private fun unison(song: Track, get: suspend (String) -> String?): String = runCatching {
-        val seconds = song.duration?.let { "&duration=${it / 1000}" }.orEmpty()
-        val page = runBlocking { get("https://unison.betterlyrics.org/lyrics?song=${encoded(song.title)}&artist=${encoded(song.artists.first().name)}$seconds") } ?: return "Unison: nothing"
-        val data = Json.parseToJsonElement(page).jsonObject["data"]?.jsonObject ?: return "Unison: no data"
-        "Unison: " + listOf("format", "syncType").joinToString { (data[it] as? JsonPrimitive)?.content.orEmpty() }
-    }.getOrElse { "Unison: ${it.toString().take(80)}" }
 
     private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8)
 

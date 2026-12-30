@@ -321,7 +321,7 @@ object LyricsFetcher {
 
     /** Share of the lines of several words that have a time for each of them. */
     private fun FoundLyrics.wordShare(): Float {
-        val long = lines.indices.filter { lines[it].text.trim().any(Char::isWhitespace) }
+        val long = lines.indices.filter { WordTimes.count(lines[it].text) > 1 }
         return if (long.isEmpty()) 1f else long.count { (words?.getOrNull(it)?.size ?: 0) > 1 }.toFloat() / long.size
     }
 
