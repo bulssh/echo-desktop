@@ -9,6 +9,8 @@ import dev.brahmkshatriya.echo.common.clients.TrackerMarkClient
 import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.brahmkshatriya.echo.common.models.Message
+import dev.brahmkshatriya.echo.common.models.Radio
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.models.TrackDetails
@@ -365,6 +367,11 @@ class PlayerController(
     fun startRadio(extensionId: String, item: EchoMediaItem, context: EchoMediaItem? = null) = scope.launch {
         commandEvent("radio", item.title)
         val tracks = loadRadio(extensionId, item, context) ?: return@launch
+        if (tracks.isEmpty()) {
+            log.warn("Radio without a track from {}", extensionId)
+            events.messages.emit(Message("Nothing here yet"))
+            return@launch
+        }
         play(extensionId, tracks, 0, item)
     }
 
@@ -372,11 +379,12 @@ class PlayerController(
         val extension = musicExtension(extensionId) ?: return null
         _state.update { it.copy(radioLoading = true) }
         val result = extension.getAs<RadioClient, List<Track>> {
-            val radio = radio(item, context)
+            // A radio is played as it is: not every extension can make one from another one.
+            val radio = item as? Radio ?: radio(item, context)
             loadTracks(loadRadio(radio)).loadWhole(WholeList.MAX_MIX)
         }
         _state.update { it.copy(radioLoading = false) }
-        return result.getOrElse { events.errors.emit(it); null }?.takeIf { it.isNotEmpty() }
+        return result.getOrElse { events.errors.emit(it); null }
     }
 
     // ---- TrackMix -----------------------------------------------------------------------------

@@ -1,10 +1,13 @@
 package dev.echodesktop.app.ui
 
+import dev.brahmkshatriya.echo.common.clients.RadioClient
+import dev.brahmkshatriya.echo.common.models.Radio
 import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.LikedTracks.playlistTracks
 import dev.echodesktop.app.RadioSearch
 import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
+import dev.echodesktop.core.extensions.WholeList
 import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.i18n.tr
@@ -99,12 +102,18 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
 
     fun open(extensionId: String, item: EchoMediaItem) {
         if (item is Track) playTracks(extensionId, listOf(item), 0, null)
+        // A mix without a page of its own (Flow and the moods of Deezer): a touch plays it.
+        else if (item is Radio) requirePlayer()?.startRadio(extensionId, item)
         else navigator.open(Screen.Media(extensionId, item))
     }
 
     /** Loads every track of a list item (album, playlist) and plays it. */
     fun playItem(extensionId: String, item: EchoMediaItem, shuffle: Boolean = false, mode: QueueMode = QueueMode.Replace) {
         scope.launch {
+            if (item is Radio && mode == QueueMode.Replace && !shuffle) {
+                requirePlayer()?.startRadio(extensionId, item)
+                return@launch
+            }
             val tracks = loadTracks(extensionId, item) ?: return@launch
             when (mode) {
                 QueueMode.Replace -> playTracks(extensionId, tracks, 0, item, shuffle)
@@ -122,6 +131,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             is Track -> Result.success(listOf(item))
             is Album -> ext.getAs<AlbumClient, List<Track>> { loadTracks(loadAlbum(item))?.loadWhole().orEmpty() }
             is Playlist -> ext.playlistTracks(item)
+            is Radio -> ext.getAs<RadioClient, List<Track>> { loadTracks(loadRadio(item)).loadWhole(WholeList.MAX_MIX) }
             // Artist: the tracks of the first page of the artist feed (top tracks first), else a radio.
             is Artist -> ext.getAs<ArtistClient, List<Track>> {
                 val feed = loadFeed(loadArtist(item))
@@ -139,7 +149,6 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                 }
                 tracks
             }
-            else -> return null
         }
         return result.getOrElse { container.events.errors.emit(it); null }
     }

@@ -81,10 +81,10 @@ class PlayerControllerTest {
 
     /** Same extension with a radio (only for the TrackMix tests: a radio also continues at the end of the queue). */
     private inner class FakeRadioMusic : FakeMusic(emptyList()), RadioClient {
-        override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?) = Radio("r-${item.id}", "Radio")
+        override suspend fun radio(item: EchoMediaItem, context: EchoMediaItem?) = if (item is Radio) error("no radio from a radio") else Radio("r-${item.id}", "Radio")
         override suspend fun loadRadio(radio: Radio) = radio
         override suspend fun loadTracks(radio: Radio): Feed<Track> =
-            (1..30).map { Track("mix$it", "Mix $it", artists = listOf(Artist("ar${it % 6}", "Artist ${it % 6}"))) }.toFeed()
+            if (radio.id == "empty") emptyList<Track>().toFeed() else (1..30).map { Track("mix$it", "Mix $it", artists = listOf(Artist("ar${it % 6}", "Artist ${it % 6}"))) }.toFeed()
     }
 
     private open inner class FakeMusic(private val chapters: List<Chapter>) : ExtensionClient, TrackClient, TrackChapterClient {
@@ -483,6 +483,33 @@ class PlayerControllerTest {
         engine.state.value = engine.state.value.copy(isIdle = true)
         engine.send(EngineEvent.Ended)
         waitUntil { engine.state.value.isPaused }
+    }
+
+    @Test
+    fun `a mix from the home page plays its own tracks`() {
+        val engine = FakeEngine()
+        val (player, _) = controller(engine, radio = true)
+        val flow = Radio("flow", "Flow")
+        player.startRadio("music", flow)
+        waitUntil { engine.loaded.size == 1 }
+        assertEquals(30, player.state.value.items.size)
+        assertEquals("mix1", player.state.value.current?.track?.id)
+        // The mix stays the context, so that it goes on after its last track.
+        assertEquals("flow", player.state.value.current?.context?.id)
+    }
+
+    @Test
+    fun `an empty mix is said and keeps the queue`() {
+        val engine = FakeEngine()
+        val (player, events) = controller(engine, radio = true)
+        val said = java.util.concurrent.CopyOnWriteArrayList<String>()
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { events.messages.collect { said += it.message } }
+        player.play("music", listOf(Track("a", "A")))
+        waitUntil { engine.loaded.size == 1 }
+        player.startRadio("music", Radio("empty", "Flow"))
+        waitUntil { said.isNotEmpty() }
+        assertEquals("a", player.state.value.current?.track?.id)
+        assertEquals(1, player.state.value.items.size)
     }
 
     private fun FakeEngine.played() = loaded.map { it.url.substringAfterLast("s-") }
