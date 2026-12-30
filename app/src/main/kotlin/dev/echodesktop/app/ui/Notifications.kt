@@ -63,6 +63,8 @@ data class Notice(
     val title: String,
     val detail: String,
     val action: Pair<String, () -> Unit>? = null,
+    /** Leads to the page that it is about. */
+    val open: (() -> Unit)? = null,
 )
 
 /** Errors and messages: a short toast at the top right, then kept in the bell's list. */
@@ -76,8 +78,14 @@ object NotificationCenter {
     /** The list of notifications is on screen: it already shows what the brief message says. */
     var listed by mutableStateOf(false)
 
-    fun post(error: Boolean, title: String, detail: String, action: Pair<String, () -> Unit>? = null) {
-        val notice = Notice(next++, LocalTime.now(), error, title, detail, action)
+    /** A report without a page, touched while it was brief: the list opens on its details. */
+    var detailed by mutableStateOf<Long?>(null)
+
+    /** Closes what covers the bell. */
+    var uncover: () -> Unit = {}
+
+    fun post(error: Boolean, title: String, detail: String, action: Pair<String, () -> Unit>? = null, open: (() -> Unit)? = null) {
+        val notice = Notice(next++, LocalTime.now(), error, title, detail, action, open)
         items.add(0, notice)
         while (items.size > MAX) items.removeAt(items.lastIndex)
         unread++
@@ -100,6 +108,8 @@ fun NotificationBell() {
         NotificationCenter.listed = open
         onDispose { NotificationCenter.listed = false }
     }
+    LaunchedEffect(NotificationCenter.detailed) { if (NotificationCenter.detailed != null) { open = true; NotificationCenter.unread = 0 } }
+    LaunchedEffect(open) { if (!open && NotificationCenter.detailed != null) NotificationCenter.detailed = null }
     val colors = MaterialTheme.colorScheme
     Box {
         Box {
@@ -120,7 +130,7 @@ fun NotificationBell() {
                 Text(tr("No notifications"), color = colors.onSurfaceVariant, modifier = Modifier.padding(14.dp))
             } else {
                 LazyColumn(Modifier.heightIn(max = 460.dp).width(420.dp)) {
-                    items(NotificationCenter.items, key = { it.id }) { NoticeRow(it) }
+                    items(NotificationCenter.items, key = { it.id }) { NoticeRow(it) { open = false } }
                 }
             }
         }
@@ -128,11 +138,11 @@ fun NotificationBell() {
 }
 
 @Composable
-private fun NoticeRow(n: Notice) {
+private fun NoticeRow(n: Notice, onLeave: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(n.id == NotificationCenter.detailed) }
     val card = if (Look.material3) Modifier.padding(horizontal = 12.dp, vertical = 4.dp).clip(Corners.Card).background(colors.surfaceContainerHighest) else Modifier
-    Column(card.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = if (Look.material3) 12.dp else 8.dp)) {
+    Column(card.fillMaxWidth().clickable { if (n.open != null) { onLeave(); n.open.invoke() } else expanded = !expanded }.padding(horizontal = 14.dp, vertical = if (Look.material3) 12.dp else 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 8.dp)) {
             if (Look.material3) Box(
                 Modifier.size(36.dp).clip(Shapes3.Cookie9).background(if (n.error) colors.errorContainer else colors.primaryContainer), contentAlignment = Alignment.Center,
@@ -141,15 +151,19 @@ private fun NoticeRow(n: Notice) {
             } else Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
             Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = if (IS_DESKTOP) 1 else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(n.time.format(clock), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
+            if (n.open != null) Icon(LineIcons.Right, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
         }
         if (n.detail.isNotBlank()) {
-            SelectionContainer {
+            // Text that can be selected keeps the touches for itself: here they lead to the page.
+            Selectable(n.open == null || expanded) {
                 Text(
                     n.detail, fontSize = TextSize.Detail, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
                     maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (Look.material3) 48.dp else 23.dp, top = 3.dp),
                 )
             }
         }
+        // The touch leads to the page: the details have their own button.
+        if (n.open != null && !expanded && n.detail.isNotBlank()) TextButton(onClick = { expanded = true }, Modifier.padding(start = 36.dp)) { Text(tr("Show details")) }
         if (expanded) {
             Row(Modifier.padding(start = 15.dp)) {
                 TextButton(onClick = { copyText("${n.time.format(clock)} ${n.title}\n${n.detail}") }) { Text(tr("Copy")) }
@@ -159,14 +173,23 @@ private fun NoticeRow(n: Notice) {
     }
 }
 
+@Composable
+private fun Selectable(enabled: Boolean, content: @Composable () -> Unit) = if (enabled) SelectionContainer(content = content) else content()
+
 /** Brief message: on a light bar over the pages of a computer, in the greys of the theme on a phone, where white dazzles. */
 @Composable
 private fun ExpressiveToast(n: Notice) {
     val colors = MaterialTheme.colorScheme
     val back = if (IS_DESKTOP) colors.inverseSurface else colors.surfaceContainerHighest
     val ink = if (IS_DESKTOP) colors.inverseOnSurface else colors.onSurface
+    val touch: (() -> Unit)? = when {
+        IS_DESKTOP -> null
+        n.open != null -> ({ NotificationCenter.toast = null; n.open.invoke() })
+        n.detail.isNotBlank() -> ({ NotificationCenter.toast = null; NotificationCenter.uncover(); NotificationCenter.detailed = n.id })
+        else -> null
+    }
     Row(
-        Modifier.width(380.dp).shadow(8.dp, Corners.Item).clip(Corners.Item).background(back).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.width(380.dp).shadow(8.dp, Corners.Item).clip(Corners.Item).background(back).then(if (touch == null) Modifier else Modifier.clickable(onClick = touch)).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (n.error) Icon(LineIcons.Alert, null, Modifier.size(20.dp), tint = ink)

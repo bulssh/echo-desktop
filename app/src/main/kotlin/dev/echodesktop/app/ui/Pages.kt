@@ -22,6 +22,7 @@ import dev.echodesktop.app.ui.screens.MediaScreen
 import dev.echodesktop.app.ui.screens.NoExtension
 import dev.echodesktop.app.ui.screens.SearchScreen
 import dev.echodesktop.app.ui.screens.SettingsScreen
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.core.telemetry.Telemetry
 
 // What the window of the desktop and the screen of the phone have in common.
@@ -50,9 +51,14 @@ fun keepLyricsFor(container: AppContainer): (java.io.File) -> Boolean = { file -
 
 /** Sends the messages and the errors of the application to the notifications. */
 @Composable
-internal fun ShowReports(container: AppContainer, navigator: Navigator) {
+internal fun ShowReports(container: AppContainer, navigator: Navigator, /** What covers the pages, closed before one is opened. */ uncover: () -> Unit = {}) {
+    // On a phone, a touch on the report itself leads to its page.
+    fun open(screen: Screen?): (() -> Unit)? = if (IS_DESKTOP || screen == null) null else ({ uncover(); navigator.open(screen) })
+    LaunchedEffect(Unit) { NotificationCenter.uncover = uncover }
     LaunchedEffect(Unit) {
-        container.events.messages.collect { NotificationCenter.post(false, dev.echodesktop.app.i18n.I18n.message(it.message), "") }
+        container.events.messages.collect { 
+            NotificationCenter.post(false, dev.echodesktop.app.i18n.I18n.message(it.message), "", open = open(container.events.subjectOf(it)?.let(ReportTarget::of)))
+        }
     }
     LaunchedEffect(Unit) {
         container.events.errors.collect { e ->
@@ -64,7 +70,8 @@ internal fun ShowReports(container: AppContainer, navigator: Navigator) {
             NotificationCenter.post(
                 true, tr(friendlyTitle(e)),
                 dev.echodesktop.app.ui.components.errorText(e).take(300) + "\n\n" + NotificationCenter.describe(e),
-                action = login?.let { l -> tr("Log in") to { navigator.open(Screen.Login(l.type, l.id)); Unit } },
+                action = login?.let { l -> tr("Log in") to { uncover(); navigator.open(Screen.Login(l.type, l.id)); Unit } },
+                open = open(ReportTarget.of(e, container.events.subjectOf(e))),
             )
         }
     }

@@ -148,6 +148,7 @@ internal val French: Map<String, String> = mapOf(
     "Run" to "Lancer",
     "Save / remove from library" to "Ajouter / retirer de la bibliothèque",
     "See all" to "Tout voir",
+    "Show details" to "Afficher les détails",
     "Shuffle" to "Aléatoire",
     "Skip silence" to "Sauter les silences",
     "Sleep timer" to "Minuterie de sommeil",

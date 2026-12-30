@@ -147,7 +147,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
         LocalLoginHandler provides { m -> navigator.open(Screen.Login(m.type, m.id)) },
         LocalSignedIn provides { m -> signedIn[m.type to m.id] != null },
     ) {
-        ShowReports(container, navigator)
+        ShowReports(container, navigator) { actions.fullScreen.value = false; actions.nowPlayingOpen.value = false }
         DialogHost(container, actions)
         Frame(container, navigator, actions, themeStore, searchHistory)
     }

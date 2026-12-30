@@ -838,7 +838,7 @@ class PlayerController(
         }
         // Shown under the title: the play button no longer spins on a track that cannot play.
         setFor(item) { it.copy(isLoading = false, error = message) }
-        events.errors.emit(error ?: Exception(message))
+        events.fail(error ?: Exception(message), AppEvents.Subject.Item(item.extensionId, item.track))
         consecutiveErrors = if (message == lastErrorMessage) consecutiveErrors + 1 else 1
         lastErrorMessage = message
         if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {

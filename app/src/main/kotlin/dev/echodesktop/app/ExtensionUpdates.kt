@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
 import java.io.File
+import dev.echodesktop.core.AppEvents.Subject
 import java.util.UUID
 
 /** Checks installed extensions for updates and installs extensions from links. */
@@ -46,10 +47,10 @@ class ExtensionUpdates(private val container: AppContainer) {
                 val url = ext.metadata.updateUrl ?: return@forEach
                 runCatching { updater.findUpdate(url, ext.metadata.version) }
                     .onSuccess { r -> if (r != null) found[ext.id] = r }
-                    .onFailure { if (!quiet) container.events.errors.emit(IllegalStateException("${ext.name}: ${it.message}", it)) }
+                    .onFailure { if (!quiet) container.events.fail(IllegalStateException("${ext.name}: ${it.message}", it), Subject.OneExtension(ext.type, ext.id)) }
             }
             _available.value = found
-            if (found.isNotEmpty()) container.events.messages.emit(Message("Extension updates available: ${found.size}"))
+            if (found.isNotEmpty()) container.events.tell(Message("Extension updates available: ${found.size}"), Subject.Extensions)
             else if (!quiet) container.events.messages.emit(Message("Extensions are up to date"))
         } finally {
             checking.value = false
