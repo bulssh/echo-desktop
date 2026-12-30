@@ -3,6 +3,7 @@ package dev.echodesktop.app.ui.screens
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import dev.echodesktop.app.LikedTracks
+import dev.echodesktop.app.RadioSearch
 import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.ui.LocalPageRoom
 import dev.echodesktop.app.platform.IS_DESKTOP
@@ -260,7 +261,11 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             }
         } else {
             val scope = rememberCoroutineScope()
-            val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow() } }
+            val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) {
+                // Countries, categories and stations together, as in the field of its pages.
+                if (extension.id == RadioSearch.EXTENSION) actions.searchWhole(extension.id, q).getOrThrow().toFeed()
+                else extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed(q) }.getOrThrow()
+            } }
             LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
             FeedView(state, extension.id, actions, currentTrackId, header = { PageTitle(tr("Results for “{}”", q)) })
         }
@@ -359,6 +364,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     }
                     if (loaded.isRadioSupported) ActionButton(LineIcons.Radio, tr("Radio")) { actions.actionsFor(extension.id, loaded).find { it.label == tr("Start radio") }?.run?.invoke() }
                     FollowButton(extension, loaded, actions)
+                    PinButton(extension.id, loaded, actions)
                     val current = loaded
                     if (current is Playlist && current.isEditable && actions.client(extension.id) is PlaylistEditClient) {
                         val fixed = dev.echodesktop.app.builtin.LocalPlaylists.isFixed(current) // The liked tracks.
@@ -466,6 +472,13 @@ private fun playlistTrackActions(
         if (index > 0) add(ItemAction(tr("Move up")) { edit { moveTrackInPlaylist(item, tracks, index, index - 1) } })
         if (index < tracks.lastIndex) add(ItemAction(tr("Move down")) { edit { moveTrackInPlaylist(item, tracks, index, index + 1) } })
     }
+}
+
+/** Keeps the page in front on the home page. */
+@Composable
+private fun PinButton(extensionId: String, item: EchoMediaItem, actions: AppActions) {
+    val pinned = rememberPins(actions).any { it.extensionId == extensionId && it.item.id == item.id && it.item::class == item::class }
+    ActionButton(if (pinned) LineIcons.PinFilled else LineIcons.Pin, tr(if (pinned) "Unpin from the home page" else "Pin to the home page")) { actions.togglePin(extensionId, item) }
 }
 
 @Composable

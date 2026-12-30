@@ -74,6 +74,8 @@ object LineIcons {
     val Edit = icon("edit", "M4 20h4L19 9l-4-4L4 16zM13 7l4 4")
     val Image = icon("image", "M4 5h16v14H4zm0 11 5-5 4 4 2-2 5 5", circle(15.5f, 9.5f, 1.5f))
     val Trash = icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6")
+    val Pin = icon("pin", "M12 17v5M9 10.8a2 2 0 0 1-1.1 1.7l-1.8 1A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-1A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z")
+    val PinFilled = icon("pin-filled", "M12 17v5M9 10.8a2 2 0 0 1-1.1 1.7l-1.8 1A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-1A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z", filled = true)
     val Cloud = icon("cloud", "M7 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13 1.4A4.5 4.5 0 0 1 18 18z")
 
     /** Path data of a circle, for the icons drawn with circles. */

@@ -94,13 +94,13 @@ fun FeedView(
     alreadyListed: Set<String> = emptySet(),
     /** Name of the source, for a page that can be long: it gets a search field if Echo keeps the favourites of the source. */
     searchIn: String? = null,
-    /** On the home page: the favourites kept by Echo come first. */
+    /** On the home page: what is pinned, then the favourites kept by Echo, come first. */
     showFavourites: Boolean = false,
     search: PageSearch = remember(state) { PageSearch() },
 ) {
     val own = rememberOwnFavourites(extensionId, actions)
+    val pins = if (showFavourites) rememberPins(actions) else emptyList()
     SearchWhileTyping(search, extensionId, searchIn != null && own?.tracks != null, actions)
-    val elsewhere = tr("Everywhere in {}", searchIn.orEmpty())
     val listState = rememberLazyListState()
     val nearEnd by remember {
         derivedStateOf {
@@ -110,7 +110,7 @@ fun FeedView(
     }
     LaunchedEffect(nearEnd, state.items.size) { if (nearEnd) state.loadMore() }
 
-    val shown = remember(state, search, elsewhere) { derivedStateOf { search.results(state.items, elsewhere) } }
+    val shown = remember(state, search) { derivedStateOf { search.results(state.items) } }
     val trackItemsState = remember(shown) {
         derivedStateOf { shown.value.filterIsInstance<Shelf.Item>().mapNotNull { it.media as? Track } }
     }
@@ -125,6 +125,7 @@ fun FeedView(
             if (above != null) item("above") { above() }
             if (header != null) item("header") { header() }
             if (searchable) item("search") { PageSearchField(search, searchIn.orEmpty(), Modifier.padding(start = PageMargin, end = PageMargin, top = if (showFavourites && Look.material3) 12.dp else 0.dp, bottom = 12.dp)) }
+            if (pins.isNotEmpty() && !search.active) item("pins") { PinnedRow(pins, actions) }
             val favourites = own?.tracks.orEmpty()
             if (showFavourites && favourites.isNotEmpty() && !search.active) item("favourites") { FavouritesRow(favourites, extensionId, actions) }
             extraItems?.invoke(this)

@@ -91,19 +91,25 @@ class PageSearch {
     var query: String
         get() = input.text.toString()
         set(value) { input.setTextAndPlaceCursorAtEnd(value) }
-    var found by mutableStateOf<List<Track>>(emptyList())
+    var found by mutableStateOf<List<Shelf>>(emptyList())
     var searching by mutableStateOf(false)
     var error by mutableStateOf<Throwable?>(null)
 
     val active: Boolean get() = query.isNotBlank()
 
-    /** [shelves] of the page that match, then the tracks found elsewhere in the source. */
-    fun results(shelves: List<Shelf>, elsewhere: String): List<Shelf> {
+    /** [shelves] of the page that match, then what was found elsewhere in the source. */
+    fun results(shelves: List<Shelf>): List<Shelf> {
         if (!active) return shelves
         val here = ShelfFilter(query).apply(shelves)
-        val listed = ShelfFilter.tracks(here).mapTo(HashSet()) { it.id }
-        val more = found.filter { it.id !in listed }
-        return if (more.isEmpty()) here else here + Shelf.Lists.Tracks("page-search", elsewhere, more, type = Shelf.Lists.Type.Grid)
+        val tracks = ShelfFilter.tracks(here).mapTo(HashSet()) { it.id }
+        val categories = here.flatMap { if (it is Shelf.Lists.Categories) it.list else listOfNotNull(it as? Shelf.Category) }.mapTo(HashSet()) { it.id }
+        return here + found.mapNotNull { shelf ->
+            when (shelf) {
+                is Shelf.Lists.Tracks -> shelf.copy(list = shelf.list.filter { it.id !in tracks }).takeIf { it.list.isNotEmpty() }
+                is Shelf.Lists.Categories -> shelf.copy(list = shelf.list.filter { it.id !in categories }).takeIf { it.list.isNotEmpty() }
+                else -> shelf
+            }
+        }
     }
 }
 
@@ -116,7 +122,7 @@ fun SearchWhileTyping(search: PageSearch, extensionId: String, enabled: Boolean,
         search.searching = enabled && query.length >= 2
         if (!search.searching) { search.found = emptyList(); return@LaunchedEffect }
         delay(400) // Not one request per letter.
-        actions.searchTracks(extensionId, query).onSuccess { search.found = it }.onFailure { search.found = emptyList(); search.error = it }
+        actions.searchWhole(extensionId, query).onSuccess { search.found = it }.onFailure { search.found = emptyList(); search.error = it }
         search.searching = false
     }
 }

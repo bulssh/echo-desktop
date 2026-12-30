@@ -641,4 +641,9 @@ internal val French: Map<String, String> = mapOf(
     "On air now" to "En ce moment",
     "No song announced" to "Aucun titre annoncé",
     "Find another station" to "Trouver une autre station",
+    "Countries" to "Pays",
+    "Categories" to "Catégories",
+    "Pinned" to "Épinglés",
+    "Pin to the home page" to "Épingler à l'accueil",
+    "Unpin from the home page" to "Retirer de l'accueil",
 )

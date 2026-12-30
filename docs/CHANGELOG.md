@@ -7,6 +7,8 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Nouveau
 - **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
+- **Épingler à l'accueil** : une playlist, un mix, un album, un artiste ou une station s'épingle depuis son menu ou sa page. Les pochettes épinglées sont en haut de l'accueil, tous services réunis.
+- **Recherche de radios** : le champ de Radio Browser trouve ensemble les pays, les catégories et les stations. Une catégorie et un pays se combinent (« jazz france »), et les pays se cherchent aussi dans la langue de l'interface.
 
 ### Corrigé
 - **Titres aimés de Deezer (Android)** : ils sont en premier dans « Playlists suivies » même quand l'extension ne donne pas la playlist qui les contient ; Echo la compose alors avec l'onglet des titres de la bibliothèque.

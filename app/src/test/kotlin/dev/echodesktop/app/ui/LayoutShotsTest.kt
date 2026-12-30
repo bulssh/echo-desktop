@@ -374,6 +374,8 @@ class LayoutShotsTest {
         Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
         shot(out, "radio-library-empty", 1280, 800, failures, app)
         SampleRadio.stations.filterIndexed { i, _ -> i % 5 == 0 }.forEach { container.favourites.set(SampleRadio.ID, it, true) }
+        container.pins.set(SampleRadio.ID, SampleRadio.stations[1], true)
+        container.pins.set(dev.echodesktop.app.builtin.OfflineExtension.ID, dev.echodesktop.app.LikedTracks.playlist(), true)
         val list = Screen.FeedPage(SampleRadio.ID, "Jazz", SampleRadio.all())
         for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
             store.setMode(mode)

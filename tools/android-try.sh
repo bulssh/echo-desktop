@@ -31,7 +31,7 @@ for n in root.iter('node'):
 P
 )
   if [ -z "$at" ]; then echo "NOT FOUND: $1"; return 1; fi
-  adb shell input tap $at; echo "touched $1"
+  if [ -n "${HOLD:-}" ]; then adb shell input swipe $at $at 900; echo "held $1"; else adb shell input tap $at; echo "touched $1"; fi
 }
 alive() { adb shell pidof $APP >/dev/null || { echo "ECHO IS NOT RUNNING ($1)"; FAILED=1; }; }
 # The keyboard must be $1 (true or false) on screen.
@@ -101,10 +101,16 @@ shot 17-extensions-list
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Notifications; sleep 2; shot 17-notices; tap "Installed…"; sleep 3; shot 17-notice-touched
 shot 17-extensions
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Home; sleep 3; tap Unified; sleep 3; shot 17-sources
-if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension; adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
+if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension
+  # One search for the countries, the categories and the stations.
+  for words in jazz "jazz%sfrance"; do
+    tap "<field>"; sleep 1; adb shell input text "$words"; sleep 7; adb shell input keyevent KEYCODE_BACK; sleep 2; shot "18-radio-${words//%s/-}"; alive "radio search"
+    tap Clear; sleep 2
+  done
+  adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; open_echo; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
 # The page of an album, then its colours in the player.
 for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_echo; tap Home; sleep 3; tap Unified; sleep 3; shot 15-sources; adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects
+HOLD=1 tap "Green album"; sleep 2; shot 19-menu; tap "Pin to the home page"; sleep 2; shot 19-pinned; tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 2; tap Appearance; sleep 2; tap Light; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-light
 adb shell input keyevent KEYCODE_HOME; sleep 5; alive background
 # Last, because some versions keep asking for the code afterwards.

@@ -180,6 +180,7 @@ class AppContainer(
 
     /** Favourites of the sources without likes of their own; encrypted like the other tracks of a service. */
     val favourites = dev.echodesktop.core.library.Favourites(File(paths.database, "playlists/favourites"), cipher)
+    val pins = dev.echodesktop.core.library.Pins(File(paths.database, "playlists/pins.json"), cipher)
 
     val player: PlayerController? = engine?.let {
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites)

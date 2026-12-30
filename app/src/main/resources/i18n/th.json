@@ -605,5 +605,10 @@
 "Songs heard": "เพลงที่ได้ยิน",
 "On air now": "กำลังออกอากาศ",
 "No song announced": "ไม่มีการแจ้งชื่อเพลง",
-"Find another station": "ค้นหาสถานีอื่น"
+"Find another station": "ค้นหาสถานีอื่น",
+"Countries": "ประเทศ",
+"Categories": "หมวดหมู่",
+"Pinned": "ปักหมุดไว้",
+"Pin to the home page": "ปักหมุดที่หน้าแรก",
+"Unpin from the home page": "เลิกปักหมุดจากหน้าแรก"
 }

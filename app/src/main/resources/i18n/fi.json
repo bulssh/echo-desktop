@@ -605,5 +605,10 @@
 "Songs heard": "Kuullut kappaleet",
 "On air now": "Nyt lähetyksessä",
 "No song announced": "Kappaletta ei ilmoitettu",
-"Find another station": "Etsi toinen asema"
+"Find another station": "Etsi toinen asema",
+"Countries": "Maat",
+"Categories": "Luokat",
+"Pinned": "Kiinnitetyt",
+"Pin to the home page": "Kiinnitä kotisivulle",
+"Unpin from the home page": "Irrota kotisivulta"
 }

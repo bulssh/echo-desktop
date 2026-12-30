@@ -1,7 +1,10 @@
 package dev.echodesktop.app.ui
 
 import dev.echodesktop.app.platform.copyText
+import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.LikedTracks.playlistTracks
+import dev.echodesktop.app.RadioSearch
+import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
 import dev.echodesktop.core.extensions.WholeList.loadWhole
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.i18n.tr
@@ -19,6 +22,7 @@ import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
 import dev.brahmkshatriya.echo.common.clients.SaveClient
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
@@ -34,6 +38,7 @@ import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.screens.OwnFavourites
 import dev.echodesktop.core.extensions.ExtensionCalls.getAs
 import dev.echodesktop.core.extensions.ExtensionCalls.getIf
+import dev.echodesktop.core.library.Pin
 import dev.echodesktop.core.library.ShelfFilter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -182,6 +187,9 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         add(ItemAction.Separator)
         if (item !is Track) add(ItemAction(tr("Open"), LineIcons.Expand) { navigator.open(Screen.Media(extensionId, item)) })
         if (item.isRadioSupported) add(ItemAction(tr("Start radio"), LineIcons.Radio) { player?.startRadio(extensionId, item) })
+        add(ItemAction(tr("Pin to the home page"), LineIcons.Pin, liveLabel = { isPinned(extensionId, item)?.let { tr(if (it) "Unpin from the home page" else "Pin to the home page") } }) {
+            togglePin(extensionId, item)
+        })
         if (item is Track) {
             item.album?.let { album -> add(ItemAction(tr("Go to album"), LineIcons.Disc) { navigator.open(Screen.Media(extensionId, album)) }) }
             item.artists.firstOrNull()?.let { artist -> add(ItemAction(tr("Go to artist"), LineIcons.User) { navigator.open(Screen.Media(extensionId, artist)) }) }
@@ -308,6 +316,30 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             .onFailure { container.events.errors.emit(it) }
     }
 
+    /** Null when the pins cannot be read. */
+    suspend fun isPinned(extensionId: String, item: EchoMediaItem): Boolean? =
+        withContext(Dispatchers.IO) { runCatching { container.pins.contains(extensionId, item) }.getOrNull() }
+
+    fun togglePin(extensionId: String, item: EchoMediaItem) = scope.launch {
+        withContext(Dispatchers.IO) { runCatching { !container.pins.contains(extensionId, item).also { container.pins.set(extensionId, item, !it) } } }
+            .onSuccess {
+                Telemetry.preference("pin", it, extensionId, item)
+                // Unpinning is seen where it is done; the row may be on another page when something is pinned.
+                if (it) container.events.messages.emit(Message("${tr("Pinned")}: ${item.title}"))
+            }
+            .onFailure { container.events.errors.emit(it) }
+    }
+
+    /** Tells [onChange] what is pinned, now and at each change, without what comes from an extension that is not there. */
+    suspend fun followPins(onChange: (List<Pin>) -> Unit) {
+        val pins = withContext(Dispatchers.IO) { runCatching { container.pins.all() } }.getOrElse { return container.events.errors.emit(it) }
+        combine(pins, container.extensions.music) { all, extensions ->
+            val there = extensions.mapTo(HashSet()) { it.id }
+            // The picture of the liked tracks is in the cache, which can be emptied: it is made again.
+            all.filter { it.extensionId in there }.map { if (LikedTracks.owns(it.item)) it.copy(item = LikedTracks.playlist()) else it }
+        }.collect { onChange(it) }
+    }
+
     /** Search of the songs heard on the radio, on the music service that knows them. */
     suspend fun songSearch(): SongSearch? {
         val service = container.songService() ?: return null
@@ -319,8 +351,38 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
     }
 
+    private val radioSearch by lazy { RadioSearch(container.http) }
+    /** Read once: the list of the countries does not change while Echo is open. */
+    private var countries: List<Shelf.Category> = emptyList()
+
+    /** What the whole source has for [query]: for Radio Browser its countries, categories and stations together, tracks elsewhere. */
+    suspend fun searchWhole(extensionId: String, query: String): Result<List<Shelf>> {
+        if (extensionId == RadioSearch.EXTENSION) searchRadios(query).onSuccess { return Result.success(it) }
+        return searchTracks(extensionId, query).map { if (it.isEmpty()) emptyList() else listOf(Shelf.Lists.Tracks("page-search", tr("Everywhere in {}", nameOf(extensionId)), it, type = Shelf.Lists.Type.Grid)) }
+    }
+
+    private fun nameOf(extensionId: String) = container.extensions.music.value.find { it.id == extensionId }?.name.orEmpty()
+
+    private suspend fun searchRadios(query: String): Result<List<Shelf>> {
+        val ext = container.extensions.music.value.find { it.id == RadioSearch.EXTENSION } ?: return Result.success(emptyList())
+        if (countries.isEmpty()) countries = ext.getAs<HomeFeedClient, List<Shelf.Category>> {
+            val feed = loadHomeFeed()
+            feed.getPagedData(feed.notSortTabs.firstOrNull()).pagedData.loadPage(null).data
+                .filterIsInstance<Shelf.Lists.Categories>().filter { it.id == RadioSearch.COUNTRIES }.flatMap { it.list }
+        }.getOrDefault(emptyList())
+        return withContext(Dispatchers.Default) {
+            try {
+                Result.success(radioSearch.find(query, countries))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
     /** First page of what the source finds for [query], tracks only; nothing if it cannot search. */
-    suspend fun searchTracks(extensionId: String, query: String): Result<List<Track>> {
+    private suspend fun searchTracks(extensionId: String, query: String): Result<List<Track>> {
         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return Result.success(emptyList())
         return ext.getIf<SearchFeedClient, List<Track>> {
             val feed = loadSearchFeed(query)

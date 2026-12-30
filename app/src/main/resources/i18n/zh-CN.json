@@ -605,5 +605,10 @@
 "Songs heard": "听过的歌曲",
 "On air now": "正在播出",
 "No song announced": "未公布歌曲",
-"Find another station": "查找其他电台"
+"Find another station": "查找其他电台",
+"Countries": "国家",
+"Categories": "类别",
+"Pinned": "已固定",
+"Pin to the home page": "固定到主页",
+"Unpin from the home page": "从主页取消固定"
 }

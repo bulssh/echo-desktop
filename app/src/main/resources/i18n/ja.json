@@ -605,5 +605,10 @@
 "Songs heard": "聴いた曲",
 "On air now": "放送中",
 "No song announced": "曲名の案内なし",
-"Find another station": "別の放送局を探す"
+"Find another station": "別の放送局を探す",
+"Countries": "国",
+"Categories": "カテゴリ",
+"Pinned": "ピン留め",
+"Pin to the home page": "ホームにピン留め",
+"Unpin from the home page": "ホームのピン留めを外す"
 }

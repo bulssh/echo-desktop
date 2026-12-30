@@ -7,7 +7,7 @@ import java.text.Normalizer
 
 /** Keeps what matches a text typed by the user in a page: each word, in any order, whatever the case and the accents. */
 class ShelfFilter(query: String) {
-    private val words = plain(query).split(SPACES).filter { it.isNotEmpty() }
+    private val words = wordsOf(query)
 
     fun matches(text: String): Boolean = plain(text).let { found -> words.all { it in found } }
 
@@ -29,6 +29,9 @@ class ShelfFilter(query: String) {
     companion object {
         private val SPACES = Regex("\\s+")
         private val MARKS = Regex("\\p{M}+")
+
+        /** The words of [text] without their case and accents. */
+        fun wordsOf(text: String): List<String> = plain(text).split(SPACES).filter { it.isNotEmpty() }
 
         private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKD).replace(MARKS, "").lowercase()
 
