@@ -12,6 +12,8 @@ Ce projet part de l'application de [brahmkshatriya](https://github.com/brahmksha
 
 > Projet personnel, **non officiel et non commercial**. Echo Desktop n'héberge aucun contenu et ne fournit aucune extension tierce : comme l'original, c'est un lecteur, et les sources sont des extensions que l'utilisateur installe lui-même. Voir [NOTICE](NOTICE).
 
+Une [application Android](docs/ADR-003-portage-android.md) reprend le même code pour les téléphones ; elle est en cours d'essai.
+
 ## Aperçu
 
 Echo Desktop a deux styles, à choisir dans les Réglages. Une nouvelle installation s'ouvre en Material 3 et propose le choix.
@@ -144,6 +146,7 @@ flowchart LR
 | Dossier | Contenu |
 |---|---|
 | [`app/`](app) | Application Compose Desktop : interface, réglages, extensions intégrées, empaquetage MSI |
+| [`android/`](android) | Application Android : projet Gradle séparé qui reprend le code des autres modules ([docs/ADR-003-portage-android.md](docs/ADR-003-portage-android.md)) |
 | [`core/`](core) | Logique sans interface : file de lecture, TrackMix, téléchargements, réglages chiffrés, historique |
 | [`extensions/`](extensions) | Chargement des `.eapk` : lecture du manifeste, conversion dex → JVM, isolation, couche de compatibilité Android |
 | [`playback/`](playback) | Moteur audio mpv (libmpv par JNA), proxy de flux local, filtres audio |
@@ -171,6 +174,14 @@ Prérequis : JDK 21 (Temurin) et Windows 10/11 x64 pour l'installateur. L'applic
 ```
 
 Le `.msi` est dans `app\build\compose\binaries\main-release\msi\`. L'extension Plex : `.\gradlew :plex-extension:eapk`.
+
+### Construire l'application Android
+
+```powershell
+.\android\gradlew.bat -p android :app:assembleRelease
+```
+
+Il faut le SDK Android 37.1. L'APK, pour Android 8 et plus, est dans `android\build\app\outputs\apk\release\` ; il est signé avec la clé d'essai de l'ordinateur qui le construit.
 
 ### Tests
 

@@ -3,13 +3,27 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## À venir
+## [0.13.0](releases/v0.13.0.md)
+
+### Nouveau
+- **Application Android** : Echo existe maintenant pour les téléphones Android 8 et plus, à partir du même code que la version Windows. Interface Material 3 à trois onglets, lecteur aux couleurs de la pochette, extensions `.eapk`, radios, paroles, égaliseur, téléchargements et commandes sur l'écran verrouillé. Construction et choix techniques : [ADR-003](ADR-003-portage-android.md).
 
 ### Amélioré
 - **Paroles mot par mot** : quand la fiche d'un titre chez LRCLIB n'a pas les heures des mots, Echo cherche les autres fiches du même titre et de la même durée. Les réponses des services sont comparées et la plus complète est gardée. Des paroles sans aucun temps (Genius) prennent ceux d'un service si le texte est le même.
 
 ### Corrigé
-- **Ligne donnée d'un seul bloc** : ses mots s'allument un par un, au lieu de toute la ligne d'un coup.
+- **Titre coupé avant la fin, ou passage au suivant après un saut** : avec les extensions qui livrent elles-mêmes le son, comme Deezer, Echo prenait ce qui restait à lire pour la taille du fichier dès que la lecture reprenait en cours de titre.
+- **Ligne de paroles donnée d'un seul bloc** : ses mots s'allument un par un, au lieu de toute la ligne d'un coup.
+
+## [0.12.6](releases/v0.12.6.md)
+
+### Corrigé
+- **Icône de la zone de notification** : avec le style Material 3, l'icône d'Echo près de l'horloge n'apparaissait pas. Elle était dessinée avant que le moteur graphique soit prêt, et l'échec était gardé jusqu'à la fermeture. Elle ne dépend plus de ce moteur, et un échec est noté dans le journal puis suivi d'un nouvel essai.
+
+## [0.12.5](releases/v0.12.5.md)
+
+### Corrigé
+- **Changement d'écran** : la fenêtre principale gardait sa taille réelle en passant d'un grand écran à un petit, qu'elle couvrait presque entièrement. Elle s'adapte maintenant à l'écran où elle arrive et retrouve sa taille en revenant sur le précédent. Une fenêtre agrandie ou ancrée à un bord n'est pas touchée.
 
 ## [0.12.4](releases/v0.12.4.md)
 

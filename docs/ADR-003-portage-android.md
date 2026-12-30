@@ -23,7 +23,7 @@ L'application Android reprend le code de la version de bureau. `android/` est un
 - Les pages défilent sous les barres : `LocalPageRoom` donne la place à laisser, nulle sur le bureau.
 - Le verre dépoli (`ui/Glass.kt`) redessine la page avec le flou du système à partir d'Android 12 ; avant, la barre est seulement un peu transparente.
 - L'en-tête pendant le défilement a quatre formes, au choix dans le mode développeur (`TopBarStyle`).
-- La notification de lecture n'utilise pas le style multimédia : depuis Android 13, le système dessine lui-même ces cartes, en grand format.
+- La notification de lecture tient sur une ligne : depuis Android 13, le système dessine lui-même les cartes multimédias, en grand format. Exception : sur les téléphones Samsung à partir d'Android 15, le style multimédia est gardé, car il remplit la petite bulle de l'écran verrouillé.
 
 ## Conséquences
 

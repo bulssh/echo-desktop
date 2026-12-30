@@ -61,7 +61,7 @@ android {
 val desktopOnly = listOf(
     "platform/**", "web/JcefWebView.kt", "telemetry/**", "monitor/**", "builtin/LibraryWatcher.kt",
     "AppInfo.kt", "Main.kt", "Startup*.kt", "Splash*.kt", "SingleInstance.kt", "CpuWatch.kt", "LaunchHandler.kt",
-    "ui/App.kt", "ui/FileDrop.kt", "ui/TaskbarControls.kt", "ui/WholeScreen.kt", "ui/WindowsScreen.kt", "ui/WindowsTitleBar.kt",
+    "ui/App.kt", "ui/FileDrop.kt", "ui/ScreenFit.kt", "ui/TaskbarControls.kt", "ui/WholeScreen.kt", "ui/WindowsScreen.kt", "ui/WindowsTitleBar.kt",
     "ui/components/ContextMenu.kt", "ui/components/ResourceMonitor.kt", "ui/components/VinylPictures.kt",
     "ui/m3/FlowerPictures.kt", "ui/m3/TaskbarFlower.kt", "ui/player/MiniPlayer.kt", "ui/player/MiniPlayerWindows.kt",
     "ui/player/ExpressiveMiniStrip.kt", "ui/player/MiniVolume.kt", "ui/screens/Diagnostics*.kt",

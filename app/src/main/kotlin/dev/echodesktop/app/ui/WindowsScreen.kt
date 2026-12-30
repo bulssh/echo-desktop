@@ -25,6 +25,7 @@ object WindowsScreen {
     private const val SAMPLE_HEIGHT = 16
     private const val COPY = 0x00CC0020 // SRCCOPY
     private const val DROP_PIXELS = 3 // COLORONCOLOR: skip pixels instead of blending them
+    private val MOUSE_BUTTONS = 1..2 // VK_LBUTTON, VK_RBUTTON: the main one depends on a setting of Windows.
     private const val INFO_SIZE = 40L // sizeof(BITMAPINFOHEADER)
 
     @Suppress("FunctionName")
@@ -32,6 +33,10 @@ object WindowsScreen {
         fun GetDC(hwnd: Pointer?): Pointer?
         fun ReleaseDC(hwnd: Pointer?, dc: Pointer): Int
         fun GetWindowRect(hwnd: Pointer, rect: IntArray): Int
+        fun GetAsyncKeyState(key: Int): Short
+
+        /** Since Windows 10 version 1903. */
+        fun IsWindowArranged(hwnd: Pointer): Int
     }
 
     @Suppress("FunctionName", "LongParameterList")
@@ -55,6 +60,13 @@ object WindowsScreen {
     private fun <T : Library> load(name: String, type: Class<T>): T? =
         if (!supported) null else runCatching { Native.load(name, type) }
             .onFailure { log.debug("{} unavailable", name, it) }.getOrNull()
+
+    /** Whether a mouse button is down, whatever window it was pressed in: a window is perhaps being moved. */
+    fun isMouseHeld(): Boolean = runCatching { user32?.let { api -> MOUSE_BUTTONS.any { api.GetAsyncKeyState(it) < 0 } } }.getOrNull() ?: false
+
+    /** Whether Windows holds [window] against an edge of the screen, next to others. */
+    fun isSnapped(window: java.awt.Window): Boolean =
+        runCatching { user32?.let { it.IsWindowArranged(Native.getWindowPointer(window)) != 0 } }.getOrNull() ?: false
 
     /** Left, top, right and bottom of [window] in real pixels. */
     private fun bounds(window: java.awt.Window): IntArray? {

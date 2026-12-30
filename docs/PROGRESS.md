@@ -2,12 +2,13 @@
 
 Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantiers passés est dans [HISTORIQUE.md](HISTORIQUE.md), les contrôles dans [TESTS.md](TESTS.md), les nouveautés dans [CHANGELOG.md](CHANGELOG.md).
 
-| Élément | État au 26/12/2026 |
+| Élément | État au 30/12/2026 |
 |---|---|
-| Version de référence | v0.12.4, développement en pause |
+| Version de référence | v0.13.0 |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 2,3 s à chaud avec la v0.12.1 ; 1,3 s avec la v0.10.2, écart à expliquer |
-| En cours | Rien. Les prochains chantiers sont aux points 1 et 3 |
+| Application Android | Première version, même code que le bureau (voir [ADR-003](ADR-003-portage-android.md)) |
+| En cours | Essais de l'application Android sur un téléphone. Les prochains chantiers du bureau sont aux points 1 et 3 |
 
 ## 1. Défauts à corriger
 
