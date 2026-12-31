@@ -1,7 +1,6 @@
 package dev.echodesktop.app.ui.player
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -96,9 +95,9 @@ internal fun QueueList(player: PlayerController, entries: (QueueItem) -> List<Ic
                 val grab = { drag.start(item.uid, state.items, pinnable?.pin()) }
                 val drop = { drag.drop({ player.state.value.items }) { from, to -> player.move(from, to) } }
                 val (before, after, remove) = Triple(tr("Move up"), tr("Move down"), tr("Remove"))
-                TrackRow(
-                    item.track, null, item.uid == current, onClick = { player.jumpTo(state.items.indexOfFirst { it.uid == item.uid }) }, actions = emptyList(),
-                    modifier = Modifier
+                // On the row itself: the list only reads its place and its height above the others there.
+                Box(
+                    Modifier
                         // The others make room; the one under the finger only follows it.
                         .animateItem(fadeInSpec = null, placementSpec = if (lifted) null else spring(0.8f, 380f, IntOffset.VisibilityThreshold), fadeOutSpec = null)
                         .zIndex(if (lifted) 1f else 0f)
@@ -118,17 +117,21 @@ internal fun QueueList(player: PlayerController, entries: (QueueItem) -> List<Ic
                                 CustomAccessibilityAction(remove) { player.remove(i); true },
                             )
                         },
-                    showAlbum = false, numbered = false, first = i == 0, last = i == shown.lastIndex,
-                    leading = {
-                        AnimatedVisibility(sorting) {
-                            // The whole height of the row and more than the bars: easy to take with a thumb.
-                            Box(Modifier.grabbed(item.uid, held = false, onGrab = { grab(); true }, onMove = drag::moveBy, onDrop = drop).size(width = 44.dp, height = 48.dp), contentAlignment = Alignment.CenterStart) {
-                                Icon(LineIcons.Menu, tr("Drag to reorder"), Modifier.padding(start = 4.dp).size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+                ) {
+                    TrackRow(
+                        item.track, null, item.uid == current, onClick = { player.jumpTo(state.items.indexOfFirst { it.uid == item.uid }) }, actions = emptyList(),
+                        showAlbum = false, numbered = false, first = i == 0, last = i == shown.lastIndex,
+                        leading = {
+                            androidx.compose.animation.AnimatedVisibility(sorting) {
+                                // The whole height of the row and more than the bars: easy to take with a thumb.
+                                Box(Modifier.grabbed(item.uid, held = false, onGrab = { grab(); true }, onMove = drag::moveBy, onDrop = drop).size(width = 44.dp, height = 48.dp), contentAlignment = Alignment.CenterStart) {
+                                    Icon(LineIcons.Menu, tr("Drag to reorder"), Modifier.padding(start = 4.dp).size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+                                }
                             }
-                        }
-                    },
-                    trailing = if (!sorting) null else ({ RoundButton(LineIcons.More, tr("More"), size = 44.dp, iconSize = 22.dp) { menuOf = item } }),
-                )
+                        },
+                        trailing = if (!sorting) null else ({ RoundButton(LineIcons.More, tr("More"), size = 44.dp, iconSize = 22.dp) { menuOf = item } }),
+                    )
+                }
             }
         }
     }
