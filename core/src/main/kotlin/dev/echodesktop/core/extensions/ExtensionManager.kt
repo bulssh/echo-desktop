@@ -159,7 +159,8 @@ class ExtensionManager(
     @Volatile private var chosenByHand = false
 
     private fun selectInitialExtension(list: List<MusicExtension>) {
-        val last = settings.getString(LAST_EXTENSION_KEY)
+        // Before any choice, all the sources together rather than the first extension that was installed.
+        val last = settings.getString(LAST_EXTENSION_KEY) ?: ALL_SOURCES
         val currentId = current.value?.id
         val stillValid = list.find { it.id == currentId && it.isEnabled }
         // Extensions arrive in several steps: until the user picks a source, the last one they used replaces its stand-in.
@@ -216,6 +217,8 @@ class ExtensionManager(
 
     companion object {
         const val LAST_EXTENSION_KEY = "last_extension"
+        /** Id of the built-in source that brings the others together. */
+        private const val ALL_SOURCES = "unified"
         private const val ENABLED_KEY = "extensions_enabled"
 
         fun ExtensionType.priorityKey() = "priority_$feature"
