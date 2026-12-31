@@ -179,6 +179,10 @@ fun TrackRow(
     onFavourite: () -> Unit = {},
     /** Takes the place of the duration. */
     end: String? = null,
+    /** Before the cover, inside the row. */
+    leading: (@Composable () -> Unit)? = null,
+    /** In place of the duration, inside the row. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -194,6 +198,7 @@ fun TrackRow(
                     .padding(horizontal = if (Look.material3) 12.dp else 8.dp, vertical = if (Look.material3) 8.dp else 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                leading?.invoke()
                 if (numbered) Box(Modifier.width(if (IS_DESKTOP) 38.dp else 28.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
@@ -226,7 +231,7 @@ fun TrackRow(
                     )
                 }
                 // A live station has no duration: its heart takes the place.
-                if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), if (IS_DESKTOP) Modifier.width(56.dp) else Modifier.padding(start = 8.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                if (trailing != null) trailing() else if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), if (IS_DESKTOP) Modifier.width(56.dp) else Modifier.padding(start = 8.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 // On a phone the menu opens with a long press.
                 if (IS_DESKTOP) Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {

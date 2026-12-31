@@ -91,6 +91,34 @@ class PlayQueueTest {
         assertEquals(listOf("t1", "n", "t2", "t3"), q.ids())
     }
 
+    private fun PlayQueue.next(vararg ids: String) = addNext(ids.map { QueueItem("ext", Track(it, it)) })
+
+    @Test
+    fun `songs to play next keep the order they were added in`() {
+        val q = PlayQueue().apply { set(items(3), 0) }
+        q.next("a"); q.next("b", "c"); q.next("d")
+        assertEquals(listOf("t1", "a", "b", "c", "d", "t2", "t3"), q.ids())
+        // Once some are played, a new one still waits for the others.
+        q.jumpTo(2); q.next("e")
+        assertEquals(listOf("t1", "a", "b", "c", "d", "e", "t2", "t3"), q.ids())
+        // Further on in the queue, it starts again after the current one.
+        q.jumpTo(6); q.next("f")
+        assertEquals(listOf("t1", "a", "b", "c", "d", "e", "t2", "f", "t3"), q.ids())
+    }
+
+    @Test
+    fun `songs to play next follow what is moved and saved`() {
+        val q = PlayQueue().apply { set(items(3), 0) }
+        q.next("a"); q.next("b")
+        q.move(3, 2) // t2 between a and b.
+        val again = PlayQueue().apply { restore(q.snapshot(0)) }
+        again.next("c")
+        assertEquals(listOf("t1", "a", "t2", "b", "c", "t3"), again.ids())
+        again.move(4, 5) // c to the end.
+        again.next("d")
+        assertEquals(listOf("t1", "a", "t2", "b", "d", "t3", "c"), again.ids())
+    }
+
     @Test
     fun `snapshot round trip`() {
         val q = PlayQueue(Random(3)).apply { set(items(4), 1, shuffle = true); repeat = RepeatMode.All }

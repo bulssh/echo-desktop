@@ -291,7 +291,7 @@ private fun Player(player: PlayerController, container: AppContainer, navigator:
             entries = { item ->
                 // The first ones play what is already playing.
                 val done = container.isDownloaded(item.track.id)
-                actions.actionsFor(item.extensionId, state.loadedTrack ?: item.track).drop(4).filterNot { done && it.icon == LineIcons.Download }.map { action ->
+                actions.actionsFor(item.extensionId, state.loadedTrack?.takeIf { item.uid == state.current?.uid } ?: item.track).drop(4).filterNot { done && it.icon == LineIcons.Download }.map { action ->
                     IconMenuItem(action.label, action.icon, action.destructive, action.liveLabel) {
                         val page = navigator.current
                         action.run()

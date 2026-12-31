@@ -62,8 +62,32 @@ pause() { adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
 play() { adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; }
 up() { adb shell input swipe 540 1500 540 "${1:-700}" 300; sleep 2; }
 open_echo() { adb shell am start -W -n $APP/dev.echodesktop.app.MainActivity >/dev/null; sleep "${1:-3}"; }
+# Songs to play next keep their order; a long press shows the bars of the queue, and a finger on them moves a song.
+try_queue() {
+  local y
+  adb shell am force-stop $APP; open_echo; sleep 5; tap "Green album"; sleep 4; tap Play; sleep 5; pause
+  for song in "Demo song 10" "Demo song 09"; do HOLD=1 tap "$song"; sleep 2; tap "Play next"; sleep 2; done
+  tap "Full screen"; sleep 3; tap Queue; sleep 3; shot 20-queue; HOLD=1 tap "Demo song 11"; sleep 2; shot 20-queue-bars
+  touch_named "Demo song 11" >/dev/null # Only to read its place: it plays.
+  sleep 3; pause
+  y=$(python3 - "$OUT/ui.xml" <<'P'
+import re, sys
+import xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).getroot().iter('node'):
+    if n.get('text') == 'Demo song 11' and int(re.findall(r'\d+', n.get('bounds'))[0]) > 100:
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); last = (b + d) // 2
+print(last)
+P
+)
+  adb shell input swipe 110 "$y" 110 $((y - 430)) 2500 & sleep 1.2; shot 20-queue-moving; wait $!; sleep 2; shot 20-queue-moved
+  adb shell input swipe 600 "$y" 600 $((y + 500)) 300; sleep 2; shot 20-queue-scrolled
+  tap Done; sleep 2; shot 20-queue-done
+  alive queue; adb shell input keyevent KEYCODE_BACK; sleep 1
+}
 open_echo 4; shot 01-start
 sleep 14; shot 02-home; alive start
+# PART=queue: only this, for a quick answer.
+[ "${PART:-}" = queue ] && { try_queue; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 # The tab leaves the keyboard closed, the field opens it, a search closes it, and the way back keeps it closed.
 tap Search; sleep 3; shot 03-search; keyboard false "on the tab"
 tap "<field>"; sleep 3; keyboard true "in the field"
@@ -109,6 +133,7 @@ if tap "${EXTENSION_NAME:-}"; then sleep 15; shot 17-home; alive extension
     adb shell input keyevent $(printf '67 %.0s' {1..14}); sleep 2
   done
   adb shell input tap 300 1000; sleep 15; shot 17-touched; alive station; pause; up; shot 17-home-scrolled; adb shell am force-stop $APP; open_echo; sleep 5; tap "Radio Browser" && sleep 3; tap Unified; sleep 3; fi
+try_queue
 # The page of an album, then its colours in the player.
 for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_echo; tap Home; sleep 3; tap Unified; sleep 3; shot 15-sources; adb shell input keyevent KEYCODE_BACK; sleep 2
 HOLD=1 tap "Green album"; sleep 2; shot 19-menu; tap "Pin to the home page"; sleep 2; shot 19-pinned; tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects

@@ -9,8 +9,10 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
 - **Épingler à l'accueil** : une playlist, un mix, un album, un artiste ou une station s'épingle depuis son menu ou sa page. Les pochettes épinglées sont en haut de l'accueil, tous services réunis.
 - **Recherche de radios** : le champ de Radio Browser trouve ensemble les pays, les catégories et les stations. Une catégorie et un pays se combinent (« jazz france »), et les pays se cherchent aussi dans la langue de l'interface.
+- **File d'attente (Android)** : un appui long affiche trois barres à gauche des titres, à glisser pour les déplacer ; les points à droite ouvrent le menu d'un titre.
 
 ### Corrigé
+- **« Lire ensuite »** : les titres ajoutés se suivent dans l'ordre où ils sont ajoutés. Le dernier ajouté passait devant les autres.
 - **Flow et les ambiances de Deezer** : toucher leur pochette lance la lecture, qui continue avec d'autres titres à la fin. Rien ne se passait, car Echo ouvrait une page sans titres.
 - **Titres aimés de Deezer (Android)** : ils sont en premier dans « Playlists suivies » même quand l'extension ne donne pas la playlist qui les contient ; Echo la compose alors avec l'onglet des titres de la bibliothèque.
 - **Mises à jour des extensions** : Echo retient la dernière version publiée, et non la première de la liste de GitHub, qui n'est pas toujours dans l'ordre. Il pouvait proposer une version plus ancienne (Spotify) ou ne rien voir derrière une préversion sans fichier (Genius).

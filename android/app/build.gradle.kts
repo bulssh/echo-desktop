@@ -64,7 +64,7 @@ val desktopOnly = listOf(
     "ui/App.kt", "ui/FileDrop.kt", "ui/ScreenFit.kt", "ui/TaskbarControls.kt", "ui/WholeScreen.kt", "ui/WindowsScreen.kt", "ui/WindowsTitleBar.kt",
     "ui/components/ContextMenu.kt", "ui/components/ResourceMonitor.kt", "ui/components/VinylPictures.kt",
     "ui/m3/FlowerPictures.kt", "ui/m3/TaskbarFlower.kt", "ui/player/MiniPlayer.kt", "ui/player/MiniPlayerWindows.kt",
-    "ui/player/ExpressiveMiniStrip.kt", "ui/player/MiniVolume.kt", "ui/screens/Diagnostics*.kt",
+    "ui/player/ExpressiveMiniStrip.kt", "ui/player/QueueList.kt", "ui/player/MiniVolume.kt", "ui/screens/Diagnostics*.kt",
 )
 
 val sharedSources = tasks.register<Sync>("sharedSources") {

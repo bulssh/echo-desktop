@@ -135,7 +135,7 @@ internal fun PhonePlayer(
             when {
                 station -> StationPanel(player)
                 shown == PhoneTab.Lyrics -> lyrics(picker)
-                shown == PhoneTab.Queue -> QueueList(player)
+                shown == PhoneTab.Queue -> QueueList(player, entries)
                 shown == PhoneTab.Effects -> effects()
                 else -> TrackDetails(player)
             }

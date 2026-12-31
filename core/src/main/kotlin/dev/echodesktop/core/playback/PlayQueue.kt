@@ -35,6 +35,8 @@ data class QueueSnapshot(
     val index: Int = -1,
     val repeat: RepeatMode = RepeatMode.Off,
     val positionMs: Long = 0,
+    /** Uids of the items added with "play next". */
+    val next: Set<String> = emptySet(),
 )
 
 /**
@@ -49,18 +51,24 @@ class PlayQueue(private val random: Random = Random.Default) {
         private set
     var repeat: RepeatMode = RepeatMode.Off
 
+    /** Uids of the items added with "play next": those that directly follow the current one are played in the order they were added. */
+    private var next: Set<String> = emptySet()
+
     val isShuffled: Boolean get() = original != null
     val current: QueueItem? get() = items.getOrNull(index)
 
     fun set(newItems: List<QueueItem>, startIndex: Int = 0, shuffle: Boolean = false) {
         items = newItems
         original = null
+        next = emptySet()
         index = if (newItems.isEmpty()) -1 else startIndex.coerceIn(0, newItems.lastIndex)
         if (shuffle) setShuffle(true)
     }
 
+    /** Plays [newItems] after the current item and after those added this way before them. */
     fun addNext(newItems: List<QueueItem>) {
-        val at = if (index < 0) items.size else index + 1
+        val at = if (index < 0) items.size else index + 1 + items.drop(index + 1).takeWhile { it.uid in next }.size
+        next = next + newItems.map { it.uid }
         items = items.take(at) + newItems + items.drop(at)
         original = original?.let { it + newItems }
         if (index < 0 && items.isNotEmpty()) index = 0
@@ -75,6 +83,7 @@ class PlayQueue(private val random: Random = Random.Default) {
     /** Replaces everything after the current item (TrackMix). Shuffle is turned off. */
     fun replaceUpcoming(newItems: List<QueueItem>) {
         original = null
+        next = emptySet()
         items = (if (index >= 0) items.take(index + 1) else emptyList()) + newItems
         if (index < 0 && items.isNotEmpty()) index = 0
     }
@@ -84,6 +93,7 @@ class PlayQueue(private val random: Random = Random.Default) {
         val removed = items[position]
         items = items.filterIndexed { i, _ -> i != position }
         original = original?.filter { it.uid != removed.uid }
+        next = next - removed.uid
         index = when {
             items.isEmpty() -> -1
             position < index -> index - 1
@@ -100,6 +110,9 @@ class PlayQueue(private val random: Random = Random.Default) {
         val currentUid = current?.uid
         items = list
         index = items.indexOfFirst { it.uid == currentUid }
+        // Dropped among those to play next, it is one of them; away from them, it no longer is.
+        if (items.getOrNull(to + 1)?.uid in next) next = next + item.uid
+        else if (to - 1 != index && items.getOrNull(to - 1)?.uid !in next) next = next - item.uid
     }
 
     /** Takes the place of the item that has the same uid, wherever it is. */
@@ -159,12 +172,13 @@ class PlayQueue(private val random: Random = Random.Default) {
         }
     }
 
-    fun snapshot(positionMs: Long) = QueueSnapshot(items, original, index, repeat, positionMs)
+    fun snapshot(positionMs: Long) = QueueSnapshot(items, original, index, repeat, positionMs, next)
 
     fun restore(snapshot: QueueSnapshot) {
         items = snapshot.items
         original = snapshot.original
         index = if (items.isEmpty()) -1 else snapshot.index.coerceIn(0, items.lastIndex)
         repeat = snapshot.repeat
+        next = snapshot.next
     }
 }
