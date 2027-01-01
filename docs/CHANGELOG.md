@@ -3,7 +3,7 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## À venir
+## [0.14.0](releases/v0.14.0.md)
 
 ### Nouveau
 - **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
@@ -16,6 +16,9 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 - **Flow et les ambiances de Deezer** : toucher leur pochette lance la lecture, qui continue avec d'autres titres à la fin. Rien ne se passait, car Echo ouvrait une page sans titres.
 - **Titres aimés de Deezer (Android)** : ils sont en premier dans « Playlists suivies » même quand l'extension ne donne pas la playlist qui les contient ; Echo la compose alors avec l'onglet des titres de la bibliothèque.
 - **Mises à jour des extensions** : Echo retient la dernière version publiée, et non la première de la liste de GitHub, qui n'est pas toujours dans l'ordre. Il pouvait proposer une version plus ancienne (Spotify) ou ne rien voir derrière une préversion sans fichier (Genius).
+
+### Amélioré
+- **Premier lancement** : Echo s'ouvre sur Unified, qui réunit les sources, quelle que soit la première extension installée.
 
 ## [0.13.0](releases/v0.13.0.md)
 
