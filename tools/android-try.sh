@@ -132,7 +132,9 @@ try_update() {
   adb shell input draganddrop $at 540 1100 3000; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 3; shot 22-home-before
   adb install -r -g "$OUT/after.apk" || { FAILED=1; return; }
   sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 22-home-after; entry MainActivity
-  tap Echo || FAILED=1; sleep 8; shot 22-opened; in_front "the icon of the home screen"
+  # Android before 11 cannot be told to drag an icon: Echo opens from its entry there.
+  if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then tap Echo || FAILED=1; else adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null; fi
+  sleep 8; shot 22-opened; in_front "the icon of the home screen"
   tap "Demo song 21"; sleep 5; pause; adb shell input keyevent KEYCODE_HOME; sleep 2
   adb shell cmd statusbar expand-notifications; sleep 3; shot 22-notification; tap "Demo song 21" || FAILED=1; sleep 4; shot 22-from-notification; in_front "the notification"
   # The same once another colour has been chosen, while music plays.
