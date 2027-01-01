@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -35,7 +36,7 @@ class RadioSearch(
     private val client = http.newBuilder().callTimeout(TIMEOUT_S, TimeUnit.SECONDS).build()
 
     @Serializable
-    private data class Tag(val name: String)
+    private data class Tag(val name: String, @SerialName("stationcount") val stations: Int = 0)
 
     /** [countries] are those of the home page of the extension, each with its code and its page. */
     suspend fun find(query: String, countries: List<Shelf.Category>): List<Shelf> = coroutineScope {
@@ -62,18 +63,22 @@ class RadioSearch(
             // "france inter": those with this name come before those of the country with "inter" somewhere.
             .sortedByDescending { placeWords(it.name).containsAll(words) }
 
-        val categories = if (country == null || rest.isEmpty()) tags?.await()?.getOrNull().orEmpty().map { category(it, null) } else {
+        val near = tags?.await()?.getOrNull().orEmpty()
+        val categories = if (country == null || rest.isEmpty()) near.map { category(it.name, null) } else {
             val wanted = ShelfFilter(rest.joinToString(" "))
             lists[1].flatMap { it.tags.split(',') }.map { it.trim() }.filter { it.isNotEmpty() && wanted.matches(it) }
                 .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(MOST_TAGS).map { category(it.key, country.first) }
         }
         val filter = ShelfFilter(query)
         val places = if (country != null && rest.isNotEmpty()) listOf(country.first) else countries.filter { c -> namesOf(c).any(filter::matches) }
-        listOfNotNull(
+        // The name of a station, unless it is above all a style: that station is what is looked for.
+        val isStation = (country == null || rest.isNotEmpty()) && stations.any { placeWords(it.name) == words } && near.none { it.name.equals(query.trim(), true) && it.stations >= WIDE_TAG }
+        val shelves = listOfNotNull(
             places.takeIf { it.isNotEmpty() }?.let { Shelf.Lists.Categories(COUNTRIES, tr("Countries"), it, type = Shelf.Lists.Type.Grid) },
             categories.takeIf { it.isNotEmpty() }?.let { Shelf.Lists.Categories(CATEGORIES, tr("Categories"), it, type = Shelf.Lists.Type.Grid) },
             stations.takeIf { it.isNotEmpty() }?.let { list -> Shelf.Lists.Tracks("stations", tr("Stations"), tracks(list), type = Shelf.Lists.Type.Grid) },
         )
+        if (isStation) shelves.sortedByDescending { it is Shelf.Lists.Tracks } else shelves
     }
 
     /** As the service writes it, in the language of the interface and in English: "Germany", "Allemagne". */
@@ -105,14 +110,14 @@ class RadioSearch(
         val station = json.decodeFromString<List<RadioStation>>(ask("json/stations/byuuid/$id")).firstOrNull() ?: return Leads(emptyList(), emptyList())
         val near = stations("name" to station.name.trim(), "countrycode" to station.country)
         val all = RadioStation.grouped((listOf(station) + near).distinctBy { it.id }).first { group -> group.any { it.id == id } }.sortedByDescending { it.clicks }
-        return Leads(all.map { it.favicon }.filter { it.isNotBlank() }.distinct(), all.map { it.homepage }.filter { it.isNotBlank() }.distinct())
+        return Leads(all.map { it.favicon }.filter { it.isNotBlank() }.distinct(), all.map { it.homepage }.filter { RadioStation.isOwnSite(it, station.name, station.country) }.distinct())
     }
 
     private suspend fun stations(vararg wanted: Pair<String, String>, limit: Int = MOST_STATIONS): List<RadioStation> =
         ask("json/stations/search", *wanted, "order" to "clickcount", "reverse" to "true", "hidebroken" to "true", "limit" to "$limit").let { json.decodeFromString(it) }
 
-    private suspend fun tags(text: String): List<String> =
-        json.decodeFromString<List<Tag>>(ask("json/tags/$text", "order" to "stationcount", "reverse" to "true", "hidebroken" to "true", "limit" to "$MOST_TAGS")).map { it.name }
+    private suspend fun tags(text: String): List<Tag> =
+        json.decodeFromString<List<Tag>>(ask("json/tags/$text", "order" to "stationcount", "reverse" to "true", "hidebroken" to "true", "limit" to "$MOST_TAGS"))
 
     private suspend fun ask(path: String, vararg parameters: Pair<String, String>): String {
         var failure: IOException? = null
@@ -154,5 +159,6 @@ class RadioSearch(
         private const val MOST_STATIONS = 60
         private const val MOST_IN_CATEGORY = 300
         private const val MOST_TAGS = 12
+        private const val WIDE_TAG = 20
     }
 }

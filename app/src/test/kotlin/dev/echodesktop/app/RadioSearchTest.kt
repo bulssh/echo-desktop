@@ -103,6 +103,12 @@ class RadioSearchTest {
     }
 
     @Test
+    fun `a station called by its name comes before the countries and the categories`() {
+        assertEquals(listOf("stations", "countries"), shown(find("france lantern")).keys.toList())
+        assertEquals(listOf("categories", "stations"), shown(find("jazz")).keys.toList())
+    }
+
+    @Test
     fun `a service out of reach is an error, not an empty answer`() {
         broken = true
         assertFailsWith<IOException> { find("jazz") }

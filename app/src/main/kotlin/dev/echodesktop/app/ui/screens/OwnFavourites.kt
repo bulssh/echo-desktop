@@ -60,6 +60,7 @@ import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.Spinner
 import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.app.ui.components.isStation
 import dev.echodesktop.app.ui.hover
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.selected
@@ -101,17 +102,20 @@ class PageSearch {
     fun results(shelves: List<Shelf>): List<Shelf> {
         if (!active) return shelves
         val here = ShelfFilter(query).apply(shelves)
-        val tracks = ShelfFilter.tracks(here).mapTo(HashSet()) { it.id }
+        val tracks = ShelfFilter.tracks(here).flatMapTo(HashSet()) { track -> listOf(track.id) + track.stationAddresses() }
         val categories = here.flatMap { if (it is Shelf.Lists.Categories) it.list else listOfNotNull(it as? Shelf.Category) }.mapTo(HashSet()) { it.id }
         return here + found.mapNotNull { shelf ->
             when (shelf) {
-                is Shelf.Lists.Tracks -> shelf.copy(list = shelf.list.filter { it.id !in tracks }).takeIf { it.list.isNotEmpty() }
+                is Shelf.Lists.Tracks -> shelf.copy(list = shelf.list.filter { it.id !in tracks && it.stationAddresses().none(tracks::contains) }).takeIf { it.list.isNotEmpty() }
                 is Shelf.Lists.Categories -> shelf.copy(list = shelf.list.filter { it.id !in categories }).takeIf { it.list.isNotEmpty() }
                 else -> shelf
             }
         }
     }
 }
+
+/** A station can go by another of its entries elsewhere. */
+private fun Track.stationAddresses() = if (isStation) servers.map { it.id } else emptyList()
 
 /** Looks in the whole source for what is typed in [search]. */
 @Composable

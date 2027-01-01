@@ -65,6 +65,24 @@ class RadioStationTest {
     }
 
     @Test
+    fun `an entry out of reach gives way to the others`() {
+        val (first, second) = harbour.drop(1).map { RadioStation.track(listOf(it)).copy(subtitle = null) }
+        val lost = first.copy(subtitle = "Last Check: Offline")
+        fun shown(vararg tracks: Track) = RadioStation.tidy(tracks.map { it.toShelf() }, emptySet()).map { ((it as Shelf.Item).media as Track).let { t -> t.id to t.subtitle } }
+        assertEquals(listOf("3" to "192 kbps"), shown(lost, second))
+        assertEquals(listOf("2" to "Last Check: Offline"), shown(lost, second.copy(subtitle = lost.subtitle)))
+    }
+
+    @Test
+    fun `the icon of a group is not that of its stations`() {
+        fun own(site: String, name: String) = RadioStation.isOwnSite(site, name, "FR")
+        assertEquals(listOf(false, false, true, true, false), listOf(
+            own("https://www.radiofrance.example/one", "One"), own("https://www.radiofrance.example/inter", "France Inter"),
+            own("https://www.lantern.example/live/now", "Radio Lantern"), own("https://group.example/", "Harbour"), own("", "Harbour"),
+        ))
+    }
+
+    @Test
     fun `initials of a station without a logo`() =
         assertEquals(listOf("HO", "FIP", "H", "9Z", "♪"), listOf("Harbour One FM", "FIP", "Harbour", "98 zéro", " - ").map(::initials))
 

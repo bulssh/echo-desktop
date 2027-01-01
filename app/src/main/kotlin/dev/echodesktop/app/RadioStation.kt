@@ -32,7 +32,7 @@ internal data class RadioStation(
         "${url.host}$port${url.encodedPath.trimEnd('/', ';')}?$kept"
     } ?: address
 
-    private val plainName: List<String> = wordsOf(name.replace(SIGNS, " ")).let { words -> words.filterNot { it in TECHNICAL || BITRATE.matches(it) }.ifEmpty { words } }
+    private val plainName: List<String> = wordsOf(name.replace(SIGNS, " ")).let { words -> words.filterNot { it in TECHNICAL || it in SMALL_WORDS || BITRATE.matches(it) }.ifEmpty { words } }
     private val home = homepage.toHttpUrlOrNull()?.let(::domain)
     private val source = address.toHttpUrlOrNull()?.let(::domain)
 
@@ -48,6 +48,7 @@ internal data class RadioStation(
         private val TRACKING = setOf("id", "dist")
         private val SIGNS = Regex("[^\\p{L}\\p{M}\\p{N}]+")
         private val TECHNICAL = setOf("hifi", "midfi", "lofi", "hi", "lo", "fi", "hd", "hq", "aac", "aacp", "mp3", "ogg", "opus", "flac", "hls", "m3u8", "icecast", "stream", "metadata", "kbps", "kbit", "bose")
+        private val SMALL_WORDS = setOf("d", "l", "de", "du", "des", "la", "le", "les", "the", "of")
         private val BITRATE = Regex("\\d+k(bps|bit)?")
         private val WIDE_SUFFIXES = setOf("co", "com", "net", "org", "ac", "gov", "edu")
 
@@ -82,12 +83,17 @@ internal data class RadioStation(
             val streams = entries.sortedWith(
                 compareByDescending<RadioStation> { it.bitrate }.thenByDescending { it.codec.startsWith("AAC", true) }.thenByDescending { it.address.startsWith("https:") },
             ).distinctBy { it.stream }
+            // Two streams of the same quality are told apart by where they come from.
+            val plain = streams.associateWith { listOfNotNull(it.quality, if (it.hls == 1) "HLS" else null).joinToString(" · ").ifEmpty { null } }
+            val labels = plain.mapValues { (stream, label) ->
+                if (plain.values.count { it == label } < 2) label else listOfNotNull(label, stream.address.toHttpUrlOrNull()?.host).joinToString(" · ").ifEmpty { null }
+            }
             val logo = (listOf(main) + entries.sortedByDescending { it.clicks }).firstOrNull { it.favicon.isNotBlank() }?.favicon
             val country = entries.firstNotNullOfOrNull { it.country.ifBlank { null } }?.let(::countryName)
             return Track(
                 main.id, main.name.trim(), cover = logo?.toImageHolder(),
                 subtitle = listOfNotNull(country, streams.first().quality).joinToString(" · ").ifEmpty { null },
-                streamables = streams.map { Streamable.server(it.address, it.bitrate, listOfNotNull(it.quality, if (it.hls == 1) "HLS" else null).joinToString(" · ").ifEmpty { null }, mapOf("hls" to "${it.hls}")) },
+                streamables = streams.map { Streamable.server(it.address, it.bitrate, labels.getValue(it), mapOf("hls" to "${it.hls}")) },
             )
         }
 
@@ -103,20 +109,36 @@ internal data class RadioStation(
         internal fun tidy(shelves: List<Shelf>, kept: Set<String>): List<Shelf> {
             val tracks = shelves.mapNotNull { (it as? Shelf.Item)?.media as? Track }
             // Those of Echo's own pages are already grouped.
-            if (tracks.size < 2 || tracks.any { it.servers.size != 1 || it.subtitle != null }) return shelves
+            if (tracks.size < 2 || tracks.any { it.servers.size != 1 || it.subtitle != null && it.subtitle != OFFLINE }) return shelves
+            val offline = tracks.filter { it.subtitle == OFFLINE }.mapTo(HashSet()) { it.id }
             val groups = grouped(tracks.map(::read).distinctBy { it.id }).associateBy { it.first().id }
             val shown = HashSet<String>()
             return shelves.mapNotNull { shelf ->
                 val track = (shelf as? Shelf.Item)?.media as? Track ?: return@mapNotNull shelf
-                groups[track.id]?.takeIf { shown.add(track.id) }?.let { track(it, kept).toShelf() }
+                groups[track.id]?.takeIf { shown.add(track.id) }?.let { group ->
+                    val alive = group.filter { it.id !in offline }
+                    if (alive.isEmpty()) track(group, kept).copy(subtitle = OFFLINE).toShelf() else track(alive, kept).toShelf()
+                }
             }
+        }
+
+        /** What the extension writes under a station that did not answer the last time the service tried it. */
+        private const val OFFLINE = "Last Check: Offline"
+
+        /** Whether the icon of [site] is that of the station [name], and not of the group that owns it: a page deep in a site whose name says nothing of the station. */
+        fun isOwnSite(site: String, name: String, country: String): Boolean {
+            val url = site.trim().toHttpUrlOrNull() ?: return false
+            if (url.encodedPath.trim('/').isEmpty()) return true
+            val host = domain(url).substringBefore('.').replace("-", "")
+            val places = listOfNotNull(countryName(country), runCatching { Locale.Builder().setRegion(country).build().getDisplayCountry(Locale.ENGLISH) }.getOrNull()).flatMap(::wordsOf)
+            return wordsOf(name.replace(SIGNS, " ")).any { it.length >= 3 && it != "radio" && it !in places && it in host }
         }
 
         private fun read(track: Track): RadioStation {
             val server = track.servers.single()
             return RadioStation(
                 track.id, track.title, server.id, favicon = (track.cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url.orEmpty(),
-                bitrate = server.title?.substringBefore(" kbps")?.toIntOrNull() ?: 0, hls = server.extras["hls"]?.toIntOrNull() ?: 0,
+                bitrate = server.title?.substringBefore(" kbps")?.substringAfterLast(' ')?.toIntOrNull() ?: 0, hls = server.extras["hls"]?.toIntOrNull() ?: 0,
             )
         }
     }

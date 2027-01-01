@@ -169,14 +169,16 @@ internal fun StationControls(player: PlayerController, small: Boolean) {
             StreamQuality(player, state)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (small) 4.dp else 14.dp), contentAlignment = Alignment.Center) {
-            val side = if (small) 44.dp else 56.dp
+            val side = if (small) 44.dp else if (maxWidth < 340.dp) 48.dp else 56.dp
             val timer = if (state.sleepTimerEndsAt != null) TIMER_ROOM else 0.dp
-            val height = if (small) 48.dp else ((maxWidth - side * 2 - timer - 32.dp) / 4.4f).coerceIn(48.dp, 76.dp)
+            // What the heart and the timer leave, without the gaps.
+            val room = maxWidth - side * 2 - timer - 32.dp
+            val height = if (small) 48.dp else (room / 4.4f).coerceIn(48.dp, 76.dp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StationHeart(player, state, side, filled = true)
                 TransportGroup(
                     engine.isPaused, state.isLoading || engine.isBuffering, state.canNext, player::previous, player::togglePlay, player::next,
-                    height = height, playWidth = height * 2.4f, tag = "now playing",
+                    height = height, playWidth = (room - height * 2).coerceIn(48.dp, height * 2.4f), tag = "now playing",
                 )
                 SleepButton(player, side, filled = true)
             }
