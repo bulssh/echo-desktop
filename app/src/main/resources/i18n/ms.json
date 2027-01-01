@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Yang pertama mengikut gaya dan warna Echo",
 "The home screen may take a moment to show it": "Skrin utama mungkin mengambil sedikit masa untuk memaparkannya",
 "Your own image": "Imej anda sendiri",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android mengekalkan ikon di atas dalam senarai aplikasi: imej anda ditambah pada skrin utama sebagai pintasan ke Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android mengekalkan ikon di atas dalam senarai aplikasi: imej anda ditambah pada skrin utama sebagai pintasan ke Echo",
+"Word-by-word lyrics by listening (experimental)": "Lirik perkataan demi perkataan dengan mendengar (percubaan)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Apabila tiada perkhidmatan mempunyai masa perkataan, Echo mencarinya dengan mendengar lagu pada telefon",
+"Downloading: {}%": "Memuat turun: {}%",
+"The download failed. Check the connection and try again.": "Muat turun gagal. Periksa sambungan dan cuba lagi.",
+"This uses a lot of resources": "Ini menggunakan banyak sumber",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengar lagu membuat pemproses bekerja keras: telefon mungkin menjadi panas dan bateri lebih cepat habis.",
+"This is experimental: some words may light up at the wrong time.": "Ini masih percubaan: sesetengah perkataan mungkin menyala pada masa yang salah.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Kira-kira 40 MB akan dimuat turun dan mengambil 70 MB pada telefon. Mematikan pilihan ini akan membuangnya.",
+"Turn on": "Hidupkan"
 }

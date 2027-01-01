@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Az első az Echo stílusát és színeit követi",
 "The home screen may take a moment to show it": "A kezdőképernyőn kis idő múlva jelenhet meg",
 "Your own image": "Saját kép",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Az Android a fenti ikont tartja meg az alkalmazáslistában: a saját kép az Echo parancsikonjaként kerül a kezdőképernyőre"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Az Android a fenti ikont tartja meg az alkalmazáslistában: a saját kép az Echo parancsikonjaként kerül a kezdőképernyőre",
+"Word-by-word lyrics by listening (experimental)": "Dalszöveg szóról szóra, hallgatással (kísérleti)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Ha egyik szolgáltatás sem ismeri a szavak idejét, az Echo a dalt a telefonon meghallgatva találja meg őket",
+"Downloading: {}%": "Letöltés: {}%",
+"The download failed. Check the connection and try again.": "A letöltés nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.",
+"This uses a lot of resources": "Ez sok erőforrást használ",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "A dalok meghallgatása erősen terheli a processzort: a telefon felmelegedhet, és az akkumulátor gyorsabban merül.",
+"This is experimental: some words may light up at the wrong time.": "Ez kísérleti funkció: egyes szavak rosszkor világíthatnak fel.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Körülbelül 40 MB letöltése következik, amely 70 MB-ot foglal a telefonon. Kikapcsoláskor törlődik.",
+"Turn on": "Bekapcsolás"
 }

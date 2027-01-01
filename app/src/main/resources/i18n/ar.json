@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "الأولى تتبع نمط Echo وألوانه",
 "The home screen may take a moment to show it": "قد تحتاج الشاشة الرئيسية إلى لحظة لإظهارها",
 "Your own image": "صورتك الخاصة",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "يُبقي Android الأيقونة أعلاه في قائمة التطبيقات: تُضاف صورتك إلى الشاشة الرئيسية كاختصار إلى Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "يُبقي Android الأيقونة أعلاه في قائمة التطبيقات: تُضاف صورتك إلى الشاشة الرئيسية كاختصار إلى Echo",
+"Word-by-word lyrics by listening (experimental)": "كلمات الأغاني كلمة بكلمة عبر الاستماع (تجريبي)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "عندما لا تتوفر توقيتات الكلمات في أي خدمة، يجدها Echo بالاستماع إلى الأغنية على الهاتف",
+"Downloading: {}%": "جارٍ التنزيل: {}%",
+"The download failed. Check the connection and try again.": "فشل التنزيل. تحقق من الاتصال وحاول مرة أخرى.",
+"This uses a lot of resources": "هذا الخيار يستهلك موارد كثيرة",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "الاستماع إلى الأغاني يُجهد المعالج: قد يسخن الهاتف وتنفد البطارية أسرع.",
+"This is experimental: some words may light up at the wrong time.": "هذه ميزة تجريبية: قد تضيء بعض الكلمات في الوقت الخطأ.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "سيتم تنزيل نحو 40 ميغابايت تشغل 70 ميغابايت على الهاتف. يؤدي إيقاف الخيار إلى إزالتها.",
+"Turn on": "تشغيل"
 }

@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Het eerste volgt de stijl en de kleuren van Echo",
 "The home screen may take a moment to show it": "Het kan even duren voordat het startscherm het toont",
 "Your own image": "Je eigen afbeelding",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android houdt het pictogram hierboven in de lijst met apps: je afbeelding komt op het startscherm als snelkoppeling naar Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android houdt het pictogram hierboven in de lijst met apps: je afbeelding komt op het startscherm als snelkoppeling naar Echo",
+"Word-by-word lyrics by listening (experimental)": "Songteksten woord voor woord door te luisteren (experimenteel)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Als geen enkele dienst de tijden van de woorden heeft, vindt Echo ze door op de telefoon naar het nummer te luisteren",
+"Downloading: {}%": "Downloaden: {}%",
+"The download failed. Check the connection and try again.": "Het downloaden is mislukt. Controleer de verbinding en probeer het opnieuw.",
+"This uses a lot of resources": "Dit verbruikt veel bronnen",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Naar nummers luisteren vraagt veel van de processor: de telefoon kan warm worden en de batterij raakt sneller leeg.",
+"This is experimental: some words may light up at the wrong time.": "Dit is experimenteel: sommige woorden kunnen op het verkeerde moment oplichten.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Er wordt ongeveer 40 MB gedownload, die 70 MB op de telefoon inneemt. Als je dit uitschakelt, wordt alles verwijderd.",
+"Turn on": "Inschakelen"
 }

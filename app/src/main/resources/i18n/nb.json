@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Det første følger stilen og fargene i Echo",
 "The home screen may take a moment to show it": "Det kan ta et øyeblikk før startskjermen viser det",
 "Your own image": "Ditt eget bilde",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android beholder ikonet ovenfor i applisten: bildet ditt legges til på startskjermen som en snarvei til Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android beholder ikonet ovenfor i applisten: bildet ditt legges til på startskjermen som en snarvei til Echo",
+"Word-by-word lyrics by listening (experimental)": "Sangtekster ord for ord ved å lytte (eksperimentelt)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Når ingen tjeneste har tidene til ordene, finner Echo dem ved å lytte til sangen på telefonen",
+"Downloading: {}%": "Laster ned: {} %",
+"The download failed. Check the connection and try again.": "Nedlastingen mislyktes. Sjekk tilkoblingen og prøv igjen.",
+"This uses a lot of resources": "Dette bruker mye ressurser",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Å lytte til sanger belaster prosessoren hardt: telefonen kan bli varm og batteriet tømmes raskere.",
+"This is experimental: some words may light up at the wrong time.": "Dette er eksperimentelt: noen ord kan lyse opp på feil tidspunkt.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Omtrent 40 MB lastes ned og tar 70 MB på telefonen. De fjernes når du slår dette av.",
+"Turn on": "Slå på"
 }

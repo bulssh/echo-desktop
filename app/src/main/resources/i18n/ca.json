@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "La primera segueix l'estil i els colors d'Echo",
 "The home screen may take a moment to show it": "La pantalla d'inici pot trigar un moment a mostrar-la",
 "Your own image": "La teva imatge",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android manté la icona de dalt a la llista d'aplicacions: la teva imatge s'afegeix a la pantalla d'inici com a drecera a Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android manté la icona de dalt a la llista d'aplicacions: la teva imatge s'afegeix a la pantalla d'inici com a drecera a Echo",
+"Word-by-word lyrics by listening (experimental)": "Lletres paraula per paraula mitjançant l’escolta (experimental)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Quan cap servei té els temps de les paraules, Echo els troba escoltant la cançó al telèfon",
+"Downloading: {}%": "S’està baixant: {} %",
+"The download failed. Check the connection and try again.": "La baixada ha fallat. Comprova la connexió i torna-ho a provar.",
+"This uses a lot of resources": "Això consumeix molts recursos",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Escoltar les cançons exigeix molt al processador: el telèfon es pot escalfar i la bateria s’esgota més de pressa.",
+"This is experimental: some words may light up at the wrong time.": "És una funció experimental: algunes paraules es poden il·luminar en el moment equivocat.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Es baixaran uns 40 MB, que ocupen 70 MB al telèfon. En desactivar l’opció, s’eliminen.",
+"Turn on": "Activa"
 }

@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "最初のアイコンは Echo のスタイルと色に合わせて変わります",
 "The home screen may take a moment to show it": "ホーム画面に表示されるまで少し時間がかかることがあります",
 "Your own image": "自分の画像",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "アプリ一覧には上のアイコンが残ります。選んだ画像は Echo のショートカットとしてホーム画面に追加されます"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "アプリ一覧には上のアイコンが残ります。選んだ画像は Echo のショートカットとしてホーム画面に追加されます",
+"Word-by-word lyrics by listening (experimental)": "聴き取りによる単語ごとの歌詞（試験的）",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "どのサービスにも単語のタイミングがない場合、Echo がスマートフォン上で曲を聴いて見つけます",
+"Downloading: {}%": "ダウンロード中: {}%",
+"The download failed. Check the connection and try again.": "ダウンロードに失敗しました。接続を確認してもう一度お試しください。",
+"This uses a lot of resources": "多くのリソースを使用します",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "曲の聴き取りはプロセッサに大きな負荷をかけます。スマートフォンが熱くなり、バッテリーの減りが早くなることがあります。",
+"This is experimental: some words may light up at the wrong time.": "試験的な機能です。一部の単語が間違ったタイミングで光ることがあります。",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "約 40 MB をダウンロードし、スマートフォンの容量を 70 MB 使用します。オフにすると削除されます。",
+"Turn on": "オンにする"
 }

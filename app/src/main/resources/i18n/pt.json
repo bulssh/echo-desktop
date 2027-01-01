@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "O primeiro segue o estilo e as cores do Echo",
 "The home screen may take a moment to show it": "O ecrã principal pode demorar um momento a mostrá-lo",
 "Your own image": "A sua própria imagem",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "O Android mantém o ícone acima na lista de aplicações: a sua imagem é adicionada ao ecrã principal como atalho para o Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "O Android mantém o ícone acima na lista de aplicações: a sua imagem é adicionada ao ecrã principal como atalho para o Echo",
+"Word-by-word lyrics by listening (experimental)": "Letras palavra a palavra através da escuta (experimental)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Quando nenhum serviço tem os tempos das palavras, o Echo encontra-os ouvindo a música no telemóvel",
+"Downloading: {}%": "A transferir: {}%",
+"The download failed. Check the connection and try again.": "A transferência falhou. Verifique a ligação e tente novamente.",
+"This uses a lot of resources": "Isto consome muitos recursos",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Ouvir as músicas exige muito do processador: o telemóvel pode aquecer e a bateria gasta-se mais depressa.",
+"This is experimental: some words may light up at the wrong time.": "É uma função experimental: algumas palavras podem acender-se no momento errado.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Serão transferidos cerca de 40 MB, que ocupam 70 MB no telemóvel. Ao desativar a opção, são removidos.",
+"Turn on": "Ativar"
 }

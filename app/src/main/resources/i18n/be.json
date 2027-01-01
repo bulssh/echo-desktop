@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Першы адпавядае стылю і колерам Echo",
 "The home screen may take a moment to show it": "Галоўны экран можа паказаць яго не адразу",
 "Your own image": "Ваша выява",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android пакідае значок вышэй у спісе праграм: ваша выява дадаецца на галоўны экран як ярлык Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android пакідае значок вышэй у спісе праграм: ваша выява дадаецца на галоўны экран як ярлык Echo",
+"Word-by-word lyrics by listening (experimental)": "Тэкст слова за словам праз праслухоўванне (эксперымент)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Калі ніводны сэрвіс не ведае часу слоў, Echo знаходзіць яго, праслухоўваючы песню на тэлефоне",
+"Downloading: {}%": "Спампоўка: {}%",
+"The download failed. Check the connection and try again.": "Не ўдалося спампаваць. Праверце злучэнне і паспрабуйце яшчэ раз.",
+"This uses a lot of resources": "Гэта патрабуе шмат рэсурсаў",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Праслухоўванне песень моцна нагружае працэсар: тэлефон можа награвацца, а батарэя разраджаецца хутчэй.",
+"This is experimental: some words may light up at the wrong time.": "Гэта эксперыментальная функцыя: некаторыя словы могуць загарэцца не ў час.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Будзе спампавана каля 40 МБ, якія зоймуць 70 МБ на тэлефоне. Пасля выключэння яны выдаляюцца.",
+"Turn on": "Уключыць"
 }

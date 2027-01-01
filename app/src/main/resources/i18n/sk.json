@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Prvá sa riadi štýlom a farbami Echo",
 "The home screen may take a moment to show it": "Na domovskej obrazovke sa môže objaviť až o chvíľu",
 "Your own image": "Vlastný obrázok",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android ponechá v zozname aplikácií ikonu vyššie: váš obrázok sa pridá na domovskú obrazovku ako odkaz na Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android ponechá v zozname aplikácií ikonu vyššie: váš obrázok sa pridá na domovskú obrazovku ako odkaz na Echo",
+"Word-by-word lyrics by listening (experimental)": "Text slovo po slove pomocou počúvania (experimentálne)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Keď žiadna služba nepozná časy slov, Echo ich nájde počúvaním skladby v telefóne",
+"Downloading: {}%": "Sťahuje sa: {} %",
+"The download failed. Check the connection and try again.": "Sťahovanie zlyhalo. Skontrolujte pripojenie a skúste to znova.",
+"This uses a lot of resources": "Táto funkcia spotrebuje veľa prostriedkov",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Počúvanie skladieb veľmi zaťažuje procesor: telefón sa môže zahrievať a batéria sa rýchlejšie vybíja.",
+"This is experimental: some words may light up at the wrong time.": "Funkcia je experimentálna: niektoré slová sa môžu rozsvietiť v nesprávnej chvíli.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Stiahne sa asi 40 MB, ktoré v telefóne zaberú 70 MB. Vypnutím sa odstránia.",
+"Turn on": "Zapnúť"
 }

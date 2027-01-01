@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "第一個圖示會跟隨 Echo 的樣式和顏色",
 "The home screen may take a moment to show it": "主畫面可能需要片刻才會顯示",
 "Your own image": "自己的圖片",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android 會在應用程式清單中保留上方的圖示：您的圖片會以 Echo 捷徑的形式加入主畫面"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android 會在應用程式清單中保留上方的圖示：您的圖片會以 Echo 捷徑的形式加入主畫面",
+"Word-by-word lyrics by listening (experimental)": "透過聆聽逐字顯示歌詞（實驗性）",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "當沒有任何服務提供逐字時間時，Echo 會在手機上聆聽歌曲來找出時間",
+"Downloading: {}%": "正在下載：{}%",
+"The download failed. Check the connection and try again.": "下載失敗。請檢查網路連線後再試一次。",
+"This uses a lot of resources": "此功能會使用大量資源",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "聆聽歌曲會讓處理器高負載運作：手機可能發熱，電池消耗更快。",
+"This is experimental: some words may light up at the wrong time.": "這是實驗性功能：部分字詞可能在錯誤的時間亮起。",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "將下載約 40 MB，在手機上佔用 70 MB。關閉此功能會將其移除。",
+"Turn on": "開啟"
 }

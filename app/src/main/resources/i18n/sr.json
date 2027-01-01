@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "Прва прати стил и боје апликације Echo",
 "The home screen may take a moment to show it": "Почетни екран је можда неће приказати одмах",
 "Your own image": "Ваша слика",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android задржава икону изнад на списку апликација: ваша слика се додаје на почетни екран као пречица до апликације Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android задржава икону изнад на списку апликација: ваша слика се додаје на почетни екран као пречица до апликације Echo",
+"Word-by-word lyrics by listening (experimental)": "Текст реч по реч слушањем (експериментално)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Када ниједан сервис нема времена речи, Echo их проналази слушајући песму на телефону",
+"Downloading: {}%": "Преузимање: {}%",
+"The download failed. Check the connection and try again.": "Преузимање није успело. Проверите везу и покушајте поново.",
+"This uses a lot of resources": "Ово троши много ресурса",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Слушање песама много оптерећује процесор: телефон може да се загреје, а батерија се брже празни.",
+"This is experimental: some words may light up at the wrong time.": "Ово је експериментално: неке речи могу да засветле у погрешном тренутку.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Преузеће се око 40 MB, што на телефону заузима 70 MB. Искључивањем се уклањају.",
+"Turn on": "Укључи"
 }

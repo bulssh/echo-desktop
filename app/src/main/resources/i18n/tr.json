@@ -616,5 +616,14 @@
 "The first one follows the style and the colors of Echo": "İlki Echo'nun stilini ve renklerini izler",
 "The home screen may take a moment to show it": "Ana ekranda görünmesi biraz zaman alabilir",
 "Your own image": "Kendi resminiz",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android uygulama listesinde yukarıdaki simgeyi korur: resminiz ana ekrana Echo kısayolu olarak eklenir"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android uygulama listesinde yukarıdaki simgeyi korur: resminiz ana ekrana Echo kısayolu olarak eklenir",
+"Word-by-word lyrics by listening (experimental)": "Dinleyerek kelime kelime şarkı sözleri (deneysel)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Hiçbir hizmette kelimelerin zamanları yoksa Echo, şarkıyı telefonda dinleyerek bulur",
+"Downloading: {}%": "İndiriliyor: %{}",
+"The download failed. Check the connection and try again.": "İndirme başarısız oldu. Bağlantıyı kontrol edip yeniden deneyin.",
+"This uses a lot of resources": "Bu, çok kaynak tüketir",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Şarkıları dinlemek işlemciyi çok çalıştırır: telefon ısınabilir ve pil daha hızlı tükenir.",
+"This is experimental: some words may light up at the wrong time.": "Bu özellik deneyseldir: bazı kelimeler yanlış zamanda yanabilir.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Yaklaşık 40 MB indirilir ve telefonda 70 MB yer kaplar. Kapatınca silinir.",
+"Turn on": "Aç"
 }
