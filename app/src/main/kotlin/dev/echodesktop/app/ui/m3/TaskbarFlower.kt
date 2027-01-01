@@ -9,12 +9,16 @@ import kotlinx.coroutines.withContext
 import java.awt.Window
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Taskbar icon of the Material 3 look: in the colour of the player, with a triangle that becomes a note while music plays. */
 internal object TaskbarFlower {
     private const val MORPH_FRAMES = 6
     private const val MORPH_TICK_MS = 40L
     private const val ICON = "Material3-flower.ico"
+    private const val PLAYER_PREFIX = "${ChosenIcon.ICON_PREFIX}player-"
+    private const val SETTLED_MS = 1500L
+    private const val NEAR = 17
 
     /** The names of the icon files of Echo, past ones included. */
     private val ICONS = Regex("(Material3|Material3-flower|${ChosenIcon.ICON_PREFIX}.+)\\.ico")
@@ -23,6 +27,9 @@ internal object TaskbarFlower {
     private var sign = 0f
 
     private var shown: FlowerColours? = null
+
+    /** The colours of the player, for the shortcuts when no icon is chosen; null until they are known. */
+    @Volatile private var player: FlowerColours? = null
 
     /** The choice [shown] was for: the window takes the still icon of a new one by itself. */
     private var shownFor: ChosenIcon? = null
@@ -54,18 +61,41 @@ internal object TaskbarFlower {
         shownFor = own
     }
 
+    /**
+     * The shortcuts take the colours of the player too: the taskbar button of a pinned program shows the picture of
+     * its shortcut, never the one of the window. Cancelled by the next colours, so a skipped track changes nothing.
+     */
+    suspend fun followShortcuts(folder: File, colours: FlowerColours) {
+        player = colours
+        if (ChosenIcon.state.value != null) return
+        delay(SETTLED_MS)
+        withContext(Dispatchers.IO) { updateShortcuts(folder) }
+    }
+
+    /** One name for colours that look the same: Windows keeps each picture it has shown. */
+    internal fun fileOf(colours: FlowerColours): String {
+        fun near(part: Float) = (part * 255 / NEAR).roundToInt() * NEAR
+        return with(colours.petals) { "%s%03d-%03d-%03d.ico".format(PLAYER_PREFIX, near(red), near(green), near(blue)) }
+    }
+
     /** The shortcuts of the installed Echo show the icon chosen, or the one of the look in use. */
     @Synchronized
     fun updateShortcuts(folder: File) {
         val launcher = ProtocolRegistration.launcher() ?: return
         val chosen = ChosenIcon.state.value
         // The icon of the program itself is the one of the other look.
-        val wanted = chosen?.file ?: ICON.takeIf { Look.material3 }
+        val colours = player
+        val wanted = chosen?.file ?: when {
+            !Look.material3 -> null
+            colours != null -> fileOf(colours)
+            // At the start, before the player: as Echo was left.
+            else -> folder.list { _, name -> name.startsWith(PLAYER_PREFIX) }?.firstOrNull() ?: ICON
+        }
         // Another name for each picture: Windows keeps the one of a file it already knows.
         val others = folder.listFiles { f -> ICONS.matches(f.name) && f.name != wanted }.orEmpty()
         if (wanted != null) {
             val icon = File(folder, wanted)
-            if (!icon.isFile) icon.writeBytes(chosen?.let { FlowerArt.iconFile(it::picture) } ?: FlowerArt.iconFile())
+            if (!icon.isFile) icon.writeBytes(FlowerArt.iconFile { chosen?.picture(it) ?: FlowerArt.frame(it, 0f, colours ?: FlowerColours.Echo) })
             WindowsShortcuts.setIcon(launcher, icon, use = true)
         } else {
             others.forEach { WindowsShortcuts.setIcon(launcher, it, use = false) }

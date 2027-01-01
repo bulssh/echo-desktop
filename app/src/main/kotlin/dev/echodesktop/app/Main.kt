@@ -454,8 +454,11 @@ fun main(args: Array<String>) {
                 }
                 // Not "primary", as in the window: this one can be seen on a light and on a dark taskbar.
                 val own = chosenIcon as? ChosenIcon.Own
-                val flower = (chosenIcon as? ChosenIcon.Shade)?.shade?.flower
-                    ?: if (own == null && dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer) else null
+                val ofPlayer = if (dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer) else null
+                val flower = (chosenIcon as? ChosenIcon.Shade)?.shade?.flower ?: ofPlayer.takeIf { own == null }
+                if (!TRAINING_RUN && ofPlayer != null) LaunchedEffect(ofPlayer, chosenIcon) {
+                    dev.echodesktop.app.ui.m3.TaskbarFlower.followShortcuts(container.paths.settings, ofPlayer)
+                }
                 LaunchedEffect(musicOn, flower, windowVisible, chosenIcon) {
                     if (!windowVisible) return@LaunchedEffect
                     if (own != null) dev.echodesktop.app.ui.m3.TaskbarFlower.show(window, own)

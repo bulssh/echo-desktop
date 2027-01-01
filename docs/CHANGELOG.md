@@ -6,7 +6,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ## À venir
 
 ### Nouveau
-- **Icône de l'application au choix** (Paramètres, Apparence) : dix couleurs de la fleur, sous Windows comme sous Android. Sous Windows, l'icône suit toujours le lecteur par défaut, et une image personnelle (PNG, JPEG, WebP, ICO…) peut la remplacer dans la barre des tâches, la zone de notification et les raccourcis. Android n'affiche que des icônes contenues dans l'application : une image personnelle y devient un raccourci sur l'écran d'accueil.
+- **Icône de l'application au choix** (Paramètres, Apparence) : dix couleurs de la fleur, sous Windows comme sous Android. Sous Windows, l'icône suit le lecteur par défaut, maintenant aussi dans la barre des tâches et sur les raccourcis, et une image personnelle (PNG, JPEG, WebP, ICO…) peut la remplacer dans la barre des tâches, la zone de notification et les raccourcis. Android n'affiche que des icônes contenues dans l'application : une image personnelle y devient un raccourci sur l'écran d'accueil.
 
 ## [0.14.0](releases/v0.14.0.md)
 

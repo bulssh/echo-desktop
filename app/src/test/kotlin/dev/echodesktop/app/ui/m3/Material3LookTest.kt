@@ -79,4 +79,12 @@ class Material3LookTest {
         assertNotEquals(still, pixels(1f, green))
         assertNotEquals(still, pixels(0f, FlowerColours.Echo))
     }
+
+    @Test
+    fun `the shortcuts take a new icon file when the colour changes to the eye`() {
+        fun file(argb: Long) = TaskbarFlower.fileOf(FlowerColours(Color(argb), Color.Black))
+        assertEquals("Echo-player-187-153-136.ico", file(0xFFBA9A84))
+        assertEquals(file(0xFFBA9A84), file(0xFFBC9B86))
+        assertNotEquals(file(0xFFBA9A84), file(0xFF4AA8FF))
+    }
 }
