@@ -115,6 +115,7 @@ class AppContainer(
     init {
         dev.echodesktop.app.ui.components.PlaylistCovers.install(File(paths.cache, "playlist-covers")) { id, playlist -> firstTracks(id, playlist) }
         dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::coverServices)
+        dev.echodesktop.app.ui.components.StationLogos.install(File(paths.cache, "station-logos"), http)
     }
 
     /**

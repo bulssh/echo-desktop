@@ -615,5 +615,6 @@
 "The first one follows the style and the colors of Echo": "第一个图标跟随 Echo 的样式和颜色",
 "The home screen may take a moment to show it": "主屏幕可能需要片刻才会显示",
 "Your own image": "自己的图片",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android 在应用列表中保留上面的图标：您的图片会作为 Echo 的快捷方式添加到主屏幕"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android 在应用列表中保留上面的图标：您的图片会作为 Echo 的快捷方式添加到主屏幕",
+"{} pinned": "已固定 {}"
 }

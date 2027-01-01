@@ -154,6 +154,7 @@ private class QueueDrag(private val list: LazyListState, private val scope: Coro
 
     /** Top of the song that is moved, from the top of the list. */
     private var top by mutableFloatStateOf(0f)
+    private var grabbedAt = 0f
     private var release: (() -> Unit)? = null
     private var landing: Job? = null
 
@@ -166,6 +167,7 @@ private class QueueDrag(private val list: LazyListState, private val scope: Coro
         end()
         val row = row(item) ?: return pin?.release() ?: Unit
         top = row.offset.toFloat()
+        grabbedAt = top
         order = items
         uid = item
         release = { pin?.release() }
@@ -192,15 +194,14 @@ private class QueueDrag(private val list: LazyListState, private val scope: Coro
     }
 
     suspend fun scrollAtTheEdges() {
+        var before = withFrameNanos { it }
         while (uid != null) {
-            withFrameNanos { }
+            val seconds = withFrameNanos { now -> ((now - before) / 1e9f).also { before = now } }
             val size = row(uid)?.size ?: continue
             if (landing != null) continue
             val info = list.layoutInfo
-            val above = info.viewportStartOffset + size / 2f - top
-            val below = top + size - (info.viewportEndOffset - size / 2f)
-            val speed = if (above > 0) -above else if (below > 0) below else continue
-            if (list.scrollBy(speed.coerceIn(-size.toFloat(), size.toFloat()) / 5f) != 0f) makeRoom()
+            val speed = edgeSpeed(top, size, info.viewportStartOffset, info.viewportEndOffset, grabbedAt)
+            if (speed != 0f && list.scrollBy(speed * seconds.coerceAtMost(0.05f)) != 0f) makeRoom()
         }
     }
 
@@ -223,6 +224,25 @@ private class QueueDrag(private val list: LazyListState, private val scope: Coro
 
     private fun end() { landing?.cancel(); uid = null; finish() }
 }
+
+/**
+ * How fast the list goes, in pixels per second, when a row of [size] at [top] is pushed against an edge: the further, the
+ * faster, up to six rows per second. A row that was [grabbedAt] an edge does nothing until it is moved towards it.
+ */
+internal fun edgeSpeed(top: Float, size: Int, start: Int, end: Int, grabbedAt: Float): Float {
+    if (size <= 0) return 0f
+    val near = size / 4f
+    val above = start + near - top
+    val below = top + size - (end - near)
+    val depth = when {
+        above > 0 && grabbedAt - top > near -> -above
+        below > 0 && top - grabbedAt > near -> below
+        else -> return 0f
+    }
+    return depth.coerceIn(-size.toFloat(), size.toFloat()) * FASTEST_ROWS
+}
+
+private const val FASTEST_ROWS = 6
 
 /** What moves [moved] in [items] behind the one it follows in [wanted]: from and to, or null when it stays there. */
 internal fun changeOf(items: List<String>, wanted: List<String>, moved: String): Pair<Int, Int>? {

@@ -334,7 +334,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             .onSuccess {
                 Telemetry.preference("pin", it, extensionId, item)
                 // Unpinning is seen where it is done; the row may be on another page when something is pinned.
-                if (it) container.events.messages.emit(Message("${tr("Pinned")}: ${item.title}"))
+                if (it) container.events.messages.emit(Message(tr("{} pinned", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }
     }
@@ -360,7 +360,13 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         }
     }
 
-    private val radioSearch by lazy { RadioSearch(container.http) }
+    private val radioSearch by lazy { RadioSearch(container.http, kept = ::keptStations) }
+
+    /** Ids of the stations that are favourites or pinned. */
+    internal fun keptStations(): Set<String> = runCatching {
+        container.favourites.of(RadioSearch.EXTENSION).value.map { it.id } + container.pins.all().value.filter { it.extensionId == RadioSearch.EXTENSION }.map { it.item.id }
+    }.getOrDefault(emptyList()).toSet()
+
     /** Read once: the list of the countries does not change while Echo is open. */
     private var countries: List<Shelf.Category> = emptyList()
 

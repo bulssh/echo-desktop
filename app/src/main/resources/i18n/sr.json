@@ -615,5 +615,6 @@
 "The first one follows the style and the colors of Echo": "Прва прати стил и боје апликације Echo",
 "The home screen may take a moment to show it": "Почетни екран је можда неће приказати одмах",
 "Your own image": "Ваша слика",
-"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android задржава икону изнад на списку апликација: ваша слика се додаје на почетни екран као пречица до апликације Echo"
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android задржава икону изнад на списку апликација: ваша слика се додаје на почетни екран као пречица до апликације Echo",
+"{} pinned": "{}: закачено"
 }

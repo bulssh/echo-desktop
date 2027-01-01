@@ -57,6 +57,7 @@ object PlaylistCovers {
     /** The cover to show for [item], which may change once the tracks of a playlist are known. */
     @Composable
     fun coverOf(extensionId: String?, item: EchoMediaItem, small: Boolean = false): ImageHolder? {
+        if (item is Track) return item.shownCover()
         if (item !is Playlist) return MissingCovers.coverOf(item)
         if (extensionId == null || folder == null || isFavourites(item.title) || LikedTracks.owns(item)) return item.cover
         val key = remember(extensionId, item.id, item.cover) { key(extensionId, item) }

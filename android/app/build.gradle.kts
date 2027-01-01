@@ -117,6 +117,8 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    // Logos of radio stations are often drawings.
+    implementation(libs.coil.svg)
     implementation(libs.okhttp)
     implementation(libs.jaudiotagger)
     implementation(libs.slf4j.api)

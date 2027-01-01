@@ -893,7 +893,9 @@ class PlayerController(
                 if (item == null || queue.current?.uid != item.uid) {
                     log.debug("Ignoring an engine error of a track that is no longer current: {}", event.message)
                 } else {
-                    handleError(item, event.message, null, event.unreadable)
+                    // A station with several streams goes on with the next one.
+                    val others = _state.value.run { isStation && (loadedTrack?.servers?.size ?: 0) > 1 }
+                    handleError(item, event.message, null, event.unreadable || others)
                 }
             }
         }

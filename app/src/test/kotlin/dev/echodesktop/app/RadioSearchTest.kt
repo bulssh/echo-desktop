@@ -42,7 +42,7 @@ class RadioSearchTest {
                 } else radios.filter { r ->
                     wanted("name")?.let { r.name.contains(it, true) } != false && wanted("countrycode")?.let { r.country == it } != false &&
                         wanted("tag")?.let { tag -> if (wanted("tagExact") == "true") tag in r.tags else r.tags.any { tag in it } } != false
-                }.joinToString(",", "[", "]") { """{"stationuuid":"${it.name}","name":"${it.name}","url_resolved":"https://example.invalid/a","favicon":"","tags":"${it.tags.joinToString(",")}","bitrate":128,"hls":0,"votes":3}""" }
+                }.joinToString(",", "[", "]") { """{"stationuuid":"${it.name}","name":"${it.name}","url_resolved":"https://example.invalid/${it.name.filter(Char::isLetter)}","favicon":"","tags":"${it.tags.joinToString(",")}","bitrate":128,"hls":0,"votes":3}""" }
                 return MockResponse.Builder().body(body).build()
             }
         }
@@ -98,7 +98,7 @@ class RadioSearchTest {
     fun `the name of a station is found, signs included`() {
         assertEquals(mapOf("stations" to listOf("Rock & Paper")), shown(find("k & p")))
         val station = find("harbour").filterIsInstance<Shelf.Lists.Tracks>().single().list.single()
-        assertEquals("https://example.invalid/a", station.streamables.single().id)
+        assertEquals("https://example.invalid/HarbourJazz", station.streamables.single().id)
         assertEquals("0", station.streamables.single().extras["hls"])
     }
 

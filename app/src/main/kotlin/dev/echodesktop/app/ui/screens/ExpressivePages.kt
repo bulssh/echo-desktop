@@ -9,6 +9,7 @@ import dev.echodesktop.app.ui.BelowBar
 import dev.echodesktop.app.ui.LocalPageHeader
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.components.shownCover
+import dev.echodesktop.app.ui.components.stationName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -77,7 +78,7 @@ internal fun ResumeHero(player: PlayerController, onOpen: () -> Unit) {
             // The cover hangs over the edge of the block.
             if (room > 420.dp) Box(Modifier.align(Alignment.CenterEnd).offset(x = if (tight) 40.dp else (-26).dp).size(height * 1.25f), contentAlignment = Alignment.Center) {
                 Box(Modifier.matchParentSize().clip(Shapes3.Cookie12).background(colors.tertiaryContainer))
-                Cover(track.shownCover(), height, shape = Shapes3.Cookie9)
+                Cover(track.shownCover(), height, shape = Shapes3.Cookie9, name = track.stationName)
             }
             Column(
                 Modifier.align(Alignment.CenterStart).padding(start = if (tight) 20.dp else 36.dp, end = 16.dp)
@@ -129,7 +130,7 @@ private fun PhoneHero(player: PlayerController, onOpen: () -> Unit) {
                 }
             }
         }
-        Cover(track.shownCover(), 128.dp, shape = Shapes3.Cookie9)
+        Cover(track.shownCover(), 128.dp, shape = Shapes3.Cookie9, name = track.stationName)
     }
 }
 

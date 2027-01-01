@@ -96,14 +96,14 @@ internal var stationTab by mutableStateOf(StationTab.Heard)
 /** Logo of a station: never cut by a shape, since its name is often written up to the edges. */
 @Composable
 internal fun StationLogo(station: Track?, size: Dp, modifier: Modifier = Modifier) =
-    Cover(station?.shownCover(), size, modifier, shape = RoundedCornerShape(size * 0.26f), whole = true)
+    Cover(station?.shownCover(), size, modifier, shape = RoundedCornerShape(size * 0.26f), whole = true, name = station?.title)
 
 /** The song on air with the logo of its station in the corner, or that logo alone. */
 @Composable
 internal fun StationArt(state: PlayerUiState, size: Dp, playing: Boolean, square: Boolean = false) {
     val station = state.loadedTrack ?: state.current?.track
     val song = state.onAir?.cover
-    if (song == null) return if (size < 120.dp) StationLogo(station, size) else MorphingCover(station?.shownCover(), size, playing, logo = true)
+    if (song == null) return if (size < 120.dp) StationLogo(station, size) else MorphingCover(station?.shownCover(), size, playing, logo = true, name = station?.title)
     Box(Modifier.size(size)) {
         if (square) Cover(song, size, shape = RoundedCornerShape(size * 0.27f)) else MorphingCover(song, size, playing)
         val logo = if (size < 72.dp) 26.dp else if (size < 120.dp) 34.dp else size * 0.26f

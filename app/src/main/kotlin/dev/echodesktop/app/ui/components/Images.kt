@@ -25,6 +25,12 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import dev.brahmkshatriya.echo.common.models.ImageHolder
 
 /** Cover art for any [ImageHolder]; falls back to a neutral placeholder. */
@@ -37,6 +43,8 @@ fun Cover(
     circle: Boolean = false,
     /** The whole picture, with room left around it if it is not square, instead of one that fills the shape. */
     whole: Boolean = false,
+    /** Its initials are written when there is no picture, or when it cannot be loaded. */
+    name: String? = null,
 ) {
     val scale = if (whole) ContentScale.Fit else ContentScale.Crop
     val clipShape = if (circle) Corners.Pill else shape
@@ -46,12 +54,14 @@ fun Cover(
             val context = LocalPlatformContext.current
             // Built once per image: a fresh request on every recomposition made rows re-resolve while scrolling.
             val request = remember(image, context) { image.toRequest(context).build() }
-            AsyncImage(model = request, contentDescription = null, modifier = base, contentScale = scale, filterQuality = FilterQuality.High)
+            var failed by remember(request) { mutableStateOf(false) }
+            if (failed && name != null) Initials(name, size, base)
+            else AsyncImage(model = request, contentDescription = null, modifier = base, onError = { failed = true }, contentScale = scale, filterQuality = FilterQuality.High)
         }
         is ImageHolder.ResourceUriImageHolder ->
             AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = scale, filterQuality = FilterQuality.High)
         is ImageHolder.HexColorImageHolder -> Box(base.background(parseHex(image.hex)))
-        else -> Box(base, contentAlignment = Alignment.Center) {
+        else -> if (name != null) Initials(name, size, base) else Box(base, contentAlignment = Alignment.Center) {
             Icon(
                 if (circle) Icons.Default.Person else Icons.Default.PlayArrow,
                 contentDescription = null,
@@ -59,6 +69,26 @@ fun Cover(
             )
         }
     }
+}
+
+/** In place of a logo that cannot be found. */
+@Composable
+private fun Initials(name: String, size: Dp, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val text = remember(name) { initials(name) }
+    // Drawn as a picture is: the size of the texts chosen in the system does not change it.
+    val height = with(LocalDensity.current) { (size * if (text.length > 2) 0.26f else 0.34f).toSp() }
+    Box(modifier.background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
+        Text(text, color = colors.onSecondaryContainer, fontSize = height, lineHeight = height, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
+
+/** "France Inter": FI. "FIP": FIP. "Harbour": H. */
+internal fun initials(name: String): String {
+    val words = name.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    val first = words.firstOrNull() ?: return "♪"
+    if (words.size == 1 && first.length <= 4 && first == first.uppercase()) return first
+    return words.take(2).joinToString("") { word -> word.substring(0, word.offsetByCodePoints(0, 1)).uppercase() }
 }
 
 internal fun ImageHolder.NetworkRequestImageHolder.toRequest(context: PlatformContext): ImageRequest.Builder =

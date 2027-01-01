@@ -4,6 +4,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.RadioSearch
+import dev.echodesktop.app.RadioStation
 import dev.echodesktop.app.ui.pageRoom
 import dev.echodesktop.app.ui.LocalPageRoom
 import dev.echodesktop.app.platform.IS_DESKTOP
@@ -299,7 +300,7 @@ fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () 
 @Composable
 fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?, sourceName: String? = null) {
     val scope = rememberCoroutineScope()
-    val state = remember(feed) { FeedState(scope) { feed } }
+    val state = remember(feed) { FeedState(scope) { if (extensionId == RadioSearch.EXTENSION) RadioStation.tidy(feed, actions::keptStations) else feed } }
     LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
     FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) }, searchIn = sourceName)
 }
