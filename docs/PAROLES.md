@@ -97,7 +97,7 @@ Faute de chansons annotées dans ces langues, elles ont été essayées sur de l
 
 L'anglais n'y est pas jugé : ses enregistrements sont trop mauvais, les chansons annotées le mesurent. Avant ces règles, le néerlandais était pris pour de l'espagnol, et rien ne se calait.
 
-De la parole n'est pas du chant : ces chiffres disent que la langue est comprise, pas avec quelle précision une chanson sera calée.
+De la parole n'est pas du chant : ces chiffres disent que la langue est comprise, pas avec quelle précision une chanson sera calée. Une seule chanson chantée a pu être vérifiée, en néerlandais : sans aucun temps donné, 26 lignes sur 27 tombent à moins d'une seconde de leur place.
 
 ## Lignes annoncées trop tôt
 
