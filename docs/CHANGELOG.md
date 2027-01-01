@@ -3,11 +3,15 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Nouveau
+- **Icône de l'application au choix** (Paramètres, Apparence) : dix couleurs de la fleur, sous Windows comme sous Android. Sous Windows, l'icône suit toujours le lecteur par défaut, et une image personnelle (PNG, JPEG, WebP, ICO…) peut la remplacer dans la barre des tâches, la zone de notification et les raccourcis. Android n'affiche que des icônes contenues dans l'application : une image personnelle y devient un raccourci sur l'écran d'accueil.
+
 ## [0.14.0](releases/v0.14.0.md)
 
 ### Nouveau
 - **Extensions installées toutes seules** : au premier lancement, sous Windows comme sous Android, Echo télécharge Deezer, YouTube Music, Spotify, Radio Browser, Better Lyrics et Genius depuis les publications de leurs auteurs. Aucune n'est contenue dans l'application. Une extension déjà installée n'est pas touchée, une extension désinstallée ne revient pas, et sans réseau Echo réessaie plus tard. La liste est dans `app.json` et se vide dans `config.json`.
-- **Icône de l'application au choix** (Paramètres, Apparence) : dix couleurs de la fleur, sous Windows comme sous Android. Sous Windows, l'icône suit toujours le lecteur par défaut, et une image personnelle (PNG, JPEG, WebP, ICO…) peut la remplacer dans la barre des tâches, la zone de notification et les raccourcis. Android n'affiche que des icônes contenues dans l'application : une image personnelle y devient un raccourci sur l'écran d'accueil.
 - **Épingler à l'accueil** : une playlist, un mix, un album, un artiste ou une station s'épingle depuis son menu ou sa page. Les pochettes épinglées sont en haut de l'accueil, tous services réunis.
 - **Recherche de radios** : le champ de Radio Browser trouve ensemble les pays, les catégories et les stations. Une catégorie et un pays se combinent (« jazz france »), et les pays se cherchent aussi dans la langue de l'interface.
 - **File d'attente (Android)** : un appui long affiche trois barres à gauche des titres, à glisser pour les déplacer ; les points à droite ouvrent le menu d'un titre.

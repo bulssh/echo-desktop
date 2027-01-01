@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "queue or icon: only this part, for a quick answer"
+        description: "queue, icon or update (over the published version): only this part, for a quick answer"
         default: ""
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
       - name: Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
       - name: Build
-        run: ./android/gradlew -p android --no-daemon :app:assembleRelease -Pandroid.build=${{ github.run_number }}
+        run: ./android/gradlew -p android --no-daemon :app:assembleRelease -Pandroid.build=$((${{ github.run_number }} + ${{ inputs.part == 'update' && 1000 || 0 }}))
       - uses: actions/upload-artifact@v4
         with:
           name: echo-android
@@ -87,6 +87,7 @@ jobs:
         env:
           EXTENSION_NAME: Radio Browser
           PART: ${{ inputs.part }}
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

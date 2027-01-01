@@ -56,6 +56,15 @@ for album in "Red album:#c0392b-#2c0a06" "Green album:#1e8449-#d4efdf" "Grey alb
 done
 rm -f "$OUT/cover.jpg"
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+if [ "${PART:-}" = update ]; then
+  # The published version first. Both get the same throwaway key, as one does not replace the other otherwise.
+  gh release download --pattern '*.apk' -O "$OUT/before.apk" || exit 1
+  keytool -genkeypair -keystore "$OUT/try.jks" -storepass trytry -alias try -keyalg RSA -validity 30 -dname CN=try 2>/dev/null
+  signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+  cp "$APK" "$OUT/after.apk"
+  for f in before after; do "$signer" sign --ks "$OUT/try.jks" --ks-pass pass:trytry "$OUT/$f.apk" || exit 1; done
+  APK=$OUT/before.apk
+fi
 adb install -g "$APK" || exit 1
 # The names on screen can only be read when nothing moves: the music is paused to touch them.
 pause() { adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
@@ -103,6 +112,34 @@ try_icon() {
 }
 open_echo 4; shot 01-start
 sleep 14; shot 02-home; alive start
+# The place of a name on the screen, after touch_named.
+place() { python3 - "$OUT/ui.xml" "$1" <<'P'
+import re, sys
+import xml.etree.ElementTree as E
+for n in E.parse(sys.argv[1]).getroot().iter('node'):
+    if sys.argv[2] in (n.get('text'), n.get('content-desc')):
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); print((a + c) // 2, (b + d) // 2); break
+P
+}
+in_front() { adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" | grep -q "$APP/" && echo "in front after $1" || { echo "ECHO IS NOT IN FRONT after $1"; FAILED=1; }; }
+# An update keeps the icon of the home screen, which opens Echo, as does the notification of the player.
+try_update() {
+  adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell input swipe 540 1700 540 400 300; sleep 4; shot 22-apps
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  local at; at=$(place Echo); echo "Echo in the list: $at"
+  adb shell input draganddrop $at 540 1100 3000; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 3; shot 22-home-before
+  adb install -r -g "$OUT/after.apk" || { FAILED=1; return; }
+  sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 22-home-after; entry MainActivity
+  tap Echo || FAILED=1; sleep 8; shot 22-opened; in_front "the icon of the home screen"
+  tap "Demo song 21"; sleep 5; pause; adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell cmd statusbar expand-notifications; sleep 3; shot 22-notification; tap "Demo song 21" || FAILED=1; sleep 4; shot 22-from-notification; in_front "the notification"
+  # The same once another colour has been chosen.
+  open_echo; adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; entry icon.Red; alive "red icon"
+  adb shell input keyevent KEYCODE_HOME; sleep 4; shot 22-home-red
+  adb shell cmd statusbar expand-notifications; sleep 3; tap "Demo song 21" || FAILED=1; sleep 4; in_front "the notification, red icon"
+  rm -f "$OUT"/*.apk "$OUT/try.jks"
+}
+[ "${PART:-}" = update ] && { try_update; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 # PART=queue or icon: only this, for a quick answer.
 [ "${PART:-}" = queue ] && { try_queue; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 [ "${PART:-}" = icon ] && { try_icon; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
