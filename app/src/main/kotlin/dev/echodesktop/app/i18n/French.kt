@@ -2,7 +2,10 @@ package dev.echodesktop.app.i18n
 
 /** French translations of the interface. */
 internal val French: Map<String, String> = mapOf(
+    "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them." to "Environ 40 Mo seront téléchargés et prendront 70 Mo sur le téléphone. Désactiver l’option les supprime.",
+    "Downloading: {}%" to "Téléchargement : {} %",
     "Home" to "Accueil",
+    "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster." to "L’écoute des chansons fait beaucoup travailler le processeur : le téléphone peut chauffer et la batterie se vide plus vite.",
     "Search" to "Recherche",
     "Library" to "Bibliothèque",
     "Downloads" to "Téléchargements",
@@ -96,6 +99,11 @@ internal val French: Map<String, String> = mapOf(
     "Play / pause" to "Lecture / pause",
     "Quit" to "Quitter",
     "Stop when the window is closed" to "Arrêter à la fermeture de la fenêtre",
+    "The download failed. Check the connection and try again." to "Le téléchargement a échoué. Vérifiez la connexion et réessayez.",
+    "This is experimental: some words may light up at the wrong time." to "C’est une fonction expérimentale : certains mots peuvent s’allumer au mauvais moment.",
+    "This uses a lot of resources" to "Cette option consomme beaucoup de ressources",
+    "Turn on" to "Activer",
+    "When no service has the times of the words, Echo finds them by listening to the song on the phone" to "Quand aucun service ne connaît le temps des mots, Echo les trouve en écoutant la chanson sur le téléphone",
     "When off, Echo keeps playing in the notification area (tray)" to "Désactivé : Echo continue de jouer dans la zone de notification",
     "Log in again" to "Se reconnecter",
     "Login required" to "Connexion requise",
@@ -179,6 +187,7 @@ internal val French: Map<String, String> = mapOf(
     "Dark" to "Sombre",
     "No extension of this type installed." to "Aucune extension de ce type installée.",
     "Update to {}" to "Mettre à jour vers {}",
+    "Word-by-word lyrics by listening (experimental)" to "Paroles mot par mot par l’écoute (expérimental)",
     "{} by {}" to "{} par {}",
     "Accounts for {}" to "Comptes de {}",
     "Search in {}" to "Rechercher dans {}",

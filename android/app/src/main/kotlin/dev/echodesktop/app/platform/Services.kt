@@ -36,11 +36,10 @@ fun createBrowser(paths: AppPaths): WebBrowser = AndroidBrowser
 
 fun isMetered(): Boolean? = EchoApplication.instance.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered
 
-/** The models that hear the words of a song are not in the application: the words are not looked for. */
+/** What hears the words of a song, once the person wants it (voice/SongListening.kt). */
 fun voiceModels(): File = File(EchoApplication.instance.filesDir, "voice")
 
-@Suppress("UNUSED_PARAMETER")
-fun decodeSound(source: String, target: File, stopped: () -> Boolean): Boolean = false
+fun decodeSound(source: String, target: File, stopped: () -> Boolean): Boolean = SongDecoder.decode(source, target, stopped)
 
 /** Android warns before the sound moves from the headphones to the speaker. */
 @Suppress("UNUSED_PARAMETER")

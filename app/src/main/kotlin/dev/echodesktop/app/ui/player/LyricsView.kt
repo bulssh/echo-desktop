@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.player
 
 import dev.echodesktop.app.platform.IS_DESKTOP
+import dev.echodesktop.app.platform.listeningAllowed
 import dev.echodesktop.app.ui.components.CalmAnimations
 import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.echodesktop.app.ui.components.shownCover
@@ -279,20 +280,21 @@ fun rememberTrackLyrics(
             // The Light look has no use for the times of the words, only for those of the lines.
             if (lyrics.words != null || (lyrics.timed && !Look.material3)) return
             val heard = WordServices.heard ?: return
-            // About ten seconds of work, once for each song: not on a computer that saves its energy.
-            val saving = EnergySaver.active
             val file = audio?.let { HeardWords.Song.of(it) }
             fun show(placed: FoundLyrics) {
                 words = placed.words
                 lines = placed.lines
             }
-            if (file != null) return heard.follow(file, lyrics, duration, onlyKept = saving).collect { show(it) }
-            // Another address comes when the first one is refused: it is the one to listen to.
-            player.state.mapNotNull { now -> now.soundSource.takeIf { now.current?.uid == item.uid } }.distinctUntilChanged().collectLatest { stream ->
-                val placed = if ("://" !in stream) heard.follow(HeardWords.Song.of(java.io.File(stream)), lyrics, duration, onlyKept = saving)
-                else WordServices.hearStream(HeardWords.Song("${item.extensionId}\n${track.id}\n$duration", stream, track.title), stream, lyrics, duration, onlyKept = saving)
-                placed.collect { show(it) }
+            suspend fun place(saving: Boolean) {
+                if (file != null) return heard.follow(file, lyrics, duration, onlyKept = saving).collect { show(it) }
+                // Another address comes when the first one is refused: it is the one to listen to.
+                player.state.mapNotNull { now -> now.soundSource.takeIf { now.current?.uid == item.uid } }.distinctUntilChanged().collectLatest { stream ->
+                    val placed = if ("://" !in stream) heard.follow(HeardWords.Song.of(java.io.File(stream)), lyrics, duration, onlyKept = saving)
+                    else WordServices.hearStream(HeardWords.Song("${item.extensionId}\n${track.id}\n$duration", stream, track.title), stream, lyrics, duration, onlyKept = saving)
+                    placed.collect { show(it) }
+                }
             }
+            listeningAllowed().collectLatest { place(saving = !it) }
         }
         // The lines are on screen: the right ones when they are for another song, and the times of the words, may follow
         // from someone else. Never for lyrics that are on this computer or that were chosen by hand.
@@ -318,7 +320,8 @@ fun rememberTrackLyrics(
     val next = state.items.getOrNull(state.index + 1)
     LaunchedEffect(track?.id, next?.uid) {
         val heard = WordServices.heard ?: return@LaunchedEffect
-        if (next == null) return@LaunchedEffect
+        // A phone only works for the song that is playing.
+        if (next == null || !IS_DESKTOP) return@LaunchedEffect
         delay(NEXT_SONG_AFTER_MS)
         if (EnergySaver.active) return@LaunchedEffect
         val file = withContext(Dispatchers.IO) { runCatching { localAudio(next.extensionId, next.track.id) }.getOrNull()?.takeIf { it.isFile } } ?: return@LaunchedEffect

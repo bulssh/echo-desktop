@@ -10,6 +10,7 @@ import dev.brahmkshatriya.echo.common.models.Track
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.echodesktop.app.builtin.LocalCovers
 import dev.echodesktop.app.energy.EnergySaver
+import dev.echodesktop.app.voice.SongListening
 import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.i18n.KEY_LANGUAGE
 import dev.echodesktop.app.logging.LogFile
@@ -83,6 +84,7 @@ class EchoApplication : Application() {
                 LogFile.detailed = UiPrefs.developerMode(settings)
                 if (settings.getBoolean(Look.KEY_OFFER) == true) settings.putBoolean(Look.KEY_OFFER, false)
                 EnergySaver.prepare()
+                SongListening.start(settings)
                 Session(container)
             }.onSuccess { _session.value = it }.onFailure { log.error("Fatal start-up error", it); failure.value = it }
         }, "services").start()
