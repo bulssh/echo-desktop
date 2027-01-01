@@ -104,7 +104,7 @@ try_icon() {
   adb shell am force-stop $APP; open_echo; sleep 5; entry MainActivity
   tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; shot 21-icon-red; alive icon; entry icon.Red
   tap "Choose an image"; sleep 4; shot 21-icon-files; tap own.png; sleep 5; shot 21-icon-ask
-  for name in "Add to home screen" "ADD TO HOME SCREEN" "Add to Home screen" "ADD AUTOMATICALLY" "Add automatically"; do touch_named "$name" && break; done; sleep 4; shot 21-icon-own; alive "own icon"
+  for name in "Add to home screen" "ADD TO HOME SCREEN" "ADD AUTOMATICALLY" "Add automatically"; do touch_named "$name" && break; done; sleep 4; shot 21-icon-own; alive "own icon"
   echo "--- shortcuts"; adb shell dumpsys shortcut | grep -A3 "id=own-icon" | cut -c1-200 | head -8
   adb shell input keyevent KEYCODE_HOME; sleep 4; shot 21-icon-home; adb shell input swipe 540 1700 540 400 300; sleep 4; shot 21-icon-apps; adb shell input keyevent KEYCODE_HOME; sleep 2
   # Without -W, which waits for ever on old versions when the choice of a file is still open.
