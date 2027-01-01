@@ -36,10 +36,10 @@ import dev.echodesktop.app.ui.components.Spinner
 import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LyricsChoice
 import dev.echodesktop.core.lyrics.LyricsSearch
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
+private val log = org.slf4j.LoggerFactory.getLogger("LyricsPicker")
 
 /** Search of other lyrics for [track], when the ones found by themselves are wrong or missing. */
 @Composable
@@ -51,13 +51,18 @@ internal fun LyricsPicker(
     val first = remember(track.id) { listOfNotNull(track.title, track.artists.firstOrNull()?.name).joinToString(" ") }
     var query by remember(track.id) { mutableStateOf(first) }
     var submitted by remember(track.id) { mutableStateOf(first) }
-    var results by remember(track.id) { mutableStateOf<List<LyricsChoice>?>(null) }
+    var results by remember(track.id) { mutableStateOf(emptyList<LyricsChoice>()) }
+    var searching by remember(track.id) { mutableStateOf(true) }
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(track.id, submitted) {
-        results = null
-        results = coroutineScope {
-            sources.filter { it.isEnabled }.map { async { LyricsSearch.search(it, extensionId, track, submitted) } }.awaitAll().flatten()
+        results = emptyList()
+        problem = null
+        searching = true
+        // Each source is shown as soon as it answers, after those already there: nothing moves under the pointer.
+        coroutineScope {
+            sources.filter { it.isEnabled }.forEach { launch { val found = LyricsSearch.search(it, extensionId, track, submitted); results = results + found } }
         }
+        searching = false
     }
     AlertDialog(
         onDismissRequest = onClose,
@@ -74,13 +79,11 @@ internal fun LyricsPicker(
                     },
                 )
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                val list = results
                 when {
                     sources.none { it.isEnabled } -> Text(tr("No lyrics extension is enabled."))
-                    list == null -> Spinner(Modifier.padding(8.dp), tag = "lyrics picker")
-                    list.isEmpty() -> Text(tr("No lyrics found"))
+                    results.isEmpty() -> if (searching) Spinner(Modifier.padding(8.dp), tag = "lyrics picker") else Text(tr("No lyrics found"))
                     else -> LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                        items(list) { choice ->
+                        items(results) { choice ->
                             Column(
                                 Modifier.fillMaxWidth().clickable {
                                     problem = null
@@ -89,7 +92,10 @@ internal fun LyricsPicker(
                                             .onSuccess { found ->
                                                 if (found == null) problem = tr("This result has no text.") else { onChosen(found); onClose() }
                                             }
-                                            .onFailure { problem = tr("These lyrics cannot be loaded: {}", it.message) }
+                                            .onFailure {
+                                                log.info("Lyrics of {} not loaded: {}", choice.source, it.toString())
+                                                problem = tr(if (LyricsSearch.isNoAnswer(it)) "{} did not answer. Try again in a moment." else "{} has no lyrics for this song.", choice.source)
+                                            }
                                     }
                                 }.padding(vertical = 8.dp),
                             ) {
@@ -101,6 +107,7 @@ internal fun LyricsPicker(
                                 )
                             }
                         }
+                        if (searching) item { Spinner(Modifier.padding(8.dp), tag = "lyrics picker") }
                     }
                 }
             }

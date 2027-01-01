@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## À venir
+
+### Corrigé
+- **Choisir d'autres paroles** : une source qui n'a rien pour le titre n'apparaît plus dans la liste. Les résultats s'affichent dès que chaque source répond. Si un texte ne peut pas être chargé, un message court dans la langue d'Echo remplace l'erreur de l'extension.
+
 ## [0.14.1](releases/v0.14.1.md)
 
 ### Nouveau

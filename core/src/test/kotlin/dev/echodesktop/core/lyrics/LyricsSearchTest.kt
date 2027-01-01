@@ -51,6 +51,22 @@ class LyricsSearchTest {
     }
 
     @Test
+    fun `the only answer of a source is checked before it is shown`() {
+        fun only(id: String) = search(object : ByTrack() {
+            override suspend fun searchTrackLyrics(clientId: String, track: Track): Feed<Lyrics> = listOf(Lyrics(id, track.title)).toFeed()
+        }, "q")
+        assertEquals(1, only("ok").size)
+        assertTrue(only("broken").isEmpty())
+        assertTrue(only("empty").isEmpty())
+    }
+
+    @Test
+    fun `a silent server is told apart from a song without lyrics`() {
+        assertTrue(LyricsSearch.isNoAnswer(Exception("wrapped", java.net.SocketTimeoutException())))
+        assertFalse(LyricsSearch.isNoAnswer(Exception("No lyrics found for this track")))
+    }
+
+    @Test
     fun `a chosen text is loaded, and a failure is reported`() = runBlocking {
         val (ok, broken, empty) = search(ByText(), "q")
         assertTrue(LyricsSearch.load(ok, 200_000).getOrThrow()!!.timed)
