@@ -610,5 +610,10 @@
 "Categories": "الفئات",
 "Pinned": "المثبّتة",
 "Pin to the home page": "تثبيت في الصفحة الرئيسية",
-"Unpin from the home page": "إلغاء التثبيت من الصفحة الرئيسية"
+"Unpin from the home page": "إلغاء التثبيت من الصفحة الرئيسية",
+"App icon": "أيقونة التطبيق",
+"The first one follows the style and the colors of Echo": "الأولى تتبع نمط Echo وألوانه",
+"The home screen may take a moment to show it": "قد تحتاج الشاشة الرئيسية إلى لحظة لإظهارها",
+"Your own image": "صورتك الخاصة",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "يُبقي Android الأيقونة أعلاه في قائمة التطبيقات: تُضاف صورتك إلى الشاشة الرئيسية كاختصار إلى Echo"
 }

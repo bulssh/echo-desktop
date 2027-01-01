@@ -610,5 +610,10 @@
 "Categories": "Categorii",
 "Pinned": "Fixate",
 "Pin to the home page": "Fixează pe pagina principală",
-"Unpin from the home page": "Anulează fixarea de pe pagina principală"
+"Unpin from the home page": "Anulează fixarea de pe pagina principală",
+"App icon": "Pictograma aplicației",
+"The first one follows the style and the colors of Echo": "Prima urmează stilul și culorile Echo",
+"The home screen may take a moment to show it": "Ecranul principal o poate afișa după câteva clipe",
+"Your own image": "Imaginea ta",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android păstrează pictograma de mai sus în lista de aplicații: imaginea ta este adăugată pe ecranul principal ca scurtătură către Echo"
 }

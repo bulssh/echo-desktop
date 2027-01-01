@@ -610,5 +610,10 @@
 "Categories": "Kategorijas",
 "Pinned": "Piespraustie",
 "Pin to the home page": "Piespraust sākumlapai",
-"Unpin from the home page": "Atspraust no sākumlapas"
+"Unpin from the home page": "Atspraust no sākumlapas",
+"App icon": "Lietotnes ikona",
+"The first one follows the style and the colors of Echo": "Pirmā pielāgojas Echo stilam un krāsām",
+"The home screen may take a moment to show it": "Sākuma ekrānā tā var parādīties pēc brīža",
+"Your own image": "Jūsu attēls",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android lietotņu sarakstā patur augstāk redzamo ikonu: jūsu attēls tiek pievienots sākuma ekrānam kā Echo saīsne"
 }

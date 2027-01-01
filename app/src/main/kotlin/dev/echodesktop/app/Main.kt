@@ -1,6 +1,7 @@
 package dev.echodesktop.app
 
 import dev.echodesktop.app.ui.m3.frame
+import dev.echodesktop.app.platform.ChosenIcon
 import dev.echodesktop.app.ui.m3.FlowerArt
 import dev.echodesktop.app.ui.components.SIZES
 import dev.echodesktop.app.ui.components.VinylArt
@@ -173,6 +174,7 @@ fun main(args: Array<String>) {
     SystemLook.skipAtStart()
     // The icon and the window come before the settings: the look is read apart.
     File(paths.settings, "settings.json").let { if (it.exists()) dev.echodesktop.app.ui.m3.Look.peek(it) else dev.echodesktop.app.ui.m3.Look.firstLaunch() }
+    ChosenIcon.peek(File(paths.settings, "settings.json"))
     StartupSplash.look.complete(dev.echodesktop.app.ui.m3.Look.material3)
     StartupTimer.step("look known", "look")
     // Slow, independent pieces load side by side while the services below are built (not in a
@@ -231,6 +233,8 @@ fun main(args: Array<String>) {
         // Never read directly while drawing: what the services created meanwhile would not exist yet for
         // the drawing under way ("Reading a state that was created after the snapshot was taken").
         val container = services.collectAsState(initial = null).value
+        val chosenIcon by ChosenIcon.state.collectAsState()
+        val appIcon = remember(chosenIcon) { AppIcon.painter(chosenIcon) }
         var windowVisible by remember { mutableStateOf(!background) }
         // The logo opens again each time Echo comes back from the notification area.
         remember(windowVisible) { if (!windowVisible) dev.echodesktop.app.ui.m3.FlowerLaunch.pending = true }
@@ -263,8 +267,7 @@ fun main(args: Array<String>) {
         // The notification icon waits for the first frame: creating it holds the interface back.
         var shown by remember { mutableStateOf(background) }
         if (shown && keepInTray && container != null) {
-            val trayIcon = AppIcon.painter
-            if (trayIcon != null) {
+            if (appIcon != null) {
                 val trayState = androidx.compose.ui.window.rememberTrayState()
                 LaunchedEffect(container) {
                     container.downloadsDone.collect { text ->
@@ -276,7 +279,7 @@ fun main(args: Array<String>) {
                 }
                 Tray(
                     state = trayState,
-                    icon = trayIcon,
+                    icon = appIcon,
                     tooltip = AppInfo.NAME,
                     onAction = { windowVisible = true },
                     menu = {
@@ -310,7 +313,7 @@ fun main(args: Array<String>) {
             visible = windowVisible && session != null,
             state = windowState,
             title = AppInfo.NAME,
-            icon = AppIcon.painter,
+            icon = appIcon,
             // Before the focused element: a text field would take Alt+arrow as a move of its cursor.
             onPreviewKeyEvent = latestKeyHandler { e ->
                 val navigator = session?.navigator
@@ -407,11 +410,11 @@ fun main(args: Array<String>) {
             // The taskbar vinyl stays still in energy saver mode.
             val musicOn = hasCurrent && enginePaused == false
             val spinning = musicOn && !dev.echodesktop.app.energy.EnergySaver.active
-            LaunchedEffect(spinning, windowVisible) {
+            LaunchedEffect(spinning, windowVisible, chosenIcon) {
                 dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
                 // Hidden in the tray: no taskbar button to animate, so no icon churn either.
                 // The flower of the Material 3 look follows the player below, with its colours.
-                if (!spinning || !windowVisible || dev.echodesktop.app.ui.m3.Look.material3) return@LaunchedEffect
+                if (!spinning || !windowVisible || chosenIcon != null || dev.echodesktop.app.ui.m3.Look.material3) return@LaunchedEffect
                 val frames = TaskbarVinyl.frames()
                 var shown = -1
                 while (true) {
@@ -449,12 +452,14 @@ fun main(args: Array<String>) {
                 LaunchedEffect(caption, scheme.onBackground) {
                     dev.echodesktop.app.ui.WindowsTitleBar.apply(window, caption, scheme.onBackground, caption.luminance() < 0.5f)
                 }
-                if (dev.echodesktop.app.ui.m3.Look.material3) {
-                    // Not "primary", as in the window: this one can be seen on a light and on a dark taskbar.
-                    val flower = dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer)
-                    LaunchedEffect(musicOn, flower, windowVisible) {
-                        if (windowVisible) dev.echodesktop.app.ui.m3.TaskbarFlower.follow(window, musicOn, flower)
-                    }
+                // Not "primary", as in the window: this one can be seen on a light and on a dark taskbar.
+                val own = chosenIcon as? ChosenIcon.Own
+                val flower = (chosenIcon as? ChosenIcon.Shade)?.shade?.flower
+                    ?: if (own == null && dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer) else null
+                LaunchedEffect(musicOn, flower, windowVisible, chosenIcon) {
+                    if (!windowVisible) return@LaunchedEffect
+                    if (own != null) dev.echodesktop.app.ui.m3.TaskbarFlower.show(window, own)
+                    if (flower != null) dev.echodesktop.app.ui.m3.TaskbarFlower.follow(window, musicOn, flower, chosenIcon)
                 }
                 androidx.compose.foundation.layout.Box(
                     with(WindowTelemetry) { androidx.compose.ui.Modifier.countFrames() }
@@ -510,7 +515,7 @@ fun main(args: Array<String>) {
             dev.echodesktop.app.ui.player.MiniPlayerWindowHost(
                 miniWindows,
                 title = "${AppInfo.NAME} — " + dev.echodesktop.app.i18n.tr("mini player"),
-                icon = AppIcon.painter,
+                icon = appIcon,
                 pane = pane,
                 onClose = closeMini,
             ) { miniWindow ->
@@ -628,16 +633,18 @@ internal object SystemLook {
     }
 }
 
-/** The application icon, made once ([StartupWarmUp] does it ahead of the window). */
+/** The application icon, made once for each choice ([StartupWarmUp] does it ahead of the window). */
 internal object AppIcon {
     private const val SIDE = 128
     private var made: BitmapPainter? = null
+    private var madeFor: ChosenIcon? = null
 
     /** Null when it cannot be made; tried again the next time, since the notification area has no icon without it. */
-    val painter: BitmapPainter?
-        @Synchronized get() = made ?: runCatching { BitmapPainter(picture(dev.echodesktop.app.ui.m3.Look.material3)) }
+    @Synchronized
+    fun painter(chosen: ChosenIcon? = ChosenIcon.state.value): BitmapPainter? = made.takeIf { chosen === madeFor }
+        ?: runCatching { BitmapPainter(chosen?.picture(SIDE)?.toComposeImageBitmap() ?: picture(dev.echodesktop.app.ui.m3.Look.material3)) }
             .onFailure { LoggerFactory.getLogger(AppIcon::class.java).warn("The icon of Echo was not made", it) }
-            .getOrNull().also { made = it }
+            .getOrNull().also { made = it; madeFor = chosen }
 
     /** Without the drawing of Compose, which only works once its first window is being made. */
     internal fun picture(material3: Boolean): androidx.compose.ui.graphics.ImageBitmap =

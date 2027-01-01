@@ -610,5 +610,10 @@
 "Categories": "Categories",
 "Pinned": "Pin kiye gaye",
 "Pin to the home page": "Home page par pin karo",
-"Unpin from the home page": "Home page se unpin karo"
+"Unpin from the home page": "Home page se unpin karo",
+"App icon": "App icon",
+"The first one follows the style and the colors of Echo": "Pehla Echo ki style aur rangon ke hisaab se badalta hai",
+"The home screen may take a moment to show it": "Home screen par dikhne mein thoda samay lag sakta hai",
+"Your own image": "Aapki apni tasveer",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android app list mein upar wala icon hi rakhta hai: aapki tasveer home screen par Echo ke shortcut ke roop mein jodi jaati hai"
 }

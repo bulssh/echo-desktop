@@ -1,6 +1,7 @@
 package dev.echodesktop.app
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -49,8 +50,8 @@ import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
 
 /** The one screen of Echo. What it shows is kept by [EchoApplication], so that it can close while music plays. */
-class MainActivity : ComponentActivity() {
-    private val log = LoggerFactory.getLogger(MainActivity::class.java)
+class EchoActivity : ComponentActivity() {
+    private val log = LoggerFactory.getLogger(EchoActivity::class.java)
     private val echo get() = application as EchoApplication
     private val visible = MutableStateFlow(true)
 
@@ -161,7 +162,7 @@ class MainActivity : ComponentActivity() {
 
     /** The queue and the position are saved by the close; Android then opens a new Echo. */
     private fun restart() {
-        val next = Intent.makeRestartActivityTask(componentName)
+        val next = Intent.makeRestartActivityTask(ComponentName(this, EchoActivity::class.java))
         lifecycleScope.launch(Dispatchers.IO) {
             echo.session.value?.container?.close()
             withContext(Dispatchers.Main) {
@@ -177,7 +178,7 @@ class MainActivity : ComponentActivity() {
         private const val ASKED = "permissions_asked"
 
         /** The activity on screen, for the pages of the browser. */
-        @Volatile var current: MainActivity? = null
+        @Volatile var current: EchoActivity? = null
             private set
     }
 }

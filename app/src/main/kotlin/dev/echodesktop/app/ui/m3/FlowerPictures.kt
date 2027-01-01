@@ -48,9 +48,9 @@ private fun halved(src: BufferedImage): BufferedImage {
     return out
 }
 
-/** The still icon as a Windows icon file, for the shortcuts. */
-fun FlowerArt.iconFile(): ByteArray {
-    val pictures = (SIZES + 256).map { size -> size to ByteArrayOutputStream().also { ImageIO.write(frame(size, 0f), "png", it) }.toByteArray() }
+/** A still icon as a Windows icon file, for the shortcuts; by default the logo in the blue of Echo. */
+fun FlowerArt.iconFile(picture: (Int) -> BufferedImage = { frame(it, 0f) }): ByteArray {
+    val pictures = (SIZES + 256).map { size -> size to ByteArrayOutputStream().also { ImageIO.write(picture(size), "png", it) }.toByteArray() }
     val out = ByteBuffer.allocate(ICO_HEADER + pictures.sumOf { ICO_ENTRY + it.second.size }).order(ByteOrder.LITTLE_ENDIAN)
     out.putShort(0).putShort(1).putShort(pictures.size.toShort())
     var at = ICO_HEADER + ICO_ENTRY * pictures.size

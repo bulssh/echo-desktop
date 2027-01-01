@@ -610,5 +610,10 @@
 "Categories": "หมวดหมู่",
 "Pinned": "ปักหมุดไว้",
 "Pin to the home page": "ปักหมุดที่หน้าแรก",
-"Unpin from the home page": "เลิกปักหมุดจากหน้าแรก"
+"Unpin from the home page": "เลิกปักหมุดจากหน้าแรก",
+"App icon": "ไอคอนแอป",
+"The first one follows the style and the colors of Echo": "ไอคอนแรกเปลี่ยนตามสไตล์และสีของ Echo",
+"The home screen may take a moment to show it": "หน้าจอหลักอาจใช้เวลาสักครู่ในการแสดง",
+"Your own image": "รูปภาพของคุณเอง",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android จะคงไอคอนด้านบนไว้ในรายการแอป รูปภาพของคุณจะถูกเพิ่มลงในหน้าจอหลักเป็นทางลัดไปยัง Echo"
 }

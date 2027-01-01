@@ -610,5 +610,10 @@
 "Categories": "श्रेणियाँ",
 "Pinned": "पिन किए गए",
 "Pin to the home page": "होम पेज पर पिन करें",
-"Unpin from the home page": "होम पेज से अनपिन करें"
+"Unpin from the home page": "होम पेज से अनपिन करें",
+"App icon": "ऐप आइकन",
+"The first one follows the style and the colors of Echo": "पहला Echo की शैली और रंगों के अनुसार बदलता है",
+"The home screen may take a moment to show it": "होम स्क्रीन पर दिखने में थोड़ा समय लग सकता है",
+"Your own image": "आपकी अपनी तस्वीर",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android ऐप सूची में ऊपर वाला आइकन ही रखता है: आपकी तस्वीर होम स्क्रीन पर Echo के शॉर्टकट के रूप में जोड़ी जाती है"
 }

@@ -610,5 +610,10 @@
 "Categories": "Категории",
 "Pinned": "Закреплённое",
 "Pin to the home page": "Закрепить на главной",
-"Unpin from the home page": "Открепить с главной"
+"Unpin from the home page": "Открепить с главной",
+"App icon": "Значок приложения",
+"The first one follows the style and the colors of Echo": "Первый следует стилю и цветам Echo",
+"The home screen may take a moment to show it": "Главный экран может показать его не сразу",
+"Your own image": "Своё изображение",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android оставляет значок выше в списке приложений: ваше изображение добавляется на главный экран как ярлык Echo"
 }

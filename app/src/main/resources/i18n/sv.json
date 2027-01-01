@@ -610,5 +610,10 @@
 "Categories": "Kategorier",
 "Pinned": "Fästa",
 "Pin to the home page": "Fäst på startsidan",
-"Unpin from the home page": "Lossa från startsidan"
+"Unpin from the home page": "Lossa från startsidan",
+"App icon": "Appikon",
+"The first one follows the style and the colors of Echo": "Den första följer stilen och färgerna i Echo",
+"The home screen may take a moment to show it": "Det kan ta en stund innan startskärmen visar den",
+"Your own image": "Din egen bild",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android behåller ikonen ovan i applistan: din bild läggs till på startskärmen som en genväg till Echo"
 }

@@ -610,5 +610,10 @@
 "Categories": "Kategoriler",
 "Pinned": "Sabitlenenler",
 "Pin to the home page": "Ana sayfaya sabitle",
-"Unpin from the home page": "Ana sayfadan kaldır"
+"Unpin from the home page": "Ana sayfadan kaldır",
+"App icon": "Uygulama simgesi",
+"The first one follows the style and the colors of Echo": "İlki Echo'nun stilini ve renklerini izler",
+"The home screen may take a moment to show it": "Ana ekranda görünmesi biraz zaman alabilir",
+"Your own image": "Kendi resminiz",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android uygulama listesinde yukarıdaki simgeyi korur: resminiz ana ekrana Echo kısayolu olarak eklenir"
 }

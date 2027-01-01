@@ -610,5 +610,10 @@
 "Categories": "Катэгорыі",
 "Pinned": "Замацаванае",
 "Pin to the home page": "Замацаваць на галоўнай",
-"Unpin from the home page": "Адмацаваць ад галоўнай"
+"Unpin from the home page": "Адмацаваць ад галоўнай",
+"App icon": "Значок праграмы",
+"The first one follows the style and the colors of Echo": "Першы адпавядае стылю і колерам Echo",
+"The home screen may take a moment to show it": "Галоўны экран можа паказаць яго не адразу",
+"Your own image": "Ваша выява",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android пакідае значок вышэй у спісе праграм: ваша выява дадаецца на галоўны экран як ярлык Echo"
 }

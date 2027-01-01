@@ -610,5 +610,10 @@
 "Categories": "Kategóriák",
 "Pinned": "Kitűzve",
 "Pin to the home page": "Kitűzés a kezdőlapra",
-"Unpin from the home page": "Levétel a kezdőlapról"
+"Unpin from the home page": "Levétel a kezdőlapról",
+"App icon": "Alkalmazásikon",
+"The first one follows the style and the colors of Echo": "Az első az Echo stílusát és színeit követi",
+"The home screen may take a moment to show it": "A kezdőképernyőn kis idő múlva jelenhet meg",
+"Your own image": "Saját kép",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Az Android a fenti ikont tartja meg az alkalmazáslistában: a saját kép az Echo parancsikonjaként kerül a kezdőképernyőre"
 }

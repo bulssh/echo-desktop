@@ -610,5 +610,10 @@
 "Categories": "வகைகள்",
 "Pinned": "பின் செய்தவை",
 "Pin to the home page": "முகப்பில் பின் செய்",
-"Unpin from the home page": "முகப்பிலிருந்து பின் நீக்கு"
+"Unpin from the home page": "முகப்பிலிருந்து பின் நீக்கு",
+"App icon": "ஆப் ஐகான்",
+"The first one follows the style and the colors of Echo": "முதலாவது Echo-வின் பாணியையும் நிறங்களையும் பின்பற்றும்",
+"The home screen may take a moment to show it": "முகப்புத் திரையில் தோன்ற சிறிது நேரம் ஆகலாம்",
+"Your own image": "உங்கள் சொந்தப் படம்",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "ஆப்ஸ் பட்டியலில் மேலே உள்ள ஐகானையே Android வைத்திருக்கும்: உங்கள் படம் Echo-விற்கான குறுக்குவழியாக முகப்புத் திரையில் சேர்க்கப்படும்"
 }

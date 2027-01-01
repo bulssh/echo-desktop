@@ -610,5 +610,10 @@
 "Categories": "カテゴリ",
 "Pinned": "ピン留め",
 "Pin to the home page": "ホームにピン留め",
-"Unpin from the home page": "ホームのピン留めを外す"
+"Unpin from the home page": "ホームのピン留めを外す",
+"App icon": "アプリのアイコン",
+"The first one follows the style and the colors of Echo": "最初のアイコンは Echo のスタイルと色に合わせて変わります",
+"The home screen may take a moment to show it": "ホーム画面に表示されるまで少し時間がかかることがあります",
+"Your own image": "自分の画像",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "アプリ一覧には上のアイコンが残ります。選んだ画像は Echo のショートカットとしてホーム画面に追加されます"
 }

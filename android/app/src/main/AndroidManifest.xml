@@ -28,16 +28,11 @@
         tools:targetApi="36">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".EchoActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.APP_MUSIC" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -54,6 +49,90 @@
                 <data android:mimeType="application/vnd.echo.extension" />
             </intent-filter>
         </activity>
+
+        <!--
+            One entry of the list of apps for each colour of the icon; only the chosen one is enabled. The first has the
+            name the activity had before, so that the icon already on a home screen stays there after an update.
+        -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".EchoActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Indigo" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_indigo" android:roundIcon="@mipmap/icon_indigo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Purple" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_purple" android:roundIcon="@mipmap/icon_purple">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Pink" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_pink" android:roundIcon="@mipmap/icon_pink">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Red" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_red" android:roundIcon="@mipmap/icon_red">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Orange" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_orange" android:roundIcon="@mipmap/icon_orange">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Amber" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_amber" android:roundIcon="@mipmap/icon_amber">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Green" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_green" android:roundIcon="@mipmap/icon_green">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Teal" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_teal" android:roundIcon="@mipmap/icon_teal">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Graphite" android:targetActivity=".EchoActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_graphite" android:roundIcon="@mipmap/icon_graphite">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".playback.PlaybackService"

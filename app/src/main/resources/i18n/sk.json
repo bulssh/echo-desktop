@@ -610,5 +610,10 @@
 "Categories": "Kategórie",
 "Pinned": "Pripnuté",
 "Pin to the home page": "Pripnúť na domovskú stránku",
-"Unpin from the home page": "Odopnúť z domovskej stránky"
+"Unpin from the home page": "Odopnúť z domovskej stránky",
+"App icon": "Ikona aplikácie",
+"The first one follows the style and the colors of Echo": "Prvá sa riadi štýlom a farbami Echo",
+"The home screen may take a moment to show it": "Na domovskej obrazovke sa môže objaviť až o chvíľu",
+"Your own image": "Vlastný obrázok",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android ponechá v zozname aplikácií ikonu vyššie: váš obrázok sa pridá na domovskú obrazovku ako odkaz na Echo"
 }

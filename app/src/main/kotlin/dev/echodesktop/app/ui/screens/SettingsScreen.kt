@@ -116,6 +116,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
     SettingsFrame {
         Section(tr("Appearance"), SettingsPage.Appearance) {
             if (IS_DESKTOP) StyleSetting(container, onRestart)
+            IconSetting(container)
             Labeled(tr("Theme"), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     // Without a blurred cover, "Glass" and "Dark" are the same in Material 3.

@@ -61,7 +61,7 @@ adb install -g "$APK" || exit 1
 pause() { adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
 play() { adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; }
 up() { adb shell input swipe 540 1500 540 "${1:-700}" 300; sleep 2; }
-open_echo() { adb shell am start -W -n $APP/dev.echodesktop.app.MainActivity >/dev/null; sleep "${1:-3}"; }
+open_echo() { adb shell am start -W -n $APP/dev.echodesktop.app.EchoActivity >/dev/null; sleep "${1:-3}"; }
 # Songs to play next keep their order; a long press shows the bars of the queue, and a finger on them moves a song.
 try_queue() {
   local y
@@ -84,10 +84,28 @@ P
   tap Done; sleep 2; shot 20-queue-done
   alive queue; adb shell input keyevent KEYCODE_BACK; sleep 1
 }
+# The entry of Echo in the list of apps is $1, alone.
+entry() {
+  local is; is=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $APP | tr -d '\r' | grep -o "$APP/.*")
+  echo "entry: $is"; [ "$is" = "$APP/dev.echodesktop.app.$1" ] || { echo "WRONG ENTRY, not $1"; FAILED=1; }
+}
+# Another colour for the icon leaves Echo open and one entry in the list of apps; a picture goes to the home screen.
+try_icon() {
+  convert -size 500x400 gradient:#ff00aa-#00c8ff "$OUT/own.png"; adb push "$OUT/own.png" /sdcard/Download/own.png >/dev/null; rm "$OUT/own.png"
+  adb shell am force-stop $APP; open_echo; sleep 5; entry MainActivity
+  tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; shot 21-icon-red; alive icon; entry icon.Red
+  tap "Choose an image"; sleep 4; shot 21-icon-files; tap own.png; sleep 5; shot 21-icon-ask
+  for name in "Add to home screen" "Add to Home screen" "ADD AUTOMATICALLY" "Add automatically"; do touch_named "$name" && break; done; sleep 4; shot 21-icon-own; alive "own icon"
+  echo "--- shortcuts"; adb shell dumpsys shortcut | grep -A3 "id=own-icon" | cut -c1-200 | head -8
+  adb shell input keyevent KEYCODE_HOME; sleep 4; shot 21-icon-home; adb shell input swipe 540 1700 540 400 300; sleep 4; shot 21-icon-apps; adb shell input keyevent KEYCODE_HOME; sleep 2
+  open_echo; tap "App icon 1"; sleep 4; alive "first icon"; entry MainActivity
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+}
 open_echo 4; shot 01-start
 sleep 14; shot 02-home; alive start
-# PART=queue: only this, for a quick answer.
+# PART=queue or icon: only this, for a quick answer.
 [ "${PART:-}" = queue ] && { try_queue; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
+[ "${PART:-}" = icon ] && { try_icon; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 # The tab leaves the keyboard closed, the field opens it, a search closes it, and the way back keeps it closed.
 tap Search; sleep 3; shot 03-search; keyboard false "on the tab"
 tap "<field>"; sleep 3; keyboard true "in the field"
@@ -139,6 +157,7 @@ for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; open_ec
 HOLD=1 tap "Green album"; sleep 2; shot 19-menu; tap "Pin to the home page"; sleep 2; shot 19-pinned; tap "Green album"; sleep 5; shot 15-album; tap Play; sleep 6; pause; tap "Full screen"; sleep 3; play; shot 15-colours; pause; tap Effects; sleep 3; shot 15-effects
 adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 2; tap Appearance; sleep 2; tap Light; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 16-light
 adb shell input keyevent KEYCODE_HOME; sleep 5; alive background
+try_icon
 # Last, because some versions keep asking for the code afterwards.
 open_echo; play; adb shell locksettings set-pin 1234 >/dev/null; adb shell input keyevent KEYCODE_POWER; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 06-locked; adb shell locksettings clear --old 1234 >/dev/null; adb shell wm dismiss-keyguard; sleep 2
 echo "--- service"; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" | head

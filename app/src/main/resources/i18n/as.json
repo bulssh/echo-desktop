@@ -610,5 +610,10 @@
 "Categories": "শ্ৰেণীসমূহ",
 "Pinned": "পিন কৰা",
 "Pin to the home page": "গৃহ পৃষ্ঠাত পিন কৰক",
-"Unpin from the home page": "গৃহ পৃষ্ঠাৰ পৰা আনপিন কৰক"
+"Unpin from the home page": "গৃহ পৃষ্ঠাৰ পৰা আনপিন কৰক",
+"App icon": "এপৰ আইকন",
+"The first one follows the style and the colors of Echo": "প্ৰথমটোৱে Echo-ৰ শৈলী আৰু ৰং অনুসৰণ কৰে",
+"The home screen may take a moment to show it": "গৃহ স্ক্ৰীনত দেখা দিবলৈ অলপ সময় লাগিব পাৰে",
+"Your own image": "আপোনাৰ নিজৰ ছবি",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android-এ এপৰ তালিকাত ওপৰৰ আইকনটোৱেই ৰাখে: আপোনাৰ ছবি গৃহ স্ক্ৰীনত Echo-ৰ শ্বৰ্টকাট হিচাপে যোগ কৰা হয়"
 }

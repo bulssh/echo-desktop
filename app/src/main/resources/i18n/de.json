@@ -610,5 +610,10 @@
 "Categories": "Kategorien",
 "Pinned": "Angeheftet",
 "Pin to the home page": "An die Startseite anheften",
-"Unpin from the home page": "Von der Startseite lösen"
+"Unpin from the home page": "Von der Startseite lösen",
+"App icon": "App-Symbol",
+"The first one follows the style and the colors of Echo": "Das erste folgt dem Stil und den Farben von Echo",
+"The home screen may take a moment to show it": "Der Startbildschirm zeigt es eventuell erst nach einem Moment",
+"Your own image": "Eigenes Bild",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android behält das obige Symbol in der App-Liste: Dein Bild wird dem Startbildschirm als Verknüpfung zu Echo hinzugefügt"
 }

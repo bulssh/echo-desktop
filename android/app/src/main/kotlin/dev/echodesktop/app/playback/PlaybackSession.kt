@@ -18,7 +18,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import dev.echodesktop.app.MainActivity
+import dev.echodesktop.app.EchoActivity
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.RemoteCommand
 import dev.echodesktop.core.playback.SystemMediaControls
@@ -37,7 +37,7 @@ class PlaybackSession(private val context: Context, private val controller: Play
         main.post {
             if (closed) return@post
             val open = PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java).putExtra(MainActivity.OPEN_PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                context, 0, Intent(context, EchoActivity::class.java).putExtra(EchoActivity.OPEN_PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             session = MediaSession.Builder(context, Buttons(shown)).setSessionActivity(open).build()
         }

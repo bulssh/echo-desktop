@@ -15,7 +15,7 @@ import dev.brahmkshatriya.echo.common.helpers.WebViewClient
 import dev.brahmkshatriya.echo.common.helpers.WebViewRequest
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
 import dev.echodesktop.app.EchoApplication
-import dev.echodesktop.app.MainActivity
+import dev.echodesktop.app.EchoActivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +78,7 @@ object AndroidBrowser : WebBrowser {
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     private fun <T> create(show: Boolean, request: WebViewRequest<T>, result: CompletableDeferred<T?>): WebView {
-        val view = WebView(MainActivity.current?.takeIf { show } ?: EchoApplication.instance)
+        val view = WebView(EchoActivity.current?.takeIf { show } ?: EchoApplication.instance)
         val bridge = Bridge()
         view.settings.apply {
             javaScriptEnabled = true

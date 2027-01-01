@@ -1,5 +1,6 @@
 package dev.echodesktop.app.ui.m3
 
+import dev.echodesktop.app.platform.ChosenIcon
 import dev.echodesktop.platformwindows.ProtocolRegistration
 import dev.echodesktop.platformwindows.WindowsShortcuts
 import kotlinx.coroutines.Dispatchers
@@ -14,13 +15,17 @@ internal object TaskbarFlower {
     private const val MORPH_FRAMES = 6
     private const val MORPH_TICK_MS = 40L
     private const val ICON = "Material3-flower.ico"
-    private const val OLD_ICON = "Material3.ico"
+
+    /** The names of the icon files of Echo, past ones included. */
+    private val ICONS = Regex("(Material3|Material3-flower|${ChosenIcon.ICON_PREFIX}.+)\\.ico")
 
     /** How far the sign shown now is from the triangle (0) to the note (1). */
     private var sign = 0f
 
-    /** The window opens with the icon in Echo's blue. */
-    private var shown = FlowerColours.Echo
+    private var shown: FlowerColours? = null
+
+    /** The choice [shown] was for: the window takes the still icon of a new one by itself. */
+    private var shownFor: ChosenIcon? = null
 
     private suspend fun show(window: Window, colours: FlowerColours) {
         // Slow, fast, slow: the shape does not start or stop abruptly.
@@ -30,9 +35,10 @@ internal object TaskbarFlower {
     }
 
     /** Brings the icon to this state of the player, then stops: nothing turns, so nothing is redrawn meanwhile. */
-    suspend fun follow(window: Window, playing: Boolean, colours: FlowerColours) {
+    suspend fun follow(window: Window, playing: Boolean, colours: FlowerColours, choice: ChosenIcon?) {
         val target = if (playing) 1f else 0f
-        if (colours != shown) show(window, colours)
+        if (colours != shown || choice !== shownFor) show(window, colours)
+        shownFor = choice
         while (sign != target) {
             val step = 1f / MORPH_FRAMES
             sign = if (abs(target - sign) <= step) target else if (target > sign) sign + step else sign - step
@@ -41,21 +47,29 @@ internal object TaskbarFlower {
         }
     }
 
-    /** The shortcuts of the installed Echo show the icon of the look in use. */
+    /** The picture of the user, which does not move. */
+    fun show(window: Window, own: ChosenIcon.Own) {
+        window.iconImages = own.taskbar
+        shown = null
+        shownFor = own
+    }
+
+    /** The shortcuts of the installed Echo show the icon chosen, or the one of the look in use. */
+    @Synchronized
     fun updateShortcuts(folder: File) {
         val launcher = ProtocolRegistration.launcher() ?: return
-        // Another name than the first flower's: Windows keeps the picture of a file it already knows.
-        val icon = File(folder, ICON)
-        if (Look.material3) {
-            if (!icon.isFile) icon.writeBytes(FlowerArt.iconFile())
-        } else if (!icon.isFile) {
-            return // The other look was never used.
+        val chosen = ChosenIcon.state.value
+        // The icon of the program itself is the one of the other look.
+        val wanted = chosen?.file ?: ICON.takeIf { Look.material3 }
+        // Another name for each picture: Windows keeps the one of a file it already knows.
+        val others = folder.listFiles { f -> ICONS.matches(f.name) && f.name != wanted }.orEmpty()
+        if (wanted != null) {
+            val icon = File(folder, wanted)
+            if (!icon.isFile) icon.writeBytes(chosen?.let { FlowerArt.iconFile(it::picture) } ?: FlowerArt.iconFile())
+            WindowsShortcuts.setIcon(launcher, icon, use = true)
+        } else {
+            others.forEach { WindowsShortcuts.setIcon(launcher, it, use = false) }
         }
-        val old = File(folder, OLD_ICON)
-        if (old.isFile) {
-            WindowsShortcuts.setIcon(launcher, old, use = false)
-            old.delete()
-        }
-        WindowsShortcuts.setIcon(launcher, icon, use = Look.material3)
+        others.forEach { it.delete() }
     }
 }

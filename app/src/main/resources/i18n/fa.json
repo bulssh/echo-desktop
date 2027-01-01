@@ -610,5 +610,10 @@
 "Categories": "دسته‌ها",
 "Pinned": "سنجاق‌شده",
 "Pin to the home page": "سنجاق کردن به صفحهٔ خانه",
-"Unpin from the home page": "برداشتن سنجاق از صفحهٔ خانه"
+"Unpin from the home page": "برداشتن سنجاق از صفحهٔ خانه",
+"App icon": "نماد برنامه",
+"The first one follows the style and the colors of Echo": "اولی از سبک و رنگ‌های Echo پیروی می‌کند",
+"The home screen may take a moment to show it": "ممکن است کمی طول بکشد تا صفحهٔ اصلی آن را نشان دهد",
+"Your own image": "تصویر خودتان",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android نماد بالا را در فهرست برنامه‌ها نگه می‌دارد: تصویر شما به‌عنوان میان‌بر Echo به صفحهٔ اصلی افزوده می‌شود"
 }

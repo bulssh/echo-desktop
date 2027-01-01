@@ -11,7 +11,7 @@ internal object StartupWarmUp {
     fun start() {
         warm("graphics", ::graphics)
         warm("windowing", ::windowing)
-        warm("icon") { AppIcon.painter }
+        warm("icon") { AppIcon.painter() }
         warm("network") { javax.net.ssl.SSLContext.getDefault(); okhttp3.OkHttpClient() }
         warm("audio") { MpvEngine.preload() }
     }

@@ -610,5 +610,10 @@
 "Categories": "Mga kategorya",
 "Pinned": "Mga naka-pin",
 "Pin to the home page": "I-pin sa home page",
-"Unpin from the home page": "I-unpin sa home page"
+"Unpin from the home page": "I-unpin sa home page",
+"App icon": "Icon ng app",
+"The first one follows the style and the colors of Echo": "Sinusunod ng una ang istilo at mga kulay ng Echo",
+"The home screen may take a moment to show it": "Maaaring matagalan nang kaunti bago ito ipakita ng home screen",
+"Your own image": "Sarili mong larawan",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Pinananatili ng Android ang icon sa itaas sa listahan ng mga app: idinaragdag ang larawan mo sa home screen bilang shortcut sa Echo"
 }

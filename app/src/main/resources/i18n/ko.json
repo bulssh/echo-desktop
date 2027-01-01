@@ -610,5 +610,10 @@
 "Categories": "카테고리",
 "Pinned": "고정됨",
 "Pin to the home page": "홈 페이지에 고정",
-"Unpin from the home page": "홈 페이지에서 고정 해제"
+"Unpin from the home page": "홈 페이지에서 고정 해제",
+"App icon": "앱 아이콘",
+"The first one follows the style and the colors of Echo": "첫 번째 아이콘은 Echo의 스타일과 색상을 따릅니다",
+"The home screen may take a moment to show it": "홈 화면에 표시되기까지 잠시 걸릴 수 있습니다",
+"Your own image": "내 이미지",
+"Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android는 앱 목록에 위의 아이콘을 유지합니다. 내 이미지는 Echo 바로가기로 홈 화면에 추가됩니다"
 }
