@@ -4,7 +4,7 @@ Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantier
 
 | Élément | État au 01/01/2027 |
 |---|---|
-| Version de référence | v0.14.0 |
+| Version de référence | v0.14.1 |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 2,3 s à chaud avec la v0.12.1 ; 1,3 s avec la v0.10.2, écart à expliquer |
 | Application Android | En service, même code que le bureau (voir [ADR-003](ADR-003-portage-android.md)) |
