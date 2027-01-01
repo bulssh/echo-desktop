@@ -12,6 +12,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ### Corrigé
 - **File d'attente (Android)** : un titre saisi près du bord de la liste ne la fait plus défiler tout seul, et le défilement est plus lent et régulier.
+- **Choisir d'autres paroles** : une source qui n'a rien pour le titre n'apparaît plus dans la liste. Les résultats s'affichent dès que chaque source répond. Si un texte ne peut pas être chargé, un message court dans la langue d'Echo remplace l'erreur de l'extension.
 
 ## [0.14.1](releases/v0.14.1.md)
 

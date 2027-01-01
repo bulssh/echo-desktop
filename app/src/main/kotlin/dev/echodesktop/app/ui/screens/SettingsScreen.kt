@@ -11,6 +11,7 @@ import dev.echodesktop.app.platform.hasDiagnostics
 import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
 import dev.echodesktop.app.platform.IS_DESKTOP
+import dev.echodesktop.app.platform.ListeningSetting
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.LocalAccent
 import dev.echodesktop.app.ui.components.ChoiceGap
@@ -251,6 +252,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             Toggle(tr("Show video"), tr("Shows the video of tracks that have one in the full-screen player"), store.getBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO) ?: false) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_SHOW_VIDEO, it)
             }
+            ListeningSetting(container)
             Toggle(tr("Prefer local files to streaming"), tr("When a track has a local copy (download), it is played from disk instead of being streamed"), store.getBoolean(PlayerController.KEY_PREFER_DOWNLOADS) ?: true) {
                 store.putBoolean(PlayerController.KEY_PREFER_DOWNLOADS, it)
             }

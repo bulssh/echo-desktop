@@ -54,6 +54,7 @@ android {
         abortOnError = false
     }
     sourceSets["main"].kotlin.directories += layout.buildDirectory.dir("shared/kotlin").get().asFile.path
+    sourceSets["main"].jniLibs.directories += layout.buildDirectory.dir("voice/jni").get().asFile.path
     sourceSets["main"].resources.directories += layout.buildDirectory.dir("shared/resources").get().asFile.path
 }
 
@@ -77,8 +78,18 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
 }
 val sharedResources = tasks.register<Sync>("sharedResources") {
     from(desktop.resolve("app/src/main/resources")) { exclude("logback.xml", "echo.png") }
+    // Recognizes the sounds of a voice, for the phones that listen to songs (voice/SongListening.kt).
+    from(desktop.resolve("app/resources/common/voice/sounds.int8.onnx")) { into("voice") }
     into(layout.buildDirectory.dir("shared/resources"))
 }
+// ONNX Runtime itself (up to 45 MB) is only downloaded by those who turn the listening on: the application has the small library that calls it.
+val onnx = configurations.create("onnx") { isCanBeConsumed = false; isTransitive = false }
+val onnxCalls = tasks.register<Sync>("onnxCalls") {
+    from({ zipTree(onnx.singleFile) }) { include("jni/*/libonnxruntime4j_jni.so") }
+    into(layout.buildDirectory.dir("voice"))
+}
+tasks.matching { it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(onnxCalls) }
+
 kotlin {
     jvmToolchain(21)
     compilerOptions { jvmTarget = JvmTarget.JVM_17 }
@@ -93,6 +104,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    onnx("com.microsoft.onnxruntime:onnxruntime-android:${libs.versions.onnxruntime.get()}@aar")
     testImplementation("junit:junit:4.13.2")
     implementation(project(":core"))
     implementation(project(":data"))

@@ -2,6 +2,7 @@ package dev.echodesktop.app
 
 import dev.echodesktop.app.platform.watchOutput
 import dev.echodesktop.app.platform.voiceModels
+import dev.echodesktop.app.platform.prepareListening
 import dev.echodesktop.app.platform.isMetered
 import dev.echodesktop.app.platform.decodeSound
 import dev.echodesktop.app.platform.createMediaControls
@@ -92,7 +93,7 @@ class AppContainer(
     /** Finds when each word is sung in the songs that are played; its models come with the installer. */
     val heardWords = dev.echodesktop.voice.HeardWords(
         File(paths.cache, "word-times"),
-        dev.echodesktop.voice.VoiceListener(voiceModels()),
+        dev.echodesktop.voice.VoiceListener(voiceModels(), ::prepareListening),
         { source, target, stopped -> decodeSound(source, target, stopped) },
     ).also { WordServices.heard = it }
 

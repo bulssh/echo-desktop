@@ -26,7 +26,8 @@ class TextPlacer(lines: List<String>, language: SungLanguage) {
         val owner = mutableListOf(-1)
         val starts = mutableListOf(0)
         lines.forEachIndexed { i, text ->
-            val spoken = text.split(' ', '\t').map { Phonemes.of(it, language) }.filter { it.isNotEmpty() }
+            val sung = Phonemes.languageOf(text, language)
+            val spoken = text.split(' ', '\t').map { Phonemes.of(it, sung) }.filter { it.isNotEmpty() }
             for (word in spoken) for (phone in word) { sounds += phone; owner += i; sounds += Phonemes.SILENCE; owner += i }
             // The silence after the last sound is the rest itself.
             if (spoken.isNotEmpty()) { sounds[sounds.lastIndex] = REST; owner[owner.lastIndex] = -1; starts += sounds.lastIndex }

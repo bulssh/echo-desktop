@@ -10,13 +10,13 @@ import java.nio.ByteOrder
 
 /**
  * Listens to the voice of a song, on this computer and without any network. [models] holds the two models;
- * they are loaded for one song and let go after it, since a song is only ever listened to once.
+ * [prepare] comes before the library of the models is needed. They are loaded for one song and let go after it, since a song is only ever listened to once.
  */
-class VoiceListener(private val models: File) {
+class VoiceListener(private val models: File, private val prepare: () -> Unit = {}) {
     val isAvailable: Boolean get() = File(models, VOICE).isFile && File(models, SOUNDS).isFile
 
     /** Starts to listen to [sound]. Slow: about one second of one processor core for twelve seconds of music. */
-    fun listen(sound: StereoSound): Listening = Listening(sound)
+    fun listen(sound: StereoSound): Listening { prepare(); return Listening(sound) }
 
     inner class Listening internal constructor(sound: StereoSound) : AutoCloseable {
         private val environment = OrtEnvironment.getEnvironment()

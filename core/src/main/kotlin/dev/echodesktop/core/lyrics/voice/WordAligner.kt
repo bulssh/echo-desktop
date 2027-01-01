@@ -13,7 +13,8 @@ class HeardSounds(val frames: List<FloatArray>, val frameMs: Double)
  * for is the best way to go through the sounds of the line, in order, before the next one starts. The likely
  * length of each word ([WordTimes]) decides where the voice is unclear.
  */
-class WordAligner(private val lines: List<Lyrics.Item>, private val language: SungLanguage) {
+class WordAligner(private val lines: List<Lyrics.Item>, language: SungLanguage) {
+    private val languages = lines.map { Phonemes.languageOf(it.text, language) }
     private val likely = WordTimes.complete(lines, null) ?: lines.map { emptyList() }
     private val gaps = arrayOfNulls<Long>(lines.size)
     private val looked = BooleanArray(lines.size)
@@ -26,7 +27,7 @@ class WordAligner(private val lines: List<Lyrics.Item>, private val language: Su
      */
     fun words(sounds: HeardSounds, ended: Boolean): List<List<Lyrics.Item>> {
         fun place(i: Int, by: Long, start: Start) =
-            line(likely[i].map { it.copy(startTime = it.startTime + by, endTime = it.endTime + by) }, span(i), sounds, language, start).orEmpty()
+            line(likely[i].map { it.copy(startTime = it.startTime + by, endTime = it.endTime + by) }, span(i), sounds, languages[i], start).orEmpty()
         val heardMs = sounds.frames.size * sounds.frameMs
         val ready = lines.indices.filter { likely[it].isNotEmpty() && (ended || lines[it].startTime + span(it).coerceAtMost(LONGEST_MS) + abs(shift) + Start.Unsure.lateMs <= heardMs) }
         // Lyrics made for another release are often all early, or all late, by the same time: found first, with

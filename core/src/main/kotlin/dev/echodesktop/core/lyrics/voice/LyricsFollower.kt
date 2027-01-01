@@ -24,11 +24,16 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
     private val found = HashMap<Triple<Int, Long, Long>, List<Lyrics.Item>>()
     private var accepted = false
 
-    fun add(frames: List<FloatArray>) {
-        sounds += frames
-        placer?.add(frames)
+    fun add(raw: List<FloatArray>) {
+        raw.mapTo(sounds) { Phonemes.heard(it, language, exact = true) }
+        if (placer == null) return
+        val frames = raw.map { Phonemes.heard(it, language, exact = false) }
+        placer.add(frames)
         disorders.forEach { it.add(frames) }
     }
+
+    /** How much better than the best disordered text the real one goes with the song, for each of its sounds; null with lines that have times. */
+    val sureness: Float? get() = placer?.let { (it.score - disorders.maxOf { d -> d.score }) / it.sounds }
 
     /** What is known so far; null while nothing is. Once the song has [ended], null means that these are not its lyrics. */
     fun heard(ended: Boolean): Heard? {
@@ -57,7 +62,7 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
             val line = timedLines[n]
             val around = placed.subList((n - 1).coerceAtLeast(0), (n + 2).coerceAtMost(placed.size))
             val clear = around.map { it.fit }.average() < CLEAR
-            val exact = if (clear) found.getOrPut(Triple(p.line, line.startTime, line.endTime)) { WordAligner.known(likely[n], line.endTime - line.startTime, heard, language) } else emptyList()
+            val exact = if (clear) found.getOrPut(Triple(p.line, line.startTime, line.endTime)) { WordAligner.known(likely[n], line.endTime - line.startTime, heard, Phonemes.languageOf(line.text, language)) } else emptyList()
             // Heard badly: the line lights up as a whole, without claiming to know its words.
             words[sung[p.line]] = exact.ifEmpty { listOf(Lyrics.Item(line.text, line.startTime, likely[n].lastOrNull()?.endTime ?: line.endTime)) }
             out[sung[p.line]] = line.copy(startTime = words[sung[p.line]].first().startTime)
@@ -74,8 +79,10 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
 
     companion object {
         /** Null when the words cannot be turned into sounds: another alphabet. */
-        fun of(lines: List<Lyrics.Item>, frameMs: Double): LyricsFollower? =
-            Phonemes.language(lines.filterNot { HEADER.matches(it.text.trim()) }.map { it.text })?.let { LyricsFollower(lines, it, frameMs) }
+        fun of(lines: List<Lyrics.Item>, frameMs: Double, language: SungLanguage? = language(lines)): LyricsFollower? =
+            language?.let { LyricsFollower(lines, it, frameMs) }
+
+        private fun language(lines: List<Lyrics.Item>) = Phonemes.language(lines.filterNot { HEADER.matches(it.text.trim()) }.map { it.text })
 
         private val HEADER = Regex("""\[.*]""")
         private const val FEWEST_LINES = 3
