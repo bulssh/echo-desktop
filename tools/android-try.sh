@@ -100,14 +100,15 @@ entry() {
 }
 # Another colour for the icon leaves Echo open and one entry in the list of apps; a picture goes to the home screen.
 try_icon() {
-  convert -size 500x400 gradient:#ff00aa-#00c8ff "$OUT/own.png"; adb push "$OUT/own.png" /sdcard/Download/own.png >/dev/null; rm "$OUT/own.png"; adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+  convert -size 500x400 gradient:#ff00aa-#00c8ff "$OUT/own.png"; adb push "$OUT/own.png" /sdcard/Download/own.png >/dev/null; rm "$OUT/own.png"; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/own.png >/dev/null; adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
   adb shell am force-stop $APP; open_echo; sleep 5; entry MainActivity
   tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; shot 21-icon-red; alive icon; entry icon.Red
   tap "Choose an image"; sleep 4; shot 21-icon-files; tap own.png; sleep 5; shot 21-icon-ask
-  for name in "Add to home screen" "Add to Home screen" "ADD AUTOMATICALLY" "Add automatically"; do touch_named "$name" && break; done; sleep 4; shot 21-icon-own; alive "own icon"
+  for name in "Add to home screen" "ADD TO HOME SCREEN" "Add to Home screen" "ADD AUTOMATICALLY" "Add automatically"; do touch_named "$name" && break; done; sleep 4; shot 21-icon-own; alive "own icon"
   echo "--- shortcuts"; adb shell dumpsys shortcut | grep -A3 "id=own-icon" | cut -c1-200 | head -8
   adb shell input keyevent KEYCODE_HOME; sleep 4; shot 21-icon-home; adb shell input swipe 540 1700 540 400 300; sleep 4; shot 21-icon-apps; adb shell input keyevent KEYCODE_HOME; sleep 2
-  open_echo; tap "App icon 1"; sleep 4; alive "first icon"; entry MainActivity
+  # Without -W, which waits for ever on old versions when the choice of a file is still open.
+  adb shell am start -n $APP/dev.echodesktop.app.EchoActivity >/dev/null; sleep 4; tap "App icon 1" || { adb shell input keyevent KEYCODE_BACK; sleep 2; tap "App icon 1" || FAILED=1; }; sleep 4; alive "first icon"; entry MainActivity
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 }
 [ "${PART:-}" = update ] && { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 4; } || open_echo 4
