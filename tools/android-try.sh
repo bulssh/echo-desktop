@@ -100,7 +100,7 @@ entry() {
 }
 # Another colour for the icon leaves Echo open and one entry in the list of apps; a picture goes to the home screen.
 try_icon() {
-  convert -size 500x400 gradient:#ff00aa-#00c8ff "$OUT/own.png"; adb push "$OUT/own.png" /sdcard/Download/own.png >/dev/null; rm "$OUT/own.png"
+  convert -size 500x400 gradient:#ff00aa-#00c8ff "$OUT/own.png"; adb push "$OUT/own.png" /sdcard/Download/own.png >/dev/null; rm "$OUT/own.png"; adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
   adb shell am force-stop $APP; open_echo; sleep 5; entry MainActivity
   tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; shot 21-icon-red; alive icon; entry icon.Red
   tap "Choose an image"; sleep 4; shot 21-icon-files; tap own.png; sleep 5; shot 21-icon-ask
@@ -110,7 +110,8 @@ try_icon() {
   open_echo; tap "App icon 1"; sleep 4; alive "first icon"; entry MainActivity
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 }
-open_echo 4; shot 01-start
+[ "${PART:-}" = update ] && { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 4; } || open_echo 4
+shot 01-start
 sleep 14; shot 02-home; alive start
 # The place of a name on the screen, after touch_named.
 place() { python3 - "$OUT/ui.xml" "$1" <<'P'
@@ -121,6 +122,7 @@ for n in E.parse(sys.argv[1]).getroot().iter('node'):
         a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); print((a + c) // 2, (b + d) // 2); break
 P
 }
+notices() { echo "notices of Echo $1: $(adb shell dumpsys notification | grep -cE "NotificationRecord.*$APP")"; }
 in_front() { adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" | grep -q "$APP/" && echo "in front after $1" || { echo "ECHO IS NOT IN FRONT after $1"; FAILED=1; }; }
 # An update keeps the icon of the home screen, which opens Echo, as does the notification of the player.
 try_update() {
@@ -133,13 +135,15 @@ try_update() {
   tap Echo || FAILED=1; sleep 8; shot 22-opened; in_front "the icon of the home screen"
   tap "Demo song 21"; sleep 5; pause; adb shell input keyevent KEYCODE_HOME; sleep 2
   adb shell cmd statusbar expand-notifications; sleep 3; shot 22-notification; tap "Demo song 21" || FAILED=1; sleep 4; shot 22-from-notification; in_front "the notification"
-  # The same once another colour has been chosen.
-  open_echo; adb shell input keyevent KEYCODE_BACK; sleep 2; tap Settings; sleep 3; tap Appearance; sleep 3; tap "App icon 5" || FAILED=1; sleep 4; entry icon.Red; alive "red icon"
-  adb shell input keyevent KEYCODE_HOME; sleep 4; shot 22-home-red
-  adb shell cmd statusbar expand-notifications; sleep 3; tap "Demo song 21" || FAILED=1; sleep 4; in_front "the notification, red icon"
+  # The same once another colour has been chosen, while music plays.
+  notices "before the red icon"; play; notices "playing"; open_echo; adb shell input keyevent KEYCODE_BACK; sleep 2; pause; tap Settings; sleep 3; tap Appearance; sleep 3; play; notices "before the touch"
+  local before; before=$(adb shell pidof $APP)
+  pause; tap "App icon 5" || FAILED=1; notices "just after"; sleep 4; entry icon.Red; alive "red icon"; echo "process $before, now $(adb shell pidof $APP)"; notices "4 s after"
+  play; notices "playing again"; pause; adb shell input keyevent KEYCODE_HOME; sleep 4; shot 22-home-red
+  adb shell cmd statusbar expand-notifications; sleep 3; shot 22-notification-red; tap "Demo song 21" || FAILED=1; sleep 4; in_front "the notification, red icon"
   rm -f "$OUT"/*.apk "$OUT/try.jks"
 }
-[ "${PART:-}" = update ] && { try_update; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
+[ "${PART:-}" = update ] && { try_update; adb logcat -d > "$OUT/logcat.txt"; grep -E "ActivityManager|ActivityTaskManager|MediaSession|Notification| Echo/" "$OUT/logcat.txt" | grep -E "$APP| Echo/" | tail -60 | cut -c1-220; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 # PART=queue or icon: only this, for a quick answer.
 [ "${PART:-}" = queue ] && { try_queue; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
 [ "${PART:-}" = icon ] && { try_icon; adb logcat -d > "$OUT/logcat.txt"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt"; exit $FAILED; }
