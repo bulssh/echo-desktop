@@ -8,6 +8,9 @@ interface StreamRegistry {
     /** Whether the streams registered with a key are kept on disk. */
     val keepsStreams: Boolean get() = false
 
+    /** Whether live streams must go through here, to find the adverts that they announce. */
+    val marksAdverts: Boolean get() = false
+
     /** [key] names the content for good, unlike its address, which often expires; null for a stream not to keep. */
     fun register(provider: Streamable.InputProvider, key: String? = null): String
     fun register(request: NetworkRequest, key: String? = null): String
@@ -90,7 +93,7 @@ object SourceResolver {
             val request = source.request
             validateUrl(request.url)
             val needsProxy = key != null || request.method != dev.brahmkshatriya.echo.common.models.NetworkRequest.Method.GET ||
-                request.body != null || request.headers.isNotEmpty()
+                request.body != null || request.headers.isNotEmpty() || (source.isLive && !source.isVideo && registry.marksAdverts)
             when {
                 request.url.startsWith("file:", ignoreCase = true) ->
                     EngineSource(java.io.File(java.net.URI(request.url)).absolutePath, isVideo = source.isVideo, isLive = source.isLive)

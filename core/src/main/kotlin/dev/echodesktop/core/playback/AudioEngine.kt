@@ -108,6 +108,9 @@ interface AudioEngine : AutoCloseable {
     fun setVolume(percent: Int)
     fun setEffects(effects: AudioEffects)
 
+    /** Loudness on top of the volume, which does not move: 1 for all of it, 0.1 for a tenth of the sound (-20 dB). Kept until the next call. */
+    fun setGain(gain: Double) {}
+
     /** Native window handle for video output, or null to disable video. */
     fun setVideoWindow(handle: Long?)
 

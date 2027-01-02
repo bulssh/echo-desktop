@@ -24,6 +24,15 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
     val heard: AudioEffects
         get() = playing?.let { (extensionId, id) -> tracks[extensionId, id] }?.over(_effects.value) ?: _effects.value
 
+    /** Plays beside the main one for a moment, as loud as it. */
+    @Volatile private var companion: AudioEngine? = null
+
+    fun accompany(engine: AudioEngine) {
+        companion = engine
+        engine.setVolume(_volume.value)
+        engine.setEffects(_effects.value)
+    }
+
     fun apply() {
         engine?.setVolume(_volume.value)
         engine?.setEffects(heard)
@@ -49,6 +58,7 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         _volume.value = v
         store.putInt(KEY_VOLUME, v)
         engine?.setVolume(v)
+        companion?.setVolume(v)
     }
 
     fun setEffects(effects: AudioEffects) {

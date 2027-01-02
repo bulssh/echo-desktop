@@ -70,6 +70,8 @@ import dev.echodesktop.app.ui.ThemeStore
 import dev.echodesktop.app.ui.UiPrefs
 import dev.echodesktop.app.ui.components.Labeled
 import dev.echodesktop.app.ui.components.LeftToRight
+import dev.echodesktop.core.playback.AdAnswer
+import dev.echodesktop.core.playback.AdBreaks
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
@@ -440,6 +442,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                         TopBarStyle.entries.forEach { s -> ChoiceChip(s == bar, onClick = { store.putString(TopBarStyle.KEY, s.key) }, label = { Text(tr(s.label)) }) }
                     }
                 }
+                if (IS_DESKTOP) RadioAdvertSettings(store)
                 Telemetry.backend?.console?.let { Loose { TelemetrySwitch(it) } }
                 Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     if (hasDiagnostics) SecondaryButton(onClick = onOpenDiagnostics) { Text(tr("Open the diagnostics")) }
@@ -447,6 +450,25 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                     SecondaryButton(onClick = { openFolder(container.paths.root) }) { Text(tr("Open data folder")) }
                 } }
                 Loose { Text(tr("Data folder: {}", container.paths.root), style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
+
+/** Trials: what Echo does of the adverts of a station. */
+@Composable
+private fun RadioAdvertSettings(store: dev.echodesktop.core.settings.KeyValueStore) {
+    Toggle(tr("Radio: lower the adverts that are announced"), tr("Some stations say in their stream when adverts start, above all when you connect"), store.getBoolean(AdBreaks.KEY_ANNOUNCED) ?: true) {
+        store.putBoolean(AdBreaks.KEY_ANNOUNCED, it)
+    }
+    Toggle(tr("Radio: button \"These are adverts\""), tr("For the stations that say nothing: the sound comes back with the next song, after 4 minutes, or at a click"), store.getBoolean(AdBreaks.KEY_BUTTON) ?: true) {
+        store.putBoolean(AdBreaks.KEY_BUTTON, it)
+    }
+    Labeled(tr("Radio: during the adverts"), tr("The station stays connected and is back at once")) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+            val answer = AdAnswer.from(store.getString(AdBreaks.KEY_ANSWER))
+            for ((choice, label) in listOf(AdAnswer.Lower to "Sound at 10 %", AdAnswer.Music to "A song played lately", AdAnswer.Station to "Another favourite station")) {
+                ChoiceChip(answer == choice, onClick = { store.putString(AdBreaks.KEY_ANSWER, choice.key) }, label = { Text(tr(label)) })
             }
         }
     }

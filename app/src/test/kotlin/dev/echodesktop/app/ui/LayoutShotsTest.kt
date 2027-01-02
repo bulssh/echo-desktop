@@ -433,6 +433,14 @@ class LayoutShotsTest {
         for ((w, h) in listOf(1280 to 800, 1920 to 1080, 800 to 560)) shot(out, "station-playing-${w}x$h", w, h, failures, app)
         Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = false }
         shot(out, "station-playing-home", 1280, 800, failures, app)
+        // Adverts, pointed out by hand.
+        player.toggleAdBreak()
+        Thread.sleep(300)
+        if (player.state.value.adBreak == null) failures += "the adverts are not taken into account"
+        for (w in listOf(1280, 480)) shot(out, "station-adverts-home-$w", w, 800, failures, app)
+        Snapshot.withMutableSnapshot { actions.nowPlayingOpen.value = true }
+        shot(out, "station-adverts-NowPlaying", 1280, 800, failures, app)
+        player.toggleAdBreak()
         player.setSleepTimer(null)
         player.pause()
         Thread.sleep(300)

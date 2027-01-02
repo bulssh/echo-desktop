@@ -108,6 +108,7 @@ class StreamProxy(
         private fun reason(code: Int) = when (code) {
             200 -> "OK"
             206 -> "Partial Content"
+            302 -> "Found"
             400 -> "Bad Request"
             404 -> "Not Found"
             405 -> "Method Not Allowed"
@@ -140,6 +141,9 @@ class StreamProxy(
         log.debug("The length of a stream is unknown: {}", e.message)
         false
     }
+
+    /** Live streams go through here so that the adverts they announce reach the player. */
+    @Volatile override var marksAdverts = false
 
     override fun clear() = routes.clear()
 
@@ -460,6 +464,10 @@ class StreamProxy(
         if (clientRange != null) headers["Range"] = clientRange
         http.newCall(upstreamRequest(upstream, headers)).execute().use { first ->
             logRefusal(first)
+            // A list of addresses is not a sound: the engine opens it itself, since what it holds depends on where it comes from.
+            if (upstream.headers.isEmpty() && first.isSuccessful && isList(first)) {
+                return response.head(302, mapOf("Location" to first.request.url.toString()), 0)
+            }
             val forwarded = linkedMapOf<String, String>()
             listOf("Content-Type", "Content-Range", "Accept-Ranges").forEach { name -> first.header(name)?.let { forwarded[name] = it } }
             first.headers.forEach { (name, value) -> if (name.startsWith("icy-", ignoreCase = true)) forwarded[name] = value }
@@ -472,7 +480,8 @@ class StreamProxy(
             val parsed = Range.parse(clientRange)
             val requestedStart = parsed?.start ?: 0L
             var written = 0L
-            var input: InputStream = first.body.byteStream()
+            val textEvery = first.header("icy-metaint")?.trim()?.toIntOrNull()?.takeIf { it > 0 && marksAdverts }
+            var input: InputStream = first.body.byteStream().let { if (textEvery != null) StationRelay(it, textEvery) else it }
             var attempt = 0
             while (true) {
                 try {
@@ -497,6 +506,11 @@ class StreamProxy(
                 }
             }
         }
+    }
+
+    private fun isList(answer: okhttp3.Response): Boolean {
+        val type = answer.header("Content-Type").orEmpty().lowercase()
+        return LISTS.any { it in type } || answer.request.url.encodedPath.lowercase().let { path -> LIST_FILES.any(path::endsWith) }
     }
 
     private fun upstreamRequest(request: NetworkRequest, headers: Map<String, String>): Request {
@@ -565,6 +579,8 @@ class StreamProxy(
     }
 
     private companion object {
+        val LISTS = listOf("mpegurl", "scpls", "xspf", "x-ms-asf", "dash+xml")
+        val LIST_FILES = listOf(".m3u8", ".m3u", ".pls", ".xspf", ".asx", ".mpd")
         const val ICY_REQUEST = "Icy-MetaData"
         const val RESUME_ATTEMPTS = 3
         const val RESUME_BACKOFF_MS = 500L

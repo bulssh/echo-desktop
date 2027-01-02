@@ -166,7 +166,7 @@ class AppContainer(
     }
 
     val streamCache = dev.echodesktop.playback.StreamCache(File(paths.cache, "streams")) { dev.echodesktop.app.PlaybackCache.sizeMb(settings.app) * 1024L * 1024L }
-    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache).also { WordServices.streams = it }
+    val streamProxy = StreamProxy(http.newBuilder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("stream")).build(), config.playback.resumeAttempts, streamCache).also { WordServices.streams = it; it.marksAdverts = dev.echodesktop.app.platform.IS_DESKTOP }
 
     /** Null when it cannot be loaded; the UI then explains the problem. */
     val engine: AudioEngine? = try {
@@ -186,7 +186,7 @@ class AppContainer(
     val pins = dev.echodesktop.core.library.Pins(File(paths.database, "playlists/pins.json"), cipher)
 
     val player: PlayerController? = engine?.let {
-        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites)
+        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites, secondEngine = { createEngine(paths, config, audioOutput).also(audio::accompany) }.takeIf { dev.echodesktop.app.platform.IS_DESKTOP })
     }
 
     /** Media keys, headset buttons and what the system shows of the player. */

@@ -1,6 +1,7 @@
 package dev.echodesktop.playback
 
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
+import dev.echodesktop.core.playback.AdSign
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.playback.mpv.MpvEngine
@@ -108,6 +109,32 @@ class StationTitleTest {
     @Test
     fun `the relay lets the titles through`(): Unit = StreamProxy().use { proxy ->
         heardFrom { proxy.register(NetworkRequest(url = it.url, headers = mapOf("X-Test" to "1"))) }
+    }
+
+    @Test
+    fun `an advert is told with its sound, and the gain leaves the volume alone`() = runBlocking {
+        val ad = "';StreamUrl='';adw_ad='true';durationMilliseconds='30511';insertionType='preroll".toByteArray()
+        Station(listOf("The Lanterns - Paper Boats".toByteArray(), ad, "Zoé - L'été".toByteArray())).use { station ->
+            StreamProxy().use { proxy ->
+                proxy.marksAdverts = true
+                engineOrSkip().use { engine ->
+                    engine.setVolume(50)
+                    engine.setEffects(AudioEffects(speed = 4.0))
+                    engine.load(EngineSource(proxy.register(NetworkRequest(station.url)), isLive = true))
+                    engine.title("The Lanterns - Paper Boats")
+                    val at = engine.state.value.positionMs
+                    withTimeout(15_000) { engine.streamTitle.first { it?.let { said -> AdSign.of(said.text) } == AdSign(30_511) } }
+                    assertTrue(engine.state.value.positionMs - at > 1_000)
+                    engine.setGain(0.1)
+                    // mpv's volume is cubic: a tenth of the sound is 46 % of it.
+                    assertEquals(23.2, engine.properties()["volume"]!!.toDouble(), 0.1)
+                    engine.title("Zoé - L'été")
+                    engine.setGain(1.0)
+                    assertEquals(50.0, engine.properties()["volume"]!!.toDouble(), 0.01)
+                }
+            }
+        }
+        Unit
     }
 
     @Test
