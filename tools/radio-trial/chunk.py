@@ -16,7 +16,7 @@ for f in sorted(src.glob("*.audio")):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/a.wav", "-b:a", "40k", "-c:a", "libopus", str(out / (name + ".opus"))])
     sound = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "/tmp/a.wav", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
     try:
-        words, _ = model.transcribe(sound, language="fr", beam_size=1, condition_on_previous_text=False, vad_filter=True)
+        words, _ = model.transcribe(sound, language=None, beam_size=1, condition_on_previous_text=False, vad_filter=True)
         with open(out / (name + ".jsonl"), "w") as o:
             o.write(json.dumps({"from": at, "to": end}) + "\n")
             for w in words: o.write(json.dumps([round(w.start, 1), round(w.end, 1), w.text.strip(), round(w.no_speech_prob, 2)], ensure_ascii=False) + "\n")

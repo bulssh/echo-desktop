@@ -3,7 +3,7 @@ python ecoute.py <output folder> <minutes>"""
 import json, re, sys, threading, time, urllib.parse, urllib.request, pathlib
 OUT = pathlib.Path(sys.argv[1]); END = time.time() + 60 * float(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 NAMES = sys.argv[3].split("|")
-SOUND = set(NAMES)
+SOUND = {n.split(":")[-1] for n in NAMES}
 lock = threading.Lock(); log = open(OUT / "said.jsonl", "a", encoding="utf-8")
 def say(**k):
     k["t"] = round(time.time(), 1)
@@ -18,7 +18,8 @@ def find():
     found = {}
     def norm(s): return re.sub(r"[^a-z0-9]", "", s.lower().replace("é", "e").replace("ü", "u"))
     for n in NAMES:
-        try: got = json.load(get(base + "&countrycode=FR&limit=40&name=" + urllib.parse.quote(n)))
+        land, _, n = n.rpartition(":")
+        try: got = json.load(get(base + f"&countrycode={land or 'FR'}&limit=40&name=" + urllib.parse.quote(n)))
         except Exception as e: say(station=n, error="search " + repr(e)); continue
         exact = [s for s in got if norm(s["name"]) in (norm(n), norm(n) + "france", norm(n) + "paris")] or got[:1]
         seen = set()

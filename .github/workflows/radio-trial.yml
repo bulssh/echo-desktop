@@ -13,15 +13,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: 0, names: "Europe 2|RTL2" }
-          - { id: 1, names: "NRJ|Skyrock" }
-          - { id: 2, names: "Nostalgie|Fun Radio" }
-          - { id: 3, names: "RFM|Europe 1" }
-          - { id: 4, names: "RTL|RMC" }
-          - { id: 5, names: "Chérie FM|M Radio" }
-          - { id: 6, names: "Rire et Chansons|Radio Nova" }
-          - { id: 7, names: "Alouette|Radio Classique" }
-          - { id: 8, names: "Hit West|BFM Business" }
+          - { id: 10, names: "France Info|France Inter" }
+          - { id: 11, names: "France Culture|FIP" }
+          - { id: 12, names: "Mouv|Sud Radio" }
+          - { id: 13, names: "OUI FM|Jazz Radio" }
+          - { id: 14, names: "Latina|TSF Jazz" }
+          - { id: 15, names: "Chante France|Tendance Ouest" }
+          - { id: 16, names: "DE:SWR3|NL:NPO Radio 2" }
+          - { id: 17, names: "GB:BBC World Service|GB:Heart 80s" }
+          - { id: 18, names: "Radio Scoop|Voltage" }
+          - { id: 19, names: "Contact FM|Radio FG" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
