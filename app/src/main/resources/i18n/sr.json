@@ -635,5 +635,18 @@
 "No sound output is available": "Нема доступног звучног излаза",
 "This file has no sound": "Ова датотека нема звук",
 "Echo cannot read this format": "Echo не може да прочита овај формат",
-"Music files on this computer": "Музичке датотеке на овом рачунару"
+"Music files on this computer": "Музичке датотеке на овом рачунару",
+"Subtitles": "Титлови",
+"Language of the station": "Језик станице",
+"Translation": "Превод",
+"No translation": "Без превода",
+"Translated into {}": "Превод: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Титлови се пишу на овом рачунару: ништа од онога што слушате не излази из њега.",
+"Download ({} MB)": "Преузми ({} MB)",
+"Listening…": "Слушам…",
+"Play the station to see its subtitles.": "Пустите станицу да бисте видели њене титлове.",
+"The sound of this station cannot be read for subtitles.": "Звук ове станице не може да се прочита за титлове.",
+"Songs and noise give no subtitles, or wrong ones.": "Песме и бука не дају титлове или дају погрешне.",
+"Subtitles of the stations": "Титлови станица",
+"Languages downloaded to write and translate them": "Језици преузети за њихово писање и превођење"
 }

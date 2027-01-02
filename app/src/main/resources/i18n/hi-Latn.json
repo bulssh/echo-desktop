@@ -635,5 +635,18 @@
 "No sound output is available": "Koi sound output available nahi hai",
 "This file has no sound": "Is file mein sound nahi hai",
 "Echo cannot read this format": "Echo yeh format nahi padh sakta",
-"Music files on this computer": "Is computer ki music files"
+"Music files on this computer": "Is computer ki music files",
+"Subtitles": "Subtitles",
+"Language of the station": "Station ki bhasha",
+"Translation": "Anuvaad",
+"No translation": "Koi anuvaad nahin",
+"Translated into {}": "Anuvaad: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtitles isi computer par likhe jaate hain: aap jo sunte hain, usme se kuch bhi bahar nahin jaata.",
+"Download ({} MB)": "Download ({} MB)",
+"Listening…": "Sun raha hai…",
+"Play the station to see its subtitles.": "Subtitles dekhne ke liye station chalaayein.",
+"The sound of this station cannot be read for subtitles.": "Is station ki awaaz subtitles ke liye padhi nahin ja sakti.",
+"Songs and noise give no subtitles, or wrong ones.": "Gaanon aur shor se subtitles nahin bante, ya galat bante hain.",
+"Subtitles of the stations": "Stations ke subtitles",
+"Languages downloaded to write and translate them": "Inhe likhne aur anuvaad karne ke liye download ki gayi bhashaayein"
 }

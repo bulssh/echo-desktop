@@ -635,5 +635,18 @@
 "No sound output is available": "কোনো সাউন্ড আউটপুট নেই",
 "This file has no sound": "এই ফাইলে কোনো শব্দ নেই",
 "Echo cannot read this format": "Echo এই ফরম্যাট পড়তে পারে না",
-"Music files on this computer": "এই কম্পিউটারের সংগীত ফাইল"
+"Music files on this computer": "এই কম্পিউটারের সংগীত ফাইল",
+"Subtitles": "সাবটাইটেল",
+"Language of the station": "স্টেশনের ভাষা",
+"Translation": "অনুবাদ",
+"No translation": "অনুবাদ নেই",
+"Translated into {}": "অনুবাদ: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "সাবটাইটেল এই কম্পিউটারেই লেখা হয়: আপনি যা শোনেন তার কিছুই বাইরে যায় না।",
+"Download ({} MB)": "ডাউনলোড ({} MB)",
+"Listening…": "শোনা হচ্ছে…",
+"Play the station to see its subtitles.": "সাবটাইটেল দেখতে স্টেশনটি চালান।",
+"The sound of this station cannot be read for subtitles.": "এই স্টেশনের শব্দ সাবটাইটেলের জন্য পড়া যাচ্ছে না।",
+"Songs and noise give no subtitles, or wrong ones.": "গান ও কোলাহলে সাবটাইটেল আসে না, বা ভুল আসে।",
+"Subtitles of the stations": "স্টেশনের সাবটাইটেল",
+"Languages downloaded to write and translate them": "এগুলো লিখতে ও অনুবাদ করতে ডাউনলোড করা ভাষা"
 }

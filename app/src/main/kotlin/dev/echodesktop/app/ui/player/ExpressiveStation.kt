@@ -76,6 +76,7 @@ import dev.echodesktop.app.ui.m3.rememberWave
 import dev.echodesktop.app.ui.screens.heardActions
 import dev.echodesktop.app.ui.screens.heardTime
 import dev.echodesktop.app.ui.screens.rememberOwnFavourites
+import dev.echodesktop.core.playback.AdBreak
 import dev.echodesktop.core.playback.HeardSong
 import dev.echodesktop.core.playback.HeardSongs.Companion.isSameAs
 import dev.echodesktop.core.playback.PlayerController
@@ -88,7 +89,7 @@ import dev.echodesktop.core.playback.SleepClock
 // shuffle and repeat, and the queue becomes a set of stations to switch between.
 
 /** What the panel shows next to a station. */
-internal enum class StationTab(val label: String) { Heard("Songs heard"), Stations("Stations") }
+internal enum class StationTab(val label: String) { Heard("Songs heard"), Stations("Stations"), Subtitles("Subtitles") }
 
 /** The tab that was chosen, kept from one station to the next. */
 internal var stationTab by mutableStateOf(StationTab.Heard)
@@ -117,20 +118,38 @@ internal fun StationArt(state: PlayerUiState, size: Dp, playing: Boolean, square
 
 /** In place of the position: "Live", then a wave over the whole width, flat on pause. */
 @Composable
-internal fun LiveLine(playing: Boolean, modifier: Modifier = Modifier, height: Dp = 28.dp) {
+internal fun LiveLine(player: PlayerController, playing: Boolean, modifier: Modifier = Modifier, height: Dp = 28.dp) = BoxWithConstraints(modifier) {
+    val state by player.state.collectAsState()
+    LiveRow(player, state.adBreak, playing, height, wide = maxWidth >= 420.dp)
+}
+
+/** What to say of a station that is lowered. */
+private fun lowered(why: AdBreak) = tr(if (why == AdBreak.NoSong) "No music, sound lowered" else "Adverts, sound lowered")
+
+/** [why]: the station is lowered. */
+@Composable
+private fun LiveRow(player: PlayerController, why: AdBreak?, playing: Boolean, height: Dp, wide: Boolean) {
+    val lowered = why != null
     val colors = MaterialTheme.colorScheme
     val ink = if (playing) colors.onTertiaryContainer else colors.onSurfaceVariant
     val wave = rememberWave(playing)
-    Row(modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             Modifier.height(height).clip(CircleShape).background(if (playing) colors.tertiaryContainer else colors.surfaceContainerHighest).padding(horizontal = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(ink))
-            Text(tr(if (playing) "Live" else "Paused"), fontSize = TextSize.Small, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+            Text(if (!playing) tr("Paused") else why?.let(::lowered) ?: tr("Live"), fontSize = TextSize.Small, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
         }
         val line = if (playing) colors.primary else colors.secondaryContainer
         Canvas(Modifier.weight(1f).height(height)) { drawLiveWave(wave, line) }
+        if (lowered || (playing && player.offersAdButton)) {
+            val label = tr(if (lowered) "Bring the sound back" else "These are adverts")
+            MorphButton(player::toggleAdBreak, label, height = height, container = if (lowered) colors.primary else colors.surfaceContainerHighest, content = if (lowered) colors.onPrimary else colors.onSurfaceVariant, tooltip = !wide) {
+                Icon(if (lowered) LineIcons.Volume else LineIcons.Mute, null, Modifier.padding(start = 12.dp, end = if (wide) 0.dp else 12.dp).size(16.dp))
+                if (wide) Text(label, Modifier.padding(end = 12.dp), fontSize = TextSize.Small, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -159,7 +178,7 @@ internal fun StationControls(player: PlayerController, small: Boolean) {
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
     Column(Modifier.fillMaxWidth()) {
-        LiveLine(playing = !engine.isPaused)
+        LiveLine(player, playing = !engine.isPaused)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val station = (state.loadedTrack ?: state.current?.track)?.title
             Text(
@@ -289,13 +308,16 @@ private fun rememberHeardHere(player: PlayerController, station: QueueItem?): Li
 
 private const val HEARD_HERE = 50
 
-/** The tabs, or nothing when the station has announced no song: only the stations are left to show. */
+/** The tabs, or nothing when only the stations are left to show: no song was announced, and there are no subtitles here. */
 @Composable
 internal fun StationTabs(player: PlayerController, modifier: Modifier = Modifier) {
     val state by player.state.collectAsState()
-    if (rememberHeardHere(player, state.current).isEmpty()) return
+    val songs = rememberHeardHere(player, state.current).isNotEmpty()
+    val tabs = StationTab.entries.filter { it == StationTab.Stations || it == StationTab.Heard && songs || it == StationTab.Subtitles && LocalStationCaptions.current != null }
+    if (tabs.size < 2) return
+    val shown = if (stationTab in tabs) stationTab else StationTab.Stations
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-        StationTab.entries.forEach { t -> ChoiceChip(t == stationTab, { stationTab = t }, { Text(tr(t.label), Modifier.padding(horizontal = 6.dp), maxLines = 1) }) }
+        tabs.forEach { t -> ChoiceChip(t == shown, { stationTab = t }, { Text(tr(t.label), Modifier.padding(horizontal = 6.dp), maxLines = 1) }) }
     }
 }
 
@@ -304,7 +326,9 @@ internal fun StationTabs(player: PlayerController, modifier: Modifier = Modifier
 internal fun StationPanel(player: PlayerController) {
     val state by player.state.collectAsState()
     val heard = rememberHeardHere(player, state.current)
+    val captions = LocalStationCaptions.current
     when {
+        stationTab == StationTab.Subtitles && captions != null -> StationSubtitles(player, captions)
         stationTab == StationTab.Heard && heard.isNotEmpty() -> HeardList(heard, state)
         // Songs wait in the queue too: it keeps its order and its handles.
         state.items.withIndex().any { (i, it) -> i != state.index && !it.isStationLike() } -> QueueList(player)
@@ -468,7 +492,7 @@ internal fun StationMiniStrip(
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (playing) colors.tertiaryContainer else colors.outline))
                 val station = (state.loadedTrack ?: state.current?.track)?.title
                 Text(
-                    notice ?: if (!playing) tr("Paused") else if (song != null) station.orEmpty() else tr("Live"), Modifier.weight(1f).padding(horizontal = 6.dp),
+                    notice ?: if (!playing) tr("Paused") else state.adBreak?.let(::lowered) ?: if (song != null) station.orEmpty() else tr("Live"), Modifier.weight(1f).padding(horizontal = 6.dp),
                     fontSize = TextSize.Small, fontWeight = FontWeight.SemiBold, color = if (notice != null) colors.error else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 24.dp, iconSize = 15.dp, onClick = onShowMainWindow)
@@ -490,6 +514,9 @@ internal fun StationMiniStrip(
                 Spacer(Modifier.weight(1f))
                 if (state.liked != null) {
                     BarButton(if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr(if (state.liked == true) "Remove from favourites" else "Add to favourites"), size = 28.dp, iconSize = 18.dp) { player.toggleLike() }
+                }
+                if (state.adBreak != null || (playing && player.offersAdButton)) {
+                    BarButton(LineIcons.Mute, tr(if (state.adBreak != null) "Bring the sound back" else "These are adverts"), size = 28.dp, iconSize = 18.dp, active = state.adBreak != null) { player.toggleAdBreak() }
                 }
                 volumeButton()
             }

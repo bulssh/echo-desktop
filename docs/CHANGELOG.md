@@ -3,9 +3,15 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## Prochaine version
+
+### Nouveau
+- **Sous-titres en direct des radios** (style Material 3, Windows) : l'onglet « Sous-titres » du lecteur écrit ce qui se dit en français, en anglais, en allemand ou en espagnol, chaque mot s'allumant quand il est entendu, et peut le traduire dans une cinquantaine de langues. Tout se fait sur l'ordinateur, sans compte. La langue est téléchargée au premier usage (58 Mo, 125 Mo pour l'espagnol, environ 23 Mo par traduction) ([détails](SOUS-TITRES.md)).
+
 ## [0.15.0](releases/v0.15.0.md)
 
 ### Nouveau
+- **Moins de pubs à la radio, à l'essai (PC)** : Echo baisse le son au dixième pendant les pubs, puis le rend. Il se sert de ce que la station annonce et, pour les autres, reconnaît les pubs à leur son, sur l'ordinateur et sans rien envoyer. Un bouton « C'est une pub » fait de même à la demande. Les réglages sont dans ceux du mode développeur ([mesures et limites](RADIO.md)).
 - **Paroles mot par mot dans plus de langues** : le calage par écoute comprend aussi le néerlandais, le portugais, le catalan, le roumain, le suédois, le danois, le norvégien et le polonais, et se débrouille avec les autres langues en lettres latines. Une ligne dans une autre langue que le reste de la chanson suit ses propres règles. Sans aucun temps donné, davantage de chansons se calent aussi en français, en anglais, en espagnol et en allemand ([mesures](PAROLES.md)).
 - **Android : paroles mot par mot par l'écoute, expérimental** (Paramètres, Lecture) : éteint au départ. Un avertissement prévient que la fonction consomme beaucoup de ressources ; rien n'est téléchargé ni lancé avant d'avoir accepté.
 

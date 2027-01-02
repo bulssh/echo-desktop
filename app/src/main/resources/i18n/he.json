@@ -635,5 +635,18 @@
 "No sound output is available": "אין יציאת שמע זמינה",
 "This file has no sound": "אין צליל בקובץ הזה",
 "Echo cannot read this format": "Echo לא יכול לקרוא את הפורמט הזה",
-"Music files on this computer": "קובצי מוזיקה במחשב הזה"
+"Music files on this computer": "קובצי מוזיקה במחשב הזה",
+"Subtitles": "כתוביות",
+"Language of the station": "שפת התחנה",
+"Translation": "תרגום",
+"No translation": "ללא תרגום",
+"Translated into {}": "תרגום: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "הכתוביות נכתבות במחשב הזה: שום דבר ממה ששומעים לא יוצא ממנו.",
+"Download ({} MB)": "הורדה ({} MB)",
+"Listening…": "מאזין…",
+"Play the station to see its subtitles.": "יש לנגן את התחנה כדי לראות את הכתוביות שלה.",
+"The sound of this station cannot be read for subtitles.": "אי אפשר לקרוא את הצליל של התחנה הזו לכתוביות.",
+"Songs and noise give no subtitles, or wrong ones.": "שירים ורעש לא נותנים כתוביות, או נותנים כתוביות שגויות.",
+"Subtitles of the stations": "כתוביות של התחנות",
+"Languages downloaded to write and translate them": "שפות שהורדו כדי לכתוב ולתרגם אותן"
 }

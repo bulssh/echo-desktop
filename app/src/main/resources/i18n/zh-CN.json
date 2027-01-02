@@ -635,5 +635,18 @@
 "No sound output is available": "没有可用的声音输出",
 "This file has no sound": "此文件没有声音",
 "Echo cannot read this format": "Echo 无法读取此格式",
-"Music files on this computer": "这台电脑上的音乐文件"
+"Music files on this computer": "这台电脑上的音乐文件",
+"Subtitles": "字幕",
+"Language of the station": "电台语言",
+"Translation": "翻译",
+"No translation": "不翻译",
+"Translated into {}": "翻译：{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "字幕在这台电脑上生成：你听到的内容不会离开这台电脑。",
+"Download ({} MB)": "下载（{} MB）",
+"Listening…": "正在聆听…",
+"Play the station to see its subtitles.": "播放电台即可查看字幕。",
+"The sound of this station cannot be read for subtitles.": "无法读取此电台的声音来生成字幕。",
+"Songs and noise give no subtitles, or wrong ones.": "歌曲和噪音不会产生字幕，或字幕有误。",
+"Subtitles of the stations": "电台字幕",
+"Languages downloaded to write and translate them": "为生成和翻译字幕而下载的语言"
 }

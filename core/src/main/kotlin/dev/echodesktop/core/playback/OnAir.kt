@@ -57,6 +57,8 @@ data class OnAirSong(
         private val BLANKS = Regex("[\\s\\p{Cntrl}]+")
         /** Some networks add fields for their own players: `Artist - text="Title" song_spot="M" …`. */
         private val FIELDS = Regex("^(.*?)[\\s-]*\\btext=\"([^\"]*)\".*$")
+        /** Number of the song, at the end of its title. */
+        private val REFERENCE = Regex("\\s*§\\d+\\s*$")
         private val ADDRESS = Regex("^(https?://|www\\.)\\S+$", RegexOption.IGNORE_CASE)
         private val ENTITIES = mapOf("&quot;" to "\"", "&apos;" to "'", "&#39;" to "'", "&#039;" to "'", "&lt;" to "<", "&gt;" to ">", "&amp;" to "&")
         private const val MAX_LENGTH = 300
@@ -69,7 +71,7 @@ data class OnAirSong(
         )
 
         /** Numbers of a broadcast system, sent in place of the names. */
-        private val CODES = Regex("\\d{5,}(\\D+\\d{5,})*")
+        private val CODES = Regex("(\\p{L}+_)?\\d{5,}(\\D+\\d{5,})*|(\\d+) - \\3")
 
         /** Words that a station adds to its name or leaves out. */
         private val EXTRAS = setOf("radio", "webradio", "fm", "hd", "hq")
@@ -85,7 +87,7 @@ data class OnAirSong(
                 val title = m.groupValues[2]
                 text = if (title.isBlank()) "" else listOf(m.groupValues[1], title).filter { it.isNotBlank() }.joinToString(" - ")
             }
-            text = text.replace(BLANKS, " ").trim().take(MAX_LENGTH)
+            text = text.replace(BLANKS, " ").replace(REFERENCE, "").trim().take(MAX_LENGTH)
             if (text.none(Char::isLetterOrDigit) || words(text) in NOTHING || ADDRESS.matches(text) || CODES.matches(text)) return null
             val own = stations.filterNotNull().filter { words(it).isNotEmpty() }
             fun isStation(part: String) = own.any { name -> sameWords(name, part) || stationWords(name).let { it.isNotEmpty() && it == stationWords(part) } }

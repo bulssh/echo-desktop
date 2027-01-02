@@ -635,5 +635,18 @@
 "No sound output is available": "Er is geen geluidsuitvoer beschikbaar",
 "This file has no sound": "Dit bestand bevat geen geluid",
 "Echo cannot read this format": "Echo kan dit formaat niet lezen",
-"Music files on this computer": "Muziekbestanden op deze computer"
+"Music files on this computer": "Muziekbestanden op deze computer",
+"Subtitles": "Ondertiteling",
+"Language of the station": "Taal van de zender",
+"Translation": "Vertaling",
+"No translation": "Geen vertaling",
+"Translated into {}": "Vertaald in het {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "De ondertiteling wordt op deze computer geschreven: niets van wat je hoort, verlaat hem.",
+"Download ({} MB)": "Downloaden ({} MB)",
+"Listening…": "Luistert…",
+"Play the station to see its subtitles.": "Speel de zender af om de ondertiteling te zien.",
+"The sound of this station cannot be read for subtitles.": "Het geluid van deze zender kan niet worden gelezen voor ondertiteling.",
+"Songs and noise give no subtitles, or wrong ones.": "Liedjes en lawaai geven geen of verkeerde ondertiteling.",
+"Subtitles of the stations": "Ondertiteling van de zenders",
+"Languages downloaded to write and translate them": "Talen die zijn gedownload om ze te schrijven en te vertalen"
 }

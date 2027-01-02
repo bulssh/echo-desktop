@@ -44,6 +44,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test"))
     testImplementation(libs.okhttp.mockwebserver)
+    testRuntimeOnly(libs.onnxruntime)
     testRuntimeOnly(libs.junit.launcher)
 }
 
@@ -103,6 +104,8 @@ compose.desktop {
             // jdk.jfr: recordings that show where the time goes on a computer without a JDK. It does nothing until one is asked for.
             modules(
                 "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported", "jdk.zipfs", "java.management", "jdk.management", "jdk.jfr",
+                // Names of the languages and countries in the language of Echo; English only without it.
+                "jdk.localedata",
             )
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             fileAssociation(

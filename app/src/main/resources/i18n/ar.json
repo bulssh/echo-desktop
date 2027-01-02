@@ -635,5 +635,18 @@
 "No sound output is available": "لا يوجد مخرج صوت متاح",
 "This file has no sound": "لا يحتوي هذا الملف على صوت",
 "Echo cannot read this format": "لا يمكن لـ Echo قراءة هذا التنسيق",
-"Music files on this computer": "ملفات الموسيقى على هذا الحاسوب"
+"Music files on this computer": "ملفات الموسيقى على هذا الحاسوب",
+"Subtitles": "الترجمة النصية",
+"Language of the station": "لغة المحطة",
+"Translation": "الترجمة",
+"No translation": "بدون ترجمة",
+"Translated into {}": "الترجمة إلى: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "تُكتب الترجمة النصية على هذا الحاسوب: لا يخرج منه شيء مما تسمعه.",
+"Download ({} MB)": "تنزيل ({} ميغابايت)",
+"Listening…": "جارٍ الاستماع…",
+"Play the station to see its subtitles.": "شغّل المحطة لرؤية ترجمتها النصية.",
+"The sound of this station cannot be read for subtitles.": "لا يمكن قراءة صوت هذه المحطة لكتابة الترجمة النصية.",
+"Songs and noise give no subtitles, or wrong ones.": "الأغاني والضوضاء لا تعطي ترجمة نصية، أو تعطي ترجمة خاطئة.",
+"Subtitles of the stations": "الترجمة النصية للمحطات",
+"Languages downloaded to write and translate them": "اللغات التي تم تنزيلها لكتابتها وترجمتها"
 }

@@ -635,5 +635,18 @@
 "No sound output is available": "Nav pieejamas skaņas izvades",
 "This file has no sound": "Šajā failā nav skaņas",
 "Echo cannot read this format": "Echo nevar nolasīt šo formātu",
-"Music files on this computer": "Mūzikas faili šajā datorā"
+"Music files on this computer": "Mūzikas faili šajā datorā",
+"Subtitles": "Subtitri",
+"Language of the station": "Stacijas valoda",
+"Translation": "Tulkojums",
+"No translation": "Bez tulkojuma",
+"Translated into {}": "Tulkojums: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtitri tiek rakstīti šajā datorā: nekas no dzirdētā to nepamet.",
+"Download ({} MB)": "Lejupielādēt ({} MB)",
+"Listening…": "Klausās…",
+"Play the station to see its subtitles.": "Atskaņojiet staciju, lai redzētu tās subtitrus.",
+"The sound of this station cannot be read for subtitles.": "Šīs stacijas skaņu nevar nolasīt subtitriem.",
+"Songs and noise give no subtitles, or wrong ones.": "Dziesmas un troksnis nedod subtitrus vai dod kļūdainus.",
+"Subtitles of the stations": "Staciju subtitri",
+"Languages downloaded to write and translate them": "Valodas, kas lejupielādētas to rakstīšanai un tulkošanai"
 }

@@ -1,10 +1,10 @@
-package dev.echodesktop.app.voice
+package dev.echodesktop.voice
 
 import java.io.IOException
 import java.io.InputStream
 
-/** Reads a bzip2 file, which Android has nothing for. The sums inside are not checked: what is taken from it has its own. */
-internal class Bzip2Input(private val input: InputStream) : InputStream() {
+/** Reads a bzip2 file, which neither Java nor Android has anything for. The sums inside are not checked: what is taken from it has its own. */
+class Bzip2Input(private val input: InputStream) : InputStream() {
     private val blockSize: Int
     private var bitBuffer = 0
     private var bitCount = 0

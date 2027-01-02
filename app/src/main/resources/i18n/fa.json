@@ -635,5 +635,18 @@
 "No sound output is available": "هیچ خروجی صدایی در دسترس نیست",
 "This file has no sound": "این فایل صدا ندارد",
 "Echo cannot read this format": "Echo نمی‌تواند این قالب را بخواند",
-"Music files on this computer": "فایل‌های موسیقی این رایانه"
+"Music files on this computer": "فایل‌های موسیقی این رایانه",
+"Subtitles": "زیرنویس",
+"Language of the station": "زبان ایستگاه",
+"Translation": "ترجمه",
+"No translation": "بدون ترجمه",
+"Translated into {}": "ترجمه به {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "زیرنویس‌ها روی همین رایانه نوشته می‌شوند: چیزی از آنچه می‌شنوید از آن خارج نمی‌شود.",
+"Download ({} MB)": "دانلود ({} مگابایت)",
+"Listening…": "در حال گوش دادن…",
+"Play the station to see its subtitles.": "برای دیدن زیرنویس، ایستگاه را پخش کنید.",
+"The sound of this station cannot be read for subtitles.": "صدای این ایستگاه برای زیرنویس قابل خواندن نیست.",
+"Songs and noise give no subtitles, or wrong ones.": "آهنگ‌ها و سروصدا زیرنویس نمی‌دهند یا زیرنویس نادرست می‌دهند.",
+"Subtitles of the stations": "زیرنویس ایستگاه‌ها",
+"Languages downloaded to write and translate them": "زبان‌های دانلودشده برای نوشتن و ترجمهٔ آن‌ها"
 }

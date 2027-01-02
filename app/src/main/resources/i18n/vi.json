@@ -635,5 +635,18 @@
 "No sound output is available": "Không có đầu ra âm thanh nào",
 "This file has no sound": "Tệp này không có âm thanh",
 "Echo cannot read this format": "Echo không đọc được định dạng này",
-"Music files on this computer": "Tệp nhạc trên máy tính này"
+"Music files on this computer": "Tệp nhạc trên máy tính này",
+"Subtitles": "Phụ đề",
+"Language of the station": "Ngôn ngữ của đài",
+"Translation": "Bản dịch",
+"No translation": "Không dịch",
+"Translated into {}": "Dịch sang {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Phụ đề được viết trên máy tính này: không có gì bạn nghe rời khỏi máy.",
+"Download ({} MB)": "Tải xuống ({} MB)",
+"Listening…": "Đang nghe…",
+"Play the station to see its subtitles.": "Phát đài để xem phụ đề.",
+"The sound of this station cannot be read for subtitles.": "Không thể đọc âm thanh của đài này để làm phụ đề.",
+"Songs and noise give no subtitles, or wrong ones.": "Bài hát và tiếng ồn không cho phụ đề, hoặc cho phụ đề sai.",
+"Subtitles of the stations": "Phụ đề của các đài",
+"Languages downloaded to write and translate them": "Các ngôn ngữ đã tải xuống để viết và dịch phụ đề"
 }

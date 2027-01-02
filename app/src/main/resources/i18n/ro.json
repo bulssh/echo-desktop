@@ -635,5 +635,18 @@
 "No sound output is available": "Nu este disponibilă nicio ieșire de sunet",
 "This file has no sound": "Acest fișier nu are sunet",
 "Echo cannot read this format": "Echo nu poate citi acest format",
-"Music files on this computer": "Fișiere muzicale de pe acest computer"
+"Music files on this computer": "Fișiere muzicale de pe acest computer",
+"Subtitles": "Subtitrări",
+"Language of the station": "Limba postului",
+"Translation": "Traducere",
+"No translation": "Fără traducere",
+"Translated into {}": "Traducere: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtitrările sunt scrise pe acest computer: nimic din ce ascultați nu iese din el.",
+"Download ({} MB)": "Descarcă ({} MB)",
+"Listening…": "Se ascultă…",
+"Play the station to see its subtitles.": "Redați postul pentru a-i vedea subtitrările.",
+"The sound of this station cannot be read for subtitles.": "Sunetul acestui post nu poate fi citit pentru subtitrări.",
+"Songs and noise give no subtitles, or wrong ones.": "Cântecele și zgomotul nu dau subtitrări sau dau unele greșite.",
+"Subtitles of the stations": "Subtitrările posturilor",
+"Languages downloaded to write and translate them": "Limbi descărcate pentru a le scrie și a le traduce"
 }

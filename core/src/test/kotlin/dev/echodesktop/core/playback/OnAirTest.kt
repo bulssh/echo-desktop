@@ -28,6 +28,8 @@ class OnAirTest {
         assertEquals("The Lanterns" to "Paper Boats", said("The Lanterns - Paper Boats - HARBOUR FM"))
         assertEquals("The Lanterns" to "Paper Boats", said("The Lanterns - text=\"Paper Boats\" song_spot=\"M\" MediaBaseId=\"1\""))
         assertEquals("1999" to "1979", said("1999 - 1979"))
+        assertEquals("The Lanterns" to "Paper Boats", said("The Lanterns - Paper Boats §7838065"))
+        for (code in listOf("nrjaudio_680809 - nrjaudio_680809", "5719 - 5719", "9999999 - 9999999")) assertNull(said(code), code)
         assertEquals("東京" to "夜", said("東京 - 夜"))
     }
 

@@ -635,5 +635,18 @@
 "No sound output is available": "Nenhuma saída de som disponível",
 "This file has no sound": "Este ficheiro não tem som",
 "Echo cannot read this format": "O Echo não consegue ler este formato",
-"Music files on this computer": "Ficheiros de música neste computador"
+"Music files on this computer": "Ficheiros de música neste computador",
+"Subtitles": "Legendas",
+"Language of the station": "Língua da estação",
+"Translation": "Tradução",
+"No translation": "Sem tradução",
+"Translated into {}": "Tradução: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "As legendas são escritas neste computador: nada do que ouve sai dele.",
+"Download ({} MB)": "Transferir ({} MB)",
+"Listening…": "A ouvir…",
+"Play the station to see its subtitles.": "Reproduza a estação para ver as suas legendas.",
+"The sound of this station cannot be read for subtitles.": "O som desta estação não pode ser lido para legendas.",
+"Songs and noise give no subtitles, or wrong ones.": "As canções e o ruído não dão legendas, ou dão legendas erradas.",
+"Subtitles of the stations": "Legendas das estações",
+"Languages downloaded to write and translate them": "Línguas transferidas para as escrever e traduzir"
 }

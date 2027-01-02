@@ -40,6 +40,8 @@ class StreamProxy(
     private val resumeAttempts: Int = RESUME_ATTEMPTS,
     /** Where the streams registered with a key are kept; null keeps none. */
     private val cache: StreamCache? = null,
+    /** Bytes of a station kept for the readers beside the player. */
+    private val tapSize: Int = LiveTap.SIZE,
 ) : StreamRegistry, AutoCloseable {
     private val log = LoggerFactory.getLogger(StreamProxy::class.java)
     private val random = SecureRandom()
@@ -68,7 +70,13 @@ class StreamProxy(
             stream to size
         }
     }
-    private data class HttpRoute(val request: NetworkRequest, override val key: String?) : Route
+    private class HttpRoute(val request: NetworkRequest, override val key: String?) : Route {
+        /** What the player last received, when it is a station. */
+        @Volatile var tap: LiveTap? = null
+    }
+
+    /** What the player receives of a station, from the byte [from] on. */
+    private class TapRoute(val tap: LiveTap, val from: Long) : Route { override val key: String? get() = null }
 
     /** What another route keeps on disk, piece after piece: nothing is asked to the source. */
     private data class FollowRoute(override val key: String) : Route
@@ -108,6 +116,7 @@ class StreamProxy(
         private fun reason(code: Int) = when (code) {
             200 -> "OK"
             206 -> "Partial Content"
+            302 -> "Found"
             400 -> "Bad Request"
             404 -> "Not Found"
             405 -> "Method Not Allowed"
@@ -141,6 +150,9 @@ class StreamProxy(
         false
     }
 
+    /** Live streams go through here so that the adverts they announce reach the player. */
+    @Volatile override var marksAdverts = false
+
     override fun clear() = routes.clear()
 
     override fun forget() {
@@ -156,6 +168,15 @@ class StreamProxy(
         val key = url.removePrefix("http://127.0.0.1:$port/").takeIf { it != url }?.let { routes[it] }?.key ?: return null
         return if (keepsStreams) add(FollowRoute(key)) else null
     }
+
+    /** Whether [url] is an address of this server. */
+    fun owns(url: String) = url.startsWith("http://127.0.0.1:$port/")
+
+    /** What the player has received of the station [url]; null when it is none, or does not go through here. */
+    fun tap(url: String): LiveTap? = (routes[url.substringAfterLast('/')] as? HttpRoute)?.takeIf { owns(url) }?.tap
+
+    /** Address of the sound of [tap] from the byte [from] on, without an end. To be given back to [unfollow]. */
+    fun replay(tap: LiveTap, from: Long): String = add(TapRoute(tap, from))
 
     fun unfollow(url: String) { routes.remove(url.substringAfterLast('/')) }
 
@@ -247,7 +268,8 @@ class StreamProxy(
         if (cache != null && key != null && cache.isEnabled && serveKept(request, response, cache, cache.entry(key)) { start, known -> open(route, start, known) }) return
         when (route) {
             is RawRoute -> serveRaw(request, response, route)
-            is HttpRoute -> serveHttp(request, response, route.request)
+            is HttpRoute -> serveHttp(request, response, route)
+            is TapRoute -> serveTap(response, route, token)
             is FollowRoute -> Unit
         }
     }
@@ -297,7 +319,7 @@ class StreamProxy(
             val (stream, total) = route.read(start, -1, known)
             if (total > 0) Upstream(stream, StreamCache.Info(total, null), stream) else { stream.close(); null }
         }
-        is FollowRoute -> null
+        is FollowRoute, is TapRoute -> null
         is HttpRoute -> {
             val answer = http.newCall(upstreamRequest(route.request, route.request.headers + ("Range" to "bytes=$start-"))).execute()
             logRefusal(answer)
@@ -452,7 +474,22 @@ class StreamProxy(
         }
     }
 
-    private fun serveHttp(request: ClientRequest, response: Response, upstream: NetworkRequest) {
+    private fun serveTap(response: Response, route: TapRoute, token: String) {
+        response.head(200, emptyMap(), null)
+        val buffer = ByteArray(16 * 1024)
+        var at = route.from
+        while (routes[token] === route && !server.isClosed) {
+            val n = route.tap.read(at, buffer, FOLLOW_CHECK_MS)
+            if (n < 0) return
+            if (n == 0) continue
+            response.out.write(buffer, 0, n)
+            response.out.flush()
+            at += n
+        }
+    }
+
+    private fun serveHttp(request: ClientRequest, response: Response, route: HttpRoute) {
+        val upstream = route.request
         val clientRange = request.header("Range")
         val headers = upstream.headers.toMutableMap()
         // Radio stations: the engine reads the titles sent between the pieces of sound, when it is told where they are.
@@ -460,6 +497,10 @@ class StreamProxy(
         if (clientRange != null) headers["Range"] = clientRange
         http.newCall(upstreamRequest(upstream, headers)).execute().use { first ->
             logRefusal(first)
+            // A list of addresses is not a sound: the engine opens it itself, since what it holds depends on where it comes from.
+            if (upstream.headers.isEmpty() && first.isSuccessful && isList(first)) {
+                return response.head(302, mapOf("Location" to first.request.url.toString()), 0)
+            }
             val forwarded = linkedMapOf<String, String>()
             listOf("Content-Type", "Content-Range", "Accept-Ranges").forEach { name -> first.header(name)?.let { forwarded[name] = it } }
             first.headers.forEach { (name, value) -> if (name.startsWith("icy-", ignoreCase = true)) forwarded[name] = value }
@@ -472,9 +513,13 @@ class StreamProxy(
             val parsed = Range.parse(clientRange)
             val requestedStart = parsed?.start ?: 0L
             var written = 0L
-            var input: InputStream = first.body.byteStream()
+            val textEvery = first.header("icy-metaint")?.trim()?.toIntOrNull()?.takeIf { it > 0 && marksAdverts }
+            // No length, no end: a station. Its texts would spoil the sound if they stayed in.
+            val tap = if (length < 0 && first.code == 200 && route.key == null && (textEvery != null || first.header("icy-metaint") == null)) LiveTap(tapSize) else null
+            var input: InputStream = first.body.byteStream().let { if (textEvery != null) StationRelay(it, textEvery, tap) else tap?.on(it) ?: it }
+            if (tap != null) route.tap = tap
             var attempt = 0
-            while (true) {
+            try { while (true) {
                 try {
                     written += pump(input, response.out)
                     return
@@ -495,8 +540,13 @@ class StreamProxy(
                     }
                     input = retry.body.byteStream()
                 }
-            }
+            } } finally { tap?.close() }
         }
+    }
+
+    private fun isList(answer: okhttp3.Response): Boolean {
+        val type = answer.header("Content-Type").orEmpty().lowercase()
+        return LISTS.any { it in type } || answer.request.url.encodedPath.lowercase().let { path -> LIST_FILES.any(path::endsWith) }
     }
 
     private fun upstreamRequest(request: NetworkRequest, headers: Map<String, String>): Request {
@@ -565,6 +615,8 @@ class StreamProxy(
     }
 
     private companion object {
+        val LISTS = listOf("mpegurl", "scpls", "xspf", "x-ms-asf", "dash+xml")
+        val LIST_FILES = listOf(".m3u8", ".m3u", ".pls", ".xspf", ".asx", ".mpd")
         const val ICY_REQUEST = "Icy-MetaData"
         const val RESUME_ATTEMPTS = 3
         const val RESUME_BACKOFF_MS = 500L

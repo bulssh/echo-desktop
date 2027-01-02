@@ -635,5 +635,18 @@
 "No sound output is available": "利用できる音声出力がありません",
 "This file has no sound": "このファイルには音声がありません",
 "Echo cannot read this format": "Echo はこの形式を読み込めません",
-"Music files on this computer": "このコンピューターの音楽ファイル"
+"Music files on this computer": "このコンピューターの音楽ファイル",
+"Subtitles": "字幕",
+"Language of the station": "放送局の言語",
+"Translation": "翻訳",
+"No translation": "翻訳なし",
+"Translated into {}": "翻訳：{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "字幕はこのコンピューターで作成されます。聴いている内容が外部に送られることはありません。",
+"Download ({} MB)": "ダウンロード（{} MB）",
+"Listening…": "聞き取り中…",
+"Play the station to see its subtitles.": "字幕を表示するには放送局を再生してください。",
+"The sound of this station cannot be read for subtitles.": "この放送局の音声は字幕用に読み取れません。",
+"Songs and noise give no subtitles, or wrong ones.": "曲や雑音では字幕が出ないか、誤った字幕になります。",
+"Subtitles of the stations": "放送局の字幕",
+"Languages downloaded to write and translate them": "字幕の作成と翻訳のためにダウンロードした言語"
 }

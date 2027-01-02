@@ -635,5 +635,18 @@
 "No sound output is available": "Kullanılabilir ses çıkışı yok",
 "This file has no sound": "Bu dosyada ses yok",
 "Echo cannot read this format": "Echo bu biçimi okuyamıyor",
-"Music files on this computer": "Bu bilgisayardaki müzik dosyaları"
+"Music files on this computer": "Bu bilgisayardaki müzik dosyaları",
+"Subtitles": "Altyazılar",
+"Language of the station": "İstasyonun dili",
+"Translation": "Çeviri",
+"No translation": "Çeviri yok",
+"Translated into {}": "Çeviri: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Altyazılar bu bilgisayarda yazılır: duyduğunuz hiçbir şey dışarı çıkmaz.",
+"Download ({} MB)": "İndir ({} MB)",
+"Listening…": "Dinleniyor…",
+"Play the station to see its subtitles.": "Altyazılarını görmek için istasyonu çalın.",
+"The sound of this station cannot be read for subtitles.": "Bu istasyonun sesi altyazı için okunamıyor.",
+"Songs and noise give no subtitles, or wrong ones.": "Şarkılar ve gürültü altyazı vermez ya da yanlış verir.",
+"Subtitles of the stations": "İstasyonların altyazıları",
+"Languages downloaded to write and translate them": "Onları yazmak ve çevirmek için indirilen diller"
 }

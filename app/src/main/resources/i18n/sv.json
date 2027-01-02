@@ -635,5 +635,18 @@
 "No sound output is available": "Ingen ljudutgång är tillgänglig",
 "This file has no sound": "Filen har inget ljud",
 "Echo cannot read this format": "Echo kan inte läsa det här formatet",
-"Music files on this computer": "Musikfiler på den här datorn"
+"Music files on this computer": "Musikfiler på den här datorn",
+"Subtitles": "Undertexter",
+"Language of the station": "Stationens språk",
+"Translation": "Översättning",
+"No translation": "Ingen översättning",
+"Translated into {}": "Översatt till {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Undertexterna skrivs på den här datorn: inget av det du hör lämnar den.",
+"Download ({} MB)": "Ladda ner ({} MB)",
+"Listening…": "Lyssnar…",
+"Play the station to see its subtitles.": "Spela stationen för att se dess undertexter.",
+"The sound of this station cannot be read for subtitles.": "Ljudet från den här stationen kan inte läsas för undertexter.",
+"Songs and noise give no subtitles, or wrong ones.": "Låtar och brus ger inga undertexter, eller felaktiga.",
+"Subtitles of the stations": "Stationernas undertexter",
+"Languages downloaded to write and translate them": "Språk som laddats ner för att skriva och översätta dem"
 }

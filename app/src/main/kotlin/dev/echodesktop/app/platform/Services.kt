@@ -5,6 +5,7 @@ import dev.echodesktop.app.web.WebBrowser
 import dev.echodesktop.core.AppConfig
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.playback.AudioEngine
+import dev.echodesktop.core.playback.LiveSound
 import dev.echodesktop.core.playback.PlayerController
 import dev.echodesktop.core.playback.SystemMediaControls
 import dev.echodesktop.platformwindows.OutputLoss
@@ -12,7 +13,9 @@ import dev.echodesktop.platformwindows.WindowsAudioOutput
 import dev.echodesktop.platformwindows.WindowsMediaControls
 import dev.echodesktop.platformwindows.WindowsNetwork
 import dev.echodesktop.platformwindows.WindowsPlatform
+import dev.echodesktop.playback.StreamProxy
 import dev.echodesktop.playback.mpv.MpvEngine
+import dev.echodesktop.playback.mpv.MpvLiveSound
 import dev.echodesktop.playback.mpv.SoundDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,9 @@ fun voiceModels(): File = File(System.getProperty("compose.application.resources
 
 /** Sound of [source] as the models want it, written to [target]. */
 fun decodeSound(source: String, target: File, stopped: () -> Boolean) = SoundDecoder.decode(source, target, stopped)
+
+/** The sound of the stations that [engine] plays, for what listens to it; null where it cannot be had. */
+fun liveSound(proxy: StreamProxy, folder: File, scope: CoroutineScope, engine: AudioEngine): LiveSound? = MpvLiveSound(proxy, folder, scope, engine::streamStart)
 
 /** Pauses when the headphones being used go away, rather than playing on the speakers. */
 fun watchOutput(scope: CoroutineScope, engine: AudioEngine, player: PlayerController, wanted: () -> Boolean) {

@@ -635,5 +635,18 @@
 "No sound output is available": "Немає доступного виводу звуку",
 "This file has no sound": "У цьому файлі немає звуку",
 "Echo cannot read this format": "Echo не може прочитати цей формат",
-"Music files on this computer": "Музичні файли на цьому комп'ютері"
+"Music files on this computer": "Музичні файли на цьому комп'ютері",
+"Subtitles": "Субтитри",
+"Language of the station": "Мова станції",
+"Translation": "Переклад",
+"No translation": "Без перекладу",
+"Translated into {}": "Переклад: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Субтитри пишуться на цьому комп’ютері: ніщо з того, що ви слухаєте, його не залишає.",
+"Download ({} MB)": "Завантажити ({} МБ)",
+"Listening…": "Слухаю…",
+"Play the station to see its subtitles.": "Увімкніть станцію, щоб побачити її субтитри.",
+"The sound of this station cannot be read for subtitles.": "Звук цієї станції неможливо прочитати для субтитрів.",
+"Songs and noise give no subtitles, or wrong ones.": "Пісні та шум не дають субтитрів або дають хибні.",
+"Subtitles of the stations": "Субтитри станцій",
+"Languages downloaded to write and translate them": "Мови, завантажені, щоб писати й перекладати їх"
 }

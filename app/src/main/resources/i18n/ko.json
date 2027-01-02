@@ -635,5 +635,18 @@
 "No sound output is available": "사용할 수 있는 소리 출력이 없습니다",
 "This file has no sound": "이 파일에는 소리가 없습니다",
 "Echo cannot read this format": "Echo가 이 형식을 읽을 수 없습니다",
-"Music files on this computer": "이 컴퓨터의 음악 파일"
+"Music files on this computer": "이 컴퓨터의 음악 파일",
+"Subtitles": "자막",
+"Language of the station": "방송국 언어",
+"Translation": "번역",
+"No translation": "번역 안 함",
+"Translated into {}": "번역: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "자막은 이 컴퓨터에서 작성됩니다. 듣는 내용은 외부로 나가지 않습니다.",
+"Download ({} MB)": "다운로드({} MB)",
+"Listening…": "듣는 중…",
+"Play the station to see its subtitles.": "자막을 보려면 방송국을 재생하세요.",
+"The sound of this station cannot be read for subtitles.": "이 방송국의 소리는 자막용으로 읽을 수 없습니다.",
+"Songs and noise give no subtitles, or wrong ones.": "노래와 소음에는 자막이 없거나 잘못된 자막이 나옵니다.",
+"Subtitles of the stations": "방송국 자막",
+"Languages downloaded to write and translate them": "자막 작성과 번역을 위해 다운로드한 언어"
 }

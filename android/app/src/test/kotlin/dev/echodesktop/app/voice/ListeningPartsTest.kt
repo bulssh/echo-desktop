@@ -1,5 +1,6 @@
 package dev.echodesktop.app.voice
 
+import dev.echodesktop.voice.Bzip2Input
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows

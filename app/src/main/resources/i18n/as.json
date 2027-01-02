@@ -635,5 +635,18 @@
 "No sound output is available": "কোনো শব্দ আউটপুট উপলব্ধ নহয়",
 "This file has no sound": "এই ফাইলটোত শব্দ নাই",
 "Echo cannot read this format": "Echoৱে এই ফৰ্মেট পঢ়িব নোৱাৰে",
-"Music files on this computer": "এই কম্পিউটাৰৰ সংগীত ফাইল"
+"Music files on this computer": "এই কম্পিউটাৰৰ সংগীত ফাইল",
+"Subtitles": "ছাবটাইটেল",
+"Language of the station": "ষ্টেচনৰ ভাষা",
+"Translation": "অনুবাদ",
+"No translation": "অনুবাদ নাই",
+"Translated into {}": "অনুবাদ: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "ছাবটাইটেল এই কম্পিউটাৰতে লিখা হয়: আপুনি শুনা একোৱেই ইয়াৰ বাহিৰলৈ নাযায়।",
+"Download ({} MB)": "ডাউনলোড ({} MB)",
+"Listening…": "শুনি আছে…",
+"Play the station to see its subtitles.": "ছাবটাইটেল চাবলৈ ষ্টেচনটো বজাওক।",
+"The sound of this station cannot be read for subtitles.": "এই ষ্টেচনৰ শব্দ ছাবটাইটেলৰ বাবে পঢ়িব নোৱাৰি।",
+"Songs and noise give no subtitles, or wrong ones.": "গান আৰু কোলাহলে ছাবটাইটেল নিদিয়ে, বা ভুল দিয়ে।",
+"Subtitles of the stations": "ষ্টেচনসমূহৰ ছাবটাইটেল",
+"Languages downloaded to write and translate them": "সেইবোৰ লিখিবলৈ আৰু অনুবাদ কৰিবলৈ ডাউনলোড কৰা ভাষা"
 }

@@ -283,9 +283,9 @@ class MpvEngine(
 
     override fun setVolume(percent: Int) {
         val volume = percent.coerceIn(0, 100)
-        property("volume", volume.toString())
         synchronized(levelsLock) {
             volumePercent = volume
+            writeVolume()
             if (afLevels == null) return
             val new = AudioFilters.limiterLevels(effects, outputGain())
             if (new == liveLevels) return
@@ -293,6 +293,18 @@ class MpvEngine(
             // nothing playing there is no chain to command: rewrite the option instead.
             if (commandLimiter(liveLevels, new)) liveLevels = new else writeChain()
         }
+    }
+
+    @Volatile private var gain = 1.0
+
+    override fun setGain(gain: Double) = synchronized(levelsLock) {
+        this.gain = gain.coerceIn(0.0, 1.0)
+        writeVolume()
+    }
+
+    /** mpv's volume is cubic. The limiter is left as it is: it guards against a sound that is too loud, and this one is lower. */
+    private fun writeVolume() {
+        property("volume", if (gain >= 1.0) volumePercent.toString() else num(volumePercent * Math.cbrt(gain)))
     }
 
     /**
@@ -461,6 +473,8 @@ class MpvEngine(
         positionStepMs = if (enabled) LOW_POWER_POSITION_STEP_MS else POSITION_STEP_MS
         bufferStepMs = if (enabled) LOW_POWER_BUFFER_STEP_MS else BUFFER_STEP_MS
     }
+
+    override fun streamStart(): Double? = stringProperty("demuxer-start-time")?.toDoubleOrNull()
 
     override fun networkRate(): Long? = stringProperty("cache-speed")?.toDoubleOrNull()?.toLong()
 

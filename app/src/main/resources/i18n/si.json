@@ -635,5 +635,18 @@
 "No sound output is available": "ශබ්ද ප්‍රතිදානයක් නොමැත",
 "This file has no sound": "මෙම ගොනුවේ ශබ්දයක් නැත",
 "Echo cannot read this format": "Echo හට මෙම ආකෘතිය කියවිය නොහැක",
-"Music files on this computer": "මෙම පරිගණකයේ සංගීත ගොනු"
+"Music files on this computer": "මෙම පරිගණකයේ සංගීත ගොනු",
+"Subtitles": "උපසිරැසි",
+"Language of the station": "නාලිකාවේ භාෂාව",
+"Translation": "පරිවර්තනය",
+"No translation": "පරිවර්තනයක් නැත",
+"Translated into {}": "පරිවර්තනය: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "උපසිරැසි ලියැවෙන්නේ මෙම පරිගණකයේමය: ඔබ අසන කිසිවක් ඉන් පිටතට නොයයි.",
+"Download ({} MB)": "බාගන්න ({} MB)",
+"Listening…": "සවන් දෙමින්…",
+"Play the station to see its subtitles.": "උපසිරැසි බැලීමට නාලිකාව වාදනය කරන්න.",
+"The sound of this station cannot be read for subtitles.": "මෙම නාලිකාවේ ශබ්දය උපසිරැසි සඳහා කියවිය නොහැක.",
+"Songs and noise give no subtitles, or wrong ones.": "ගීත සහ ඝෝෂාව උපසිරැසි නොදෙයි, නැතහොත් වැරදි ඒවා දෙයි.",
+"Subtitles of the stations": "නාලිකාවල උපසිරැසි",
+"Languages downloaded to write and translate them": "ඒවා ලිවීමට සහ පරිවර්තනයට බාගත් භාෂා"
 }

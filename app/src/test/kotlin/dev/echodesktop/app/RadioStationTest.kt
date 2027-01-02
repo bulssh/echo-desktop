@@ -53,6 +53,12 @@ class RadioStationTest {
     }
 
     @Test
+    fun `at the same quality, a stream with texts comes before one cut in pieces`() {
+        val both = listOf(station("1", "Harbour", "https://a.example/one.m3u8", codec = "AAC", hls = 1), station("2", "Harbour", "https://a.example/one.mp3"))
+        assertEquals(listOf("https://a.example/one.mp3", "https://a.example/one.m3u8"), RadioStation.track(both).servers.map { it.id })
+    }
+
+    @Test
     fun `its name says nothing of the stream`() =
         assertEquals(listOf("Harbour", "Harbour (98)", "Harbour", "Harbour (Paris)", "Harbour", "(mp3)"), listOf("Harbour (AAC 192)", "Harbour (98)", "Harbour (hifi + metadata)", "Harbour (Paris)", "Harbour [128k]", "(mp3)").map { RadioStation.track(listOf(station("1", it, "https://a.example/"))).title })
 

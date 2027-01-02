@@ -81,8 +81,9 @@ internal data class RadioStation(
          */
         fun track(entries: List<RadioStation>, kept: Set<String> = emptySet()): Track {
             val main = entries.firstOrNull { it.id in kept } ?: entries.maxBy { it.clicks }
+            // Cut in pieces (HLS), a station says neither its songs nor its adverts.
             val streams = entries.sortedWith(
-                compareByDescending<RadioStation> { it.bitrate }.thenByDescending { it.codec.startsWith("AAC", true) }.thenByDescending { it.address.startsWith("https:") },
+                compareByDescending<RadioStation> { it.bitrate }.thenBy { it.hls }.thenByDescending { it.codec.startsWith("AAC", true) }.thenByDescending { it.address.startsWith("https:") },
             ).distinctBy { it.stream }
             // Two streams of the same quality are told apart by where they come from.
             val plain = streams.associateWith { listOfNotNull(it.quality, if (it.hls == 1) "HLS" else null).joinToString(" · ").ifEmpty { null } }

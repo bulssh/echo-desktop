@@ -75,6 +75,8 @@ class PlayerControllerTest {
         override fun seekTo(positionMs: Long) { seeks += positionMs; state.value = state.value.copy(positionMs = positionMs) }
         override fun setVolume(percent: Int) {}
         override fun setEffects(effects: AudioEffects) {}
+        @Volatile var heardGain = 1.0
+        override fun setGain(gain: Double) { heardGain = gain }
         override fun setVideoWindow(handle: Long?) {}
         override fun close() {}
     }
@@ -264,6 +266,51 @@ class PlayerControllerTest {
         engine.state.value = engine.state.value.copy(positionMs = 60_000)
         player.previous()
         waitUntil { player.state.value.loadedTrack?.id == "station 1" }
+    }
+
+    @Test
+    fun `the adverts of a station are lowered, by themselves or by hand`() {
+        val engine = FakeEngine()
+        val player = controller(engine).first
+        fun say(text: String) { engine.streamTitle.value = StreamTitle(engine.loaded.last().url, text) }
+        player.play("music", listOf(Track("station", "Harbour FM"), Track("station 2", "Bay FM")))
+        waitUntil { player.state.value.isLive }
+        say(AdSign.mark(AdSign(30_000), 1))
+        waitUntil { engine.heardGain == AdBreaks.LOW && player.state.value.adBreak == AdBreak.Announced }
+        assertEquals("Harbour FM", player.state.value.shown?.title)
+        say("The Lanterns - Paper Boats")
+        waitUntil { engine.heardGain == 1.0 && player.state.value.adBreak == null }
+        // An advert that says its length, with nothing after it.
+        say(AdSign.mark(AdSign(1_000), 2))
+        waitUntil { player.state.value.adBreak != null }
+        waitUntil { player.state.value.adBreak == null && engine.heardGain == 1.0 }
+        // By hand: the same song goes on, the next one ends it.
+        say("The Lanterns - Paper Boats")
+        waitUntil { player.state.value.onAir != null }
+        player.toggleAdBreak()
+        waitUntil { engine.heardGain == AdBreaks.LOW }
+        say("Harbour FM")
+        Thread.sleep(100)
+        assertEquals(AdBreak.Pointed, player.state.value.adBreak)
+        say("Ada - Low Tide")
+        waitUntil { engine.heardGain == 1.0 }
+        // Brought back by the listener: the rest of the break is let through.
+        say("AD")
+        waitUntil { player.state.value.adBreak != null }
+        player.toggleAdBreak()
+        waitUntil { engine.heardGain == 1.0 }
+        say(AdSign.mark(AdSign(30_000), 3))
+        Thread.sleep(200)
+        assertEquals(1.0, engine.heardGain)
+        // Another station starts with all of its sound.
+        say("Ada - Low Tide")
+        waitUntil { player.state.value.onAir?.title == "Low Tide" }
+        say("AD")
+        waitUntil { engine.heardGain == AdBreaks.LOW }
+        player.next()
+        waitUntil { player.state.value.loadedTrack?.id == "station 2" }
+        assertEquals(1.0, engine.heardGain)
+        assertEquals(null, player.state.value.adBreak)
     }
 
     @Test

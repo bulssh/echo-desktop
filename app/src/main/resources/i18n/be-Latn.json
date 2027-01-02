@@ -635,5 +635,18 @@
 "No sound output is available": "Niama dastupnaha vyvadu huku",
 "This file has no sound": "U hetym fajle niama huku",
 "Echo cannot read this format": "Echo nie moža pračytać hety farmat",
-"Music files on this computer": "Muzyčnyja fajły na hetym kampjutary"
+"Music files on this computer": "Muzyčnyja fajły na hetym kampjutary",
+"Subtitles": "Subtytry",
+"Language of the station": "Mova stancyi",
+"Translation": "Pierakład",
+"No translation": "Biez pierakładu",
+"Translated into {}": "Pierakład: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtytry pišucca na hetym kampjutary: ničoha z taho, što vy čujecie, nie vychodzić za jaho miežy.",
+"Download ({} MB)": "Spampavać ({} MB)",
+"Listening…": "Słuchaju…",
+"Play the station to see its subtitles.": "Uklučycie stancyju, kab bačyć jaje subtytry.",
+"The sound of this station cannot be read for subtitles.": "Huk hetaj stancyi niemahčyma pračytać dla subtytraŭ.",
+"Songs and noise give no subtitles, or wrong ones.": "Piesni i šum nie dajuć subtytraŭ abo dajuć pamyłkovyja.",
+"Subtitles of the stations": "Subtytry stancyj",
+"Languages downloaded to write and translate them": "Movy, spampavanyja, kab pisać i pierakładać ich"
 }

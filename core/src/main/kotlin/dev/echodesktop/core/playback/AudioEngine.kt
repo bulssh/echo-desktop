@@ -100,6 +100,9 @@ interface AudioEngine : AutoCloseable {
     /** What the live stream being heard says it is playing (ICY titles, tags of Ogg stations); null when it says nothing. */
     val streamTitle: StateFlow<StreamTitle?> get() = NO_TITLE
 
+    /** Time of the first sound in the stream itself, in seconds, for a second reader of the same station; null when unknown. */
+    fun streamStart(): Double? = null
+
     fun load(source: EngineSource, startMs: Long = 0, play: Boolean = true)
     fun play()
     fun pause()
@@ -107,6 +110,9 @@ interface AudioEngine : AutoCloseable {
     fun seekTo(positionMs: Long)
     fun setVolume(percent: Int)
     fun setEffects(effects: AudioEffects)
+
+    /** Loudness on top of the volume, which does not move: 1 for all of it, 0.1 for a tenth of the sound (-20 dB). Kept until the next call. */
+    fun setGain(gain: Double) {}
 
     /** Native window handle for video output, or null to disable video. */
     fun setVideoWindow(handle: Long?)

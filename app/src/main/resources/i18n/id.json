@@ -635,5 +635,18 @@
 "No sound output is available": "Tidak ada keluaran suara yang tersedia",
 "This file has no sound": "File ini tidak memiliki suara",
 "Echo cannot read this format": "Echo tidak dapat membaca format ini",
-"Music files on this computer": "File musik di komputer ini"
+"Music files on this computer": "File musik di komputer ini",
+"Subtitles": "Teks terjemahan",
+"Language of the station": "Bahasa stasiun",
+"Translation": "Terjemahan",
+"No translation": "Tanpa terjemahan",
+"Translated into {}": "Terjemahan: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Teks ditulis di komputer ini: tidak ada yang Anda dengar keluar darinya.",
+"Download ({} MB)": "Unduh ({} MB)",
+"Listening…": "Mendengarkan…",
+"Play the station to see its subtitles.": "Putar stasiun untuk melihat teksnya.",
+"The sound of this station cannot be read for subtitles.": "Suara stasiun ini tidak dapat dibaca untuk dijadikan teks.",
+"Songs and noise give no subtitles, or wrong ones.": "Lagu dan kebisingan tidak menghasilkan teks, atau teksnya salah.",
+"Subtitles of the stations": "Teks terjemahan stasiun",
+"Languages downloaded to write and translate them": "Bahasa yang diunduh untuk menulis dan menerjemahkannya"
 }

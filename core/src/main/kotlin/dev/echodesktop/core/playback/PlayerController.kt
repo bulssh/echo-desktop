@@ -88,6 +88,8 @@ data class PlayerUiState(
     val trackMixLoading: Boolean = false,
     /** Song that the station says it is playing. */
     val onAir: OnAirSong? = null,
+    /** The station plays adverts, heard low. */
+    val adBreak: AdBreak? = null,
 ) {
     val current: QueueItem? get() = items.getOrNull(index)
 
@@ -145,6 +147,10 @@ class PlayerController(
     private val cipher: SecretCipher? = null,
     /** Favourites of the sources without likes of their own (radio stations). */
     private val favourites: Favourites? = null,
+    /** Makes a second player, for what is heard in place of the adverts of a station. */
+    secondEngine: (() -> AudioEngine?)? = null,
+    /** Recognises the adverts of the stations that do not announce them. */
+    advertEar: AdvertEar? = null,
 ) {
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
@@ -179,6 +185,36 @@ class PlayerController(
     @Volatile private var prepared: Prepared? = null
     @Volatile private var preparing: Pair<String, Job>? = null
 
+    private val adBreaks = AdBreaks(engine, settings, scope, secondEngine, ::insteadOfAdverts, ear = advertEar) { now -> _state.update { it.copy(adBreak = now) } }
+
+    /** "These are adverts": lowers the station for a while, or brings its sound back. */
+    fun toggleAdBreak() { if (_state.value.isStation) adBreaks.toggle() }
+
+    /** Whether the button for [toggleAdBreak] is offered; a break that runs can always be ended. */
+    val offersAdButton: Boolean get() = settings.getBoolean(AdBreaks.KEY_BUTTON) ?: true
+
+    /** Songs played lately, or the other favourite stations, in any order. */
+    private suspend fun insteadOfAdverts(answer: AdAnswer): List<AdFilling> {
+        val playing = _state.value.current ?: return emptyList()
+        fun QueueItem.isStation() = track.artists.isEmpty() && (track.duration ?: 0) <= 0
+        val items = when (answer) {
+            AdAnswer.Station -> withContext(Dispatchers.IO) { favourites?.of(playing.extensionId)?.value.orEmpty() }.map { QueueItem(playing.extensionId, it, null) }
+                .filter { it.track.id != playing.track.id }
+            else -> history.items.value.map { it.item }.filterNot { it.isStation() }.distinctBy { it.track.id }.take(RECENT_SONGS)
+        }
+        return items.shuffled().map { item -> AdFilling(item) { sourceOf(item) } }
+    }
+
+    /** What to open for [item], beside the queue. */
+    private suspend fun sourceOf(item: QueueItem): EngineSource? {
+        downloadedFile(item.extensionId, item.track)?.takeIf { it.isFile }?.let { return EngineSource(it.absolutePath) }
+        val extension = musicExtension(item.extensionId) ?: return null
+        val track = extension.getAs<TrackClient, Track> { loadTrack(item.track, false) }.getOrThrow()
+        val server = StreamSelection.server(track.servers, currentQuality()) ?: return null
+        val media = extension.getAs<TrackClient, Streamable.Media> { loadStreamableMedia(server, false) }.getOrThrow() as? Streamable.Media.Server ?: return null
+        return runInterruptible(Dispatchers.IO) { SourceResolver.resolve(media, currentQuality(), registry) }.takeIf { !it.isVideo }
+    }
+
     private var loadJob: Job? = null
     private var sleepJob: Job? = null
     private var markJob: Job? = null
@@ -196,6 +232,11 @@ class PlayerController(
 
     /** Address given to the engine for [engineItem] when it is live: titles of any other stream come too late. */
     @Volatile private var liveUrl: String? = null
+
+    private val _liveSource = MutableStateFlow<EngineSource?>(null)
+
+    /** What the engine plays when it is a station, for what listens to it (see [LiveSound]). */
+    val liveSource: StateFlow<EngineSource?> = _liveSource.asStateFlow()
 
     /** Whether the last load was to play, or to stay paused. */
     @Volatile private var playAsked = false
@@ -618,6 +659,8 @@ class PlayerController(
     private fun stopEngine(reason: String) {
         loadJob?.cancel()
         probe.stopped(reason)
+        adBreaks.reset()
+        _liveSource.value = null
         engine.stop()
         engine.pause()
         registry.clear()
@@ -640,6 +683,8 @@ class PlayerController(
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
         _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null, onAir = null) }
         liveUrl = null
+        _liveSource.value = null
+        adBreaks.reset()
         loadJob = scope.launch {
             try {
                 val local = if (settings.getBoolean(KEY_PREFER_DOWNLOADS) != false && item.uid != avoidLocalUid) {
@@ -687,8 +732,10 @@ class PlayerController(
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engineItem = item
                 liveUrl = source.url.takeIf { source.isLive }
+                _liveSource.value = source.takeIf { it.isLive }
                 loadedAt = System.nanoTime()
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
+                if (source.isLive) adBreaks.listen(source)
                 val mode = when {
                     source.isLive -> "live"
                     "://" in source.url -> "stream"
@@ -1020,9 +1067,11 @@ class PlayerController(
     private suspend fun onStreamTitle(title: StreamTitle?) {
         val item = engineItem ?: return
         if (title != null && title.source != liveUrl) return
-        val announced = title?.let { OnAirSong.parse(it.text, listOf(item.track.title, it.station)) }
+        val sign = title?.let { AdSign.of(it.text) }
+        val announced = title?.takeIf { sign == null }?.let { OnAirSong.parse(it.text, listOf(item.track.title, it.station)) }
         val song = announced?.let { heard.known(it.text) ?: it }
-        if (title != null) log.debug("The station announces {}", when { song == null -> "nothing usable"; song.artist == null -> "a text without an artist"; else -> "a song" })
+        if (title != null) log.debug("The station announces {}", when { sign != null -> "adverts"; song == null -> "nothing usable"; song.artist == null -> "a text without an artist"; else -> "a song" })
+        if (title != null) adBreaks.onTitle(sign, song)
         setFor(item) { it.copy(onAir = song) }
         // Without an artist it may be the name of a programme: shown, but not kept as a song.
         if (song?.artist == null) return
@@ -1142,6 +1191,7 @@ class PlayerController(
         const val KEY_KEEP_QUEUE = "keep_queue"
         const val KEY_AUTO_RADIO = "auto_start_radio"
         const val KEY_PREFER_DOWNLOADS = "prefer_downloads"
+        private const val RECENT_SONGS = 60
         private const val RESTART_THRESHOLD_MS = 3_000L
 
         /** No service sends music below this, in bits per second. */

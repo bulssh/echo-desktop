@@ -635,5 +635,18 @@
 "No sound output is available": "Keine Audioausgabe verfügbar",
 "This file has no sound": "Diese Datei enthält keinen Ton",
 "Echo cannot read this format": "Echo kann dieses Format nicht lesen",
-"Music files on this computer": "Musikdateien auf diesem Computer"
+"Music files on this computer": "Musikdateien auf diesem Computer",
+"Subtitles": "Untertitel",
+"Language of the station": "Sprache des Senders",
+"Translation": "Übersetzung",
+"No translation": "Keine Übersetzung",
+"Translated into {}": "Übersetzung: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Die Untertitel entstehen auf diesem Computer: Nichts von dem, was du hörst, verlässt ihn.",
+"Download ({} MB)": "Herunterladen ({} MB)",
+"Listening…": "Hört zu…",
+"Play the station to see its subtitles.": "Starte den Sender, um seine Untertitel zu sehen.",
+"The sound of this station cannot be read for subtitles.": "Der Ton dieses Senders kann nicht für Untertitel gelesen werden.",
+"Songs and noise give no subtitles, or wrong ones.": "Lieder und Geräusche ergeben keine oder falsche Untertitel.",
+"Subtitles of the stations": "Untertitel der Sender",
+"Languages downloaded to write and translate them": "Heruntergeladene Sprachen, um sie zu schreiben und zu übersetzen"
 }

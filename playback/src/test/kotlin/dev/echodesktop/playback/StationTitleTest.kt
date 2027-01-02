@@ -1,9 +1,18 @@
 package dev.echodesktop.playback
 
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.core.playback.AdAnswer
+import dev.echodesktop.core.playback.AdBreaks
+import dev.echodesktop.core.playback.AdFilling
+import dev.echodesktop.core.playback.AdSign
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EngineSource
+import dev.echodesktop.core.playback.QueueItem
+import dev.echodesktop.core.settings.KeyValueStore
 import dev.echodesktop.playback.mpv.MpvEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -108,6 +117,57 @@ class StationTitleTest {
     @Test
     fun `the relay lets the titles through`(): Unit = StreamProxy().use { proxy ->
         heardFrom { proxy.register(NetworkRequest(url = it.url, headers = mapOf("X-Test" to "1"))) }
+    }
+
+    @Test
+    fun `an advert is told with its sound, and the gain leaves the volume alone`() = runBlocking {
+        val ad = "';StreamUrl='';adw_ad='true';durationMilliseconds='30511';insertionType='preroll".toByteArray()
+        Station(listOf("The Lanterns - Paper Boats".toByteArray(), ad, "Zoé - L'été".toByteArray())).use { station ->
+            StreamProxy().use { proxy ->
+                proxy.marksAdverts = true
+                engineOrSkip().use { engine ->
+                    engine.setVolume(50)
+                    engine.setEffects(AudioEffects(speed = 4.0))
+                    engine.load(EngineSource(proxy.register(NetworkRequest(station.url)), isLive = true))
+                    engine.title("The Lanterns - Paper Boats")
+                    val at = engine.state.value.positionMs
+                    withTimeout(15_000) { engine.streamTitle.first { it?.let { said -> AdSign.of(said.text) } == AdSign(30_511) } }
+                    assertTrue(engine.state.value.positionMs - at > 1_000)
+                    engine.setGain(0.1)
+                    // mpv's volume is cubic: a tenth of the sound is 46 % of it.
+                    assertEquals(23.2, engine.properties()["volume"]!!.toDouble(), 0.1)
+                    engine.title("Zoé - L'été")
+                    engine.setGain(1.0)
+                    assertEquals(50.0, engine.properties()["volume"]!!.toDouble(), 0.01)
+                }
+            }
+        }
+        Unit
+    }
+
+    @Test
+    fun `a song is played beside the station during its adverts`() = runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+        val song = Wav.sine(File(dir, "song.wav"), seconds = 30)
+        val item = QueueItem("music", Track("song", "Paper Boats"), null)
+        val settings = KeyValueStore(File(dir, "settings.json")).apply { putString(AdBreaks.KEY_ANSWER, AdAnswer.Music.key) }
+        Station(listOf("The Lanterns - Paper Boats".toByteArray())).use { station ->
+            engineOrSkip().use { engine ->
+                engine.setVolume(100)
+                engine.load(EngineSource(station.url, isLive = true))
+                engine.title("The Lanterns - Paper Boats")
+                val second = java.util.concurrent.atomic.AtomicReference<MpvEngine>()
+                val breaks = AdBreaks(engine, settings, scope, { engineOrSkip().also { it.setVolume(100); second.set(it) } }, { listOf(AdFilling(item) { EngineSource(song.absolutePath) }) }) {}
+                fun volume(of: MpvEngine?) = of?.properties()?.get("volume")?.toDouble()
+                suspend fun until(what: () -> Boolean) = withTimeout(10_000) { while (!what()) delay(50) }
+                breaks.toggle()
+                until { volume(engine) == 0.0 && volume(second.get()) == 100.0 }
+                assertTrue(second.get().state.value.positionMs > 0)
+                breaks.toggle()
+                until { volume(engine) == 100.0 && second.get().properties().isEmpty() }
+            }
+        }
+        scope.cancel()
     }
 
     @Test

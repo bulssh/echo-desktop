@@ -635,5 +635,18 @@
 "No sound output is available": "ஒலி வெளியீடு எதுவும் இல்லை",
 "This file has no sound": "இந்தக் கோப்பில் ஒலி இல்லை",
 "Echo cannot read this format": "Echo இந்த வடிவத்தைப் படிக்க முடியாது",
-"Music files on this computer": "இந்தக் கணினியில் உள்ள இசைக் கோப்புகள்"
+"Music files on this computer": "இந்தக் கணினியில் உள்ள இசைக் கோப்புகள்",
+"Subtitles": "வசன வரிகள்",
+"Language of the station": "நிலையத்தின் மொழி",
+"Translation": "மொழிபெயர்ப்பு",
+"No translation": "மொழிபெயர்ப்பு இல்லை",
+"Translated into {}": "மொழிபெயர்ப்பு: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "வசன வரிகள் இந்தக் கணினியிலேயே எழுதப்படுகின்றன: நீங்கள் கேட்பது எதுவும் வெளியே செல்லாது.",
+"Download ({} MB)": "பதிவிறக்கு ({} MB)",
+"Listening…": "கேட்கிறது…",
+"Play the station to see its subtitles.": "வசன வரிகளைக் காண நிலையத்தை இயக்கவும்.",
+"The sound of this station cannot be read for subtitles.": "இந்த நிலையத்தின் ஒலியை வசன வரிகளுக்காகப் படிக்க முடியவில்லை.",
+"Songs and noise give no subtitles, or wrong ones.": "பாடல்களும் இரைச்சலும் வசன வரிகளைத் தராது, அல்லது தவறானவற்றைத் தரும்.",
+"Subtitles of the stations": "நிலையங்களின் வசன வரிகள்",
+"Languages downloaded to write and translate them": "அவற்றை எழுதவும் மொழிபெயர்க்கவும் பதிவிறக்கிய மொழிகள்"
 }

@@ -635,5 +635,18 @@
 "No sound output is available": "Tiada output bunyi tersedia",
 "This file has no sound": "Fail ini tiada bunyi",
 "Echo cannot read this format": "Echo tidak dapat membaca format ini",
-"Music files on this computer": "Fail muzik pada komputer ini"
+"Music files on this computer": "Fail muzik pada komputer ini",
+"Subtitles": "Sari kata",
+"Language of the station": "Bahasa stesen",
+"Translation": "Terjemahan",
+"No translation": "Tiada terjemahan",
+"Translated into {}": "Terjemahan: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Sari kata ditulis pada komputer ini: tiada apa yang anda dengar keluar daripadanya.",
+"Download ({} MB)": "Muat turun ({} MB)",
+"Listening…": "Mendengar…",
+"Play the station to see its subtitles.": "Mainkan stesen untuk melihat sari katanya.",
+"The sound of this station cannot be read for subtitles.": "Bunyi stesen ini tidak dapat dibaca untuk sari kata.",
+"Songs and noise give no subtitles, or wrong ones.": "Lagu dan bunyi bising tidak memberikan sari kata, atau sari kata yang salah.",
+"Subtitles of the stations": "Sari kata stesen",
+"Languages downloaded to write and translate them": "Bahasa yang dimuat turun untuk menulis dan menterjemahkannya"
 }

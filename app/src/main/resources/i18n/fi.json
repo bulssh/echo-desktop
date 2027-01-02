@@ -635,5 +635,18 @@
 "No sound output is available": "Äänilähtöä ei ole käytettävissä",
 "This file has no sound": "Tiedostossa ei ole ääntä",
 "Echo cannot read this format": "Echo ei osaa lukea tätä muotoa",
-"Music files on this computer": "Tämän tietokoneen musiikkitiedostot"
+"Music files on this computer": "Tämän tietokoneen musiikkitiedostot",
+"Subtitles": "Tekstitys",
+"Language of the station": "Aseman kieli",
+"Translation": "Käännös",
+"No translation": "Ei käännöstä",
+"Translated into {}": "Käännös: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Tekstitys kirjoitetaan tällä tietokoneella: mikään kuulemasi ei lähde siitä.",
+"Download ({} MB)": "Lataa ({} Mt)",
+"Listening…": "Kuunnellaan…",
+"Play the station to see its subtitles.": "Toista asema nähdäksesi sen tekstityksen.",
+"The sound of this station cannot be read for subtitles.": "Tämän aseman ääntä ei voi lukea tekstitystä varten.",
+"Songs and noise give no subtitles, or wrong ones.": "Kappaleista ja melusta ei tule tekstitystä, tai se on väärä.",
+"Subtitles of the stations": "Asemien tekstitys",
+"Languages downloaded to write and translate them": "Kielet, jotka on ladattu sen kirjoittamiseen ja kääntämiseen"
 }

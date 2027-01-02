@@ -635,5 +635,18 @@
 "No sound output is available": "Walang available na sound output",
 "This file has no sound": "Walang tunog ang file na ito",
 "Echo cannot read this format": "Hindi mabasa ng Echo ang format na ito",
-"Music files on this computer": "Mga file ng musika sa computer na ito"
+"Music files on this computer": "Mga file ng musika sa computer na ito",
+"Subtitles": "Mga subtitle",
+"Language of the station": "Wika ng istasyon",
+"Translation": "Salin",
+"No translation": "Walang salin",
+"Translated into {}": "Salin: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Sa computer na ito isinusulat ang mga subtitle: walang anumang naririnig mo ang lumalabas dito.",
+"Download ({} MB)": "I-download ({} MB)",
+"Listening…": "Nakikinig…",
+"Play the station to see its subtitles.": "I-play ang istasyon para makita ang mga subtitle nito.",
+"The sound of this station cannot be read for subtitles.": "Hindi mabasa ang tunog ng istasyong ito para sa mga subtitle.",
+"Songs and noise give no subtitles, or wrong ones.": "Walang subtitle o mali ang subtitle ng mga kanta at ingay.",
+"Subtitles of the stations": "Mga subtitle ng mga istasyon",
+"Languages downloaded to write and translate them": "Mga wikang na-download para isulat at isalin ang mga ito"
 }

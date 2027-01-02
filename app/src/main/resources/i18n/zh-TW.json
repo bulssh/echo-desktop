@@ -635,5 +635,18 @@
 "No sound output is available": "沒有可用的聲音輸出",
 "This file has no sound": "此檔案沒有聲音",
 "Echo cannot read this format": "Echo 無法讀取此格式",
-"Music files on this computer": "這部電腦上的音樂檔案"
+"Music files on this computer": "這部電腦上的音樂檔案",
+"Subtitles": "字幕",
+"Language of the station": "電台語言",
+"Translation": "翻譯",
+"No translation": "不翻譯",
+"Translated into {}": "翻譯：{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "字幕在這台電腦上產生：你聽到的內容不會離開這台電腦。",
+"Download ({} MB)": "下載（{} MB）",
+"Listening…": "正在聆聽…",
+"Play the station to see its subtitles.": "播放電台即可查看字幕。",
+"The sound of this station cannot be read for subtitles.": "無法讀取此電台的聲音來產生字幕。",
+"Songs and noise give no subtitles, or wrong ones.": "歌曲和雜訊不會產生字幕，或字幕有誤。",
+"Subtitles of the stations": "電台字幕",
+"Languages downloaded to write and translate them": "為產生和翻譯字幕而下載的語言"
 }

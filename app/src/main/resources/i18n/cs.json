@@ -635,5 +635,18 @@
 "No sound output is available": "Není k dispozici žádný zvukový výstup",
 "This file has no sound": "Tento soubor neobsahuje zvuk",
 "Echo cannot read this format": "Echo neumí přečíst tento formát",
-"Music files on this computer": "Hudební soubory v tomto počítači"
+"Music files on this computer": "Hudební soubory v tomto počítači",
+"Subtitles": "Titulky",
+"Language of the station": "Jazyk stanice",
+"Translation": "Překlad",
+"No translation": "Bez překladu",
+"Translated into {}": "Překlad: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Titulky se píší v tomto počítači: nic z toho, co posloucháte, ho neopouští.",
+"Download ({} MB)": "Stáhnout ({} MB)",
+"Listening…": "Poslouchám…",
+"Play the station to see its subtitles.": "Spusťte stanici, abyste viděli její titulky.",
+"The sound of this station cannot be read for subtitles.": "Zvuk této stanice nelze pro titulky přečíst.",
+"Songs and noise give no subtitles, or wrong ones.": "Písničky a hluk nedávají titulky, nebo dávají chybné.",
+"Subtitles of the stations": "Titulky stanic",
+"Languages downloaded to write and translate them": "Jazyky stažené k jejich psaní a překladu"
 }

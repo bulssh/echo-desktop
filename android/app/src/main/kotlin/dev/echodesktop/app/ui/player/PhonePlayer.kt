@@ -220,7 +220,7 @@ private fun Tabs(player: PlayerController, state: PlayerUiState, shown: PhoneTab
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.isStation) {
             // The sleep timer is the moon beside the play button.
-            StationTab.entries.forEach { t ->
+            (StationTab.entries - StationTab.Subtitles).forEach { t ->
                 val on = shown != null && stationTab == t
                 PlayerTab(tr(t.label), on, Modifier.weight(1f)) { if (on || shown == null) onTab(PhoneTab.Queue); stationTab = t }
             }
