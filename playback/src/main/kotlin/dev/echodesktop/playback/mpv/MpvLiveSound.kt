@@ -112,7 +112,8 @@ class MpvLiveSound(
                     inFile += n
                     given += n
                 }
-                if (ended) break
+                // The sound may end just after a change of file: what is in the next one counts too.
+                if (ended && following?.exists() != true) break
                 if (whole) {
                     input?.close()
                     input = null
