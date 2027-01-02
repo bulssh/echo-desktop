@@ -22,6 +22,10 @@ Le son est transcrit quand il est reçu, quelques secondes avant d'être entendu
 
 Erreurs de mots sur des phrases lues (FLEURS, 30 à 40 par langue) : espagnol 5,6 %, allemand 7,8 %, anglais 11,0 %, français 11,5 %. Avec une musique 10 dB plus bas, le français passe à environ 21 %. Les noms propres sont le point faible.
 
+Sur de vraies radios parlées (deux stations françaises, 7 min en quatre extraits), 5 à 8 % des mots diffèrent d'une transcription faite après coup par Whisper large-v3 turbo, qui se trompe aussi. Mémoire : environ 250 Mo pour la transcription et 200 Mo par modèle de traduction, rendus à la fermeture de l'onglet.
+
+Une phrase trop longue est coupée à une virgule, sinon avant un mot de liaison (`CaptionLines`). Un mot dont la fin n'a pas encore été reçue attend.
+
 Sans paire directe, la traduction passe par l'anglais. Les 53 traductions depuis l'anglais ont toutes été essayées. Liste, tailles et empreintes : `voice/src/main/resources/translation/models.tsv`, refaite par `tools/subtitles/translation_models.py`. Les graphes qui exécutent ces modèles viennent de `tools/subtitles/translation_graph.py`, sans poids.
 
 Écartés : **Nemotron 3.5 streaming** (475 Mo, une quarantaine de langues, 15 fois plus de processeur, pas plus exact en français), **Zipformer français de 2023** (moins exact), **Whisper** (travaille par blocs, pas en continu), et les **services en ligne** (compte, paiement à l'heure, son envoyé à un tiers).

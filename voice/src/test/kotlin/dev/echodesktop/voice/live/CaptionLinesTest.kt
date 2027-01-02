@@ -29,16 +29,31 @@ class CaptionLinesTest {
         val lines = CaptionLines()
         lines.add(said("On écoute"), emptyList(), 500.0)
         assertTrue(lines.add(emptyList(), emptyList(), 2_500.0).single().isWhole)
-        val next = lines.add(said("Et voilà", 9_000.0), emptyList(), 9_500.0).single()
+        val next = lines.add(said("Et voilà", 9_000.0), emptyList(), 9_600.0).single()
         assertEquals("Et voilà" to 1L, next.text to next.id)
     }
 
     @Test
     fun `a long line is cut, after a comma if there is one`() {
         val words = List(40) { "parole" }
-        assertTrue(CaptionLines().add(said(words.joinToString(" ")), emptyList(), 12_000.0).all { it.text.length <= 97 })
-        val comma = words.toMutableList().also { it[9] = "parole," }.joinToString(" ")
+        assertTrue(CaptionLines().add(said(words.joinToString(" ")), emptyList(), 12_000.0).all { it.text.length <= 157 })
+        val comma = words.toMutableList().also { it[13] = "parole," }.joinToString(" ")
         assertTrue(CaptionLines().add(said(comma), emptyList(), 12_000.0).first().text.endsWith(","))
+    }
+
+    @Test
+    fun `a long line without a comma is cut before a word that begins a group`() {
+        val words = List(40) { if (it == 15) "qui" else "parole" }.joinToString(" ")
+        val (first, second) = CaptionLines().add(said(words), emptyList(), 12_000.0)
+        assertTrue(first.text.endsWith("parole") && second.text.startsWith("qui"))
+        assertEquals(40, CaptionLines().add(said(words), emptyList(), 12_000.0).sumOf { it.words.size })
+    }
+
+    @Test
+    fun `a word that is not over waits`() {
+        val lines = CaptionLines()
+        assertEquals("tirée par", lines.add(said("tirée par une"), emptyList(), 650.0).single().text)
+        assertEquals("tirée par une", lines.add(emptyList(), emptyList(), 1_000.0).single().text)
     }
 
     @Test

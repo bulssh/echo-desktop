@@ -82,9 +82,11 @@ class SubtitlesTry {
             launch { while (true) { clock.now(); kotlinx.coroutines.delay(50) } }
             captions.follow().collect { all -> val now = clock.now(); all.lines.forEach { l -> l.words.forEach { if (seen.add(it.atMs)) late += now - it.atMs } } }
         }
+        env["ECHO_UI_LANGUAGE"]?.let(dev.echodesktop.app.i18n.I18n::select)
         Snapshot.withMutableSnapshot { stationTab = StationTab.Subtitles }
+        val scale = env["ECHO_SCALE"]?.toInt() ?: 1
         for ((name, w, h) in listOf(Triple("large", 1280, 800), Triple("narrow", 480, 800))) {
-            val scene = onWindow { ImageComposeScene(w, h, Density(1f)) { EchoTheme(ThemeStore(container.settings.app).settings.value, true) { CompositionLocalProvider(dev.echodesktop.app.ui.player.LocalStationCaptions provides captions) { ExpressiveNowPlaying(player, {}, false, {}, {}, {}, false, true) } } } }
+            val scene = onWindow { ImageComposeScene(w * scale, h * scale, Density(scale.toFloat())) { EchoTheme(ThemeStore(container.settings.app).settings.value, true) { CompositionLocalProvider(dev.echodesktop.app.ui.player.LocalStationCaptions provides captions) { ExpressiveNowPlaying(player, {}, false, {}, {}, {}, false, true) } } } }
             val start = System.nanoTime()
             val seconds = (env["ECHO_SECONDS"] ?: "20").toInt()
             var i = 0

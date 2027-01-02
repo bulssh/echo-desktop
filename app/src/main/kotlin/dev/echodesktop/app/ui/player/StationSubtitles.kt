@@ -1,7 +1,6 @@
 package dev.echodesktop.app.ui.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -146,14 +145,10 @@ private fun Lines(player: PlayerController, said: Captions) {
     val shown by remember(said) { derivedStateOf { said.lines.takeWhile { it.startMs <= position }.takeLast(SHOWN) } }
     val current by remember(said) { derivedStateOf { shown.lastOrNull()?.let { line -> line.id to line.words.count { it.atMs <= position } } } }
     val list = rememberLazyListState()
-    // The last line stays at the bottom, unless the listener went up to read.
-    val last = shown.lastOrNull()
-    LaunchedEffect(last?.id, last?.text, last?.translation) {
-        val lastSeen = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (shown.isNotEmpty() && lastSeen >= shown.lastIndex - 2) { list.scrollToItem(shown.lastIndex); list.scrollBy(Float.MAX_VALUE) }
-    }
-    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
-        items(shown, key = { it.id }) { line -> Line(line, current?.takeIf { it.first == line.id }?.second) }
+    // Counted from the bottom: the last line stays whole as it grows. A new one comes into view, unless the listener went up to read.
+    LaunchedEffect(shown.lastOrNull()?.id) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
+        items(shown.asReversed(), key = { it.id }) { line -> Line(line, current?.takeIf { it.first == line.id }?.second) }
     }
 }
 
