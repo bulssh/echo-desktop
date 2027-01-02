@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.jupiter.api.AfterEach
@@ -176,8 +176,8 @@ class AdBreaksTest {
     @Test
     fun `adverts that are only heard lower the station, until it is heard that they are over`() {
         val station = Engine()
-        val changes = Channel<HeardAdverts>(Channel.UNLIMITED)
-        val ear = object : AdvertEar { override fun listen(source: EngineSource) = changes.consumeAsFlow() }
+        var changes = Channel<HeardAdverts>(Channel.UNLIMITED)
+        val ear = object : AdvertEar { override fun listen(source: EngineSource) = changes.receiveAsFlow() }
         val said = CopyOnWriteArrayList<AdBreak?>()
         val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }, ear = ear) { said += it }
         breaks.listen(EngineSource("station"))
@@ -205,8 +205,12 @@ class AdBreaksTest {
         Thread.sleep(3_200)
         assertEquals(AdBreak.Announced, said.last())
         assertEquals(AdBreaks.LOW, station.heardGain)
-        // The connection ends.
-        changes.close()
+        // The connection ends, and the next one is listened to.
+        val ended = changes
+        changes = Channel(Channel.UNLIMITED)
+        ended.close()
         waitUntil { said.last() == null && station.heardGain == 1.0 }
+        changes.trySend(HeardAdverts(62_000.0, true))
+        waitUntil { said.last() == AdBreak.Heard }
     }
 }
