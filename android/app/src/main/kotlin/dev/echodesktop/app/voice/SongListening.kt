@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -83,18 +84,29 @@ internal object SongListening {
     /** Whether the phone may listen now; nothing at all while this is off. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val allowed: Flow<Boolean> = current.flatMapLatest { state ->
-        if (state != State.On) emptyFlow() else flow { while (true) { emit(isGoodMoment()); delay(CHECK_MS) } }.distinctUntilChanged()
+        if (state != State.On) emptyFlow() else flow {
+            var good = false
+            while (true) { good = isGoodMoment(started = good); emit(good); delay(CHECK_MS) }
+        }.distinctUntilChanged().onEach { log.info(if (it) "Songs may be listened to" else "No listening for now: {}", why) }
     }
 
-    private fun isGoodMoment(): Boolean {
+    private var why = ""
+
+    /** What has [started] is not given up for a phone that is only warm: it would start again from the beginning. */
+    private fun isGoodMoment(started: Boolean): Boolean {
+        why = reasonAgainst(if (started) PowerManager.THERMAL_STATUS_SEVERE else PowerManager.THERMAL_STATUS_MODERATE).orEmpty()
+        return why.isEmpty()
+    }
+
+    private fun reasonAgainst(hot: Int): String? {
         val app = EchoApplication.instance
         // With the music alone, Echo is a service: nobody looks at the lyrics.
-        if (RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance > RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return false
+        if (RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance > RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return "not on screen"
         val power = app.getSystemService(PowerManager::class.java)
-        if (power.isPowerSaveMode || !power.isInteractive) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) return false
+        if (power.isPowerSaveMode || !power.isInteractive) return "power saving or screen off"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && power.currentThermalStatus >= hot) return "hot phone"
         val battery = app.getSystemService(BatteryManager::class.java)
-        return battery.isCharging || battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) >= LOW_BATTERY
+        return if (battery.isCharging || battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) >= LOW_BATTERY) null else "low battery"
     }
 
     /** ONNX Runtime finds by itself the library that is loaded here. */

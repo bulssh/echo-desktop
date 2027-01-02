@@ -6,7 +6,11 @@ import dev.echodesktop.core.lyrics.LrclibWords
 import dev.echodesktop.core.lyrics.WordSource
 import dev.echodesktop.playback.StreamProxy
 import dev.echodesktop.voice.HeardWords
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -40,10 +44,11 @@ object WordServices {
             log.info("Cannot listen to {}: the player keeps nothing of this stream", song.name)
             return@flow
         }
-        try {
+        coroutineScope {
+            // Given back as soon as the song changes: the reader may be waiting for sound that will not come.
+            val following = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { address?.let { streams?.unfollow(it) } } }
             emitAll(heard.follow(HeardWords.Song(song.id, address.orEmpty(), song.name), lyrics, durationMs, onlyKept = address == null))
-        } finally {
-            address?.let { streams?.unfollow(it) }
+            following.cancel()
         }
     }
 

@@ -86,6 +86,8 @@ class HeardWords(
         val decoder = Decoder(song.source, raw) { over || !job.isActive }
         var first = -1L
         var heardMs = 0.0
+        var times = ""
+        var told = TELL_EVERY_MS
         var last: LyricsFollower.Heard? = null
         try {
             RawSoundFile(raw, stopped = { !job.isActive }, isWhole = { decoder.isOver }).use { sound ->
@@ -94,6 +96,11 @@ class HeardWords(
                         val sounds = listening.next { !job.isActive } ?: break
                         follower.add(sounds)
                         heardMs += sounds.size * VoiceListener.FRAME_MS
+                        times = listening.times
+                        if (heardMs >= told) {
+                            log.info("Listened to {} s of {} in {} ms: {}", (heardMs / 1000).toInt(), song.name, elapsed(), times)
+                            told += TELL_EVERY_MS
+                        }
                         val heard = follower.heard(ended = false) ?: continue
                         if (first < 0) first = elapsed()
                         last = heard
@@ -103,11 +110,11 @@ class HeardWords(
             }
             job.ensureRunning()
             // A song cut short says nothing of its end: what was found stays on screen, and nothing is kept.
-            if (!decoder.isComplete || heardMs < durationMs * MOST_OF_IT) { log.info("{} could not be read to its end: nothing kept", song.name); return }
+            if (!decoder.isComplete || heardMs < durationMs * MOST_OF_IT) { log.info("{} could not be read to its end: nothing kept ({})", song.name, times); return }
             val end = follower.heard(ended = true)
             log.info(
-                "Words heard in {}: {} of {} lines, the first ones after {} ms, all after {} ms", song.name,
-                end?.words?.count { it.isNotEmpty() } ?: 0, lyrics.lines.size, first, elapsed(),
+                "Words heard in {}: {} of {} lines, the first ones after {} ms, all after {} ms ({}, decoded in {} ms)", song.name,
+                end?.words?.count { it.isNotEmpty() } ?: 0, lyrics.lines.size, first, elapsed(), times, decoder.tookMs,
             )
             write(kept, end)
             if (end != null) emit(end.onto(lyrics)) else if (last != null) emit(lyrics)
@@ -123,8 +130,12 @@ class HeardWords(
     private inner class Decoder(source: String, target: File, stopped: () -> Boolean) {
         @Volatile var isComplete = false
             private set
+        @Volatile var tookMs = 0L
+            private set
         private val thread = thread(name = "voice-decoder", isDaemon = true, priority = Thread.MIN_PRIORITY) {
+            val start = System.nanoTime()
             isComplete = try { decode(source, target, stopped) } catch (e: Exception) { log.warn("Cannot decode a song: {}", e.toString()); false }
+            tookMs = (System.nanoTime() - start) / 1_000_000
         }
         val isOver: Boolean get() = !thread.isAlive
         fun join() = thread.join()
@@ -177,6 +188,7 @@ class HeardWords(
     private companion object {
         /** To change with the models or the way words are placed: what was kept is then found again. */
         const val VERSION = 4
+        const val TELL_EVERY_MS = 60_000.0
         const val RAW = "listening.pcm"
         const val NOTHING = "-"
         const val LONGEST_MS = 15 * 60_000L
