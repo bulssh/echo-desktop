@@ -28,8 +28,8 @@ internal object SongDecoder {
     private const val PATIENCE_MS = 30 * 60_000
 
     /**
-     * Android keeps the threads that Java calls slow on its smallest processor cores, with what the other applications do
-     * behind the screen: a song took longer to hear than to play. This one still gives way to the music and the screen.
+     * The lowest priority of Java is the one of background work: Android may leave it the smallest processor cores, where
+     * a song could take longer to hear than to play. This one still gives way to the music and the screen.
      */
     const val PRIORITY = 5
 
