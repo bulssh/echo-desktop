@@ -3,6 +3,9 @@ package dev.echodesktop.app.ui.screens
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import dev.echodesktop.app.LikedTracks
+import androidx.compose.foundation.lazy.LazyListState
+import dev.echodesktop.app.ui.LocalPageMemory
+import dev.echodesktop.app.ui.PageMemory
 import dev.echodesktop.app.RadioSearch
 import dev.echodesktop.app.RadioStation
 import dev.echodesktop.app.ui.pageRoom
@@ -120,12 +123,16 @@ fun ExtensionFeedScreen(
     arrange: ((List<Shelf>, Boolean) -> List<Shelf>)? = null,
     loader: suspend MusicExtension.() -> Result<Feed<Shelf>>,
 ) {
-    val scope = rememberCoroutineScope()
-    val state = remember(extension.id, title) { FeedState(scope, arrange = arrange) { extension.loader().getOrThrow() } }
-    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
+    // The library changes from the pages opened over it: it is always asked for again.
+    val memory = if (isHome) LocalPageMemory.current else remember { PageMemory() }
+    val state = remember(extension.id, title) {
+        memory.keep("feed", extension.id, FeedState<Shelf>::isFresh) { FeedState(actions.pageScope, arrange = arrange) { extension.loader().getOrThrow() } }
+    }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.loadFor(actions.navigator.refreshes) }
     FeedView(state, extension.id, actions, currentTrackId, header = header ?: {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
-    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf, searchIn = extension.name, showFavourites = isHome)
+    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf, searchIn = extension.name, showFavourites = isHome,
+        listState = remember(state) { memory.keep("list", state) { LazyListState() } })
 }
 
 @Composable
@@ -299,10 +306,11 @@ fun PageTitle(title: String, subtitle: String? = null, trailing: @Composable () 
 
 @Composable
 fun FeedPageScreen(extensionId: String, title: String, feed: Feed<Shelf>, actions: AppActions, currentTrackId: String?, sourceName: String? = null) {
-    val scope = rememberCoroutineScope()
-    val state = remember(feed) { FeedState(scope) { if (extensionId == RadioSearch.EXTENSION) RadioStation.tidy(feed, actions::keptStations) else feed } }
-    LaunchedEffect(state, actions.navigator.refreshes) { state.load() }
-    FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) }, searchIn = sourceName)
+    val memory = LocalPageMemory.current
+    val state = remember(feed) { memory.keep("feed", feed, FeedState<Shelf>::isFresh) { FeedState(actions.pageScope) { if (extensionId == RadioSearch.EXTENSION) RadioStation.tidy(feed, actions::keptStations) else feed } } }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.loadFor(actions.navigator.refreshes) }
+    FeedView(state, extensionId, actions, currentTrackId, header = { PageTitle(tr(title)) }, searchIn = sourceName,
+        listState = remember(state) { memory.keep("list", state) { LazyListState() } })
 }
 
 private val ENGLISH_COUNT = Regex("(\\d+) (?:songs?|tracks?)\\b", RegexOption.IGNORE_CASE)

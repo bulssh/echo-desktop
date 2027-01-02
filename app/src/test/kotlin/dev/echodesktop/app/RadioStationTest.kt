@@ -54,7 +54,7 @@ class RadioStationTest {
 
     @Test
     fun `its name says nothing of the stream`() =
-        assertEquals(listOf("Harbour", "Harbour (Paris)", "Harbour", "(mp3)"), listOf("Harbour (hifi + metadata)", "Harbour (Paris)", "Harbour [128k]", "(mp3)").map { RadioStation.track(listOf(station("1", it, "https://a.example/"))).title })
+        assertEquals(listOf("Harbour", "Harbour (98)", "Harbour", "Harbour (Paris)", "Harbour", "(mp3)"), listOf("Harbour (AAC 192)", "Harbour (98)", "Harbour (hifi + metadata)", "Harbour (Paris)", "Harbour [128k]", "(mp3)").map { RadioStation.track(listOf(station("1", it, "https://a.example/"))).title })
 
     @Test
     fun `a favourite is still recognised`() = assertEquals("3", RadioStation.track(harbour, setOf("x", "3")).id)

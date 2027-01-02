@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.VerticalScrollbar
@@ -98,11 +99,11 @@ fun FeedView(
     /** On the home page: what is pinned, then the favourites kept by Echo, come first. */
     showFavourites: Boolean = false,
     search: PageSearch = remember(state) { PageSearch() },
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val own = rememberOwnFavourites(extensionId, actions)
     val pins = if (showFavourites) rememberPins(actions) else emptyList()
     SearchWhileTyping(search, extensionId, searchIn != null && own?.tracks != null, actions)
-    val listState = rememberLazyListState()
     val nearEnd by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0

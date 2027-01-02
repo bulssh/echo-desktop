@@ -2,9 +2,9 @@
 
 Page courte, tenue à jour à la fin de chaque chantier. Le détail des chantiers passés est dans [HISTORIQUE.md](HISTORIQUE.md), les contrôles dans [TESTS.md](TESTS.md), les nouveautés dans [CHANGELOG.md](CHANGELOG.md).
 
-| Élément | État au 01/01/2027 |
+| Élément | État au 02/01/2027 |
 |---|---|
-| Version de référence | v0.14.1 |
+| Version de référence | v0.15.0 |
 | Fonctionnalités Android | Toutes portées ou adaptées, sauf la mise à jour depuis l'application (voir [FEATURES.md](FEATURES.md)) |
 | Démarrage sur la machine de test | environ 2,3 s à chaud avec la v0.12.1 ; 1,3 s avec la v0.10.2, écart à expliquer |
 | Application Android | En service, même code que le bureau (voir [ADR-003](ADR-003-portage-android.md)) |
