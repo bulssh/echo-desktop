@@ -149,6 +149,8 @@ class PlayerController(
     private val favourites: Favourites? = null,
     /** Makes a second player, for what is heard in place of the adverts of a station. */
     secondEngine: (() -> AudioEngine?)? = null,
+    /** Recognises the adverts of the stations that do not announce them. */
+    advertEar: AdvertEar? = null,
 ) {
     private val log = LoggerFactory.getLogger(PlayerController::class.java)
     private val queue = PlayQueue()
@@ -183,7 +185,7 @@ class PlayerController(
     @Volatile private var prepared: Prepared? = null
     @Volatile private var preparing: Pair<String, Job>? = null
 
-    private val adBreaks = AdBreaks(engine, settings, scope, secondEngine, ::insteadOfAdverts) { now -> _state.update { it.copy(adBreak = now) } }
+    private val adBreaks = AdBreaks(engine, settings, scope, secondEngine, ::insteadOfAdverts, ear = advertEar) { now -> _state.update { it.copy(adBreak = now) } }
 
     /** "These are adverts": lowers the station for a while, or brings its sound back. */
     fun toggleAdBreak() { if (_state.value.isStation) adBreaks.toggle() }
@@ -725,6 +727,7 @@ class PlayerController(
                 _liveSource.value = source.takeIf { it.isLive }
                 loadedAt = System.nanoTime()
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
+                if (source.isLive) adBreaks.listen(source)
                 val mode = when {
                     source.isLive -> "live"
                     "://" in source.url -> "stream"

@@ -468,6 +468,9 @@ private fun RadioAdvertSettings(store: dev.echodesktop.core.settings.KeyValueSto
     Toggle(tr("Radio: lower the adverts that are announced"), tr("Some stations say in their stream when adverts start, above all when you connect"), store.getBoolean(AdBreaks.KEY_ANNOUNCED) ?: true) {
         store.putBoolean(AdBreaks.KEY_ANNOUNCED, it)
     }
+    Toggle(tr("Radio: recognize the adverts by their sound"), tr("For the stations that say nothing: Echo listens to them on this computer and lowers what sounds like adverts"), store.getBoolean(AdBreaks.KEY_HEARD) ?: true) {
+        store.putBoolean(AdBreaks.KEY_HEARD, it)
+    }
     Toggle(tr("Radio: button \"These are adverts\""), tr("For the stations that say nothing: the sound comes back with the next song, after 4 minutes, or at a click"), store.getBoolean(AdBreaks.KEY_BUTTON) ?: true) {
         store.putBoolean(AdBreaks.KEY_BUTTON, it)
     }

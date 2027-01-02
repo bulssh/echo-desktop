@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.jupiter.api.AfterEach
@@ -169,5 +171,42 @@ class AdBreaksTest {
         assertEquals(0.1, station.heardGain)
         station.state.value = station.state.value.copy(isBuffering = false)
         waitUntil { station.heardGain == 1.0 }
+    }
+
+    @Test
+    fun `adverts that are only heard lower the station, until it is heard that they are over`() {
+        val station = Engine()
+        val changes = Channel<HeardAdverts>(Channel.UNLIMITED)
+        val ear = object : AdvertEar { override fun listen(source: EngineSource) = changes.consumeAsFlow() }
+        val said = CopyOnWriteArrayList<AdBreak?>()
+        val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }, ear = ear) { said += it }
+        breaks.listen(EngineSource("station"))
+        // Known before it is heard.
+        changes.trySend(HeardAdverts(62_000.0, true))
+        Thread.sleep(300)
+        assertTrue(said.isEmpty())
+        station.state.value = station.state.value.copy(positionMs = 62_000)
+        waitUntil { said.toList() == listOf(AdBreak.Heard) && station.heardGain == AdBreaks.LOW }
+        // The title of a song comes at any moment.
+        breaks.onTitle(null, OnAirSong("x", "x", "x"))
+        Thread.sleep(150)
+        assertEquals(1, said.size)
+        // Asked back: these adverts are heard to their end, the next ones are lowered.
+        breaks.toggle()
+        waitUntil { station.heardGain == 1.0 }
+        changes.trySend(HeardAdverts(62_000.0, false))
+        changes.trySend(HeardAdverts(62_000.0, true))
+        waitUntil { said.toList() == listOf(AdBreak.Heard, null, AdBreak.Heard) }
+        // An advert that is announced, then others that are not.
+        changes.trySend(HeardAdverts(62_000.0, false))
+        waitUntil { said.last() == null }
+        breaks.onTitle(AdSign(1_000), null)
+        changes.trySend(HeardAdverts(62_000.0, true))
+        Thread.sleep(3_200)
+        assertEquals(AdBreak.Announced, said.last())
+        assertEquals(AdBreaks.LOW, station.heardGain)
+        // The connection ends.
+        changes.close()
+        waitUntil { said.last() == null && station.heardGain == 1.0 }
     }
 }

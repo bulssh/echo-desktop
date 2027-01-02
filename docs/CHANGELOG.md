@@ -11,6 +11,7 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 ## [0.15.0](releases/v0.15.0.md)
 
 ### Nouveau
+- **Moins de pubs à la radio, à l'essai (PC)** : Echo baisse le son au dixième pendant les pubs, puis le rend. Il se sert de ce que la station annonce et, pour les autres, reconnaît les pubs à leur son, sur l'ordinateur et sans rien envoyer. Un bouton « C'est une pub » fait de même à la demande. Les réglages sont dans ceux du mode développeur ([mesures et limites](RADIO.md)).
 - **Paroles mot par mot dans plus de langues** : le calage par écoute comprend aussi le néerlandais, le portugais, le catalan, le roumain, le suédois, le danois, le norvégien et le polonais, et se débrouille avec les autres langues en lettres latines. Une ligne dans une autre langue que le reste de la chanson suit ses propres règles. Sans aucun temps donné, davantage de chansons se calent aussi en français, en anglais, en espagnol et en allemand ([mesures](PAROLES.md)).
 - **Android : paroles mot par mot par l'écoute, expérimental** (Paramètres, Lecture) : éteint au départ. Un avertissement prévient que la fonction consomme beaucoup de ressources ; rien n'est téléchargé ni lancé avant d'avoir accepté.
 
