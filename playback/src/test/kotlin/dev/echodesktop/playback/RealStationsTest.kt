@@ -68,7 +68,6 @@ class RealStationsTest {
                 val name = station.text("name").trim()
                 val url = station.text("url_resolved")
                 fun loads(engine: MpvEngine) = runBlocking { withTimeoutOrNull(15_000) { engine.state.first { it.positionMs > 200 } } } != null
-                val direct = MpvEngine(audioOutput = "null").use { it.setVolume(0); it.load(EngineSource(url, isLive = true)); loads(it) }
                 val changes = java.util.concurrent.CopyOnWriteArrayList<String>()
                 val relayed = StreamProxy().use { proxy ->
                     proxy.marksAdverts = true
@@ -89,6 +88,8 @@ class RealStationsTest {
                         "$ok${if (list) " (list)" else ""} ${at()}s"
                     }
                 }
+                // Afterwards: a station gives its opening advert once, to the first who connects.
+                val direct = MpvEngine(audioOutput = "null").use { it.setVolume(0); it.load(EngineSource(url, isLive = true)); loads(it) }
                 println("@@ADVERTS ${if (!relayed.startsWith("$direct")) "DIFFERENT " else ""}$name | direct $direct | relay $relayed | $changes")
             }
         }.forEach { it.get() }

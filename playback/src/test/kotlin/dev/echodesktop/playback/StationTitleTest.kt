@@ -1,10 +1,18 @@
 package dev.echodesktop.playback
 
 import dev.brahmkshatriya.echo.common.models.NetworkRequest
+import dev.brahmkshatriya.echo.common.models.Track
+import dev.echodesktop.core.playback.AdAnswer
+import dev.echodesktop.core.playback.AdBreaks
+import dev.echodesktop.core.playback.AdFilling
 import dev.echodesktop.core.playback.AdSign
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.EngineSource
+import dev.echodesktop.core.playback.QueueItem
+import dev.echodesktop.core.settings.KeyValueStore
 import dev.echodesktop.playback.mpv.MpvEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -135,6 +143,31 @@ class StationTitleTest {
             }
         }
         Unit
+    }
+
+    @Test
+    fun `a song is played beside the station during its adverts`() = runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+        val song = Wav.sine(File(dir, "song.wav"), seconds = 30)
+        val item = QueueItem("music", Track("song", "Paper Boats"), null)
+        val settings = KeyValueStore(File(dir, "settings.json")).apply { putString(AdBreaks.KEY_ANSWER, AdAnswer.Music.key) }
+        Station(listOf("The Lanterns - Paper Boats".toByteArray())).use { station ->
+            engineOrSkip().use { engine ->
+                engine.setVolume(100)
+                engine.load(EngineSource(station.url, isLive = true))
+                engine.title("The Lanterns - Paper Boats")
+                val second = java.util.concurrent.atomic.AtomicReference<MpvEngine>()
+                val breaks = AdBreaks(engine, settings, scope, { engineOrSkip().also { it.setVolume(100); second.set(it) } }, { listOf(AdFilling(item) { EngineSource(song.absolutePath) }) }) {}
+                fun volume(of: MpvEngine?) = of?.properties()?.get("volume")?.toDouble()
+                suspend fun until(what: () -> Boolean) = withTimeout(10_000) { while (!what()) delay(50) }
+                breaks.toggle()
+                until { volume(engine) == 0.0 && volume(second.get()) == 100.0 }
+                assertTrue(second.get().state.value.positionMs > 0)
+                breaks.toggle()
+                until { volume(engine) == 100.0 && second.get().properties().isEmpty() }
+            }
+        }
+        scope.cancel()
     }
 
     @Test
