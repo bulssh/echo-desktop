@@ -27,6 +27,11 @@ class VoiceListener(private val models: File, private val littleMemory: Boolean 
         private val reader = SoundReader(environment, reading, part)
         private var parts = 0
         private var done = 0
+        private var isolated = 0L
+        private var read = 0L
+
+        /** Where the time went, for the log. */
+        val times: String get() = "${voice.waited / 1_000_000} ms of waiting for the sound, ${(isolated - voice.waited) / 1_000_000} ms for the voice, ${read / 1_000_000} ms for its sounds"
 
         /**
          * The sounds that follow those already given, [Phonemes.CLASSES][dev.echodesktop.core.lyrics.voice.Phonemes.CLASSES]
@@ -40,9 +45,17 @@ class VoiceListener(private val models: File, private val littleMemory: Boolean 
                 val enough = if (parts < QUICK_PARTS) 1 else part
                 if (voice.isOver || ready - done >= enough) {
                     val end = minOf(ready, done + part)
-                    return reader.read(voice.samples, voice.first, done, end, known).also { done = end; parts++; voice.forget(SoundReader.firstSample(end)) }
+                    val start = System.nanoTime()
+                    return reader.read(voice.samples, voice.first, done, end, known).also {
+                        read += System.nanoTime() - start
+                        done = end
+                        parts++
+                        voice.forget(SoundReader.firstSample(end))
+                    }
                 }
+                val start = System.nanoTime()
                 voice.next()
+                isolated += System.nanoTime() - start
             }
             return null
         }

@@ -32,11 +32,21 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
     private val hann = hann(WINDOW)
     private val levels = nativeFloats(2 * BLOCK * BINS)
 
+    // Used again for each part: a phone would let hundreds of megabytes of them pile up.
+    private val left = FloatArray(BLOCK * HOP + WINDOW)
+    private val right = FloatArray(left.size)
+    private val spectra = Array(4) { FloatArray(BLOCK * BINS) }
+    private val voice = FloatArray(2 * BLOCK * BINS)
+
     /** The voice alone of a [sound], in one channel at 22.05 kHz, made as the song comes in. */
     inner class Run(private val sound: StereoSound) {
         // What is ready to be written starts at the sample `block * BLOCK * HOP - WINDOW / 2`.
         private val mixed = FloatArray(BLOCK * HOP + WINDOW)
         private val halver = Halver()
+
+        /** Time spent waiting for the sound, in nanoseconds. */
+        var waited = 0L
+            private set
         private var block = 0
 
         /** Those from the sample [first] on. */
@@ -54,7 +64,9 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
 
         fun next() {
             val needed = (block + 1) * BLOCK * HOP + WINDOW / 2
+            val asked = System.nanoTime()
             val length = sound.await(needed)
+            waited += System.nanoTime() - asked
             addBlock(sound, block, mixed)
             halver.add(mixed, BLOCK * HOP, block * BLOCK * HOP - WINDOW / 2)
             mixed.copyInto(mixed, 0, BLOCK * HOP, mixed.size)
@@ -69,11 +81,8 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
     }
 
     private fun addBlock(sound: StereoSound, block: Int, mixed: FloatArray) {
-        val left = FloatArray(BLOCK * HOP + WINDOW)
-        val right = FloatArray(left.size)
         sound.read(block * BLOCK * HOP - WINDOW / 2, left, right)
         // Half of each spectrum is enough: the signal is real.
-        val spectra = Array(4) { FloatArray(BLOCK * BINS) }
         val re = FloatArray(WINDOW)
         val im = FloatArray(WINDOW)
         for (f in 0 until BLOCK) {
@@ -89,7 +98,6 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
                 levels.put(at, sqrt(lr * lr + li * li)); levels.put(BLOCK * BINS + at, sqrt(rr * rr + ri * ri))
             }
         }
-        val voice = FloatArray(2 * BLOCK * BINS)
         OnnxTensor.createTensor(environment, levels, longArrayOf(2, 1, BLOCK.toLong(), BINS.toLong())).use { input ->
             model.run(mapOf("x" to input)).use { (it[0] as OnnxTensor).floatBuffer.get(voice) }
         }

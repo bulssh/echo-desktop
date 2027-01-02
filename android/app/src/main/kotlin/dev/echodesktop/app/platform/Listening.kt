@@ -1,5 +1,6 @@
 package dev.echodesktop.app.platform
 
+import android.os.Process
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,7 +21,10 @@ import kotlin.math.roundToInt
 /** Whether songs may be listened to now, to place their words; nothing while the setting is off. */
 fun listeningAllowed(): Flow<Boolean> = SongListening.allowed
 
-fun prepareListening() = SongListening.load()
+fun prepareListening() {
+    Process.setThreadPriority(SongDecoder.PRIORITY)
+    SongListening.load()
+}
 
 /** Off by default: the phone works hard for it. Nothing starts before the warning is accepted. */
 @Composable

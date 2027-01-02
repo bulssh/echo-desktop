@@ -3,10 +3,14 @@ package dev.echodesktop.app.platform
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.MediaExtractorCompat
+import androidx.media3.extractor.DefaultExtractorsFactory
 import dev.echodesktop.app.EchoApplication
 import dev.echodesktop.voice.VoiceListener
 import java.io.BufferedOutputStream
@@ -20,8 +24,19 @@ import java.nio.ByteOrder
 internal object SongDecoder {
     private const val WAIT_US = 10_000L
 
+    /** The sound comes as the player downloads it, which it does by parts and not while it is paused. The end of the listening closes the stream. */
+    private const val PATIENCE_MS = 30 * 60_000
+
+    /**
+     * The lowest priority of Java is the one of background work: Android may leave it the smallest processor cores, where
+     * a song could take longer to hear than to play. This one still gives way to the music and the screen.
+     */
+    const val PRIORITY = 5
+
     fun decode(source: String, target: File, stopped: () -> Boolean): Boolean {
-        val extractor = MediaExtractorCompat(EchoApplication.instance)
+        Process.setThreadPriority(PRIORITY)
+        val http = DefaultHttpDataSource.Factory().setReadTimeoutMs(PATIENCE_MS)
+        val extractor = MediaExtractorCompat(DefaultExtractorsFactory(), DefaultDataSource.Factory(EchoApplication.instance, http))
         try {
             extractor.setDataSource(if ("://" in source) source.toUri() else File(source).toUri(), 0)
             val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") } ?: return false
