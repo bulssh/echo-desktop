@@ -115,8 +115,8 @@ class HeardWords(
             if (!decoder.isComplete || heardMs < durationMs * MOST_OF_IT) { log.info("{} could not be read to its end: nothing kept ({})", song.name, times); return }
             val end = follower.heard(ended = true)
             log.info(
-                "Words heard in {}: {} of {} lines, the first ones after {} ms, all after {} ms ({}, decoded in {} ms)", song.name,
-                end?.words?.count { it.isNotEmpty() } ?: 0, lyrics.lines.size, first, elapsed(), times, decoder.tookMs,
+                "Words heard in {}: {} of {} sung lines ({} in all), the first ones after {} ms, all after {} ms ({}, decoded in {} ms)", song.name,
+                end?.words?.count { it.isNotEmpty() } ?: 0, follower.sungLines, lyrics.lines.size, first, elapsed(), times, decoder.tookMs,
             )
             write(kept, end)
             if (end != null) emit(end.onto(lyrics)) else if (last != null) emit(lyrics)

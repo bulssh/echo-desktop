@@ -18,6 +18,9 @@ class LyricsFollower private constructor(private val lines: List<Lyrics.Item>, p
 
     /** Numbers of the lines that are sung: no empty ones, and no "[Chorus]". */
     private val sung = lines.indices.filter { !HEADER.matches(lines[it].text.trim()) && lines[it].text.any(Char::isLetterOrDigit) }
+
+    /** How many lines can have words: empty ones and titles such as "[Chorus]" never do. */
+    val sungLines: Int get() = sung.size
     private val placer = if (timed) null else TextPlacer(sung.map { lines[it].text }, language)
     private val disorders = if (timed) emptyList() else disorders(sung.map { lines[it].text }).map { TextPlacer(it, language) }
     private val sounds = ArrayList<FloatArray>()
