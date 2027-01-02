@@ -26,8 +26,8 @@ import dev.echodesktop.core.library.Pin
 /** What can be shown now of the things pinned to the home page: those of an extension that is there. */
 @Composable
 internal fun rememberPins(actions: AppActions): List<Pin> {
-    var pins by remember(actions) { mutableStateOf<List<Pin>>(emptyList()) }
-    LaunchedEffect(actions) { actions.followPins { pins = it } }
+    var pins by remember(actions) { mutableStateOf(actions.lastPins) }
+    LaunchedEffect(actions) { actions.followPins { pins = it; actions.lastPins = it } }
     return pins
 }
 

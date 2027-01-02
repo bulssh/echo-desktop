@@ -27,12 +27,30 @@ sealed interface Screen {
     data class Login(val type: dev.brahmkshatriya.echo.common.models.ExtensionType, val id: String) : Screen
 }
 
+/** What a page holds while others are opened over it, so that going back finds it as it was left. */
+class PageMemory {
+    private class Kept(val key: Any, val value: Any)
+    private val slots = HashMap<String, Kept>()
+
+    /** What [slot] holds for [key] if it is still [good], else a new one made by [make]. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> keep(slot: String, key: Any, good: (T) -> Boolean = { true }, make: () -> T): T =
+        (slots[slot]?.takeIf { it.key == key }?.value as T?)?.takeIf(good) ?: make().also { slots[slot] = Kept(key, it) }
+}
+
+/** That of the page being drawn. */
+val LocalPageMemory = androidx.compose.runtime.compositionLocalOf { PageMemory() }
+
 /** Simple back stack. Top-level destinations reset the stack. */
 class Navigator {
     private val stack = mutableStateListOf<Screen>(Screen.Home)
+    private val memories = ArrayList(listOf(PageMemory()))
     private val forwardStack = mutableStateListOf<Screen>()
     var current by mutableStateOf<Screen>(Screen.Home)
         private set
+
+    /** The memory of [screen], the last of the stack that is equal to it; an empty one for a page that is leaving. */
+    fun memoryOf(screen: Screen): PageMemory = memories.getOrNull(stack.lastIndexOf(screen)) ?: PageMemory()
 
     /** Counts the refresh requests (F5): feed pages load again when it changes. */
     var refreshes by mutableStateOf(0)
@@ -85,12 +103,18 @@ class Navigator {
         log.debug("Navigate: open {} (depth {})", screen.logName(), stack.size + 1)
         forwardStack.clear()
         stack += screen
+        memories += PageMemory()
         show(screen, "open")
     }
 
     fun root(screen: Screen) {
         log.debug("Navigate: root {}", screen.logName())
         forwardStack.clear()
+        // The page that is already there goes on with its memory.
+        if (stack.size > 1 || stack.first() != screen) {
+            memories.clear()
+            memories += PageMemory()
+        }
         stack.clear()
         stack += screen
         show(screen, "root")
@@ -100,6 +124,7 @@ class Navigator {
         if (stack.size <= 1) return false
         log.debug("Navigate: back from {}", current.logName())
         forwardStack += stack.removeAt(stack.lastIndex)
+        memories.removeAt(memories.lastIndex)
         show(stack.last(), "back")
         return true
     }
@@ -107,6 +132,7 @@ class Navigator {
     fun forward(): Boolean {
         val next = forwardStack.removeLastOrNull() ?: return false
         stack += next
+        memories += PageMemory()
         show(next, "forward")
         return true
     }

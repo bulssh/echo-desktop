@@ -22,6 +22,7 @@ android {
         manifestPlaceholders["label"] = if (beside == null) "@string/app_name" else "Echo $beside"
         minSdk = 26
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = build
         versionName = "$appVersion-android.$build"
     }
@@ -106,6 +107,7 @@ configurations.configureEach {
 dependencies {
     onnx("com.microsoft.onnxruntime:onnxruntime-android:${libs.versions.onnxruntime.get()}@aar")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
     implementation(project(":core"))
     implementation(project(":data"))
     implementation(project(":playback"))

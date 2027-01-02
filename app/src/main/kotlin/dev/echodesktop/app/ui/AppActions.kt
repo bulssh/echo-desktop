@@ -53,6 +53,12 @@ import kotlinx.coroutines.withContext
 /** User actions shared by every screen. */
 class AppActions(private val container: AppContainer, val navigator: Navigator) {
     private val scope get() = container.scope
+    /** For what a page goes on loading when another one is opened over it. */
+    internal val pageScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+    /** What was last shown: a page that comes back has its rows at once, and stays where it was. */
+    internal var lastPins: List<Pin> = emptyList()
+    internal val lastFavourites = HashMap<String?, OwnFavourites>()
     private val player get() = container.player
 
     /** Loaded clients of music extensions, to show only the actions they support. */

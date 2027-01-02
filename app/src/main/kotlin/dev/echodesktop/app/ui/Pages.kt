@@ -102,6 +102,21 @@ internal fun Page(
     current: MusicExtension?,
     currentTrackId: String?,
     diagnostics: @Composable () -> Unit = {},
+) = androidx.compose.runtime.CompositionLocalProvider(LocalPageMemory provides androidx.compose.runtime.remember(screen) { navigator.memoryOf(screen) }) {
+    PageOf(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId, diagnostics)
+}
+
+@Composable
+private fun PageOf(
+    screen: Screen,
+    container: AppContainer,
+    navigator: Navigator,
+    actions: AppActions,
+    themeStore: ThemeStore,
+    searchHistory: SearchHistory,
+    current: MusicExtension?,
+    currentTrackId: String?,
+    diagnostics: @Composable () -> Unit,
 ) {
     when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator, actions)

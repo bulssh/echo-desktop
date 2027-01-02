@@ -52,7 +52,21 @@ class FeedState<T : Any>(
     private val received = mutableListOf<T>()
     private var job: Job? = null
 
+    private var refreshes: Int? = null
+    private var loadedAt = 0L
+
+    /** Whether a page that comes back can show what it had, instead of asking for it again. */
+    val isFresh: Boolean get() = items.isNotEmpty() && error == null && System.nanoTime() - loadedAt < FRESH_NS
+
+    /** Loads it the first time, then for each new [refreshes]. */
+    fun loadFor(refreshes: Int) {
+        if (this.refreshes == refreshes) return
+        this.refreshes = refreshes
+        load()
+    }
+
     fun load() {
+        loadedAt = System.nanoTime()
         job?.cancel()
         items.clear()
         error = null
@@ -145,5 +159,6 @@ class FeedState<T : Any>(
 
     private companion object {
         const val LOGGED_SECTIONS = 20
+        private const val FRESH_NS = 30L * 60 * 1_000_000_000
     }
 }

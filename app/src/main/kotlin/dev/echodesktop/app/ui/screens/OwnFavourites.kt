@@ -81,8 +81,8 @@ class OwnFavourites(val tracks: List<Track>?, val hasLibrary: Boolean = true) {
 /** Null until it is known. */
 @Composable
 fun rememberOwnFavourites(extensionId: String?, actions: AppActions): OwnFavourites? {
-    var own by remember(extensionId, actions) { mutableStateOf<OwnFavourites?>(null) }
-    LaunchedEffect(extensionId, actions) { if (extensionId != null) actions.followFavourites(extensionId) { own = it } }
+    var own by remember(extensionId, actions) { mutableStateOf(actions.lastFavourites[extensionId]) }
+    LaunchedEffect(extensionId, actions) { if (extensionId != null) actions.followFavourites(extensionId) { own = it; actions.lastFavourites[extensionId] = it } }
     return own
 }
 

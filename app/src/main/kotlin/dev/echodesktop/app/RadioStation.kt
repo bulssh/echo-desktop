@@ -100,7 +100,10 @@ internal data class RadioStation(
 
         /** Without what is said of the stream: "Harbour (hifi + metadata)". */
         private fun shownName(name: String): String = name.replace(BRACKETS) { found ->
-            if (wordsOf(found.value.replace(SIGNS, " ")).all { it in TECHNICAL || BITRATE.matches(it) }) "" else found.value
+            val words = wordsOf(found.value.replace(SIGNS, " ")).filterNot { it in TECHNICAL || BITRATE.matches(it) }
+            // "(AAC 192)", but not "(98)".
+            val isTechnical = words.isEmpty() || words.all { it.toIntOrNull() != null } && wordsOf(found.value.replace(SIGNS, " ")).size > words.size
+            if (isTechnical) "" else found.value
         }.trim().ifEmpty { name.trim() }
 
         private fun countryName(code: String): String? =

@@ -72,6 +72,19 @@ class HeardWordsTest {
     }
 
     @Test
+    fun `a paused listening goes on from where it was`() {
+        assumeTrue(VoiceListener(models).isAvailable, "ECHO_VOICE_MODELS not set")
+        var asked = 0
+        var decoded = 0
+        val words = HeardWords(File(dir, "kept"), VoiceListener(models), { ++asked in 2..6 }) { _, target, _ -> decoded++; tone(target, 13) }
+        val song = HeardWords.Song("paused", "x", "x")
+        words.last(song)
+        assertTrue(words.isKept(song, lyrics))
+        assertTrue(asked > 6)
+        assertEquals(1, decoded)
+    }
+
+    @Test
     fun `a song that cannot be read to its end is tried again`() {
         assumeTrue(VoiceListener(models).isAvailable, "ECHO_VOICE_MODELS not set")
         var decoded = 0

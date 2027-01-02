@@ -42,6 +42,8 @@ internal object SongDecoder {
             val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") } ?: return false
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
+            // Media3 asks for what the file has: Android 12 and later then give 24 bits, more than the listening needs.
+            format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
             try {
                 codec.configure(format, null, null, 0)
@@ -59,13 +61,18 @@ internal object SongDecoder {
         val info = MediaCodec.BufferInfo()
         var writer = Writer(format, out)
         var fed = false
+        // At the end of a FLAC, Media3 gives the last part again and again (seen in 1.8.0): without this, a song never ends.
+        val repeats = format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_FLAC
+        var lastTime = -1L
         while (!stopped()) {
             if (!fed) {
                 val index = codec.dequeueInputBuffer(WAIT_US)
                 if (index >= 0) {
                     val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                    fed = size < 0
-                    codec.queueInputBuffer(index, 0, size.coerceAtLeast(0), if (fed) 0 else extractor.sampleTime, if (fed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                    val time = if (size < 0) 0 else extractor.sampleTime
+                    fed = size < 0 || (repeats && time <= lastTime)
+                    lastTime = time
+                    codec.queueInputBuffer(index, 0, if (fed) 0 else size, if (fed) 0 else time, if (fed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                     if (!fed) extractor.advance()
                 }
             }
@@ -85,7 +92,9 @@ internal object SongDecoder {
     private class Writer(format: MediaFormat, private val out: OutputStream) {
         private val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         private val step = format.getInteger(MediaFormat.KEY_SAMPLE_RATE) / VoiceListener.RATE.toDouble()
-        private val floats = format.containsKey(MediaFormat.KEY_PCM_ENCODING) && format.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+        private val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+
+        init { check(encoding == AudioFormat.ENCODING_PCM_16BIT || encoding == AudioFormat.ENCODING_PCM_FLOAT) { "sound of an unknown kind: $encoding" } }
 
         /** Place of the next sample to write, from the last one of the previous part, which is at 0. */
         private var at = 1.0
@@ -95,7 +104,7 @@ internal object SongDecoder {
         fun write(buffer: ByteBuffer) {
             buffer.order(ByteOrder.nativeOrder())
             val samples: FloatArray
-            if (floats) samples = buffer.asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
+            if (encoding == AudioFormat.ENCODING_PCM_FLOAT) samples = buffer.asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
             else {
                 val shorts = buffer.asShortBuffer().let { b -> ShortArray(b.remaining()).also(b::get) }
                 samples = FloatArray(shorts.size) { shorts[it] / FULL }

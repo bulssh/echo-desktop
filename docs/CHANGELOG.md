@@ -3,15 +3,17 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
-## À venir
+## [0.15.0](releases/v0.15.0.md)
 
 ### Nouveau
 - **Paroles mot par mot dans plus de langues** : le calage par écoute comprend aussi le néerlandais, le portugais, le catalan, le roumain, le suédois, le danois, le norvégien et le polonais, et se débrouille avec les autres langues en lettres latines. Une ligne dans une autre langue que le reste de la chanson suit ses propres règles. Sans aucun temps donné, davantage de chansons se calent aussi en français, en anglais, en espagnol et en allemand ([mesures](PAROLES.md)).
 - **Android : paroles mot par mot par l'écoute, expérimental** (Paramètres, Lecture) : éteint au départ. Un avertissement prévient que la fonction consomme beaucoup de ressources ; rien n'est téléchargé ni lancé avant d'avoir accepté.
 
 ### Amélioré
-- **Une ligne par radio** : Radio Browser est rempli par ses utilisateurs, et une même radio y figure souvent plusieurs fois. Echo réunit ces fiches, garde le meilleur flux et passe au suivant s'il ne répond pas ; les autres se choisissent dans le lecteur. Le pays et la qualité sont écrits sous le nom. Les radios du même nom dans d'autres pays restent séparées, et les favoris et les stations épinglées sont conservés.
+- **Une ligne par radio** : Radio Browser est rempli par ses utilisateurs, et une même radio y figure souvent plusieurs fois. Echo réunit ces fiches, garde le meilleur flux et passe au suivant s'il ne répond pas ; les autres se choisissent dans le lecteur. Le pays et la qualité sont écrits sous le nom. Les radios du même nom dans d'autres pays restent séparées, et les favoris et les stations épinglées sont conservés. Les mentions techniques comme « (AAC 192) » quittent les noms.
 - **Logos des radios** : les logos au format SVG s'affichent. Quand une station n'a pas de logo ou que son adresse est morte, Echo le cherche dans les autres fiches de la même radio, puis sur son site, et écrit sinon ses initiales.
+- **Retour à l'accueil** : en revenant d'une page, l'accueil et les listes se retrouvent à l'endroit où ils ont été quittés, sans se recharger. Au bout d'une demi-heure, l'accueil est demandé à nouveau.
+- **Images manquantes** : une pochette absente ou impossible à charger laisse un symbole de lecture au lieu d'une forme vide.
 - **Recherche de radios** : les stations qui portent le nom cherché viennent en premier, avant les pays et les catégories.
 
 ### Corrigé

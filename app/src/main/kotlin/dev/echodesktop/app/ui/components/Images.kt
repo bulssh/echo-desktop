@@ -55,19 +55,24 @@ fun Cover(
             // Built once per image: a fresh request on every recomposition made rows re-resolve while scrolling.
             val request = remember(image, context) { image.toRequest(context).build() }
             var failed by remember(request) { mutableStateOf(false) }
-            if (failed && name != null) Initials(name, size, base)
+            if (failed) NoPicture(name, circle, size, base)
             else AsyncImage(model = request, contentDescription = null, modifier = base, onError = { failed = true }, contentScale = scale, filterQuality = FilterQuality.High)
         }
-        is ImageHolder.ResourceUriImageHolder ->
-            AsyncImage(model = image.uri, contentDescription = null, modifier = base, contentScale = scale, filterQuality = FilterQuality.High)
-        is ImageHolder.HexColorImageHolder -> Box(base.background(parseHex(image.hex)))
-        else -> if (name != null) Initials(name, size, base) else Box(base, contentAlignment = Alignment.Center) {
-            Icon(
-                if (circle) Icons.Default.Person else Icons.Default.PlayArrow,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            )
+        is ImageHolder.ResourceUriImageHolder -> {
+            var failed by remember(image.uri) { mutableStateOf(false) }
+            if (failed) NoPicture(name, circle, size, base)
+            else AsyncImage(model = image.uri, contentDescription = null, modifier = base, onError = { failed = true }, contentScale = scale, filterQuality = FilterQuality.High)
         }
+        is ImageHolder.HexColorImageHolder -> Box(base.background(parseHex(image.hex)))
+        else -> NoPicture(name, circle, size, base)
+    }
+}
+
+@Composable
+private fun NoPicture(name: String?, circle: Boolean, size: Dp, modifier: Modifier) {
+    if (name != null) return Initials(name, size, modifier)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Icon(if (circle) Icons.Default.Person else Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
     }
 }
 

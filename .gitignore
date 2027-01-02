@@ -47,3 +47,5 @@ listening/
 *.db
 *.db-wal
 *.db-shm
+android/app/src/androidTest/assets/
+voice.txt
