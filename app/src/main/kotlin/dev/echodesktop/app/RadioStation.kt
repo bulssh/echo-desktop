@@ -33,7 +33,7 @@ internal data class RadioStation(
     } ?: address
 
     private val plainName: List<String> = wordsOf(name.replace(SIGNS, " ")).let { words -> words.filterNot { it in TECHNICAL || it in SMALL_WORDS || BITRATE.matches(it) }.ifEmpty { words } }
-    private val home = homepage.toHttpUrlOrNull()?.let(::domain)
+    private val home = homepage.takeUnless(SiteIcons::isOfNetwork)?.toHttpUrlOrNull()?.let(::domain)
     private val source = address.toHttpUrlOrNull()?.let(::domain)
 
     /** Two stations of one country can have the same name: they must also share their site, or where the sound comes from. */
@@ -90,7 +90,7 @@ internal data class RadioStation(
             val labels = plain.mapValues { (stream, label) ->
                 if (plain.values.count { it == label } < 2) label else listOfNotNull(label, stream.address.toHttpUrlOrNull()?.host).joinToString(" · ").ifEmpty { null }
             }
-            val logo = (listOf(main) + entries.sortedByDescending { it.clicks }).firstOrNull { it.favicon.isNotBlank() }?.favicon
+            val logo = (listOf(main) + entries.sortedByDescending { it.clicks }).firstOrNull { it.favicon.isNotBlank() && !SiteIcons.isOfNetwork(it.favicon) }?.favicon
             val country = entries.firstNotNullOfOrNull { it.country.ifBlank { null } }?.let(::countryName)
             return Track(
                 main.id, shownName(main.name), cover = logo?.toImageHolder(),
@@ -106,6 +106,9 @@ internal data class RadioStation(
             val isTechnical = words.isEmpty() || words.all { it.toIntOrNull() != null } && wordsOf(found.value.replace(SIGNS, " ")).size > words.size
             if (isTechnical) "" else found.value
         }.trim().ifEmpty { name.trim() }
+
+        /** A station kept before its name was cleaned, or by the extension itself. */
+        fun named(station: Track): Track = shownName(station.title).let { if (it == station.title) station else station.copy(title = it) }
 
         private fun countryName(code: String): String? =
             runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(I18n.locale) }.getOrNull()?.ifBlank { null }

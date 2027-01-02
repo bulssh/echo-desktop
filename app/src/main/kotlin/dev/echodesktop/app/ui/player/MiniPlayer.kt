@@ -187,7 +187,7 @@ internal fun MiniStrip(
                         Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item, name = track.stationName)
+                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item, whole = track.stationName != null, name = track.stationName)
                 }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

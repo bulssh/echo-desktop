@@ -6,6 +6,7 @@ import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.app.LikedTracks
 import dev.echodesktop.app.LikedTracks.playlistTracks
 import dev.echodesktop.app.RadioSearch
+import dev.echodesktop.app.RadioStation
 import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
 import dev.echodesktop.core.extensions.WholeList
 import dev.echodesktop.core.extensions.WholeList.loadWhole
@@ -27,6 +28,7 @@ import dev.brahmkshatriya.echo.common.clients.SaveClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.ShareClient
@@ -316,7 +318,8 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         if (client !is TrackClient || client is LikeClient) return onChange(OwnFavourites(null))
         val kept = withContext(Dispatchers.IO) { runCatching { container.favourites.of(extensionId) } }
             .getOrElse { container.events.errors.emit(it); return onChange(OwnFavourites(null)) }
-        kept.collect { onChange(OwnFavourites(it, hasLibrary = client is LibraryFeedClient)) }
+        val shown = if (extensionId == RadioSearch.EXTENSION) kept.map { all -> all.map(RadioStation::named) } else kept
+        shown.collect { onChange(OwnFavourites(it, hasLibrary = client is LibraryFeedClient)) }
     }
 
     fun setFavourite(extensionId: String, track: Track, favourite: Boolean) = scope.launch {
@@ -351,7 +354,14 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         combine(pins, container.extensions.music) { all, extensions ->
             val there = extensions.mapTo(HashSet()) { it.id }
             // The picture of the liked tracks is in the cache, which can be emptied: it is made again.
-            all.filter { it.extensionId in there }.map { if (LikedTracks.owns(it.item)) it.copy(item = LikedTracks.playlist()) else it }
+            all.filter { it.extensionId in there }.map { pin ->
+                val item = pin.item
+                when {
+                    LikedTracks.owns(item) -> pin.copy(item = LikedTracks.playlist())
+                    pin.extensionId == RadioSearch.EXTENSION && item is Track -> pin.copy(item = RadioStation.named(item))
+                    else -> pin
+                }
+            }
         }.collect { onChange(it) }
     }
 

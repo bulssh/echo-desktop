@@ -207,7 +207,7 @@ fun TrackRow(
                     }
                 }
                 Row(Modifier.weight(1f).padding(start = if (numbered) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(track.shownCover(), if (Look.material3) 44.dp else 40.dp, shape = Corners.Item, name = track.stationName)
+                    Cover(track.shownCover(), if (Look.material3) 44.dp else 40.dp, shape = Corners.Item, whole = track.isStation, name = track.stationName)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
                             fontWeight = FontWeight.SemiBold)

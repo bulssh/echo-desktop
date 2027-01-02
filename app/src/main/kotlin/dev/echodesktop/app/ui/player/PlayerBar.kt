@@ -129,7 +129,7 @@ fun PlayerBar(
                         Icon(LineIcons.Music, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.shownCover(), 42.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item, name = track.stationName)
+                    Cover(track.shownCover(), 42.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item, whole = track.stationName != null, name = track.stationName)
                 }
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {
                     Text(track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
@@ -175,7 +175,7 @@ fun PlayerBar(
                             fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 } else {
-                Cover(track.shownCover(), 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item, name = track.stationName)
+                Cover(track.shownCover(), 54.dp, Modifier.clickable(onClick = onOpenNowPlaying), shape = Corners.Item, whole = track.stationName != null, name = track.stationName)
                 Column(Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold,

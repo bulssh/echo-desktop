@@ -15,12 +15,12 @@ class SiteIcons(http: OkHttpClient) {
 
     /** Their addresses, the most useful first; none when the site does not answer. */
     suspend fun of(site: String): List<String> {
-        val url = site.trim().toHttpUrlOrNull() ?: return emptyList()
+        val url = site.trim().toHttpUrlOrNull()?.takeUnless { isOfNetwork(it) } ?: return emptyList()
         return try {
             runInterruptible(Dispatchers.IO) {
                 client.newCall(Request.Builder().url(url).header("User-Agent", "EchoDesktop/${AppInfo.VERSION}").build()).execute().use { r ->
                     // The address after the redirections is the one that the links start from.
-                    if (r.isSuccessful) icons(r.peekBody(MAX_BYTES).string(), r.request.url) else icons("", url)
+                    if (isOfNetwork(r.request.url)) emptyList() else if (r.isSuccessful) icons(r.peekBody(MAX_BYTES).string(), r.request.url) else icons("", url)
                 }
             }
         } catch (_: IOException) {
@@ -42,9 +42,16 @@ class SiteIcons(http: OkHttpClient) {
                 if (!forPhone && "icon" !in kinds) null
                 else page.resolve(said["href"].orEmpty().replace("&amp;", "&"))?.let { side to it.toString() }
             }.sortedByDescending { it.first }.map { it.second }.toList()
-            return (links + listOfNotNull(page.resolve("/apple-touch-icon.png"), page.resolve("/favicon.ico")).map { it.toString() }).distinct()
+            return (links.filterNot(::isOfNetwork) + listOfNotNull(page.resolve("/apple-touch-icon.png"), page.resolve("/favicon.ico")).map { it.toString() }).distinct()
         }
 
+        /** Whether [address] is that of a social network, where the only logo is its own. Pictures sent by its members come from other servers. */
+        fun isOfNetwork(address: String): Boolean = address.trim().toHttpUrlOrNull()?.let(::isOfNetwork) == true
+
+        private fun isOfNetwork(url: HttpUrl): Boolean = NETWORKS.any { url.host == it || url.host.endsWith(".$it") } || STATIC.matches(url.host)
+
+        private val NETWORKS = listOf("facebook.com", "fb.com", "fb.me", "instagram.com", "twitter.com", "x.com", "t.co", "abs.twimg.com", "youtube.com", "youtu.be", "tiktok.com", "linkedin.com", "whatsapp.com", "t.me", "telegram.org", "linktr.ee")
+        private val STATIC = Regex("static\\..*(fbcdn\\.net|cdninstagram\\.com)")
         private const val PHONE_SIDE = 180
     }
 }
