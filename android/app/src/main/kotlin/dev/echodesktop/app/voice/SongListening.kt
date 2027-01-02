@@ -5,6 +5,7 @@ import android.app.ActivityManager.RunningAppProcessInfo
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import dev.echodesktop.app.EchoApplication
 import dev.echodesktop.app.platform.deviceAbis
 import dev.echodesktop.app.platform.voiceModels
@@ -43,6 +44,8 @@ internal object SongListening {
     private const val KEY = "lyrics_listening"
     private const val LOW_BATTERY = 20
     private const val CHECK_MS = 2_000L
+    private const val PATIENCE_MS = 60_000L
+    private const val NOT_LOOKED_AT = "not on screen"
 
     private val parts by lazy { ListeningParts(voiceModels(), deviceAbis().orEmpty()) }
     private val current = MutableStateFlow<State>(State.Off)
@@ -86,24 +89,38 @@ internal object SongListening {
     val allowed: Flow<Boolean> = current.flatMapLatest { state ->
         if (state != State.On) emptyFlow() else flow {
             var good = false
-            while (true) { good = isGoodMoment(started = good); emit(good); delay(CHECK_MS) }
+            var lastSeen = 0L
+            try {
+                while (true) {
+                    val reason = reasonAgainst(if (good) PowerManager.THERMAL_STATUS_SEVERE else PowerManager.THERMAL_STATUS_MODERATE)
+                    val now = SystemClock.elapsedRealtime()
+                    if (reason != NOT_LOOKED_AT) lastSeen = now
+                    isPaused = good && reason == NOT_LOOKED_AT && now - lastSeen < PATIENCE_MS
+                    good = reason == null || isPaused
+                    why = reason.orEmpty()
+                    emit(good)
+                    delay(CHECK_MS)
+                }
+            } finally {
+                isPaused = false
+            }
         }.distinctUntilChanged().onEach { log.info(if (it) "Songs may be listened to" else "No listening for now: {}", why) }
     }
 
     private var why = ""
 
-    /** What has [started] is not given up for a phone that is only warm: it would start again from the beginning. */
-    private fun isGoodMoment(started: Boolean): Boolean {
-        why = reasonAgainst(if (started) PowerManager.THERMAL_STATUS_SEVERE else PowerManager.THERMAL_STATUS_MODERATE).orEmpty()
-        return why.isEmpty()
-    }
+    /** A glance at another application only makes the listening wait: given up, it would start again from the beginning. */
+    @Volatile var isPaused = false
+        private set
 
+    /** What has started is not given up either for a phone that is only warm: [hot] is then higher. */
     private fun reasonAgainst(hot: Int): String? {
         val app = EchoApplication.instance
         // With the music alone, Echo is a service: nobody looks at the lyrics.
-        if (RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance > RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return "not on screen"
+        if (RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance > RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return NOT_LOOKED_AT
         val power = app.getSystemService(PowerManager::class.java)
-        if (power.isPowerSaveMode || !power.isInteractive) return "power saving or screen off"
+        if (power.isPowerSaveMode) return "power saving"
+        if (!power.isInteractive) return NOT_LOOKED_AT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && power.currentThermalStatus >= hot) return "hot phone"
         val battery = app.getSystemService(BatteryManager::class.java)
         return if (battery.isCharging || battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) >= LOW_BATTERY) null else "low battery"

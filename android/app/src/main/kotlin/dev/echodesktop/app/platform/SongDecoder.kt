@@ -59,13 +59,18 @@ internal object SongDecoder {
         val info = MediaCodec.BufferInfo()
         var writer = Writer(format, out)
         var fed = false
+        // At the end of a FLAC, Media3 gives the last part again and again (seen in 1.8.0): without this, a song never ends.
+        val repeats = format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_FLAC
+        var lastTime = -1L
         while (!stopped()) {
             if (!fed) {
                 val index = codec.dequeueInputBuffer(WAIT_US)
                 if (index >= 0) {
                     val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                    fed = size < 0
-                    codec.queueInputBuffer(index, 0, size.coerceAtLeast(0), if (fed) 0 else extractor.sampleTime, if (fed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                    val time = if (size < 0) 0 else extractor.sampleTime
+                    fed = size < 0 || (repeats && time <= lastTime)
+                    lastTime = time
+                    codec.queueInputBuffer(index, 0, if (fed) 0 else size, if (fed) 0 else time, if (fed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                     if (!fed) extractor.advance()
                 }
             }

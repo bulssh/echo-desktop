@@ -21,6 +21,8 @@ import kotlin.math.roundToInt
 /** Whether songs may be listened to now, to place their words; nothing while the setting is off. */
 fun listeningAllowed(): Flow<Boolean> = SongListening.allowed
 
+fun listeningPaused(): Boolean = SongListening.isPaused
+
 fun prepareListening() {
     Process.setThreadPriority(SongDecoder.PRIORITY)
     SongListening.load()

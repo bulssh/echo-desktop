@@ -12,5 +12,6 @@ make flac16-48.flac 48000 -sample_fmt s16
 make flac24-44.flac 44100 -sample_fmt s32 -bits_per_raw_sample 24
 make flac24-96.flac 96000 -sample_fmt s32 -bits_per_raw_sample 24
 make mp3-320.mp3 44100 -b:a 320k
+make opus.webm 48000 -b:a 160k
 make aac.m4a 44100 -b:a 192k
 ls -l "$OUT"

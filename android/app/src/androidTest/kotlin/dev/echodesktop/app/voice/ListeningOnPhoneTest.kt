@@ -1,15 +1,7 @@
 package dev.echodesktop.app.voice
 
-import android.media.MediaCodec
-import android.media.MediaFormat
 import android.os.Debug
 import android.util.Log
-import androidx.annotation.OptIn
-import androidx.core.net.toUri
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.MediaExtractorCompat
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.brahmkshatriya.echo.common.models.Streamable
@@ -34,7 +26,6 @@ import java.net.URI
 import kotlin.concurrent.thread
 
 /** On an emulated phone only, with the songs made by tools/android-songs.sh: the decoders of Android are those of the system. */
-@OptIn(UnstableApi::class)
 class ListeningOnPhoneTest {
     private val test = InstrumentationRegistry.getInstrumentation()
     private val folder = File(test.targetContext.cacheDir, "listening-test").apply { mkdirs() }
@@ -47,7 +38,6 @@ class ListeningOnPhoneTest {
         assumeTrue(songs.isNotEmpty())
         val wrong = songs.filter { name ->
             val file = song(name)
-            say("$name: ${probe(file)}")
             val seconds = listOf(file.path, null).map { path -> if (path != null) seconds(path) else followed(file) { seconds(it) } }
             say("$name: decoded $seconds s")
             file.delete()
@@ -69,7 +59,7 @@ class ListeningOnPhoneTest {
             val watch = thread { while (!over) { memory().let { if (it[0] > most[0]) most = it }; Thread.sleep(500) } }
             val start = System.nanoTime()
             val kept = File(folder, "kept").apply { deleteRecursively() }
-            val words = HeardWords(kept, VoiceListener(voiceModels(), littleMemory = true, prepare = ::prepareListening), SongDecoder::decode)
+            val words = HeardWords(kept, VoiceListener(voiceModels(), littleMemory = true, prepare = ::prepareListening), decode = SongDecoder::decode)
             followed(file) { address -> runBlocking { words.follow(HeardWords.Song(name, address, name), FoundLyrics("test", lines), SECONDS * 1_000L).toList() } }
             say("$name: listened to in ${(System.nanoTime() - start) / 1_000_000} ms, MB in all, Java, native: before $before, at most $most, after ${memory()}")
             over = true; watch.join(); file.delete()
@@ -94,37 +84,6 @@ class ListeningOnPhoneTest {
             val player = thread { URI(played).toURL().openStream().use { input -> val part = ByteArray(1 shl 16); while (input.read(part) >= 0) Thread.sleep(2) } }
             try { use(proxy.follow(played)!!) } finally { player.join() }
         }
-    }
-
-    /** What Android says of the sound it decodes. */
-    private fun probe(file: File): String {
-        val extractor = MediaExtractorCompat(DefaultExtractorsFactory(), DefaultDataSource.Factory(test.targetContext))
-        extractor.setDataSource(file.toUri(), 0)
-        extractor.selectTrack(0)
-        val format = extractor.getTrackFormat(0)
-        val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-        codec.configure(format, null, null, 0)
-        codec.start()
-        val info = MediaCodec.BufferInfo()
-        var fed = 0; var read = 0L; var sizes = ""; var out = 0L; var last = 0L
-        var ended = false
-        val limit = System.nanoTime() + 60_000_000_000
-        while (System.nanoTime() < limit) {
-            val input = if (ended) -1 else codec.dequeueInputBuffer(1_000)
-            if (input >= 0) {
-                val size = extractor.readSampleData(codec.getInputBuffer(input)!!, 0)
-                ended = size < 0
-                if (!ended) { fed++; read += size; if (fed <= 4) sizes += " $size@${extractor.sampleTime}" }
-                codec.queueInputBuffer(input, 0, size.coerceAtLeast(0), if (ended) 0 else extractor.sampleTime, if (ended) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
-                if (!ended) extractor.advance()
-            }
-            val index = codec.dequeueOutputBuffer(info, 1_000)
-            if (index < 0) continue
-            out += info.size; last = info.presentationTimeUs
-            codec.releaseOutputBuffer(index, false)
-            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
-        }
-        return "$format; ${codec.name}; $fed parts, $read bytes of ${file.length()}, first$sizes; $out bytes out up to $last us as ${codec.outputFormat}".also { codec.release(); extractor.release() }
     }
 
     private companion object {
