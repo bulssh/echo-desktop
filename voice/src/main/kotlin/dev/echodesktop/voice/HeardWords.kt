@@ -29,6 +29,8 @@ import kotlin.concurrent.thread
 class HeardWords(
     private val folder: File,
     private val listener: VoiceListener,
+    /** What is being listened to waits, and goes on from there. */
+    private val isPaused: () -> Boolean = { false },
     /** Writes the sound of a file, or of a stream, as [RawSoundFile] reads it; false when it cannot. */
     private val decode: (source: String, target: File, stopped: () -> Boolean) -> Boolean,
 ) {
@@ -83,7 +85,7 @@ class HeardWords(
         raw.delete()
         var over = false
         // Written on another thread, read here as it grows.
-        val decoder = Decoder(song.source, raw) { over || !job.isActive }
+        val decoder = Decoder(song.source, raw) { isOverAfterPause { over || !job.isActive } }
         var first = -1L
         var heardMs = 0.0
         var times = ""
@@ -93,7 +95,7 @@ class HeardWords(
             RawSoundFile(raw, stopped = { !job.isActive }, isWhole = { decoder.isOver }).use { sound ->
                 listener.listen(sound).use { listening ->
                     while (true) {
-                        val sounds = listening.next { !job.isActive } ?: break
+                        val sounds = listening.next { isOverAfterPause { !job.isActive } } ?: break
                         follower.add(sounds)
                         heardMs += sounds.size * VoiceListener.FRAME_MS
                         times = listening.times
@@ -123,6 +125,11 @@ class HeardWords(
             decoder.join()
             raw.delete()
         }
+    }
+
+    private inline fun isOverAfterPause(isOver: () -> Boolean): Boolean {
+        while (isPaused() && !isOver()) Thread.sleep(PAUSE_CHECK_MS)
+        return isOver()
     }
 
     private fun kotlinx.coroutines.Job.ensureRunning() { if (!isActive) throw CancellationException("Another song") }
@@ -189,6 +196,7 @@ class HeardWords(
         /** To change with the models or the way words are placed: what was kept is then found again. */
         const val VERSION = 4
         const val TELL_EVERY_MS = 60_000.0
+        const val PAUSE_CHECK_MS = 100L
         const val RAW = "listening.pcm"
         const val NOTHING = "-"
         const val LONGEST_MS = 15 * 60_000L
