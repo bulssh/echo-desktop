@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "මෙම නාලිකාවේ ශබ්දය උපසිරැසි සඳහා කියවිය නොහැක.",
 "Songs and noise give no subtitles, or wrong ones.": "ගීත සහ ඝෝෂාව උපසිරැසි නොදෙයි, නැතහොත් වැරදි ඒවා දෙයි.",
 "Subtitles of the stations": "නාලිකාවල උපසිරැසි",
-"Languages downloaded to write and translate them": "ඒවා ලිවීමට සහ පරිවර්තනයට බාගත් භාෂා"
+"Languages downloaded to write and translate them": "ඒවා ලිවීමට සහ පරිවර්තනයට බාගත් භාෂා",
+"Playing from {}": "{} වෙතින් වාදනය වේ"
 }

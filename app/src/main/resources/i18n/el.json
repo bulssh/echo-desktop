@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Ο ήχος αυτού του σταθμού δεν μπορεί να διαβαστεί για υπότιτλους.",
 "Songs and noise give no subtitles, or wrong ones.": "Τα τραγούδια και ο θόρυβος δεν δίνουν υπότιτλους ή δίνουν λανθασμένους.",
 "Subtitles of the stations": "Υπότιτλοι των σταθμών",
-"Languages downloaded to write and translate them": "Γλώσσες που λήφθηκαν για τη γραφή και τη μετάφρασή τους"
+"Languages downloaded to write and translate them": "Γλώσσες που λήφθηκαν για τη γραφή και τη μετάφρασή τους",
+"Playing from {}": "Αναπαραγωγή από {}"
 }

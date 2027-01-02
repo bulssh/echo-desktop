@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "لا يمكن قراءة صوت هذه المحطة لكتابة الترجمة النصية.",
 "Songs and noise give no subtitles, or wrong ones.": "الأغاني والضوضاء لا تعطي ترجمة نصية، أو تعطي ترجمة خاطئة.",
 "Subtitles of the stations": "الترجمة النصية للمحطات",
-"Languages downloaded to write and translate them": "اللغات التي تم تنزيلها لكتابتها وترجمتها"
+"Languages downloaded to write and translate them": "اللغات التي تم تنزيلها لكتابتها وترجمتها",
+"Playing from {}": "التشغيل من {}"
 }

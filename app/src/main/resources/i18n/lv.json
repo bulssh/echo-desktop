@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Šīs stacijas skaņu nevar nolasīt subtitriem.",
 "Songs and noise give no subtitles, or wrong ones.": "Dziesmas un troksnis nedod subtitrus vai dod kļūdainus.",
 "Subtitles of the stations": "Staciju subtitri",
-"Languages downloaded to write and translate them": "Valodas, kas lejupielādētas to rakstīšanai un tulkošanai"
+"Languages downloaded to write and translate them": "Valodas, kas lejupielādētas to rakstīšanai un tulkošanai",
+"Playing from {}": "Atskaņo no: {}"
 }

@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Lyden fra denne stasjonen kan ikke leses til undertekster.",
 "Songs and noise give no subtitles, or wrong ones.": "Sanger og støy gir ingen undertekster, eller feil.",
 "Subtitles of the stations": "Undertekster for stasjonene",
-"Languages downloaded to write and translate them": "Språk som er lastet ned for å skrive og oversette dem"
+"Languages downloaded to write and translate them": "Språk som er lastet ned for å skrive og oversette dem",
+"Playing from {}": "Spilles fra {}"
 }

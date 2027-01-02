@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "अस्य स्थानकस्य ध्वनिः उपशीर्षकेभ्यः पठितुं न शक्यते।",
 "Songs and noise give no subtitles, or wrong ones.": "गीतानि कोलाहलश्च उपशीर्षकाणि न ददति, अशुद्धानि वा ददति।",
 "Subtitles of the stations": "स्थानकानाम् उपशीर्षकाणि",
-"Languages downloaded to write and translate them": "तानि लेखितुम् अनुवदितुं च अवारोपिताः भाषाः"
+"Languages downloaded to write and translate them": "तानि लेखितुम् अनुवदितुं च अवारोपिताः भाषाः",
+"Playing from {}": "{} इत्यस्मात् वाद्यते"
 }

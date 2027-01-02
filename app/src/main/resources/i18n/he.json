@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "אי אפשר לקרוא את הצליל של התחנה הזו לכתוביות.",
 "Songs and noise give no subtitles, or wrong ones.": "שירים ורעש לא נותנים כתוביות, או נותנים כתוביות שגויות.",
 "Subtitles of the stations": "כתוביות של התחנות",
-"Languages downloaded to write and translate them": "שפות שהורדו כדי לכתוב ולתרגם אותן"
+"Languages downloaded to write and translate them": "שפות שהורדו כדי לכתוב ולתרגם אותן",
+"Playing from {}": "מתנגן מתוך {}"
 }

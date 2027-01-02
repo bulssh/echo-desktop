@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Suara stasiun ini tidak dapat dibaca untuk dijadikan teks.",
 "Songs and noise give no subtitles, or wrong ones.": "Lagu dan kebisingan tidak menghasilkan teks, atau teksnya salah.",
 "Subtitles of the stations": "Teks terjemahan stasiun",
-"Languages downloaded to write and translate them": "Bahasa yang diunduh untuk menulis dan menerjemahkannya"
+"Languages downloaded to write and translate them": "Bahasa yang diunduh untuk menulis dan menerjemahkannya",
+"Playing from {}": "Memutar dari {}"
 }

@@ -37,6 +37,13 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         engine?.setEffects(heard)
     }
 
+    /** Takes the values that are now in the settings, which were replaced as a whole. */
+    fun reload() {
+        _volume.value = (store.getInt(KEY_VOLUME) ?: _volume.value).coerceIn(0, 100)
+        _effects.value = load()
+        apply()
+    }
+
     /** Told at each change of track. */
     fun follow(extensionId: String, trackId: String) {
         val before = heard

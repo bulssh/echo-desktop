@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Ennek az állomásnak a hangja nem olvasható feliratozáshoz.",
 "Songs and noise give no subtitles, or wrong ones.": "A dalokból és a zajból nem lesz felirat, vagy hibás lesz.",
 "Subtitles of the stations": "Az állomások feliratai",
-"Languages downloaded to write and translate them": "A megírásukhoz és fordításukhoz letöltött nyelvek"
+"Languages downloaded to write and translate them": "A megírásukhoz és fordításukhoz letöltött nyelvek",
+"Playing from {}": "Lejátszás innen: {}"
 }

@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "इस स्टेशन की आवाज़ सबटाइटल के लिए पढ़ी नहीं जा सकती।",
 "Songs and noise give no subtitles, or wrong ones.": "गानों और शोर से सबटाइटल नहीं बनते, या गलत बनते हैं।",
 "Subtitles of the stations": "स्टेशनों के सबटाइटल",
-"Languages downloaded to write and translate them": "इन्हें लिखने और अनुवाद करने के लिए डाउनलोड की गई भाषाएँ"
+"Languages downloaded to write and translate them": "इन्हें लिखने और अनुवाद करने के लिए डाउनलोड की गई भाषाएँ",
+"Playing from {}": "{} से चल रहा है"
 }

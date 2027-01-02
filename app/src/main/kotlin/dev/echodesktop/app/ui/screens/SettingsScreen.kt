@@ -10,23 +10,19 @@ import dev.echodesktop.app.platform.hasDiagnostics
 import dev.echodesktop.app.platform.copyText
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.ListeningSetting
-import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.Loose
 import dev.echodesktop.app.ui.components.RangeSlider
 import dev.echodesktop.app.ui.components.ChoiceChip
+import dev.echodesktop.app.ui.components.MenuPicker
 import dev.echodesktop.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import dev.echodesktop.app.i18n.I18n
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.echodesktop.app.AppContainer
@@ -65,26 +60,6 @@ private fun qualityLabel(q: dev.echodesktop.core.playback.QualityPreference): St
     else -> "${q.capKbps} kbps"
 }
 
-/** The language in use; a click lists the others, each in its own name. */
-@Composable
-private fun LanguagePicker(current: String, onSelect: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    fun label(code: String, name: String) = if (code == "system") tr(name) else name
-    Box {
-        SecondaryButton(onClick = { open = true }) {
-            Text(I18n.languages.firstOrNull { it.first == current }?.let { (code, name) -> label(code, name) } ?: current, maxLines = 1)
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
-            I18n.languages.forEach { (code, name) ->
-                DropdownMenuItem(
-                    text = { MenuText(label(code, name), fontWeight = if (code == current) FontWeight.Bold else FontWeight.Normal) },
-                    onClick = { open = false; onSelect(code) },
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagnostics: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -105,7 +80,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                 }
             }
             Labeled(tr("Language"), null) {
-                LanguagePicker(store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system") { code ->
+                MenuPicker(I18n.languages.map { (code, name) -> code to if (code == "system") tr(name) else name }, store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system") { code ->
                     store.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, code)
                     dev.echodesktop.app.i18n.I18n.select(code)
                 }
@@ -239,7 +214,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
         Section(tr("Data"), SettingsPage.Data) {
             Loose { FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                 SecondaryButton(onClick = {
-                    saveFile("Export settings", "echo-settings.json") { f ->
+                    saveFile(tr("Export settings"), "echo-settings.json") { f ->
                         val written = runCatching { f.writeText(store.exportJson()) }
                         scope.launch {
                             written.onSuccess { container.events.messages.emit(Message("Settings exported")) }
@@ -248,10 +223,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagno
                     }
                 }) { Text(tr("Export settings")) }
                 SecondaryButton(onClick = {
-                    pickFile("Import settings") { f ->
+                    pickFile(tr("Import settings")) { f ->
                         val read = runCatching {
                             require(f.length() <= 4 * 1024 * 1024) { "This file is too large to be a settings file" }
                             store.importJson(f.readText())
+                            themeStore.reload()
+                            container.audio.reload()
+                            dev.echodesktop.app.i18n.I18n.select(store.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
                         }
                         scope.launch {
                             read.onSuccess { container.events.messages.emit(Message("Settings imported")) }

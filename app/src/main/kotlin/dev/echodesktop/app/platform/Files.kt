@@ -42,7 +42,11 @@ private fun startFolder(extensions: Set<String>): File? = runCatching {
 
 /** Asks where to save a file named [name]; [write] is not called when nothing is chosen. */
 fun saveFile(title: String, name: String, write: (File) -> Unit) {
-    val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply { file = name; isVisible = true }
+    val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
+        file = name
+        directory = startFolder(emptySet())?.path
+        isVisible = true
+    }
     dialog.files?.firstOrNull()?.let(write)
 }
 

@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "صدای این ایستگاه برای زیرنویس قابل خواندن نیست.",
 "Songs and noise give no subtitles, or wrong ones.": "آهنگ‌ها و سروصدا زیرنویس نمی‌دهند یا زیرنویس نادرست می‌دهند.",
 "Subtitles of the stations": "زیرنویس ایستگاه‌ها",
-"Languages downloaded to write and translate them": "زبان‌های دانلودشده برای نوشتن و ترجمهٔ آن‌ها"
+"Languages downloaded to write and translate them": "زبان‌های دانلودشده برای نوشتن و ترجمهٔ آن‌ها",
+"Playing from {}": "پخش از {}"
 }

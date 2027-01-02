@@ -9,12 +9,17 @@ import dev.echodesktop.app.platform.pickFolder
 import dev.echodesktop.app.ui.Corners
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +55,25 @@ fun SettingsForm(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.forEach {
             if (it is SettingTextInput && it.key == foldersKey) FolderSetting(it, store, onChanged) else SettingRow(it, store, onChanged, onError)
+        }
+    }
+}
+
+private const val MANY_CHOICES = 12
+
+/** One choice among many: a button with the name of the [current] value, which opens the list of the others (value to name). */
+@Composable
+fun MenuPicker(entries: List<Pair<String, String>>, current: String?, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SecondaryButton(onClick = { open = true }) { Text(entries.find { it.first == current }?.second ?: current.orEmpty(), maxLines = 1) }
+        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
+            entries.forEach { (value, name) ->
+                DropdownMenuItem(
+                    text = { MenuText(name, fontWeight = if (value == current) FontWeight.Bold else FontWeight.Normal) },
+                    onClick = { open = false; onSelect(value) },
+                )
+            }
         }
     }
 }
@@ -118,10 +142,12 @@ private fun SettingRow(setting: Setting, store: Settings, onChanged: (String) ->
             Column {
                 Text(setting.title, fontWeight = FontWeight.Medium)
                 setting.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    setting.entryTitles.zip(setting.entryValues).forEach { (title, v) ->
-                        ChoiceChip(selected = v == value, onClick = { value = v; store.putString(setting.key, v); onChanged(setting.key) }, label = { Text(title) })
-                    }
+                val choose = { v: String -> value = v; store.putString(setting.key, v); onChanged(setting.key) }
+                val entries = setting.entryValues.zip(setting.entryTitles)
+                // Countries or languages: too many for buttons.
+                if (entries.size > MANY_CHOICES) MenuPicker(entries, value, choose)
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+                    entries.forEach { (v, title) -> ChoiceChip(selected = v == value, onClick = { choose(v) }, label = { Text(title) }) }
                 }
             }
         }

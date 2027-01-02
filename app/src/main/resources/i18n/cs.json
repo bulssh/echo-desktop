@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Zvuk této stanice nelze pro titulky přečíst.",
 "Songs and noise give no subtitles, or wrong ones.": "Písničky a hluk nedávají titulky, nebo dávají chybné.",
 "Subtitles of the stations": "Titulky stanic",
-"Languages downloaded to write and translate them": "Jazyky stažené k jejich psaní a překladu"
+"Languages downloaded to write and translate them": "Jazyky stažené k jejich psaní a překladu",
+"Playing from {}": "Přehrává se z: {}"
 }

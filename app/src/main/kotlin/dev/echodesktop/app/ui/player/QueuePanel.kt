@@ -87,6 +87,9 @@ internal fun TrackDetails(player: PlayerController) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(tr("Track details"), style = MaterialTheme.typography.titleLarge)
+        (if (state.trackMix) "TrackMix" else state.current?.context?.title)?.let {
+            Text(tr("Playing from {}", it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         val song = state.onAir
         Detail(tr("Title"), song?.title ?: track.title)
         Detail(tr("Album"), track.album?.title)

@@ -60,6 +60,7 @@ internal val French: Map<String, String> = mapOf(
     "Extensions that could not be loaded" to "Extensions impossibles à charger",
     "GitHub repository or .eapk link (https)" to "Dépôt GitHub ou lien .eapk (https)",
     "Go to album" to "Aller à l'album",
+    "Playing from {}" to "Lecture depuis {}",
     "Import settings" to "Importer les réglages",
     "Install from file" to "Installer depuis un fichier",
     "Install from link" to "Installer depuis un lien",

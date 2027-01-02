@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Không thể đọc âm thanh của đài này để làm phụ đề.",
 "Songs and noise give no subtitles, or wrong ones.": "Bài hát và tiếng ồn không cho phụ đề, hoặc cho phụ đề sai.",
 "Subtitles of the stations": "Phụ đề của các đài",
-"Languages downloaded to write and translate them": "Các ngôn ngữ đã tải xuống để viết và dịch phụ đề"
+"Languages downloaded to write and translate them": "Các ngôn ngữ đã tải xuống để viết và dịch phụ đề",
+"Playing from {}": "Đang phát từ {}"
 }

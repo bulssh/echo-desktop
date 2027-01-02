@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Звук этой станции нельзя прочитать для субтитров.",
 "Songs and noise give no subtitles, or wrong ones.": "Песни и шум не дают субтитров или дают неверные.",
 "Subtitles of the stations": "Субтитры станций",
-"Languages downloaded to write and translate them": "Языки, скачанные, чтобы писать и переводить их"
+"Languages downloaded to write and translate them": "Языки, скачанные, чтобы писать и переводить их",
+"Playing from {}": "Играет из: {}"
 }

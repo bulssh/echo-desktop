@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Bu istasyonun sesi altyazı için okunamıyor.",
 "Songs and noise give no subtitles, or wrong ones.": "Şarkılar ve gürültü altyazı vermez ya da yanlış verir.",
 "Subtitles of the stations": "İstasyonların altyazıları",
-"Languages downloaded to write and translate them": "Onları yazmak ve çevirmek için indirilen diller"
+"Languages downloaded to write and translate them": "Onları yazmak ve çevirmek için indirilen diller",
+"Playing from {}": "Kaynak: {}"
 }

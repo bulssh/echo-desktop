@@ -128,6 +128,9 @@ class ThemeStore(private val store: dev.echodesktop.core.settings.KeyValueStore)
         _settings.value = load()
     }
 
+    /** Takes the values that are now in the settings, which were replaced as a whole. */
+    fun reload() { _settings.value = load() }
+
     fun setMode(mode: ThemeMode) { store.putString(KEY_MODE, mode.key); _settings.value = load() }
     fun setAccent(color: Color) {
         store.putString(KEY_ACCENT, Integer.toHexString(color.toArgb()))

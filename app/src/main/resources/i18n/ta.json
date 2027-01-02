@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "இந்த நிலையத்தின் ஒலியை வசன வரிகளுக்காகப் படிக்க முடியவில்லை.",
 "Songs and noise give no subtitles, or wrong ones.": "பாடல்களும் இரைச்சலும் வசன வரிகளைத் தராது, அல்லது தவறானவற்றைத் தரும்.",
 "Subtitles of the stations": "நிலையங்களின் வசன வரிகள்",
-"Languages downloaded to write and translate them": "அவற்றை எழுதவும் மொழிபெயர்க்கவும் பதிவிறக்கிய மொழிகள்"
+"Languages downloaded to write and translate them": "அவற்றை எழுதவும் மொழிபெயர்க்கவும் பதிவிறக்கிய மொழிகள்",
+"Playing from {}": "இசைக்கும் இடம்: {}"
 }

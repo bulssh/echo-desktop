@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Звук ове станице не може да се прочита за титлове.",
 "Songs and noise give no subtitles, or wrong ones.": "Песме и бука не дају титлове или дају погрешне.",
 "Subtitles of the stations": "Титлови станица",
-"Languages downloaded to write and translate them": "Језици преузети за њихово писање и превођење"
+"Languages downloaded to write and translate them": "Језици преузети за њихово писање и превођење",
+"Playing from {}": "Репродукује се из {}"
 }

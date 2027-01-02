@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "El so d’aquesta emissora no es pot llegir per fer-ne subtítols.",
 "Songs and noise give no subtitles, or wrong ones.": "Les cançons i el soroll no donen subtítols, o en donen d’erronis.",
 "Subtitles of the stations": "Subtítols de les emissores",
-"Languages downloaded to write and translate them": "Llengües baixades per escriure’ls i traduir-los"
+"Languages downloaded to write and translate them": "Llengües baixades per escriure’ls i traduir-los",
+"Playing from {}": "S'està reproduint des de {}"
 }

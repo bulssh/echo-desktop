@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Dźwięku tej stacji nie można odczytać na potrzeby napisów.",
 "Songs and noise give no subtitles, or wrong ones.": "Piosenki i hałas nie dają napisów albo dają błędne.",
 "Subtitles of the stations": "Napisy stacji",
-"Languages downloaded to write and translate them": "Języki pobrane do ich pisania i tłumaczenia"
+"Languages downloaded to write and translate them": "Języki pobrane do ich pisania i tłumaczenia",
+"Playing from {}": "Odtwarzane z: {}"
 }

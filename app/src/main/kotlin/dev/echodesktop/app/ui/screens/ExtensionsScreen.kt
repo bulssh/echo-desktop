@@ -95,7 +95,7 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         dev.echodesktop.app.ui.components.WrappingRow {
             Button(enabled = !installing, onClick = {
-                pickFile("Install an extension (.eapk)", setOf("eapk", "apk")) { install(it) }
+                pickFile(tr("Install from file"), setOf("eapk", "apk")) { install(it) }
             }) { Text(tr(if (installing) "Installing…" else "Install from file")) }
             SecondaryButton(onClick = { scope.launch { container.extensions.refresh() } }) { Text(tr("Reload")) }
             SecondaryButton(enabled = !checking, onClick = { scope.launch { container.extensionUpdates.checkAll() } }) {

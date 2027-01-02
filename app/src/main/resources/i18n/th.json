@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "อ่านเสียงของสถานีนี้เพื่อทำคำบรรยายไม่ได้",
 "Songs and noise give no subtitles, or wrong ones.": "เพลงและเสียงรบกวนจะไม่มีคำบรรยาย หรือมีแต่ผิด",
 "Subtitles of the stations": "คำบรรยายของสถานี",
-"Languages downloaded to write and translate them": "ภาษาที่ดาวน์โหลดไว้เพื่อเขียนและแปลคำบรรยาย"
+"Languages downloaded to write and translate them": "ภาษาที่ดาวน์โหลดไว้เพื่อเขียนและแปลคำบรรยาย",
+"Playing from {}": "กำลังเล่นจาก {}"
 }

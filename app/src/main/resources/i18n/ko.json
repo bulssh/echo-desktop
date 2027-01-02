@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "이 방송국의 소리는 자막용으로 읽을 수 없습니다.",
 "Songs and noise give no subtitles, or wrong ones.": "노래와 소음에는 자막이 없거나 잘못된 자막이 나옵니다.",
 "Subtitles of the stations": "방송국 자막",
-"Languages downloaded to write and translate them": "자막 작성과 번역을 위해 다운로드한 언어"
+"Languages downloaded to write and translate them": "자막 작성과 번역을 위해 다운로드한 언어",
+"Playing from {}": "재생 위치: {}"
 }

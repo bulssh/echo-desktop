@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "無法讀取此電台的聲音來產生字幕。",
 "Songs and noise give no subtitles, or wrong ones.": "歌曲和雜訊不會產生字幕，或字幕有誤。",
 "Subtitles of the stations": "電台字幕",
-"Languages downloaded to write and translate them": "為產生和翻譯字幕而下載的語言"
+"Languages downloaded to write and translate them": "為產生和翻譯字幕而下載的語言",
+"Playing from {}": "正在播放自 {}"
 }

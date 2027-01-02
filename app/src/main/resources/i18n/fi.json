@@ -605,5 +605,6 @@
 "The sound of this station cannot be read for subtitles.": "Tämän aseman ääntä ei voi lukea tekstitystä varten.",
 "Songs and noise give no subtitles, or wrong ones.": "Kappaleista ja melusta ei tule tekstitystä, tai se on väärä.",
 "Subtitles of the stations": "Asemien tekstitys",
-"Languages downloaded to write and translate them": "Kielet, jotka on ladattu sen kirjoittamiseen ja kääntämiseen"
+"Languages downloaded to write and translate them": "Kielet, jotka on ladattu sen kirjoittamiseen ja kääntämiseen",
+"Playing from {}": "Toistetaan lähteestä {}"
 }
