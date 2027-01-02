@@ -76,7 +76,7 @@ class AdBreaks(
         when (now) {
             AdBreak.Announced -> (leftMs - GRACE_MS).let { rest ->
                 // The next text often comes a little before its sound: the announced length is the one to trust.
-                if (timed && rest in 1..EARLY_MS) { leftMs = rest + MARGIN_MS; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
+                if (timed && rest in -GRACE_MS..EARLY_MS) { leftMs = rest.coerceAtLeast(0) + MARGIN_MS; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
             }
             AdBreak.Pointed -> if (isSong && song.text != songAtStart) end("a song is announced")
             AdBreak.NoSong -> if (isSong) end("a song is announced")
@@ -224,7 +224,7 @@ class AdBreaks(
         private const val POINTED_MS = 4 * 60_000L
         private const val EARLY_MS = 5_000L
         /** Better a moment of music too low than the last word of an advert too loud. */
-        private const val MARGIN_MS = 300L
+        private const val MARGIN_MS = 400L
         private const val SLOGAN = 3
 
         /** Jingles and announcements are shorter. */
