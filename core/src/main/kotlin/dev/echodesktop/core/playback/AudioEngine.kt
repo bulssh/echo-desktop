@@ -100,6 +100,9 @@ interface AudioEngine : AutoCloseable {
     /** What the live stream being heard says it is playing (ICY titles, tags of Ogg stations); null when it says nothing. */
     val streamTitle: StateFlow<StreamTitle?> get() = NO_TITLE
 
+    /** Time of the first sound in the stream itself, in seconds, for a second reader of the same station; null when unknown. */
+    fun streamStart(): Double? = null
+
     fun load(source: EngineSource, startMs: Long = 0, play: Boolean = true)
     fun play()
     fun pause()

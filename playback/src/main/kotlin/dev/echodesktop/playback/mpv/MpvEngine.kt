@@ -474,6 +474,8 @@ class MpvEngine(
         bufferStepMs = if (enabled) LOW_POWER_BUFFER_STEP_MS else BUFFER_STEP_MS
     }
 
+    override fun streamStart(): Double? = stringProperty("demuxer-start-time")?.toDoubleOrNull()
+
     override fun networkRate(): Long? = stringProperty("cache-speed")?.toDoubleOrNull()?.toLong()
 
     override fun diagnostics(): List<Pair<String, String>> {

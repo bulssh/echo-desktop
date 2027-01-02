@@ -8,7 +8,7 @@ import java.io.InputStream
  * Sound of a station with its texts, one every [every] bytes. The players keep the title of these texts only: when one
  * announces an advert, its title is replaced by a mark that says so. Everything else goes through untouched.
  */
-internal class StationRelay(source: InputStream, private val every: Int) : FilterInputStream(source) {
+internal class StationRelay(source: InputStream, private val every: Int, /** Gets the sound without the texts. */ private val tap: LiveTap? = null) : FilterInputStream(source) {
     private var untilText = every
     private var text = ByteArray(0)
     private var given = 0
@@ -35,7 +35,7 @@ internal class StationRelay(source: InputStream, private val every: Int) : Filte
             return n
         }
         val n = super.read(b, off, minOf(len, untilText))
-        if (n > 0) untilText -= n
+        if (n > 0) { untilText -= n; tap?.write(b, off, n) }
         return n
     }
 
