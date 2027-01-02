@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "홈 화면에 표시되기까지 잠시 걸릴 수 있습니다",
 "Your own image": "내 이미지",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android는 앱 목록에 위의 아이콘을 유지합니다. 내 이미지는 Echo 바로가기로 홈 화면에 추가됩니다",
+"{} pinned": "{} 고정됨",
 "Word-by-word lyrics by listening (experimental)": "듣기를 통한 단어별 가사(실험적)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "어떤 서비스에도 단어의 시간이 없으면 Echo가 휴대전화에서 노래를 듣고 찾아냅니다",
 "Downloading: {}%": "다운로드 중: {}%",

@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Ecranul principal o poate afișa după câteva clipe",
 "Your own image": "Imaginea ta",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android păstrează pictograma de mai sus în lista de aplicații: imaginea ta este adăugată pe ecranul principal ca scurtătură către Echo",
+"{} pinned": "{}: fixat",
 "Word-by-word lyrics by listening (experimental)": "Versuri cuvânt cu cuvânt prin ascultare (experimental)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Când niciun serviciu nu are momentele cuvintelor, Echo le găsește ascultând melodia pe telefon",
 "Downloading: {}%": "Se descarcă: {}%",

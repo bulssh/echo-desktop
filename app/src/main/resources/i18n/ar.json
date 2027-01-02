@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "قد تحتاج الشاشة الرئيسية إلى لحظة لإظهارها",
 "Your own image": "صورتك الخاصة",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "يُبقي Android الأيقونة أعلاه في قائمة التطبيقات: تُضاف صورتك إلى الشاشة الرئيسية كاختصار إلى Echo",
+"{} pinned": "تم تثبيت {}",
 "Word-by-word lyrics by listening (experimental)": "كلمات الأغاني كلمة بكلمة عبر الاستماع (تجريبي)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "عندما لا تتوفر توقيتات الكلمات في أي خدمة، يجدها Echo بالاستماع إلى الأغنية على الهاتف",
 "Downloading: {}%": "جارٍ التنزيل: {}%",

@@ -129,6 +129,8 @@ Une option des paramètres, éteinte au départ (`SongListening.kt`). Un avertis
 - **Téléchargement**, environ 38 Mo : ONNX Runtime pour le processeur du téléphone, pris seul dans l'archive de Maven Central, et `vocals.int8.onnx` dans l'archive de sherpa-onnx. Chaque fichier est vérifié par sa somme SHA-256. `sounds.int8.onnx` est dans l'application (3,4 Mo de plus dans l'APK). Éteindre l'option efface tout.
 - **Écoute**, seulement pour la chanson en cours, paroles à l'écran et écran allumé. Elle s'arrête en économie d'énergie, sous 20 % de batterie sans chargeur, et quand Android signale que le téléphone chauffe.
 
+Premier essai sur un téléphone de 2021 : premiers mots calés après 8 s, toute la chanson après 36 s, environ un cœur de processeur pendant ce temps, 583 Mo de mémoire au plus (228 Mo avant). Depuis, l'écoute ne garde plus que la fin de la voix déjà isolée (sur ordinateur aussi), et le téléphone lit les sons par parts de 8 s au lieu de 21 : 120 Mo de moins au plus haut, mesurés sur ordinateur, pour 511 lignes justes sur 633 contre 516 sur douze chansons. Ce gain reste à mesurer sur un téléphone.
+
 Changer la version d'ONNX Runtime demande de refaire le tableau de `ListeningParts.kt`.
 
 ## Modèles

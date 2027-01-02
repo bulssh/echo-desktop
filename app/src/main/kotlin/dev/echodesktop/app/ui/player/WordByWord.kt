@@ -97,7 +97,9 @@ internal fun swell(position: Long, start: Long, end: Long): Float {
     if (position <= start) return 0f
     val since = (position - start).toFloat()
     val up = 1 - exp(-since / 90f) * cos(since / 85f)
-    return if (position <= end) up else up * exp(-(position - end) / 180f)
+    val down = if (position <= end) up else up * exp(-(position - end) / 180f)
+    // Nobody sees the rest, and letters whose size changes are drawn anew for each frame.
+    return if (position > end && down < 0.02f) 0f else down
 }
 
 /** Colours of words not yet sung, sung, and of the edge of the light. */

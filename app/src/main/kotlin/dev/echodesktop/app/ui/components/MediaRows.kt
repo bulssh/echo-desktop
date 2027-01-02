@@ -105,7 +105,7 @@ fun MediaCard(
                 .combinedClickable(onClick = onClick, onLongClick = if (IS_DESKTOP) ({ actions.firstOrNull()?.run?.invoke() }) else null),
         ) {
             Box {
-                Cover(PlaylistCovers.coverOf(extensionId, item), width, circle = item is Artist, shape = shape)
+                Cover(PlaylistCovers.coverOf(extensionId, item), width, circle = item is Artist, shape = shape, name = (item as? Track)?.stationName)
                 if (hovered) {
                     Box(Modifier.matchParentSize().clip(shape)
                         .background(Color.Black.copy(alpha = 0.15f)))
@@ -207,7 +207,7 @@ fun TrackRow(
                     }
                 }
                 Row(Modifier.weight(1f).padding(start = if (numbered) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(track.shownCover(), if (Look.material3) 44.dp else 40.dp, shape = Corners.Item)
+                    Cover(track.shownCover(), if (Look.material3) 44.dp else 40.dp, shape = Corners.Item, name = track.stationName)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
                             fontWeight = FontWeight.SemiBold)

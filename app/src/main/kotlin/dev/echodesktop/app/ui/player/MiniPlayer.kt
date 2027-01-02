@@ -1,6 +1,7 @@
 package dev.echodesktop.app.ui.player
 
 import dev.echodesktop.app.ui.components.shownCover
+import dev.echodesktop.app.ui.components.stationName
 import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.pane
@@ -186,7 +187,7 @@ internal fun MiniStrip(
                         Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
                     }
                 } else {
-                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item)
+                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item, name = track.stationName)
                 }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

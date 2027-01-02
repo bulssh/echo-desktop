@@ -35,10 +35,15 @@ object ImageCache {
                 .components {
                     add(dev.echodesktop.app.builtin.LocalCovers.CoilInterceptor)
                     add(dev.echodesktop.app.ui.components.MissingCovers.Watcher)
-                    if (Telemetry.backend != null) {
-                        val client = lazy { okhttp3.OkHttpClient.Builder().eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("cover")).build() }
-                        add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client.value }))
+                    add(dev.echodesktop.app.ui.components.StationLogos.Watcher)
+                    // Some sites, Wikimedia for one, refuse who does not say its name.
+                    val client = lazy {
+                        okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+                            val asked = chain.request()
+                            chain.proceed(if (asked.header("User-Agent") != null) asked else asked.newBuilder().header("User-Agent", "EchoDesktop/${AppInfo.VERSION}").build())
+                        }.apply { if (Telemetry.backend != null) eventListenerFactory(dev.echodesktop.playback.NetworkTrace.factory("cover")) }.build()
                     }
+                    add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client.value }))
                 }
                 .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
                 .build()

@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Home screen par dikhne mein thoda samay lag sakta hai",
 "Your own image": "Aapki apni tasveer",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android app list mein upar wala icon hi rakhta hai: aapki tasveer home screen par Echo ke shortcut ke roop mein jodi jaati hai",
+"{} pinned": "{} pin ho gaya",
 "Word-by-word lyrics by listening (experimental)": "Sunkar shabd-dar-shabd lyrics (prayogik)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Jab kisi service ke paas shabdon ke samay nahin hote, Echo phone par gaana sunkar unhen dhoondhta hai",
 "Downloading: {}%": "Download ho raha hai: {}%",

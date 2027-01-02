@@ -103,7 +103,7 @@ internal fun ShapedCard(item: EchoMediaItem, onClick: () -> Unit, actions: List<
             Box {
                 // The picture grows inside its shape.
                 Box(Modifier.size(width).clip(shape).indication(interaction, ripple())) {
-                    Cover(PlaylistCovers.coverOf(extensionId, item), width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape)
+                    Cover(PlaylistCovers.coverOf(extensionId, item), width, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }, shape = androidx.compose.ui.graphics.RectangleShape, name = (item as? Track)?.stationName)
                 }
                 if (hovered && onPlay != null) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
                     MorphIconButton(LineIcons.Play, tr("Play"), 48.dp, square = true, container = colors.primary, content = colors.onPrimary, onClick = onPlay)

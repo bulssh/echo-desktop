@@ -61,6 +61,7 @@ import dev.echodesktop.app.ui.components.ErrorBox
 import dev.echodesktop.app.ui.components.MediaCard
 import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.TrackRow
+import dev.echodesktop.app.ui.components.stationName
 import dev.echodesktop.app.ui.components.TrackTableHeader
 import dev.echodesktop.app.ui.components.menuItems
 import androidx.compose.foundation.background
@@ -304,7 +305,7 @@ private fun QuickTile(item: dev.brahmkshatriya.echo.common.models.EchoMediaItem,
             .clickable { actions.open(extensionId, item) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extensionId, item), 64.dp, shape = RoundedCornerShape(0.dp), circle = false)
+        Cover(dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extensionId, item), 64.dp, shape = RoundedCornerShape(0.dp), circle = false, name = (item as? Track)?.stationName)
         Text(item.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
         Box(

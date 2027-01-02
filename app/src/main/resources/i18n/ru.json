@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Главный экран может показать его не сразу",
 "Your own image": "Своё изображение",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android оставляет значок выше в списке приложений: ваше изображение добавляется на главный экран как ярлык Echo",
+"{} pinned": "{}: закреплено",
 "Word-by-word lyrics by listening (experimental)": "Текст слово за словом по прослушиванию (эксперимент)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Если ни один сервис не знает времени слов, Echo находит его, прослушивая песню на телефоне",
 "Downloading: {}%": "Загрузка: {}%",

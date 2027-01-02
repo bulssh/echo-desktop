@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -59,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -205,6 +208,11 @@ private fun Frame(container: AppContainer, navigator: Navigator, actions: AppAct
     val floating = animateFloatAsState(if (scroll.under) 1f else 0f, if (EnergySaver.active) snap() else Springs.default())
     val frame = remember(glass, scroll, style) { FrameState(glass, scroll, style) { floating.value } }
 
+    val player = remember { MutableTransitionState(false) }
+    player.targetState = playerOpen && container.player != null
+    // The page under the open player would be drawn again, blurred bars included, at each movement of the lyrics.
+    val covered by remember { derivedStateOf { player.isIdle && player.currentState } }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface)) {
         val wide = maxWidth >= WIDE
         val density = LocalDensity.current
@@ -215,7 +223,7 @@ private fun Frame(container: AppContainer, navigator: Navigator, actions: AppAct
         val hasMini = playerState?.current != null && container.player != null
         val bars = nav + (if (wide) 8.dp else TABS) + if (hasMini) MINI else 0.dp
         val room = PageRoom(top + HEADER + if (searching) SEARCH else 0.dp, maxOf(bars, keyboard))
-        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        Row(Modifier.fillMaxSize().drawWithContent { if (!covered) drawContent() }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             if (wide) SideTabs(navigator, Modifier.statusBarsPadding().navigationBarsPadding())
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.fillMaxSize().nestedScroll(scroll).behind(glass, colors.surface).consumeWindowInsets(WindowInsets.safeDrawing)) {
@@ -235,7 +243,7 @@ private fun Frame(container: AppContainer, navigator: Navigator, actions: AppAct
         }
         NotificationToast(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp))
         AnimatedVisibility(
-            playerOpen && container.player != null,
+            player,
             enter = if (EnergySaver.active) EnterTransition.None else slideInVertically(Springs.offset()) { it } + fadeIn(Springs.effectsF()),
             exit = if (EnergySaver.active) ExitTransition.None else slideOutVertically(Springs.offset()) { it } + fadeOut(Springs.effectsF()),
         ) { container.player?.let { Player(it, container, navigator, actions) } }

@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Maaaring matagalan nang kaunti bago ito ipakita ng home screen",
 "Your own image": "Sarili mong larawan",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Pinananatili ng Android ang icon sa itaas sa listahan ng mga app: idinaragdag ang larawan mo sa home screen bilang shortcut sa Echo",
+"{} pinned": "Na-pin ang {}",
 "Word-by-word lyrics by listening (experimental)": "Lyrics nang salita-salita sa pakikinig (eksperimental)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Kapag walang serbisyong may oras ng mga salita, hinahanap ito ng Echo sa pakikinig sa kanta sa telepono",
 "Downloading: {}%": "Dina-download: {}%",

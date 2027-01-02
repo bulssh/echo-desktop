@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Почетни екран је можда неће приказати одмах",
 "Your own image": "Ваша слика",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android задржава икону изнад на списку апликација: ваша слика се додаје на почетни екран као пречица до апликације Echo",
+"{} pinned": "{}: закачено",
 "Word-by-word lyrics by listening (experimental)": "Текст реч по реч слушањем (експериментално)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Када ниједан сервис нема времена речи, Echo их проналази слушајући песму на телефону",
 "Downloading: {}%": "Преузимање: {}%",

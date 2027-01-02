@@ -184,7 +184,7 @@ private fun Names(title: String, names: String, onOpenArtist: () -> Unit, modifi
  * A [logo] is laid whole on the turning one instead.
  */
 @Composable
-internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean, logo: Boolean = false) {
+internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean, logo: Boolean = false, name: String? = null) {
     val t by animateFloatAsState(if (playing) 1f else 0f, Springs.slow())
     val seen = LocalUiActive.current && !EnergySaver.active
     var angle by remember { mutableFloatStateOf(0f) }
@@ -209,7 +209,7 @@ internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean, logo
         val shape = remember(t) { Shapes3.Square.towards(Shapes3.Cookie9, t) }
         if (logo) {
             val side = size * (0.94f - 0.26f * t.coerceIn(0f, 1f))
-            Cover(cover, side, shape = RoundedCornerShape(side * 0.22f), whole = true)
+            Cover(cover, side, shape = RoundedCornerShape(side * 0.22f), whole = true, name = name)
         } else Cover(cover, if (small) size else size * (0.94f - 0.06f * t.coerceIn(0f, 1f)), shape = shape)
     }
 }

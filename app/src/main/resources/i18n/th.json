@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "หน้าจอหลักอาจใช้เวลาสักครู่ในการแสดง",
 "Your own image": "รูปภาพของคุณเอง",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android จะคงไอคอนด้านบนไว้ในรายการแอป รูปภาพของคุณจะถูกเพิ่มลงในหน้าจอหลักเป็นทางลัดไปยัง Echo",
+"{} pinned": "ปักหมุด {} แล้ว",
 "Word-by-word lyrics by listening (experimental)": "เนื้อเพลงทีละคำจากการฟัง (ทดลอง)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "เมื่อไม่มีบริการใดมีเวลาของแต่ละคำ Echo จะหาเวลาโดยฟังเพลงบนโทรศัพท์",
 "Downloading: {}%": "กำลังดาวน์โหลด: {}%",

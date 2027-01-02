@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "मुख्यपटले दर्शनाय किञ्चित् समयः अपेक्षितः स्यात्",
 "Your own image": "भवतः स्वचित्रम्",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android अनुप्रयोगसूच्याम् उपरितनं चिह्नम् एव रक्षति: भवतः चित्रं मुख्यपटले Echo इत्यस्य लघुमार्गरूपेण योज्यते",
+"{} pinned": "{} स्थापितम्",
 "Word-by-word lyrics by listening (experimental)": "श्रवणेन प्रतिशब्दं गीतपदानि (प्रायोगिकम्)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "यदा कस्याश्चित् सेवायाः शब्दानां समयाः न सन्ति, तदा Echo दूरवाण्यां गीतं श्रुत्वा तान् अन्विष्यति",
 "Downloading: {}%": "अवारोप्यते : {}%",

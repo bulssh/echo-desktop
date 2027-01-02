@@ -12,18 +12,19 @@ import java.nio.ByteOrder
  * Listens to the voice of a song, on this computer and without any network. [models] holds the two models;
  * [prepare] comes before the library of the models is needed. They are loaded for one song and let go after it, since a song is only ever listened to once.
  */
-class VoiceListener(private val models: File, private val prepare: () -> Unit = {}) {
+class VoiceListener(private val models: File, private val littleMemory: Boolean = false, private val prepare: () -> Unit = {}) {
     val isAvailable: Boolean get() = File(models, VOICE).isFile && File(models, SOUNDS).isFile
 
     /** Starts to listen to [sound]. Slow: about one second of one processor core for twelve seconds of music. */
     fun listen(sound: StereoSound): Listening { prepare(); return Listening(sound) }
 
     inner class Listening internal constructor(sound: StereoSound) : AutoCloseable {
-        private val environment = OrtEnvironment.getEnvironment()
+        private val environment = OrtEnvironment.getEnvironment().also { it.setTelemetry(false) }
         private val isolating = session(environment, VOICE)
         private val reading = try { session(environment, SOUNDS) } catch (e: OrtException) { isolating.close(); throw e }
         private val voice = VoiceIsolator(environment, isolating).Run(sound)
-        private val reader = SoundReader(environment, reading)
+        private val part = if (littleMemory) SoundReader.SMALL_PART else SoundReader.PART
+        private val reader = SoundReader(environment, reading, part)
         private var parts = 0
         private var done = 0
 
@@ -36,10 +37,10 @@ class VoiceListener(private val models: File, private val prepare: () -> Unit = 
                 val known = SoundReader.frames(voice.size)
                 val ready = if (voice.isOver) known else known - SoundReader.MARGIN
                 if (voice.isOver && done >= known) return null
-                val enough = if (parts < QUICK_PARTS) 1 else SoundReader.PART
+                val enough = if (parts < QUICK_PARTS) 1 else part
                 if (voice.isOver || ready - done >= enough) {
-                    val end = minOf(ready, done + SoundReader.PART)
-                    return reader.read(voice.samples, done, end, known).also { done = end; parts++ }
+                    val end = minOf(ready, done + part)
+                    return reader.read(voice.samples, voice.first, done, end, known).also { done = end; parts++; voice.forget(SoundReader.firstSample(end)) }
                 }
                 voice.next()
             }
@@ -58,6 +59,7 @@ class VoiceListener(private val models: File, private val prepare: () -> Unit = 
         options.setInterOpNumThreads(1)
         options.setMemoryPatternOptimization(false)
         options.setCPUArenaAllocator(false)
+        if (littleMemory) options.addConfigEntry("session.disable_prepacking", "1")
         environment.createSession(File(models, name).path, options)
     }
 

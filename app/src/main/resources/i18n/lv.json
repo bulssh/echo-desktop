@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Sākuma ekrānā tā var parādīties pēc brīža",
 "Your own image": "Jūsu attēls",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android lietotņu sarakstā patur augstāk redzamo ikonu: jūsu attēls tiek pievienots sākuma ekrānam kā Echo saīsne",
+"{} pinned": "{} piesprausts",
 "Word-by-word lyrics by listening (experimental)": "Dziesmu vārdi pa vienam, klausoties (eksperimentāli)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Ja neviens pakalpojums nezina vārdu laikus, Echo tos atrod, klausoties dziesmu tālrunī",
 "Downloading: {}%": "Lejupielādē: {}%",

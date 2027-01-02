@@ -24,4 +24,15 @@ class QueueListTest {
         assertEquals("adce", moved("acde", "abdc", 'd'))
         assertNull(moved("abc", "abdc", 'd'))
     }
+
+    @Test
+    fun `the list only moves for a row pushed against an edge`() {
+        fun speed(top: Float, from: Float) = edgeSpeed(top, 100, 0, 1_000, from)
+        assertEquals(0f, speed(900f, 900f)) // The last row, just taken.
+        assertEquals(0f, speed(700f, 900f)) // And moved away from the edge.
+        assertEquals(0f, speed(870f, 500f))
+        assertEquals(150f, speed(900f, 500f))
+        assertEquals(600f, speed(2_000f, 500f))
+        assertEquals(-150f, speed(0f, 500f))
+    }
 }

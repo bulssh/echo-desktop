@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "ホーム画面に表示されるまで少し時間がかかることがあります",
 "Your own image": "自分の画像",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "アプリ一覧には上のアイコンが残ります。選んだ画像は Echo のショートカットとしてホーム画面に追加されます",
+"{} pinned": "{} をピン留めしました",
 "Word-by-word lyrics by listening (experimental)": "聴き取りによる単語ごとの歌詞（試験的）",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "どのサービスにも単語のタイミングがない場合、Echo がスマートフォン上で曲を聴いて見つけます",
 "Downloading: {}%": "ダウンロード中: {}%",

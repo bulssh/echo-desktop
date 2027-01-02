@@ -3,6 +3,7 @@ package dev.echodesktop.app
 import dev.echodesktop.app.platform.watchOutput
 import dev.echodesktop.app.platform.voiceModels
 import dev.echodesktop.app.platform.prepareListening
+import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.isMetered
 import dev.echodesktop.app.platform.decodeSound
 import dev.echodesktop.app.platform.createMediaControls
@@ -93,7 +94,7 @@ class AppContainer(
     /** Finds when each word is sung in the songs that are played; its models come with the installer. */
     val heardWords = dev.echodesktop.voice.HeardWords(
         File(paths.cache, "word-times"),
-        dev.echodesktop.voice.VoiceListener(voiceModels(), ::prepareListening),
+        dev.echodesktop.voice.VoiceListener(voiceModels(), littleMemory = !IS_DESKTOP, ::prepareListening),
         { source, target, stopped -> decodeSound(source, target, stopped) },
     ).also { WordServices.heard = it }
 
@@ -116,6 +117,7 @@ class AppContainer(
     init {
         dev.echodesktop.app.ui.components.PlaylistCovers.install(File(paths.cache, "playlist-covers")) { id, playlist -> firstTracks(id, playlist) }
         dev.echodesktop.app.ui.components.MissingCovers.install(File(paths.cache, "found-covers"), ::coverServices)
+        dev.echodesktop.app.ui.components.StationLogos.install(File(paths.cache, "radio-logos"), http)
     }
 
     /**

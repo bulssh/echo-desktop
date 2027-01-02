@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Der kan gå et øjeblik, før startskærmen viser det",
 "Your own image": "Dit eget billede",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android beholder ikonet ovenfor på listen over apps: dit billede føjes til startskærmen som en genvej til Echo",
+"{} pinned": "{} er fastgjort",
 "Word-by-word lyrics by listening (experimental)": "Sangtekster ord for ord ved at lytte (eksperimentelt)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Når ingen tjeneste har ordenes tider, finder Echo dem ved at lytte til sangen på telefonen",
 "Downloading: {}%": "Downloader: {} %",

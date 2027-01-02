@@ -39,7 +39,12 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
         private val halver = Halver()
         private var block = 0
 
+        /** Those from the sample [first] on. */
         val samples: FloatArray get() = halver.out
+        val first: Int get() = halver.first
+
+        /** The samples before this one are not asked for any more: a song takes the same memory whatever its length. */
+        fun forget(before: Int) = halver.forget(before)
 
         /** Samples that are ready. */
         var size = 0
@@ -109,6 +114,8 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
     private class Halver {
         var out = FloatArray(BLOCK * HOP * 2)
             private set
+        var first = 0
+            private set
         var size = 0
             private set
 
@@ -127,23 +134,31 @@ internal class VoiceIsolator(private val environment: OrtEnvironment, private va
             kept.copyInto(all)
             block.copyInto(all, kept.size, 0, count)
             val origin = at - kept.size
-            if (out.size < size + count) out = out.copyOf(2 * out.size)
+            if (out.size < size - first + count) out = out.copyOf(size - first + count)
             while (true) {
                 val centre = 2 * size - origin
                 if (centre + REACH >= all.size) break
                 var sum = 0f
                 for (i in filter.indices) sum += filter[i] * all.getOrElse(centre - REACH + i) { 0f }
-                out[size++] = sum
+                out[size++ - first] = sum
             }
             kept = all.copyOfRange(all.size - kept.size, all.size)
         }
 
         /** Silence up to [total], or nothing after it. */
         fun finish(total: Int): Int {
-            if (total > out.size) out = out.copyOf(total)
-            out.fill(0f, minOf(size, total), out.size)
+            if (total - first > out.size) out = out.copyOf(total - first)
+            out.fill(0f, (minOf(size, total) - first).coerceAtLeast(0), out.size)
             size = total
             return total
+        }
+
+        fun forget(before: Int) {
+            val gone = minOf(before, size) - first
+            if (gone < BLOCK * HOP / 2) return
+            out.copyInto(out, 0, gone, size - first)
+            out.fill(0f, size - first - gone, size - first)
+            first += gone
         }
     }
 

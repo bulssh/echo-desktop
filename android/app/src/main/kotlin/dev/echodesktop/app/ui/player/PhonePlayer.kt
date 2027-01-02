@@ -219,13 +219,11 @@ private fun Header(
 private fun Tabs(player: PlayerController, state: PlayerUiState, shown: PhoneTab?, offered: List<PhoneTab>, modifier: Modifier = Modifier, onTab: (PhoneTab) -> Unit) =
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.isStation) {
-            var sleep by remember { mutableStateOf(false) }
+            // The sleep timer is the moon beside the play button.
             StationTab.entries.forEach { t ->
                 val on = shown != null && stationTab == t
                 PlayerTab(tr(t.label), on, Modifier.weight(1f)) { if (on || shown == null) onTab(PhoneTab.Queue); stationTab = t }
             }
-            PlayerTab(tr("Sleep timer"), state.sleepTimerEndsAt != null, Modifier.weight(1f)) { sleep = true }
-            if (sleep) SleepSheet(player, state) { sleep = false }
         } else offered.forEach { t -> PlayerTab(tr(t.label), t == shown, Modifier.weight(1f)) { onTab(t) } }
     }
 

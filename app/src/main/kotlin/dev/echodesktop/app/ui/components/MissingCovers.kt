@@ -202,4 +202,4 @@ object MissingCovers {
 
 /** The cover of a track wherever it is shown, see [MissingCovers]. */
 @Composable
-fun Track.shownCover(): ImageHolder? = MissingCovers.coverOf(this)
+fun Track.shownCover(): ImageHolder? = if (isStation) StationLogos.coverOf(this) else MissingCovers.coverOf(this)

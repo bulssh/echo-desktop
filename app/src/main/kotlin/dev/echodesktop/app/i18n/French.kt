@@ -659,6 +659,7 @@ internal val French: Map<String, String> = mapOf(
     "Countries" to "Pays",
     "Categories" to "Catégories",
     "Pinned" to "Épinglés",
+    "{} pinned" to "{} épinglé",
     "Pin to the home page" to "Épingler à l'accueil",
     "Unpin from the home page" to "Retirer de l'accueil",
 )

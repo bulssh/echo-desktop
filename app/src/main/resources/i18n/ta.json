@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "முகப்புத் திரையில் தோன்ற சிறிது நேரம் ஆகலாம்",
 "Your own image": "உங்கள் சொந்தப் படம்",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "ஆப்ஸ் பட்டியலில் மேலே உள்ள ஐகானையே Android வைத்திருக்கும்: உங்கள் படம் Echo-விற்கான குறுக்குவழியாக முகப்புத் திரையில் சேர்க்கப்படும்",
+"{} pinned": "{} பின் செய்யப்பட்டது",
 "Word-by-word lyrics by listening (experimental)": "கேட்பதன் மூலம் சொல் சொல்லாகப் பாடல் வரிகள் (சோதனை)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "எந்தச் சேவையிலும் சொற்களின் நேரங்கள் இல்லாதபோது, Echo ஃபோனில் பாடலைக் கேட்டு அவற்றைக் கண்டறியும்",
 "Downloading: {}%": "பதிவிறக்குகிறது: {}%",

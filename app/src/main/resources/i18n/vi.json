@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Màn hình chính có thể mất một lúc để hiển thị",
 "Your own image": "Hình ảnh của bạn",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android giữ biểu tượng ở trên trong danh sách ứng dụng: hình ảnh của bạn được thêm vào màn hình chính làm lối tắt đến Echo",
+"{} pinned": "Đã ghim {}",
 "Word-by-word lyrics by listening (experimental)": "Lời bài hát từng từ bằng cách nghe (thử nghiệm)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Khi không dịch vụ nào có thời điểm của từng từ, Echo tìm chúng bằng cách nghe bài hát trên điện thoại",
 "Downloading: {}%": "Đang tải xuống: {}%",

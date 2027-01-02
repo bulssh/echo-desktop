@@ -96,14 +96,14 @@ internal var stationTab by mutableStateOf(StationTab.Heard)
 /** Logo of a station: never cut by a shape, since its name is often written up to the edges. */
 @Composable
 internal fun StationLogo(station: Track?, size: Dp, modifier: Modifier = Modifier) =
-    Cover(station?.shownCover(), size, modifier, shape = RoundedCornerShape(size * 0.26f), whole = true)
+    Cover(station?.shownCover(), size, modifier, shape = RoundedCornerShape(size * 0.26f), whole = true, name = station?.title)
 
 /** The song on air with the logo of its station in the corner, or that logo alone. */
 @Composable
 internal fun StationArt(state: PlayerUiState, size: Dp, playing: Boolean, square: Boolean = false) {
     val station = state.loadedTrack ?: state.current?.track
     val song = state.onAir?.cover
-    if (song == null) return if (size < 120.dp) StationLogo(station, size) else MorphingCover(station?.shownCover(), size, playing, logo = true)
+    if (song == null) return if (size < 120.dp) StationLogo(station, size) else MorphingCover(station?.shownCover(), size, playing, logo = true, name = station?.title)
     Box(Modifier.size(size)) {
         if (square) Cover(song, size, shape = RoundedCornerShape(size * 0.27f)) else MorphingCover(song, size, playing)
         val logo = if (size < 72.dp) 26.dp else if (size < 120.dp) 34.dp else size * 0.26f
@@ -169,14 +169,16 @@ internal fun StationControls(player: PlayerController, small: Boolean) {
             StreamQuality(player, state)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (small) 4.dp else 14.dp), contentAlignment = Alignment.Center) {
-            val side = if (small) 44.dp else 56.dp
+            val side = if (small) 44.dp else if (maxWidth < 340.dp) 48.dp else 56.dp
             val timer = if (state.sleepTimerEndsAt != null) TIMER_ROOM else 0.dp
-            val height = if (small) 48.dp else ((maxWidth - side * 2 - timer - 32.dp) / 4.4f).coerceIn(48.dp, 76.dp)
+            // What the heart and the timer leave, without the gaps.
+            val room = maxWidth - side * 2 - timer - 32.dp
+            val height = if (small) 48.dp else (room / 4.4f).coerceIn(48.dp, 76.dp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StationHeart(player, state, side, filled = true)
                 TransportGroup(
                     engine.isPaused, state.isLoading || engine.isBuffering, state.canNext, player::previous, player::togglePlay, player::next,
-                    height = height, playWidth = height * 2.4f, tag = "now playing",
+                    height = height, playWidth = (room - height * 2).coerceIn(48.dp, height * 2.4f), tag = "now playing",
                 )
                 SleepButton(player, side, filled = true)
             }

@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Ekran główny może ją pokazać dopiero po chwili",
 "Your own image": "Własny obraz",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android zachowuje powyższą ikonę na liście aplikacji: Twój obraz zostanie dodany do ekranu głównego jako skrót do Echo",
+"{} pinned": "Przypięto: {}",
 "Word-by-word lyrics by listening (experimental)": "Tekst słowo po słowie dzięki słuchaniu (eksperymentalne)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Gdy żaden serwis nie zna czasów słów, Echo znajduje je, słuchając utworu w telefonie",
 "Downloading: {}%": "Pobieranie: {}%",

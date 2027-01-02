@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "Η αρχική οθόνη μπορεί να χρειαστεί λίγο χρόνο για να το δείξει",
 "Your own image": "Δική σας εικόνα",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Το Android κρατά το παραπάνω εικονίδιο στη λίστα εφαρμογών: η εικόνα σας προστίθεται στην αρχική οθόνη ως συντόμευση για το Echo",
+"{} pinned": "{}: καρφιτσώθηκε",
 "Word-by-word lyrics by listening (experimental)": "Στίχοι λέξη προς λέξη με ακρόαση (πειραματικό)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "Όταν καμία υπηρεσία δεν έχει τους χρόνους των λέξεων, το Echo τους βρίσκει ακούγοντας το τραγούδι στο τηλέφωνο",
 "Downloading: {}%": "Λήψη: {}%",

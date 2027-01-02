@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "ممکن است کمی طول بکشد تا صفحهٔ اصلی آن را نشان دهد",
 "Your own image": "تصویر خودتان",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android نماد بالا را در فهرست برنامه‌ها نگه می‌دارد: تصویر شما به‌عنوان میان‌بر Echo به صفحهٔ اصلی افزوده می‌شود",
+"{} pinned": "{} سنجاق شد",
 "Word-by-word lyrics by listening (experimental)": "متن ترانه کلمه‌به‌کلمه با گوش دادن (آزمایشی)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "وقتی هیچ سرویسی زمان کلمه‌ها را ندارد، Echo با گوش دادن به آهنگ روی گوشی آن‌ها را پیدا می‌کند",
 "Downloading: {}%": "در حال بارگیری: {}٪",

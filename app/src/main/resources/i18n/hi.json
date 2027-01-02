@@ -617,6 +617,7 @@
 "The home screen may take a moment to show it": "होम स्क्रीन पर दिखने में थोड़ा समय लग सकता है",
 "Your own image": "आपकी अपनी तस्वीर",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android ऐप सूची में ऊपर वाला आइकन ही रखता है: आपकी तस्वीर होम स्क्रीन पर Echo के शॉर्टकट के रूप में जोड़ी जाती है",
+"{} pinned": "{} पिन किया गया",
 "Word-by-word lyrics by listening (experimental)": "सुनकर शब्द-दर-शब्द बोल (प्रायोगिक)",
 "When no service has the times of the words, Echo finds them by listening to the song on the phone": "जब किसी सेवा के पास शब्दों के समय नहीं होते, Echo फ़ोन पर गाना सुनकर उन्हें ढूँढता है",
 "Downloading: {}%": "डाउनलोड हो रहा है: {}%",
