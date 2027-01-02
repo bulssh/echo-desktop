@@ -13,6 +13,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
@@ -101,9 +104,12 @@ class StationCaptions(
     /** The sound of the station gives nothing to write. */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
-    /** What is said, as long as this is collected and the models are there. A connection that ends is taken up again. */
+    /** What is said, written once for all who look. A short absence loses nothing; a longer one gives the memory back. */
+    val said: SharedFlow<Captions> = follow().shareIn(scope, SharingStarted.WhileSubscribed(ABSENCE_MS, 0), 1)
+
+    /** As long as this is collected and the models are there. A connection that ends is taken up again. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun follow(): Flow<Captions> = combine(player.liveSource, choice) { source, choice -> source to choice }.flatMapLatest { (source, choice) ->
+    private fun follow(): Flow<Captions> = combine(player.liveSource, choice) { source, choice -> source to choice }.flatMapLatest { (source, choice) ->
         if (source == null || choice.missingBytes > 0) flow { emit(Captions()) }
         else flow {
             emit(Captions())
@@ -118,6 +124,7 @@ class StationCaptions(
 
     private companion object {
         const val AGAIN_MS = 5_000L
+        const val ABSENCE_MS = 5_000L
         const val KEY_LANGUAGE = "captions_language:"
         const val KEY_TRANSLATE = "captions_translate"
     }

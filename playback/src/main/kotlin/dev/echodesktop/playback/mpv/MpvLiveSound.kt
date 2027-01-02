@@ -43,7 +43,7 @@ class MpvLiveSound(
     override fun listen(source: EngineSource): Flow<LivePiece> = flow {
         val all = synchronized(this@MpvLiveSound) {
             shared?.takeIf { it.first == source.url }?.second
-                ?: decoded(source).shareIn(scope, SharingStarted.WhileSubscribed()).also { shared = source.url to it }
+                ?: decoded(source).shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), RECENT_PIECES).also { shared = source.url to it }
         }
         all.buffer(LATE_PIECES, BufferOverflow.DROP_OLDEST).takeWhile { it != null }.collect { emit(it!!) }
     }
@@ -147,6 +147,8 @@ class MpvLiveSound(
         const val PIECE = LiveSound.RATE / 10
         const val WAIT_S = 0.04
         const val LATE_PIECES = 600
+        /** Given at once to who comes after another listener: about 8 s, part of which was not heard yet. */
+        const val RECENT_PIECES = 80
         const val STALE_MS = 3_600_000L
         const val FAR_MS = 3_600_000.0
     }

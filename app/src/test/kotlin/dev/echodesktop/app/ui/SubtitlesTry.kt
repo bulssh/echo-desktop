@@ -77,10 +77,11 @@ class SubtitlesTry {
         // When each word could be shown, next to when it is heard.
         val late = ArrayList<Long>()
         val seen = HashSet<Long>()
+        var written = ""
         val watching = container.scope.launch(Dispatchers.Default) {
             val clock = dev.echodesktop.app.ui.player.StationClock { player.engineState.value.run { Triple(positionMs, isPaused || isBuffering, System.nanoTime()) } }
             launch { while (true) { clock.now(); kotlinx.coroutines.delay(50) } }
-            captions.follow().collect { all -> val now = clock.now(); all.lines.forEach { l -> l.words.forEach { if (seen.add(it.atMs)) late += now - it.atMs } } }
+            captions.said.collect { all -> written = all.lines.joinToString(" ") { it.text }; val now = clock.now(); all.lines.forEach { l -> l.words.forEach { if (seen.add(it.atMs)) late += now - it.atMs } } }
         }
         env["ECHO_UI_LANGUAGE"]?.let(dev.echodesktop.app.i18n.I18n::select)
         Snapshot.withMutableSnapshot { stationTab = StationTab.Subtitles }
@@ -99,6 +100,7 @@ class SubtitlesTry {
         }
         watching.cancel()
         late.sort()
+        println("WRITTEN $written")
         println("MEASURE ${late.size} words; ready after they are heard (ms, below 0 is before): median ${late[late.size / 2]}, 9 of 10 under ${late[late.size * 9 / 10]}, worst ${late.last()}")
         container.close()
     }

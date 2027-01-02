@@ -68,7 +68,7 @@ internal fun StationSubtitles(player: PlayerController, captions: StationCaption
     Box(Modifier.fillMaxSize()) {
         if (now.missingBytes > 0) MissingLanguage(captions, now) else {
             val engine by player.engineState.collectAsState()
-            val said by remember(captions) { captions.follow() }.collectAsState(Captions())
+            val said by captions.said.collectAsState(Captions())
             val unreadable by captions.unreadable.collectAsState()
             if (said.lines.isEmpty()) Note(
                 when { engine.isPaused -> tr("Play the station to see its subtitles."); unreadable -> tr("The sound of this station cannot be read for subtitles."); else -> tr("Listening…") },
@@ -145,6 +145,8 @@ private fun Lines(player: PlayerController, said: Captions) {
     val shown by remember(said) { derivedStateOf { said.lines.takeWhile { it.startMs <= position }.takeLast(SHOWN) } }
     val current by remember(said) { derivedStateOf { shown.lastOrNull()?.let { line -> line.id to line.words.count { it.atMs <= position } } } }
     val list = rememberLazyListState()
+    // The first words are known before they are heard.
+    if (shown.isEmpty()) return Note(tr("Listening…"), tr("Songs and noise give no subtitles, or wrong ones."))
     // Counted from the bottom: the last line stays whole as it grows. A new one comes into view, unless the listener went up to read.
     LaunchedEffect(shown.lastOrNull()?.id) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
