@@ -6,42 +6,25 @@ import dev.echodesktop.app.platform.setStartsWithSystem
 import dev.echodesktop.app.platform.saveFile
 import dev.echodesktop.app.platform.pickFile
 import dev.echodesktop.app.platform.openFolder
-import dev.echodesktop.app.platform.hasSystemAccent
 import dev.echodesktop.app.platform.hasDiagnostics
 import dev.echodesktop.app.platform.copyText
-import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.ListeningSetting
 import dev.echodesktop.app.ui.components.MenuText
-import dev.echodesktop.app.ui.LocalAccent
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.Loose
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.components.RangeSlider
-import dev.echodesktop.app.ui.components.EchoField
-import dev.echodesktop.app.ui.components.EchoSwitch
 import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.ui.components.SecondaryButton
-import dev.echodesktop.app.ui.components.readableWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import dev.echodesktop.app.i18n.tr
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import dev.echodesktop.app.i18n.I18n
@@ -57,9 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.models.Message
@@ -69,14 +49,12 @@ import dev.echodesktop.app.ui.ThemeMode
 import dev.echodesktop.app.ui.ThemeStore
 import dev.echodesktop.app.ui.UiPrefs
 import dev.echodesktop.app.ui.components.Labeled
-import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.core.playback.AdAnswer
 import dev.echodesktop.core.playback.AdBreaks
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.PlayerController
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import dev.echodesktop.core.telemetry.Telemetry
 import kotlin.math.roundToInt
 
@@ -108,7 +86,7 @@ private fun LanguagePicker(current: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: () -> Unit = {}, onOpenDiagnostics: () -> Unit) {
+fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onOpenDiagnostics: () -> Unit) {
     val scope = rememberCoroutineScope()
     val store = container.settings.app
     val changes by store.changes.collectAsState()
@@ -118,13 +96,11 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
 
     SettingsFrame {
         Section(tr("Appearance"), SettingsPage.Appearance) {
-            if (IS_DESKTOP) StyleSetting(container, onRestart)
             IconSetting(container)
             Labeled(tr("Theme"), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                    // Without a blurred cover, "Glass" and "Dark" are the same in Material 3.
-                    ThemeMode.entries.filter { !Look.material3 || it != ThemeMode.Glass }.forEach { m ->
-                        ChoiceChip(theme.mode == m || Look.material3 && m == ThemeMode.Dark && theme.mode == ThemeMode.Glass, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) })
+                    ThemeMode.entries.forEach { m ->
+                        ChoiceChip(theme.mode == m, onClick = { themeStore.setMode(m) }, label = { Text(tr(m.name)) })
                     }
                 }
             }
@@ -134,50 +110,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                     dev.echodesktop.app.i18n.I18n.select(code)
                 }
             }
-            if (Look.material3) PaletteSetting(store, themeStore, theme) else {
-            Labeled(tr("Accent color"), null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                    ACCENTS.forEach { argb ->
-                        val c = Color(argb)
-                        Box(
-                            Modifier.size(28.dp).clip(CircleShape).background(c)
-                                .clickable { themeStore.setAccent(c) }
-                                .then(if (!themeStore.followsWindows && theme.accent.toArgb() == c.toArgb()) Modifier.background(Color.White.copy(alpha = 0.35f)) else Modifier),
-                        )
-                    }
-                }
-            }
-            Labeled(tr("Other color"), tr("Code such as #3F88C5")) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                    var typed by remember(theme.accent) { mutableStateOf("#%06X".format(theme.accent.toArgb() and 0xFFFFFF)) }
-                    LeftToRight {
-                        EchoField(
-                            typed,
-                            { text ->
-                                typed = text.take(7)
-                                ThemeStore.parseColor(typed)?.let { if (it != theme.accent) themeStore.setAccent(it) }
-                            },
-                            modifier = Modifier.width(130.dp), singleLine = true, isError = ThemeStore.parseColor(typed) == null,
-                        )
-                    }
-                    if (hasSystemAccent) {
-                        ChoiceChip(themeStore.followsWindows, onClick = { themeStore.followWindows() }, label = { Text(tr(SYSTEM_ACCENT_LABEL)) },
-                            modifier = Modifier.align(Alignment.CenterVertically))
-                    }
-                }
-            }
-            }
+            PaletteSetting(store, themeStore, theme)
             Toggle(tr("Pure black dark theme (AMOLED)"), null, theme.amoled) { themeStore.setAmoled(it) }
-            if (Look.material3) Toggle(tr("Shaped cover"), tr(if (IS_DESKTOP) "Full-screen player (F11)" else "Full screen"), store.getBoolean(KEY_SHAPED_COVER) ?: true) {
+            Toggle(tr("Shaped cover"), tr(if (IS_DESKTOP) "Full-screen player (F11)" else "Full screen"), store.getBoolean(KEY_SHAPED_COVER) ?: true) {
                 store.putBoolean(KEY_SHAPED_COVER, it)
-            } else Toggle(tr("Player colors from the cover"), tr("Full-screen player (F11)"), store.getBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER) ?: true) {
-                store.putBoolean(dev.echodesktop.app.ui.KEY_DYNAMIC_PLAYER, it)
             }
             Toggle(tr("Animations"), tr("Transitions between pages"), store.getBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS) ?: true) {
                 store.putBoolean(dev.echodesktop.app.ui.KEY_ANIMATIONS, it)
-            }
-            if (!Look.material3) Toggle(tr("Background gradient"), null, store.getBoolean(UiPrefs.KEY_BG_GRADIENT) ?: true) {
-                store.putBoolean(UiPrefs.KEY_BG_GRADIENT, it)
             }
             if (IS_DESKTOP) Toggle(tr("Scroll bar"), null, store.getBoolean(UiPrefs.KEY_SCROLLBAR) ?: true) {
                 store.putBoolean(UiPrefs.KEY_SCROLLBAR, it)
@@ -185,15 +124,12 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             Toggle(tr("Large artwork"), tr("Larger artwork on album, artist and playlist pages"), store.getBoolean(UiPrefs.KEY_BIG_COVER) ?: false) {
                 store.putBoolean(UiPrefs.KEY_BIG_COVER, it)
             }
-            if (!Look.material3) Toggle(tr("Interface colors from the cover"), tr("The accent color follows the track being played"), store.getBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER) ?: false) {
-                store.putBoolean(dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER, it)
-            }
         }
 
         Section(tr("Energy and performance"), SettingsPage.Energy) {
             Labeled(
                 tr("Energy saver"),
-                tr("Still vinyl and taskbar icon, visualizer at 10 images per second, player refreshed less often, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
+                tr("Player refreshed less often, no page transitions. Sound and screens stay the same. A green \"eco\" badge shows in the top bar while it is on."),
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val selected = dev.echodesktop.core.energy.EnergySetting.from(store.getString(dev.echodesktop.core.energy.EnergySetting.SETTINGS_KEY))
@@ -279,53 +215,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             ) { container.audio.setEffects(effects.copy(adaptiveBass = it)) }
             Toggle(tr("Equalizer"), tr("Presets and 10 bands, for everyday listening"), effects.equalizerEnabled) { container.audio.setEffects(effects.copy(equalizerEnabled = it)) }
             if (effects.equalizerEnabled) Loose { SimpleEqualizer(effects) { container.audio.setEffects(it) } }
-            if (!Look.material3) Toggle(
-                tr("Waveform visualizer"),
-                tr("Live waveform of the sound in the sidebar (uses a little more CPU)"),
-                effects.visualizer,
-            ) { container.audio.setEffects(effects.copy(visualizer = it)) }
-            if (effects.visualizer) {
-                val look = remember(changes) { dev.echodesktop.app.ui.components.WaveLook.read(store) }
-                // Live preview driven by a synthetic beat, only while this page is shown.
-                val start = remember { System.nanoTime() }
-                Loose { dev.echodesktop.app.ui.components.Waveform(
-                    level = {
-                        val t = (System.nanoTime() - start) / 1e9
-                        (0.55 + 0.3 * kotlin.math.sin(t * 7.3) * kotlin.math.sin(t * 1.1) + 0.15 * kotlin.math.sin(t * 23.0)).toFloat()
-                    },
-                    playing = true, color = LocalAccent.current,
-                    modifier = Modifier.width(360.dp).height(48.dp), bars = 60, look = look,
-                ) }
-                Labeled(tr("Visualizer style"), null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                        dev.echodesktop.app.ui.components.WaveStyle.entries.forEach { st ->
-                            ChoiceChip(look.style == st, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_STYLE, st.name) },
-                                label = { Text(tr(st.label)) })
-                        }
-                    }
-                }
-                Labeled(tr("Visualizer colors"), null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                        dev.echodesktop.app.ui.components.WaveColors.entries.forEach { wc ->
-                            ChoiceChip(look.colors == wc, onClick = { store.putString(dev.echodesktop.app.ui.components.WaveLook.KEY_COLORS, wc.name) },
-                                label = { Text(tr(wc.label)) })
-                        }
-                    }
-                }
-                if (look.colors == dev.echodesktop.app.ui.components.WaveColors.Fixed) {
-                    Labeled(tr("Fixed color"), null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-                            dev.echodesktop.app.ui.components.WaveLook.SWATCHES.forEach { c ->
-                                Box(
-                                    Modifier.size(28.dp).clip(CircleShape).background(c)
-                                        .clickable { store.putInt(dev.echodesktop.app.ui.components.WaveLook.KEY_FIXED, c.toArgb()) }
-                                        .then(if (look.fixed.toArgb() == c.toArgb()) Modifier.background(Color.Black.copy(alpha = 0.35f)) else Modifier),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         Section(tr("Advanced audio"), SettingsPage.Effects) {

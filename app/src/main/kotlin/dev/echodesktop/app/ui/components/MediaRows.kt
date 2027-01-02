@@ -1,13 +1,11 @@
 package dev.echodesktop.app.ui.components
 
 import dev.echodesktop.app.platform.IS_DESKTOP
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.rowShape
 import androidx.compose.ui.graphics.Shape
 import dev.echodesktop.app.ui.PageMargin
-import androidx.compose.foundation.layout.height
 import dev.echodesktop.app.ui.components.MenuText
 import dev.echodesktop.app.ui.hover
 import dev.echodesktop.app.ui.selected
@@ -18,7 +16,6 @@ import dev.echodesktop.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,7 +34,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -50,11 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.brahmkshatriya.echo.common.models.Artist
 import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.Track
 
@@ -93,47 +87,11 @@ fun formatDuration(ms: Long?): String {
 fun MediaCard(
     item: EchoMediaItem, onClick: () -> Unit, actions: List<ItemAction>, width: Dp = 172.dp, place: Int? = null, extensionId: String? = null, onPlay: (() -> Unit)? = null,
 ) {
-    if (Look.material3) return ShapedCard(item, onClick, actions, width, place, extensionId, onPlay)
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val colors = MaterialTheme.colorScheme
-    val shape = if (item is Artist) artistShape(item) else Corners.Card
-    ContextMenuArea(items = { actions.menuItems() }) {
-        Column(
-            Modifier.width(width).clip(Corners.Card)
-                .hoverable(interaction)
-                .combinedClickable(onClick = onClick, onLongClick = if (IS_DESKTOP) ({ actions.firstOrNull()?.run?.invoke() }) else null),
-        ) {
-            Box {
-                Cover(PlaylistCovers.coverOf(extensionId, item), width, circle = item is Artist, shape = shape, name = (item as? Track)?.stationName)
-                if (hovered) {
-                    Box(Modifier.matchParentSize().clip(shape)
-                        .background(Color.Black.copy(alpha = 0.15f)))
-                    if (onPlay != null) {
-                        Box(
-                            Modifier.align(Alignment.BottomEnd).padding(9.dp).size(40.dp).clip(CircleShape)
-                                .background(colors.primary).clickable(onClick = onPlay),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(LineIcons.Play, tr("Play"), Modifier.size(18.dp), tint = colors.onPrimary) }
-                    }
-                }
-            }
-            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 10.dp))
-            item.subtitleWithE?.let {
-                Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
-            }
-            if (item is Track || item is dev.brahmkshatriya.echo.common.models.Album || item is dev.brahmkshatriya.echo.common.models.Playlist) {
-                AvailabilityLabel(LocalAvailability.current.isLocal(item), Modifier.padding(top = 6.dp))
-            }
-        }
-    }
+    ShapedCard(item, onClick, actions, width, place, extensionId, onPlay)
 }
 
-/** Round picture of an artist; in the Material 3 look, always the same shape for the same artist. */
+/** Round picture of an artist: always the same shape for the same artist. */
 fun artistShape(item: EchoMediaItem): Shape {
-    if (!Look.material3) return Corners.Pill
     val shapes = listOf(Shapes3.Cookie12, Shapes3.Sunny, Shapes3.Cookie7, Shapes3.Cookie6)
     return shapes[Math.floorMod(item.title.hashCode(), shapes.size)]
 }
@@ -141,22 +99,6 @@ fun artistShape(item: EchoMediaItem): Shape {
 /** In a narrow window the album leaves its place to the title. */
 @Composable
 private fun hasRoomForAlbum() = LocalWindowInfo.current.containerDpSize.width >= 600.dp
-
-/** Column headers of a track table (#, title, album, duration). */
-@Composable
-fun TrackTableHeader(modifier: Modifier = Modifier, showAlbum: Boolean = true) {
-    if (Look.material3) return Spacer(modifier.height(8.dp))
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("#", Modifier.width(38.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.Center)
-            Text(tr("Title"), Modifier.weight(1f).padding(start = 12.dp), color = muted, fontSize = TextSize.Small)
-            if (showAlbum && hasRoomForAlbum()) Text(tr("Album"), Modifier.weight(0.5f), color = muted, fontSize = TextSize.Small)
-            Text(tr("Duration"), Modifier.width(56.dp), color = muted, fontSize = TextSize.Small, textAlign = TextAlign.End)
-            Spacer(Modifier.width(44.dp))
-        }
-    }
-}
 
 /** One row of a track table: number, cover, title and artists, album, duration, menu. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -171,7 +113,7 @@ fun TrackRow(
     showAlbum: Boolean = true,
     /** Off in a queue: no column for the number. */
     numbered: Boolean = true,
-    /** Ends of the list, rounder in the Material 3 look. */
+    /** Ends of the list, rounder. */
     first: Boolean = index == 0,
     last: Boolean = false,
     /** Whether the heart of the row is filled; null for no heart. */
@@ -189,25 +131,25 @@ fun TrackRow(
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     ContextMenuArea(items = { actions.menuItems() }) {
-        Column(modifier.fillMaxWidth().then(if (Look.material3) Modifier.padding(bottom = 2.dp) else Modifier)) {
+        Column(modifier.fillMaxWidth().then(Modifier.padding(bottom = 2.dp))) {
             Row(
-                Modifier.fillMaxWidth().clip(if (!Look.material3) Corners.Item else if (isCurrent) Corners.Card else rowShape(first, last))
-                    .background(if (isCurrent) colors.selected else if (hovered) colors.hover else if (Look.material3) colors.surfaceContainer else Color.Transparent)
+                Modifier.fillMaxWidth().clip(if (isCurrent) Corners.Card else rowShape(first, last))
+                    .background(if (isCurrent) colors.selected else if (hovered) colors.hover else colors.surfaceContainer)
                     .hoverable(interaction)
                     .combinedClickable(onClick = onClick)
-                    .padding(horizontal = if (Look.material3) 12.dp else 8.dp, vertical = if (Look.material3) 8.dp else 7.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leading?.invoke()
                 if (numbered) Box(Modifier.width(if (IS_DESKTOP) 38.dp else 28.dp), contentAlignment = Alignment.Center) {
                     when {
                         hovered -> Icon(LineIcons.Play, tr("Play"), Modifier.size(14.dp), tint = colors.onSurface)
-                        isCurrent -> Icon(if (Look.material3) LineIcons.Music else LineIcons.Volume, null, Modifier.size(if (Look.material3) 20.dp else 15.dp), tint = colors.onSurface)
+                        isCurrent -> Icon(LineIcons.Music, null, Modifier.size(20.dp), tint = colors.onSurface)
                         index != null -> Text("${index + 1}", fontSize = TextSize.Detail, color = colors.onSurfaceVariant)
                     }
                 }
                 Row(Modifier.weight(1f).padding(start = if (numbered) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(track.shownCover(), if (Look.material3) 44.dp else 40.dp, shape = Corners.Item, whole = track.isStation, name = track.stationName)
+                    Cover(track.shownCover(), 44.dp, shape = Corners.Item, whole = track.isStation, name = track.stationName)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Body,
                             fontWeight = FontWeight.SemiBold)
@@ -218,7 +160,7 @@ fun TrackRow(
                     }
                 }
                 if (numbered && LocalAvailability.current.isLocal(track)) {
-                    Icon(if (Look.material3) Signs.Offline else LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(if (Look.material3) 20.dp else 14.dp), tint = colors.onSurfaceVariant)
+                    Icon(Signs.Offline, tr("Local"), Modifier.padding(end = 10.dp).size(20.dp), tint = colors.onSurfaceVariant)
                 }
                 if (showAlbum && hasRoomForAlbum()) {
                     Text(track.album?.title.orEmpty(), Modifier.weight(0.5f).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -227,7 +169,7 @@ fun TrackRow(
                 if (favourite != null) {
                     RoundButton(
                         if (favourite) LineIcons.HeartFilled else LineIcons.Heart, tr(if (favourite) "Remove from favourites" else "Add to favourites"),
-                        size = if (Look.material3) 40.dp else 30.dp, iconSize = if (Look.material3) 22.dp else 18.dp, onClick = onFavourite,
+                        size = 40.dp, iconSize = 22.dp, onClick = onFavourite,
                     )
                 }
                 // In the narrow panel of a queue, the menu takes the place of the duration while the pointer is on the row.

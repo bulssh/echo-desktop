@@ -204,7 +204,7 @@ private fun DrawScope.drawGlow(box: Rect, color: Color) {
 }
 
 /**
- * Line of lyrics in the Material 3 look. The sung one is larger; with the times of its words, a
+ * Line of lyrics. The sung one is larger; with the times of its words, a
  * light crosses them one after the other. With the time of the line alone, the whole line lights
  * up at once: the voice is never guessed.
  */

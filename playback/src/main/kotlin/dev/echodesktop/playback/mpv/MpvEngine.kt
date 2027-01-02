@@ -91,7 +91,7 @@ class MpvEngine(
         option("video", "no")
         option("idle", "yes")
         // mpv starts unpaused even with nothing loaded: the restored queue then looked like it was
-        // playing (spinning vinyl, pause button). [load] sets the pause state of every file.
+        // playing (pause button). [load] sets the pause state of every file.
         option("pause", "yes")
         option("keep-open", "no")
         option("audio-display", "no")

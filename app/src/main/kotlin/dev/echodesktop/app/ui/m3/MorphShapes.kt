@@ -56,7 +56,7 @@ internal fun smoothPath(count: Int, point: (Int) -> Offset): Path = Path().apply
 
 object Shapes3 {
     private val lines: Map<String, List<String>> by lazy {
-        Look::class.java.getResourceAsStream("/material3/shapes.txt")!!.bufferedReader().useLines { all ->
+        Shapes3::class.java.getResourceAsStream("/material3/shapes.txt")!!.bufferedReader().useLines { all ->
             all.filter { it.isNotBlank() }.map { it.split(' ') }.associate { it.first() to it.drop(1) }
         }
     }

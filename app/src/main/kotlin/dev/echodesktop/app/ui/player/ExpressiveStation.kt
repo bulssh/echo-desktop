@@ -84,7 +84,7 @@ import dev.echodesktop.core.playback.PlayerUiState
 import dev.echodesktop.core.playback.QueueItem
 import dev.echodesktop.core.playback.SleepClock
 
-// Player of the Material 3 look while a radio station plays. A station has no length, no position and no end:
+// Player while a radio station plays. A station has no length, no position and no end:
 // a line that says "live" takes the place of the progress, the favourites and the sleep timer the one of
 // shuffle and repeat, and the queue becomes a set of stations to switch between.
 

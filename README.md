@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banniere.jpg" alt="Echo Desktop, lecteur de musique à extensions pour Windows : logo en forme de fleur et page d'accueil dans le style Material 3" width="100%">
+  <img src="docs/images/banniere.jpg" alt="Echo Desktop, lecteur de musique à extensions pour Windows : logo en forme de fleur et page d'accueil" width="100%">
 </p>
 
 # Echo Desktop
@@ -16,54 +16,25 @@ Une [application Android](docs/ADR-003-portage-android.md) reprend le même code
 
 ## Aperçu
 
-Echo Desktop a deux styles, à choisir dans les Réglages. Une nouvelle installation s'ouvre en Material 3 et propose le choix.
-
-### Material 3
-
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Material3-Accueil.jpg"><img src="docs/screenshots/Material3-Accueil.jpg" alt="Page d'accueil dans le style Material 3" width="100%"></a><br>
+      <a href="docs/screenshots/Material3-Accueil.jpg"><img src="docs/screenshots/Material3-Accueil.jpg" alt="Page d'accueil" width="100%"></a><br>
       <strong>Accueil</strong><br><sub>Reprise de la lecture en un clic, pochettes aux formes variées</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Material3-Paroles.jpg"><img src="docs/screenshots/Material3-Paroles.jpg" alt="Grand lecteur et paroles dans le style Material 3" width="100%"></a><br>
+      <a href="docs/screenshots/Material3-Paroles.jpg"><img src="docs/screenshots/Material3-Paroles.jpg" alt="Grand lecteur et paroles" width="100%"></a><br>
       <strong>Grand lecteur et paroles</strong><br><sub>Les mots s'allument au fil du chant</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Material3-Album.jpg"><img src="docs/screenshots/Material3-Album.jpg" alt="Page d'un album dans le style Material 3" width="100%"></a><br>
+      <a href="docs/screenshots/Material3-Album.jpg"><img src="docs/screenshots/Material3-Album.jpg" alt="Page d'un album" width="100%"></a><br>
       <strong>Album</strong><br><sub>Lecture, aléatoire, radio et tri des titres</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/screenshots/Material3-Theme-clair.jpg"><img src="docs/screenshots/Material3-Theme-clair.jpg" alt="Style Material 3 en thème clair" width="100%"></a><br>
-      <strong>Thème clair</strong><br><sub>Le même style, en clair</sub>
-    </td>
-  </tr>
-</table>
-
-### Light
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/Accueil.jpg"><img src="docs/screenshots/Accueil.jpg" alt="Page d'accueil dans le style Light" width="100%"></a><br>
-      <strong>Accueil</strong><br><sub>Sources, bibliothèque et lecture en cours</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/Paroles.jpg"><img src="docs/screenshots/Paroles.jpg" alt="Grand lecteur avec paroles synchronisées dans le style Light" width="100%"></a><br>
-      <strong>Grand lecteur et paroles</strong><br><sub>La ligne chantée reste au centre, le fond est la pochette floutée</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/Theme-clair.jpg"><img src="docs/screenshots/Theme-clair.jpg" alt="Style Light en thème clair" width="100%"></a><br>
-      <strong>Thèmes</strong><br><sub>Clair (ici), Sombre, Sombre pur et Verre</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/Effets-audio.jpg"><img src="docs/screenshots/Effets-audio.jpg" alt="Réglages de lecture et effets audio" width="100%"></a><br>
-      <strong>Réglages</strong><br><sub>Vitesse, basses, égaliseur, visualiseur</sub>
+      <a href="docs/screenshots/Material3-Theme-clair.jpg"><img src="docs/screenshots/Material3-Theme-clair.jpg" alt="Page d'accueil en thème clair" width="100%"></a><br>
+      <strong>Thème clair</strong><br><sub>La même interface, en clair</sub>
     </td>
   </tr>
 </table>
@@ -118,11 +89,9 @@ Détails : [docs/ROLLBACK.md](docs/ROLLBACK.md).
 ### Régler le son
 - **Égaliseur** : 10 bandes, ou paramétrique avec import AutoEQ / Equalizer APO ; vitesse, basses et saut des silences.
 - **Qualité** : plafond de qualité de flux, badge de la qualité réellement décodée, préférence pour les fichiers locaux.
-- **Visualiseur** : 18 formes et 16 modes de couleur, avec aperçu en direct.
 
 ### Au quotidien sous Windows
-- **Deux styles** : Material 3, avec un logo en forme de fleur qui prend la couleur du lecteur, ou Light, avec un vinyle. Le choix se fait dans les Réglages.
-- **Interface** : thèmes Clair, Sombre, Sombre pur (AMOLED) et Verre (par défaut), fond flouté aux couleurs de la pochette (uni avec le thème Sombre), couleur d'accent au choix pour les interrupteurs et l'onde sonore, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
+- **Interface** : Material 3, avec un logo en forme de fleur qui prend la couleur du lecteur ; thèmes Clair, Sombre et Sombre pur (AMOLED), couleur d'accent au choix ou tirée de la pochette, fenêtre utilisable jusqu'à 360 × 360, mini-lecteur toujours visible.
 - **Navigation** : trackpad, souris et raccourcis clavier (`Ctrl+K`, `Espace`, `F11`…).
 - **Intégration** : touches multimédia, icône de barre des tâches animée, boutons sous sa miniature et sources au clic droit, liens `echo://`, lecture en arrière-plan dans la zone de notification.
 - **Économe** : démarrage accéléré, animations arrêtées quand la fenêtre est cachée, mode économie d'énergie, moniteur de ressources (mode développeur).
@@ -196,8 +165,7 @@ La CI (GitHub Actions) exécute à chaque push : compilation, tests et analyse s
 Elles sont rendues par [`ReadmeShotsTest`](app/src/test/kotlin/dev/echodesktop/app/ui/ReadmeShotsTest.kt), à partir d'une bibliothèque générée par le test (libmpv et une sortie audio sont nécessaires) :
 
 ```powershell
-.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots" "-Pecho.style=light"
-.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots" "-Pecho.style=material3"
+.\gradlew :app:test --tests '*ReadmeShotsTest*' "-Pecho.readmeShots=build/readme-shots"
 ```
 
 La bannière et l'aperçu des liens partagés sont des pages HTML de [`docs/images/`](docs/images), qui reprennent ces captures. Après les avoir changées, refaire les deux images depuis la racine du dépôt (Node.js est nécessaire) :

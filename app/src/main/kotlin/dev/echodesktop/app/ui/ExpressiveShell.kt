@@ -69,7 +69,7 @@ import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.core.telemetry.Telemetry
 
-// Frame of the window in the Material 3 look: a slim column of destinations, a search bar, and the
+// Frame of the window: a slim column of destinations, a search bar, and the
 // page in a rounded pane.
 
 /** Rounded pane that holds a page, over the colour of the window. */

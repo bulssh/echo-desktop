@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.sp
 import dev.echodesktop.app.ui.SharpText
 import dev.echodesktop.app.ui.TextSize
 
-/** Fonts of the Material 3 look (Google Sans Flex, SIL Open Font License, docs/THIRD-PARTY.md). */
+/** Fonts (Google Sans Flex, SIL Open Font License, docs/THIRD-PARTY.md). */
 object Flex {
     private fun font(name: String, weight: Int) =
         bundledFont(name, FontWeight(weight))

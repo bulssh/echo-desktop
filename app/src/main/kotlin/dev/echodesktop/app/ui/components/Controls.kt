@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -54,11 +53,9 @@ import androidx.compose.ui.unit.dp
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.LocalAccent
 import dev.echodesktop.app.ui.hover
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.player.ThinSlider
-import dev.echodesktop.app.ui.rail
 import dev.echodesktop.app.ui.selected
 
 // Controls shared by every screen, so that they all look the same. The main button of a page is the
@@ -71,8 +68,8 @@ fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
     Button(
         onClick, modifier, enabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (Look.material3) colors.secondaryContainer else colors.hover,
-            contentColor = if (Look.material3) colors.onSecondaryContainer else colors.onSurface,
+            containerColor = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
             disabledContainerColor = colors.pane, disabledContentColor = colors.onSurface.copy(alpha = 0.4f),
         ),
         contentPadding = PaddingValues(horizontal = 18.dp),
@@ -86,21 +83,7 @@ fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    if (Look.material3) return ConnectedChoice(selected, hovered, enabled, onClick, interaction, modifier, label)
-    Box(
-        modifier.heightIn(min = 36.dp).clip(Corners.Pill)
-            .background(if (selected) colors.selected else if (hovered && enabled) colors.hover else Color.Transparent)
-            .hoverable(interaction)
-            .selectable(selected, enabled = enabled, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(
-            LocalTextStyle provides MaterialTheme.typography.labelLarge,
-            LocalContentColor provides if (!enabled) colors.onSurface.copy(alpha = 0.4f) else if (selected) colors.onSurface else colors.onSurfaceVariant,
-            content = label,
-        )
-    }
+    ConnectedChoice(selected, hovered, enabled, onClick, interaction, modifier, label)
 }
 
 /** Material 3 choice: neighbours nearly touch; the current one takes the main colour and becomes round. */
@@ -133,28 +116,16 @@ private fun ConnectedChoice(
 }
 
 /** Space between the choices of one group. */
-val ChoiceGap: Dp get() = if (Look.material3) 3.dp else 8.dp
+val ChoiceGap: Dp get() = 3.dp
 
 /** On / off: the one control that shows the accent colour. */
 @Composable
 fun EchoSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val accent = LocalAccent.current
-    if (Look.material3) {
-        return Switch(checked, onCheckedChange, modifier, enabled = enabled, thumbContent = if (checked) {
-            { Icon(LineIcons.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
-        } else null)
-    }
-    Switch(
-        checked, onCheckedChange, modifier, enabled = enabled,
-        colors = SwitchDefaults.colors(
-            checkedTrackColor = accent, checkedBorderColor = Color.Transparent,
-            checkedThumbColor = if (accent.luminance() > 0.4f) Color(0xFF15181C) else Color.White,
-            uncheckedTrackColor = colors.rail, uncheckedBorderColor = Color.Transparent, uncheckedThumbColor = Color.White,
-            disabledUncheckedTrackColor = colors.hover, disabledUncheckedBorderColor = Color.Transparent,
-            disabledCheckedBorderColor = Color.Transparent,
-        ),
-    )
+    Switch(checked, onCheckedChange, modifier, enabled = enabled, thumbContent = if (checked) {
+        { Icon(LineIcons.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+    } else null)
 }
 
 /** [ThinSlider] over any [range]; the arrow keys move by [step], Shift + arrows and Page keys by [bigStep]. */
@@ -220,10 +191,10 @@ fun EchoField(state: TextFieldState, label: @Composable () -> Unit, maxLength: I
 @Composable
 fun MenuText(text: String, fontWeight: FontWeight = FontWeight.Normal) = Text(text, fontSize = TextSize.Body, fontWeight = fontWeight)
 
-/** Main answer of a dialog: a filled button in the Material 3 look. */
+/** Main answer of a dialog: a filled button. */
 @Composable
 fun ConfirmButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
-    if (Look.material3) Button(onClick, enabled = enabled, content = content) else TextButton(onClick, enabled = enabled, content = content)
+    Button(onClick, enabled = enabled, content = content)
 
 /** Box around related content. */
 @Composable

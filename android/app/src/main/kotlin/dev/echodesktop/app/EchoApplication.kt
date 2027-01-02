@@ -19,7 +19,6 @@ import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.SearchHistory
 import dev.echodesktop.app.ui.ThemeStore
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,8 +62,6 @@ class EchoApplication : Application() {
             else container.events.errors.tryEmit(e)
         }
         TagOptionSingleton.getInstance().isAndroid = true
-        // The first launch opens in Material 3, as on the desktop; there is no notice to choose here.
-        File(paths.settings, "settings.json").let { if (it.exists()) Look.peek(it) else Look.firstLaunch() }
         Thread({
             runCatching {
                 paths.create()
@@ -75,14 +72,12 @@ class EchoApplication : Application() {
                 ImageCache.install(File(paths.cache, "images"), settings)
                 LocalCovers.install(File(paths.cache, "local-covers"))
                 I18n.select(settings.getString(KEY_LANGUAGE) ?: "system")
-                Look.load(settings)
                 // Versions under test left the technical tools open: they start hidden, once.
                 if (settings.getBoolean(KEY_TOOLS_HIDDEN) != true) {
                     settings.putBoolean(UiPrefs.KEY_DEVELOPER_MODE, false)
                     settings.putBoolean(KEY_TOOLS_HIDDEN, true)
                 }
                 LogFile.detailed = UiPrefs.developerMode(settings)
-                if (settings.getBoolean(Look.KEY_OFFER) == true) settings.putBoolean(Look.KEY_OFFER, false)
                 EnergySaver.prepare()
                 SongListening.start(settings)
                 Session(container)

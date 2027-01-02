@@ -4,7 +4,6 @@ import androidx.compose.runtime.DisposableEffect
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.copyText
 import androidx.compose.material3.IconButton
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.core.telemetry.Telemetry
@@ -141,14 +140,14 @@ fun NotificationBell() {
 private fun NoticeRow(n: Notice, onLeave: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(n.id == NotificationCenter.detailed) }
-    val card = if (Look.material3) Modifier.padding(horizontal = 12.dp, vertical = 4.dp).clip(Corners.Card).background(colors.surfaceContainerHighest) else Modifier
-    Column(card.fillMaxWidth().clickable { if (n.open != null) { onLeave(); n.open.invoke() } else expanded = !expanded }.padding(horizontal = 14.dp, vertical = if (Look.material3) 12.dp else 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 8.dp)) {
-            if (Look.material3) Box(
+    val card = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).clip(Corners.Card).background(colors.surfaceContainerHighest)
+    Column(card.fillMaxWidth().clickable { if (n.open != null) { onLeave(); n.open.invoke() } else expanded = !expanded }.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
                 Modifier.size(36.dp).clip(Shapes3.Cookie9).background(if (n.error) colors.errorContainer else colors.primaryContainer), contentAlignment = Alignment.Center,
             ) {
                 Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(20.dp), tint = if (n.error) colors.onErrorContainer else colors.onPrimaryContainer)
-            } else Icon(if (n.error) LineIcons.Alert else LineIcons.Check, null, Modifier.size(15.dp), tint = if (n.error) colors.error else colors.tertiary)
+            }
             Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = if (IS_DESKTOP) 1 else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(n.time.format(clock), fontSize = TextSize.Small, color = colors.onSurfaceVariant)
             if (n.open != null) Icon(LineIcons.Right, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
@@ -158,7 +157,7 @@ private fun NoticeRow(n: Notice, onLeave: () -> Unit) {
             Selectable(n.open == null || expanded) {
                 Text(
                     n.detail, fontSize = TextSize.Detail, color = colors.onSurfaceVariant, fontFamily = if (expanded) FontFamily.Monospace else null,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (Look.material3) 48.dp else 23.dp, top = 3.dp),
+                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 48.dp, top = 3.dp),
                 )
             }
         }
@@ -219,24 +218,7 @@ fun NotificationToast(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     AnimatedVisibility(toast != null, modifier, enter = slideInHorizontally { it / 3 } + fadeIn(), exit = fadeOut()) {
         val n = toast ?: return@AnimatedVisibility
-        if (Look.material3) return@AnimatedVisibility ExpressiveToast(n)
-        Row(
-            Modifier.width(360.dp).shadow(12.dp, Corners.Pane).clip(Corners.Pane)
-                .background(colors.surfaceContainerHigh)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(if (n.error) colors.error else colors.tertiary))
-            Column(Modifier.weight(1f)) {
-                Text(n.title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (n.detail.isNotBlank()) {
-                    Text(n.detail.lineSequence().first(), fontSize = TextSize.Detail, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            n.action?.let { (label, run) -> TextButton(onClick = { run(); NotificationCenter.toast = null }) { Text(label) } }
-            Icon(LineIcons.Close, tr("Close"), Modifier.size(16.dp).clip(CircleShape).clickable { NotificationCenter.toast = null }, tint = colors.onSurfaceVariant)
-        }
+        ExpressiveToast(n)
     }
 }
 

@@ -21,8 +21,8 @@ import org.slf4j.LoggerFactory
 /**
  * Energy saver ("eco" badge in the top bar). While [active]:
  * - (only with -Decho.perf.ecoQos=true) Windows efficiency mode (EcoQoS), which measured worse;
- * - the sidebar vinyl and the taskbar icon stop turning;
- * - the waveform visualizer and loading indicators draw 10 and 15 times a second instead of 30;
+ * - the cover of the big player stops turning;
+ * - loading indicators draw 15 times a second instead of 30;
  * - page transitions are skipped;
  * - the audio engine reports the position every 0.5 s and the buffered time every 5 s, so the
  *   progress bar repaints less often;

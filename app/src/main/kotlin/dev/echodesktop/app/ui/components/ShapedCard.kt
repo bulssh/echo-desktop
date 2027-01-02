@@ -49,7 +49,7 @@ import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.Springs
 
-// Covers of the Material 3 look: the shape tells what the picture stands for.
+// Covers: the shape tells what the picture stands for.
 
 /** Clover for a playlist, cookie for a radio or a mix, its own shape for an artist, [square] for the rest. */
 internal fun kindShape(item: EchoMediaItem, square: Shape = Corners.Card): Shape = when (item) {

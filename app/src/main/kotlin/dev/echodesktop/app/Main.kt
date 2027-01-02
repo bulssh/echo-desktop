@@ -3,9 +3,6 @@ package dev.echodesktop.app
 import dev.echodesktop.app.ui.m3.frame
 import dev.echodesktop.app.platform.ChosenIcon
 import dev.echodesktop.app.ui.m3.FlowerArt
-import dev.echodesktop.app.ui.components.SIZES
-import dev.echodesktop.app.ui.components.VinylArt
-import dev.echodesktop.app.ui.components.frame
 import dev.echodesktop.app.ui.isDark
 import dev.echodesktop.core.telemetry.Telemetry
 import dev.echodesktop.app.telemetry.WindowTelemetry
@@ -106,7 +103,6 @@ private fun buildServices(paths: AppPaths, log: org.slf4j.Logger): AppContainer?
         .onFailure { log.warn("Image cache unavailable", it) }
     dev.echodesktop.app.i18n.I18n.select(container.settings.app.getString(dev.echodesktop.app.i18n.KEY_LANGUAGE) ?: "system")
     AppTelemetry.connect(container)
-    dev.echodesktop.app.ui.m3.Look.load(container.settings.app)
     // Its states must exist before the interface and the power check, on another thread, share them.
     dev.echodesktop.app.energy.EnergySaver.prepare()
     return container
@@ -172,11 +168,9 @@ fun main(args: Array<String>) {
     // number would load the whole security library first).
     System.setProperty("echo.session", "%08x".format(kotlin.random.Random.nextInt()))
     SystemLook.skipAtStart()
-    // The icon and the window come before the settings: the look is read apart.
-    File(paths.settings, "settings.json").let { if (it.exists()) dev.echodesktop.app.ui.m3.Look.peek(it) else dev.echodesktop.app.ui.m3.Look.firstLaunch() }
+    // The icon comes before the settings: it is read apart.
     ChosenIcon.peek(File(paths.settings, "settings.json"))
-    StartupSplash.look.complete(dev.echodesktop.app.ui.m3.Look.material3)
-    StartupTimer.step("look known", "look")
+    StartupTimer.step("icon known", "look")
     // Slow, independent pieces load side by side while the services below are built (not in a
     // launch that only hands its arguments over to the running window).
     StartupWarmUp.start()
@@ -404,7 +398,6 @@ fun main(args: Array<String>) {
                     quit()
                 }
             }
-            // Taskbar icon: the vinyl turns while music plays (24 pre-drawn positions, ~13 updates per second).
             // Only "paused" is read here: collecting the whole engine state (position included)
             // recomposed the entire window several times a second during playback.
             val enginePaused = container.player?.engineState?.let { flow ->
@@ -413,21 +406,9 @@ fun main(args: Array<String>) {
             val hasCurrent = container.player?.state?.let { flow ->
                 remember(flow) { flow.map { it.current != null }.distinctUntilChanged() }.collectAsState(flow.value.current != null).value
             } ?: false
-            // The taskbar vinyl stays still in energy saver mode.
             val musicOn = hasCurrent && enginePaused == false
-            val spinning = musicOn && !dev.echodesktop.app.energy.EnergySaver.active
-            LaunchedEffect(spinning, windowVisible, chosenIcon) {
-                dev.echodesktop.app.ui.components.VinylSpin.setPlaying(spinning)
-                // Hidden in the tray: no taskbar button to animate, so no icon churn either.
-                // The flower of the Material 3 look follows the player below, with its colours.
-                if (!spinning || !windowVisible || chosenIcon != null || dev.echodesktop.app.ui.m3.Look.material3) return@LaunchedEffect
-                val frames = TaskbarVinyl.frames()
-                var shown = -1
-                while (true) {
-                    val step = (dev.echodesktop.app.ui.components.VinylSpin.angleAt() / TaskbarVinyl.STEP).toInt() % frames.size
-                    if (step != shown) { window.iconImages = frames[step]; shown = step }
-                    kotlinx.coroutines.delay(TaskbarVinyl.TICK_MS)
-                }
+            LaunchedEffect(musicOn, dev.echodesktop.app.energy.EnergySaver.active) {
+                dev.echodesktop.app.ui.components.CoverSpin.setPlaying(musicOn && !dev.echodesktop.app.energy.EnergySaver.active)
             }
             if (!TRAINING_RUN && shown) {
                 LaunchedEffect(container.player) { dev.echodesktop.app.ui.TaskbarControls.followPlayer(window, container) }
@@ -460,9 +441,9 @@ fun main(args: Array<String>) {
                 }
                 // Not "primary", as in the window: this one can be seen on a light and on a dark taskbar.
                 val own = chosenIcon as? ChosenIcon.Own
-                val ofPlayer = if (dev.echodesktop.app.ui.m3.Look.material3) dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer) else null
+                val ofPlayer = dev.echodesktop.app.ui.m3.FlowerColours(scheme.primaryContainer, scheme.onPrimaryContainer)
                 val flower = (chosenIcon as? ChosenIcon.Shade)?.shade?.flower ?: ofPlayer.takeIf { own == null }
-                if (!TRAINING_RUN && ofPlayer != null) LaunchedEffect(ofPlayer, chosenIcon) {
+                if (!TRAINING_RUN) LaunchedEffect(ofPlayer, chosenIcon) {
                     dev.echodesktop.app.ui.m3.TaskbarFlower.followShortcuts(container.paths.settings, ofPlayer)
                 }
                 LaunchedEffect(musicOn, flower, windowVisible, chosenIcon) {
@@ -542,7 +523,7 @@ fun main(args: Array<String>) {
                     }
                     val volume by container.audio.volume.collectAsState()
                     MiniPlayer(
-                        container.player, theme.showsCover, container.events.errors,
+                        container.player, container.events.errors,
                         lyrics = lyrics,
                         onToggleLyrics = {
                             if (miniWindows.toggle()) container.settings.app.putBoolean(KEY_MINI_LYRICS, miniWindows.current.lyrics)
@@ -619,16 +600,6 @@ private fun EscapeKey(enabled: Boolean, back: () -> Unit) = androidx.navigatione
     isBackEnabled = enabled, onBackCompleted = back,
 )
 
-private object TaskbarVinyl {
-    const val STEP = 15f
-    const val TICK_MS = 75L
-    @Volatile private var cache: List<List<java.awt.Image>>? = null
-
-    suspend fun frames(): List<List<java.awt.Image>> = cache ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        (0 until (360 / STEP).toInt()).map { i -> VinylArt.SIZES.map { VinylArt.frame(it, i * STEP) } }
-    }.also { cache = it }
-}
-
 /**
  * The Windows look of Java's own components. Echo draws everything itself: only the login window and
  * the "could not start" message have such components, so it is loaded for them and not at each launch,
@@ -658,20 +629,12 @@ internal object AppIcon {
     /** Null when it cannot be made; tried again the next time, since the notification area has no icon without it. */
     @Synchronized
     fun painter(chosen: ChosenIcon? = ChosenIcon.state.value): BitmapPainter? = made.takeIf { chosen === madeFor }
-        ?: runCatching { BitmapPainter(chosen?.picture(SIDE)?.toComposeImageBitmap() ?: picture(dev.echodesktop.app.ui.m3.Look.material3)) }
+        ?: runCatching { BitmapPainter(chosen?.picture(SIDE)?.toComposeImageBitmap() ?: picture()) }
             .onFailure { LoggerFactory.getLogger(AppIcon::class.java).warn("The icon of Echo was not made", it) }
             .getOrNull().also { made = it; madeFor = chosen }
 
     /** Without the drawing of Compose, which only works once its first window is being made. */
-    internal fun picture(material3: Boolean): androidx.compose.ui.graphics.ImageBitmap =
-        if (material3) {
-            FlowerArt.frame(SIDE, 0f).toComposeImageBitmap()
-        } else {
-            AppInfo::class.java.getResourceAsStream("/echo.png")!!.use {
-                // Not with ImageIO, which looks for its plug-ins first.
-                org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()
-            }
-        }
+    internal fun picture(): androidx.compose.ui.graphics.ImageBitmap = FlowerArt.frame(SIDE, 0f).toComposeImageBitmap()
 }
 
 /** Machine facts useful to troubleshoot (no user data): memory, CPUs, screens and scaling, locale. */

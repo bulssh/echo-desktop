@@ -19,9 +19,9 @@
 | Kroko-ASR (Banafo), modèles communautaires convertis par sherpa-onnx ; non fournis, téléchargés au premier usage | Écrit les sous-titres des radios ([détails](SOUS-TITRES.md)) | CC BY-SA |
 | Modèles de traduction de Firefox (Mozilla) ; non fournis, téléchargés au premier usage | Traduit les sous-titres des radios | MPL 2.0 |
 | CED (RicherMans), modèle converti par sherpa-onnx | Décrit le son des radios pour reconnaître les pubs ([détails](RADIO.md)) | Apache 2.0 |
-| Google Sans Flex (coupes de la police) | Texte du style Material 3 | SIL OFL 1.1 ([texte](../app/src/main/resources/material3/OFL.txt)) |
-| Material Symbols (contours) | Icônes du style Material 3 | Apache 2.0 |
-| Formes Material (contours) | Boutons, pochettes et repères du style Material 3 | Apache 2.0 |
+| Google Sans Flex (coupes de la police) | Texte | SIL OFL 1.1 ([texte](../app/src/main/resources/material3/OFL.txt)) |
+| Material Symbols (contours) | Icônes | Apache 2.0 |
+| Formes Material (contours) | Boutons, pochettes et repères | Apache 2.0 |
 | SLF4J, Logback | Journalisation | MIT / EPL 1.0 – LGPL 2.1 |
 | JUnit 5 | Tests | EPL 2.0 |
 | ffmpeg (optionnel, non fourni) | Téléchargement HLS/DASH, EchoDown | LGPL / GPL selon build |
@@ -30,7 +30,7 @@
 
 | Service | Usage | Ce qui est envoyé |
 |---|---|---|
-| [Better Lyrics](https://betterlyrics.org), [LRCLIB](https://lrclib.net) | Minutage des mots des paroles, style Material 3 seulement, quand les paroles trouvées n'ont pas le leur | Titre, artiste, album et durée du morceau |
+| [Better Lyrics](https://betterlyrics.org), [LRCLIB](https://lrclib.net) | Minutage des mots des paroles, quand les paroles trouvées n'ont pas le leur | Titre, artiste, album et durée du morceau |
 | [Radio Browser](https://www.radio-browser.info) | Recherche de pays, de catégories et de stations, quand son extension est ouverte | Texte cherché |
 
 Aucune extension de contenu tierce n'est fournie avec l'application. Celles du premier lancement (`starterExtensions` dans `app.json`) sont téléchargées chez leurs auteurs.

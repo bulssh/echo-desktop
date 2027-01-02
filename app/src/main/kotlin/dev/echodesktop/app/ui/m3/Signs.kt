@@ -2,7 +2,7 @@ package dev.echodesktop.app.ui.m3
 
 import dev.echodesktop.app.ui.components.LineIcons
 
-/** Icons that only the Material 3 look draws. */
+/** Icons drawn by Echo itself. */
 object Signs {
     private fun sign(name: String, autoMirror: Boolean = false) = lazy { LineIcons.symbol("m3-$name", autoMirror) }
 

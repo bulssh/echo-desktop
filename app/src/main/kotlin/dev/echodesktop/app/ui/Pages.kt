@@ -121,7 +121,7 @@ private fun PageOf(
 ) {
     when (screen) {
         Screen.Extensions -> ExtensionsScreen(container, navigator, actions)
-        Screen.Settings -> SettingsScreen(container, themeStore, onRestart = actions.restart) { navigator.root(Screen.Diagnostics) }
+        Screen.Settings -> SettingsScreen(container, themeStore) { navigator.root(Screen.Diagnostics) }
         Screen.Diagnostics -> diagnostics()
         Screen.Downloads -> DownloadsScreen(container) { navigator.root(Screen.Offline) }
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }

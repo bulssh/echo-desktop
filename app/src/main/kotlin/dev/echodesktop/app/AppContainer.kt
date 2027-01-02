@@ -211,7 +211,7 @@ class AppContainer(
                 ext.isEnabled && ext.instance.value().getOrNull() is DownloadClient
             }
             override suspend fun musicExtension(id: String): Extension<*>? = extensions.music.value.find { it.id == id && it.isEnabled }
-            override fun wordServices() = WordServices.all.takeIf { dev.echodesktop.app.ui.m3.Look.material3 }
+            override fun wordServices() = WordServices.all
             override suspend fun lyricsExtensions(): List<Extension<*>> = extensions.lyrics.value.filter { it.isEnabled }
         },
         events = events,

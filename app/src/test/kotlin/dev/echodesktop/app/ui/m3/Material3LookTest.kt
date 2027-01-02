@@ -2,9 +2,7 @@ package dev.echodesktop.app.ui.m3
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.condition.DisabledIfSystemProperty
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -18,44 +16,6 @@ import kotlin.test.assertTrue
 class Material3LookTest {
     @TempDir
     lateinit var dir: File
-
-    @AfterEach
-    fun back() = Look.peek(File(dir, "none.json"))
-
-    @Test
-    @DisabledIfSystemProperty(named = "echo.style", matches = ".+")
-    fun `the look is known before the settings are loaded, and is Light by default`() {
-        val settings = File(dir, "settings.json")
-        Look.peek(settings)
-        assertEquals(AppStyle.Light, Look.style)
-        for ((text, style) in listOf(
-            """{"volume":3,"app_style":"material3"}""" to AppStyle.Material3,
-            """{ "app_style" : "material3" }""" to AppStyle.Material3,
-            """{"app_style":"light"}""" to AppStyle.Light,
-            """{"app_style":"gone"}""" to AppStyle.Light,
-            "not json" to AppStyle.Light,
-        )) {
-            settings.writeText(text)
-            Look.peek(settings)
-            assertEquals(style, Look.style, text)
-        }
-    }
-
-    @Test
-    @DisabledIfSystemProperty(named = "echo.style", matches = ".+")
-    fun `a new installation opens in Material 3 and offers the choice, an existing one keeps its look`() {
-        fun store(name: String) = dev.echodesktop.core.settings.KeyValueStore(File(dir, name))
-        val new = store("new.json")
-        Look.firstLaunch()
-        assertEquals(AppStyle.Material3, Look.style)
-        Look.load(new)
-        assertEquals(AppStyle.Material3, Look.style)
-        assertEquals(true, new.getBoolean(Look.KEY_OFFER))
-        val old = store("old.json")
-        Look.load(old)
-        assertEquals(AppStyle.Light, Look.style)
-        assertEquals(null, old.getBoolean(Look.KEY_OFFER))
-    }
 
     @Test
     fun `the icon file holds one readable picture per size`() {

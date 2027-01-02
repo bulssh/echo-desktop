@@ -5,7 +5,6 @@ import dev.echodesktop.app.platform.cleanJpeg
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import dev.echodesktop.core.extensions.WholeList.loadWhole
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.core.telemetry.Telemetry
@@ -154,7 +153,7 @@ private fun DownloadQualityDialog(container: AppContainer, actions: AppActions, 
                         }
                         list.forEach { q ->
                             Row(
-                                Modifier.fillMaxWidth().then(if (Look.material3) choice(q == list.first(), q == list.last(), chosen == q.quality) else Modifier)
+                                Modifier.fillMaxWidth().then(choice(q == list.first(), q == list.last(), chosen == q.quality))
                                     .clickable { chosen = q.quality },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -402,7 +401,7 @@ private object PlaylistCover {
     }
 }
 
-/** One choice of a dialog in the Material 3 look: the rows nearly touch, the chosen one is round and filled. */
+/** One choice of a dialog: the rows nearly touch, the chosen one is round and filled. */
 @Composable
 private fun choice(first: Boolean, last: Boolean, chosen: Boolean): Modifier {
     val colors = androidx.compose.material3.MaterialTheme.colorScheme

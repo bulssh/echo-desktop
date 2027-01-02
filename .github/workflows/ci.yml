@@ -51,12 +51,8 @@ jobs:
           retention-days: 7
 
   layout-shots:
-    name: Layout at every window size (${{ matrix.style }})
+    name: Layout at every window size
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        style: [light, material3]
     timeout-minutes: 15 # Normally 5; a blocked run would otherwise last 6 hours.
     steps:
       - uses: actions/checkout@v4
@@ -90,10 +86,10 @@ jobs:
           done
           exit 1
       - name: Render the interface at many window sizes
-        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots -Pecho.style=${{ matrix.style }}
+        run: ./gradlew --no-daemon :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=build/layout-shots
       - name: Pictures of the README (docs/screenshots)
         continue-on-error: true
-        run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme -Pecho.style=${{ matrix.style }}
+        run: ./gradlew --no-daemon :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=build/layout-shots/readme
       - name: Pictures in the log (decoded by tools/layout-shots.sh)
         if: always()
         run: |
@@ -106,7 +102,7 @@ jobs:
         continue-on-error: true # Only a debugging aid: a full artifact quota must not fail the job.
         if: always()
         with:
-          name: layout-shots-${{ matrix.style }}
+          name: layout-shots
           path: build/layout-shots/
           retention-days: 7
 
@@ -295,7 +291,7 @@ jobs:
           Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
           Select-String -Path $log.FullName -Pattern 'archive|first frame' | ForEach-Object { Write-Host $_.Line }
           if (-not (Test-Path "$folder\app.jsa")) { throw "no start-up archive" }
-          $env:JAVA_TOOL_OPTIONS = '-Decho.style=light -Xlog:class+load:file=classes.log'
+          $env:JAVA_TOOL_OPTIONS = '-Xlog:class+load:file=classes.log'
           $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
           $env:JAVA_TOOL_OPTIONS = ''
           if (-not (Select-String -Path classes.log -Pattern 'dev\.echodesktop\.app\.MainKt source: shared objects file' -Quiet)) { throw "start-up archive refused" }
@@ -303,14 +299,9 @@ jobs:
           $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
           Write-Host "First frame with the archive: $first ms"
           if ($first -gt 8000) { throw "first frame after $first ms" }
-          # The other look, with the same archive. Without its classes in the list it starts much slower.
-          $env:JAVA_TOOL_OPTIONS = '-Decho.style=material3 -Xlog:class+load:file=classes3.log'
-          $app = Start-Process $exe.FullName -PassThru; Start-Sleep -Seconds 12; Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 1
-          $env:JAVA_TOOL_OPTIONS = ''
-          $first = [int](Select-String -Path $log.FullName -Pattern "Startup: first frame (\d+) ms" | Select-Object -Last 1).Matches[0].Groups[1].Value
-          $jars = @(Select-String -Path classes3.log -Pattern 'source: (file|jrt):').Count
-          Write-Host "First frame with the archive, Material 3: $first ms, $jars classes read outside the archive"
-          if (-not (Select-String -Path classes3.log -Pattern 'dev\.echodesktop\.app\.ui\.m3\.FlowerArt source: shared objects file' -Quiet)) { throw "Material 3 classes missing from the archive" }
+          $jars = @(Select-String -Path classes.log -Pattern 'source: (file|jrt):').Count
+          Write-Host "$jars classes read outside the archive"
+          if (-not (Select-String -Path classes.log -Pattern 'dev\.echodesktop\.app\.ui\.m3\.FlowerArt source: shared objects file' -Quiet)) { throw "classes of the interface missing from the archive" }
           # The start-up picture came to life, and no launch failed to draw it.
           if (-not (Select-String -Path $log.FullName -Pattern 'Startup: start-up picture (\d+) ms' -Quiet)) { throw "start-up picture not animated" }
           if (Select-String -Path $log.FullName -Pattern 'Start-up picture not animated' -Quiet) { throw "start-up picture failed" }

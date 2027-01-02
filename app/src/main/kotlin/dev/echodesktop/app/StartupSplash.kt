@@ -9,7 +9,6 @@ import dev.echodesktop.app.ui.m3.FlowerMotion
 import dev.echodesktop.app.ui.m3.FlowerPose
 import dev.echodesktop.app.ui.m3.Shapes3
 import org.slf4j.LoggerFactory
-import java.util.concurrent.CompletableFuture
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.cos
@@ -40,9 +39,6 @@ internal object StartupSplash {
     private const val FROST_S = 0.2f
     private const val FRAME_MS = 15L
 
-    /** Whether the look is Material 3: read from the settings meanwhile. */
-    val look = CompletableFuture<Boolean>()
-
     /** [SWITCH] set to false leaves the point as it is, to compare start-up times. */
     fun start() {
         if (System.getProperty(SWITCH) == "false") return
@@ -58,20 +54,20 @@ internal object StartupSplash {
         val frosted = SplashGlass.frost(canvas.behind(SplashGlass.SIDE))
         val glass = canvas.layer { glass(canvas.size / 2f, scale, frosted) }
         StartupTimer.step("start-up picture ready", "splash_glass")
-        val material3 = look.get()
+       
         val start = System.nanoTime()
         var seconds = 0f
-        while (show(canvas, glass, scale, seconds, material3)) {
+        while (show(canvas, glass, scale, seconds)) {
             if (seconds == 0f) StartupTimer.step("start-up picture", "splash")
             Thread.sleep(FRAME_MS)
             seconds = (System.nanoTime() - start) / 1e9f
         }
     }
 
-    private fun show(canvas: SplashCanvas, glass: Pointer, scale: Float, seconds: Float, material3: Boolean) =
+    private fun show(canvas: SplashCanvas, glass: Pointer, scale: Float, seconds: Float) =
         canvas.show(glass, min(1f, seconds / FROST_S)) {
             val centre = canvas.size / 2f
-            if (material3) flower(centre, LOGO / 2 * scale, FlowerMotion.startUp(seconds)) else vinyl(centre, LOGO / 2 * scale, seconds)
+            flower(centre, LOGO / 2 * scale, FlowerMotion.startUp(seconds))
         }
 
     private fun SplashCanvas.Brushes.glass(centre: Float, scale: Float, frosted: IntArray) {
@@ -103,17 +99,4 @@ internal object StartupSplash {
         if (pose.sign > 0f) fill(FlowerArt.trianglePoints(2 * half * pose.sign, middle), FlowerColours.Echo.sign.toArgb())
     }
 
-    /** The Light look keeps its vinyl, which turns: the proportions of VinylArt. */
-    private fun SplashCanvas.Brushes.vinyl(c: Float, half: Float, seconds: Float) {
-        val r = half * min(1f, 0.15f + seconds / FROST_S)
-        val turned = seconds * dev.echodesktop.app.ui.components.VinylArt.DEGREES_PER_SECOND
-        disc(c, c, 0.96f * r, 0xFF0E0F11.toInt())
-        ring(c, c, 0.96f * r, 0xFF737985.toInt(), 0.03f * r)
-        for (groove in 0..8) ring(c, c, (0.42f + groove * 0.06f) * r, 0xFF2A2C31.toInt(), 0.012f * r)
-        slice(c, c, 0.93f * r, turned - 60f, 35f, 0x29C8D2E1)
-        disc(c, c, 0.34f * r, 0xFF141518.toInt())
-        ring(c, c, 0.34f * r, 0xFF42464E.toInt(), 0.02f * r)
-        arc(c, c, 0.25f * r, turned - 160f, 90f, 0xFFA7CBFF.toInt(), 0.05f * r)
-        disc(c, c, 0.07f * r, 0xFFF1F2F4.toInt())
-    }
 }

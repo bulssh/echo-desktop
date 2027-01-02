@@ -81,7 +81,7 @@ data class AudioEffects(
     val equalizerEnabled: Boolean = false,
     /** Professional parametric equalizer, applied after the simple one. */
     val parametric: ParametricEq = ParametricEq(),
-    /** Measures the output level for the waveform visualizer (costs a little CPU, off by default). */
+    /** Measures the output level, for the tests that listen to the engine (costs a little CPU, off by default). */
     val visualizer: Boolean = false,
 ) {
     companion object {

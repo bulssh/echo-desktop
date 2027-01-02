@@ -9,7 +9,6 @@ import dev.echodesktop.app.platform.hasSystemAccent
 import dev.echodesktop.app.platform.SYSTEM_ACCENT_LABEL
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,14 +31,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,14 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.app.ui.KEY_APP_COLOR_FROM_COVER
@@ -68,21 +60,14 @@ import dev.echodesktop.app.ui.components.EchoSwitch
 import dev.echodesktop.app.ui.components.Labeled
 import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.app.ui.components.LocalSegments
-import dev.echodesktop.app.ui.components.Loose
-import dev.echodesktop.app.ui.components.Pane
-import dev.echodesktop.app.ui.components.VinylArt
 import dev.echodesktop.app.ui.components.readableWidth
-import dev.echodesktop.app.ui.m3.AppStyle
 import dev.echodesktop.app.ui.m3.EchoBlue
-import dev.echodesktop.app.ui.m3.FlowerArt
-import dev.echodesktop.app.ui.m3.FlowerColours
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.core.settings.KeyValueStore
 
-/** Pages of the settings in the Material 3 look; the other look shows them all one below the other. */
+/** Pages of the settings. */
 enum class SettingsPage(val label: String, val icon: () -> ImageVector) {
     Appearance("Appearance", { Signs.Palette }), Energy("Energy", { Signs.Bolt }), Playback("Playback", { Signs.Play }),
     Effects("Audio effects", { Signs.Tune }), Data("Data", { Signs.Storage }), About("About", { Signs.Info });
@@ -107,15 +92,6 @@ const val KEY_SHAPED_COVER = "shaped_cover"
 /** Title and layout of the whole settings page around its sections. */
 @Composable
 internal fun SettingsFrame(content: @Composable () -> Unit) {
-    if (!Look.material3) {
-        return Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp).readableWidth(980.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Text(tr("Settings"), style = MaterialTheme.typography.headlineMedium)
-            content()
-        }
-    }
     if (!IS_DESKTOP) return PhoneFrame(content)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val page = SettingsPage.current
@@ -191,23 +167,14 @@ private fun PageEntry(page: SettingsPage, selected: Boolean, onClick: () -> Unit
     }
 }
 
-/** Group of settings under a title; in the Material 3 look, shown only on its [page]. */
+/** Group of settings under a title, shown only on its [page]. */
 @Composable
 internal fun Section(title: String, page: SettingsPage, content: @Composable () -> Unit) {
-    if (Look.material3) {
-        if (page != SettingsPage.current) return
-        Column(Modifier.fillMaxWidth()) {
-            if (title != tr(page.label)) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
-            CompositionLocalProvider(LocalSegments provides true) {
-                Column(Modifier.fillMaxWidth().clip(Corners.Card), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
-            }
-        }
-        return
-    }
+    if (page != SettingsPage.current) return
     Column(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 10.dp))
-        Pane(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        if (title != tr(page.label)) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+        CompositionLocalProvider(LocalSegments provides true) {
+            Column(Modifier.fillMaxWidth().clip(Corners.Card), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
         }
     }
 }
@@ -230,7 +197,7 @@ internal fun Toggle(title: String, summary: String?, checked: Boolean, onChange:
     }
 }
 
-/** Where the colours of the Material 3 look come from. */
+/** Where the colours come from. */
 @Composable
 internal fun PaletteSetting(store: KeyValueStore, themeStore: ThemeStore, theme: ThemeSettings) {
     val fromCover = store.getBoolean(KEY_APP_COLOR_FROM_COVER) ?: false
@@ -273,94 +240,3 @@ internal fun PaletteSetting(store: KeyValueStore, themeStore: ThemeStore, theme:
     }
 }
 
-/** Choice of the look: takes effect, with its icon, once Echo has restarted. */
-@Composable
-internal fun StyleSetting(container: AppContainer, onRestart: () -> Unit) {
-    val store = container.settings.app
-    val changes by store.changes.collectAsState()
-    val chosen = remember(changes) { Look.chosen(store) }
-    Loose {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("Style"), fontWeight = FontWeight.Medium)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val cards = @Composable { modifier: Modifier ->
-                    StyleCard(AppStyle.Light, chosen, modifier) { Look.choose(store, it) }
-                    StyleCard(AppStyle.Material3, chosen, modifier) { Look.choose(store, it) }
-                }
-                if (maxWidth < 520.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { cards(Modifier.fillMaxWidth()) }
-                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { cards(Modifier.weight(1f)) }
-            }
-            if (chosen != Look.style) RestartNotice(onRestart)
-        }
-    }
-}
-
-@Composable
-private fun RestartNotice(onRestart: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val (back, text) = if (Look.material3) colors.tertiaryContainer to colors.onTertiaryContainer else colors.surfaceVariant to colors.onSurface
-    CompositionLocalProvider(LocalContentColor provides text) {
-        Row(
-            Modifier.fillMaxWidth().clip(Corners.Pane).background(back).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(tr("Changing the style restarts Echo"), fontWeight = FontWeight.Bold)
-                Text(tr("The icon changes too. The queue and the position are kept."), style = MaterialTheme.typography.bodySmall)
-            }
-            Button(onClick = onRestart) { Text(tr("Restart")) }
-        }
-    }
-}
-
-/** One look: a small drawing of it, its icon and its name. */
-@Composable
-private fun StyleCard(style: AppStyle, chosen: AppStyle, modifier: Modifier, onChoose: (AppStyle) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val selected = style == chosen
-    val back by animateColorAsState(
-        if (Look.material3) (if (selected) colors.primaryContainer else colors.surfaceContainerHigh) else colors.onSurface.copy(alpha = if (selected) 0.16f else 0.05f),
-        Springs.effects(),
-    )
-    val text = if (Look.material3 && selected) colors.onPrimaryContainer else colors.onSurface
-    Row(
-        modifier.clip(Corners.Card).background(back).then(if (selected && !Look.material3) Modifier.border(1.dp, colors.onSurface.copy(alpha = 0.4f), Corners.Card) else Modifier)
-            .selectable(selected, role = Role.RadioButton) { onChoose(style) }.padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        if (style == AppStyle.Light) LightPreview() else Material3Preview()
-        val icon = Modifier.size(32.dp)
-        if (style == AppStyle.Light) VinylArt.Draw(icon, 0f, ThemeSettings.DEFAULT_ACCENT) else FlowerArt.Draw(icon, FlowerColours.Echo, 0f)
-        Text(style.label, style = MaterialTheme.typography.titleMedium, color = text)
-    }
-}
-
-/** Blurred cover, tiles and a thin player bar. */
-@Composable
-private fun LightPreview() = Column(
-    Modifier.size(112.dp, 72.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF3A2A4A), Color(0xFF6B3A2E)))).padding(8.dp),
-    verticalArrangement = Arrangement.SpaceBetween,
-) {
-    val wash = Color.White.copy(alpha = 0.18f)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Tile(Modifier.size(20.dp, 40.dp), 5, wash); Tile(Modifier.size(28.dp, 28.dp), 5, wash); Tile(Modifier.size(28.dp, 28.dp), 5, wash)
-    }
-    Tile(Modifier.fillMaxWidth().height(9.dp), 3, wash)
-}
-
-/** Large shapes in flat blues. */
-@Composable
-private fun Material3Preview() = Row(
-    Modifier.size(112.dp, 72.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF00194B)).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-) {
-    Column(Modifier.width(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { repeat(3) { Tile(Modifier.size(10.dp), 5, if (it == 0) Color(0xFF1E9BFF) else Color(0xFF0B57C2)) } }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF48A3FF)), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.padding(end = 4.dp).size(28.dp).clip(Shapes3.Cookie9).background(Color(0xFF6FE3F5)))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Tile(Modifier.size(14.dp), 7, Color(0xFF0B57C2)); Tile(Modifier.size(30.dp, 14.dp), 5, Color(0xFF6CB0FF)); Tile(Modifier.size(14.dp), 7, Color(0xFF0B57C2)) }
-    }
-}
-
-@Composable
-private fun Tile(modifier: Modifier, corner: Int, color: Color) = Box(modifier.clip(RoundedCornerShape(corner.dp)).background(color))

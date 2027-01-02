@@ -1049,9 +1049,6 @@ class PlayerController(
         }
     }
 
-    /** Output level 0..1 for the waveform visualizer, when enabled in the audio effects. */
-    fun level(): Float? = runCatching { engine.level() }.getOrNull()
-
     /** Engine details for the resource monitor (see [AudioEngine.diagnostics]). */
     fun engineDiagnostics(): List<Pair<String, String>> = runCatching { engine.diagnostics() }.getOrDefault(emptyList())
 

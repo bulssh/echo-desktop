@@ -36,7 +36,7 @@ import dev.echodesktop.app.ui.m3.Signs
 import dev.echodesktop.app.ui.m3.TransportGroup
 import dev.echodesktop.core.playback.PlayerController
 
-/** Strip of the mini player in the Material 3 look: shaped cover, wide play button and the wave at the bottom. */
+/** Strip of the mini player: shaped cover, wide play button and the wave at the bottom. */
 @Composable
 internal fun ExpressiveMiniStrip(
     player: PlayerController, notice: String?, lyricsOpen: Boolean, onToggleLyrics: () -> Unit, onShowMainWindow: () -> Unit, onOpenNowPlaying: () -> Unit,

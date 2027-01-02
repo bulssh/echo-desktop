@@ -20,7 +20,7 @@ data class FlowerColours(val petals: Color, val sign: Color) {
 }
 
 /**
- * Logo of the Material 3 look: a flat flower of six petals that holds a triangle, or a note while
+ * Logo: a flat flower of six petals that holds a triangle, or a note while
  * music plays. [FlowerMotion] says how it moves.
  */
 object FlowerArt {

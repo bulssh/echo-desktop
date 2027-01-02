@@ -1,7 +1,5 @@
 package dev.echodesktop.app.web
 
-import dev.echodesktop.app.ui.components.VinylArt
-import dev.echodesktop.app.ui.components.icons
 import dev.echodesktop.app.ui.m3.FlowerArt
 import dev.echodesktop.app.ui.m3.icons
 import dev.brahmkshatriya.echo.common.helpers.WebViewClient
@@ -151,7 +149,7 @@ class JcefWebView(private val installDir: File, private val cacheDir: File) : We
         withContext(Dispatchers.Main) {
             frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             val chosen = dev.echodesktop.app.platform.ChosenIcon.state.value
-            frame.iconImages = if (chosen != null) FlowerArt.SIZES.map(chosen::picture) else if (dev.echodesktop.app.ui.m3.Look.material3) FlowerArt.icons() else VinylArt.icons()
+            frame.iconImages = if (chosen != null) FlowerArt.SIZES.map(chosen::picture) else FlowerArt.icons()
             frame.layout = BorderLayout()
             if (show) frame.add(JLabel("  " + dev.echodesktop.app.i18n.tr("Sign in, the window closes by itself when done.")), BorderLayout.NORTH)
             frame.add(browser.uiComponent, BorderLayout.CENTER)

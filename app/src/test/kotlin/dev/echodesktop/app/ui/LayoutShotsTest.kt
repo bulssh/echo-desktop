@@ -22,6 +22,7 @@ import dev.echodesktop.app.i18n.I18n
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,6 @@ import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.playback.OnAirSong
 import dev.echodesktop.core.security.KeyFileCipher
 import org.jetbrains.skia.EncodedImageFormat
-import dev.echodesktop.app.ui.m3.AppStyle
 import androidx.compose.ui.graphics.drawscope.inset
 import dev.echodesktop.app.ui.m3.FlowerArt
 import dev.echodesktop.app.ui.m3.FlowerColours
@@ -51,7 +51,6 @@ import dev.echodesktop.app.ui.m3.FlowerLaunch
 import dev.echodesktop.app.ui.m3.FlowerMotion
 import dev.echodesktop.app.ui.m3.FlowerPose
 import dev.echodesktop.app.ui.m3.FlowerShake
-import dev.echodesktop.app.ui.m3.Look
 import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.echodesktop.core.lyrics.LrcFiles
 import java.awt.image.BufferedImage
@@ -68,24 +67,11 @@ import java.nio.file.Files
  * Renders the real interface at many window sizes (very narrow, very low, small, ultra-wide…)
  * and saves one picture per screen and size, to check the layout without a Windows PC.
  * Run with `./gradlew :app:test --tests '*LayoutShotsTest*' -Pecho.layoutShots=<folder>`;
- * skipped in the normal test run. `-Pecho.style=material3` draws the other look, which is read once per process.
+ * skipped in the normal test run.
  */
 @EnabledIfSystemProperty(named = "echo.layoutShots", matches = ".+")
 class LayoutShotsTest {
-    private val material3 = Look.material3
-
-    private val sizes = if (material3) listOf(1280 to 800, 360 to 640, 800 to 560, 1920 to 1080, 600 to 345) else listOf(
-        360 to 640, // very narrow
-        480 to 360, // small
-        640 to 420,
-        800 to 560,
-        1024 to 300, // very low
-        1280 to 800, // default
-        1920 to 1080,
-        3440 to 1440, // ultra-wide
-        700 to 1400, // portrait
-        600 to 345, // below the minimum (window snapping tools can go there)
-    )
+    private val sizes = listOf(1280 to 800, 360 to 640, 800 to 560, 1920 to 1080, 600 to 345)
 
     /** Sizes at which the queue and the details of the full player are drawn too. */
     private val tabSizes = setOf(1280 to 800, 480 to 360)
@@ -152,9 +138,9 @@ class LayoutShotsTest {
                 Snapshot.withMutableSnapshot { fullPlayerTab = SidePanelTab.Lyrics; actions.nowPlayingOpen.value = false }
             }
         }
-        if (material3) coverShapes(out, tracks, themeStore, failures)
-        if (material3) logoMoves(out, themeStore, failures)
-        if (material3) material3Pages(out, container, navigator, failures) {
+        coverShapes(out, tracks, themeStore, failures)
+        logoMoves(out, themeStore, failures)
+        material3Pages(out, container, navigator, failures) {
             EchoTheme(themeStore.settings.value, true) { App(container, navigator, actions, themeStore, history) }
         }
         otherThemes(out, container, themeStore, failures) { theme, screen ->
@@ -178,7 +164,7 @@ class LayoutShotsTest {
             }
         }
         // Right to left (Arabic, Persian), long words (German), tall letters and joined ones (Sinhala, Sanskrit).
-        for ((language, w) in (if (material3) listOf("ar", "de", "fr") else listOf("ar", "fa", "de", "si", "sa")).flatMap { listOf(it to 1280, it to 480) }) {
+        for ((language, w) in listOf("ar", "de", "fr").flatMap { listOf(it to 1280, it to 480) }) {
             val h = 800
             Snapshot.withMutableSnapshot { I18n.select(language) }
             for (screen in listOf(Screen.Home, Screen.Library, Screen.Settings)) {
@@ -193,24 +179,14 @@ class LayoutShotsTest {
         check(failures.isEmpty()) { "Layout rendering failed:\n" + failures.joinToString("\n") }
     }
 
-    /** What only the Material 3 look has: pages of the settings, wide menu, side panel, another colour. */
+    /** Pages of the settings, wide menu, side panel, another colour. */
     private fun material3Pages(out: File, container: AppContainer, navigator: Navigator, failures: MutableList<String>, app: @Composable () -> Unit) {
         val store = container.settings.app
-        // A new installation: the notice that offers the other look.
-        store.putString(Look.KEY, AppStyle.Material3.key)
-        store.putBoolean(Look.KEY_OFFER, true)
-        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
-        shot(out, "style-offer", 1280, 800, failures, app)
-        shot(out, "style-offer-small", 480, 360, failures, app)
-        store.putBoolean(Look.KEY_OFFER, false)
         Snapshot.withMutableSnapshot { navigator.root(Screen.Settings) }
         for (page in SettingsPage.entries) {
             Snapshot.withMutableSnapshot { SettingsPage.current = page }
             shot(out, "settings-$page", 1280, 1100, failures, app)
         }
-        store.putString(Look.KEY, AppStyle.Light.key)
-        Snapshot.withMutableSnapshot { SettingsPage.current = SettingsPage.Appearance }
-        shot(out, "settings-restart", 1280, 800, failures, app)
         store.putBoolean("rail_expanded", true)
         Snapshot.withMutableSnapshot { navigator.root(Screen.Library) }
         shot(out, "menu-open", 1280, 800, failures, app)
@@ -240,7 +216,7 @@ class LayoutShotsTest {
             Artist("a", "Quartet", cover = covers[6]),
             Artist("b", "Aurora", cover = covers[0]),
         )
-        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             store.setMode(mode)
             shot(out, "$mode-covers", 1300, 880, failures) {
                 EchoTheme(store.settings.value, true) {
@@ -282,7 +258,7 @@ class LayoutShotsTest {
             List(10) { FlowerMotion.click(it * 0.05f) to FlowerShake.None },
             List(10) { FlowerPose.Rest to FlowerMotion.shake(it * 0.06f) },
         )
-        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             store.setMode(mode)
             for ((name, accent) in listOf("echo" to store.settings.value.accent, "cover" to androidx.compose.ui.graphics.Color(0xFFC8503C))) {
                 shot(out, "$mode-logo-$name", 800, 240, failures) {
@@ -303,7 +279,7 @@ class LayoutShotsTest {
                 }
             }
         }
-        store.setMode(ThemeMode.Glass)
+        store.setMode(ThemeMode.Dark)
     }
 
     /** Light and plain dark themes, side panel and mini player. */
@@ -317,26 +293,26 @@ class LayoutShotsTest {
                 shot(out, "$mode-1280x800-$screen", 1280, 800, failures) { app(store.settings.value, screen) }
             }
         }
-        for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
+        for (mode in listOf(ThemeMode.Dark, ThemeMode.Light)) {
             store.setMode(mode)
             val theme = store.settings.value
-            if (material3) shot(out, "$mode-neutral", 1280, 800, failures) { app(theme.copy(accent = dev.echodesktop.app.ui.player.Palette.Neutral), Screen.Home) }
+            shot(out, "$mode-neutral", 1280, 800, failures) { app(theme.copy(accent = dev.echodesktop.app.ui.player.Palette.Neutral), Screen.Home) }
             shot(out, "$mode-SidePanel", 340, 700, failures) {
                 EchoTheme(theme, true) {
-                    CoverBackdrop(player.state.value.current?.track?.cover)
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer))
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { QueuePanel(player, lyrics = {}, onClose = {}) }
                 }
             }
-            shot(out, "$mode-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
+            shot(out, "$mode-MiniPlayer", 360, 128, failures) {
                 EchoTheme(theme, true) {
                     // Stretches the strip as the area that moves the real window does.
-                    MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                    MiniStrip(player, null, false, {}, {}, {}, {}, draggable = { strip ->
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
                     })
                 }
             }
         }
-        store.setMode(ThemeMode.Glass)
+        store.setMode(ThemeMode.Dark)
     }
 
     /** Page of an album, page of an extension, and the dialogs. */
@@ -351,7 +327,7 @@ class LayoutShotsTest {
             "None" to null, "CreatePlaylist" to DialogRequest.CreatePlaylist(id), "TrackAudio" to DialogRequest.TrackAudio(id, track),
             "Confirm" to DialogRequest.Confirm("Delete playlist", "Delete \"Evening\"? This cannot be undone.") {},
         )
-        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             store.setMode(mode)
             for ((name, dialog) in dialogs) {
                 actions.dialog.value = dialog
@@ -377,14 +353,14 @@ class LayoutShotsTest {
         container.pins.set(SampleRadio.ID, SampleRadio.stations[1], true)
         container.pins.set(dev.echodesktop.app.builtin.OfflineExtension.ID, dev.echodesktop.app.LikedTracks.playlist(), true)
         val list = Screen.FeedPage(SampleRadio.ID, "Jazz", SampleRadio.all())
-        for (mode in listOf(ThemeMode.Glass, ThemeMode.Light)) {
+        for (mode in listOf(ThemeMode.Dark, ThemeMode.Light)) {
             store.setMode(mode)
             for ((name, screen) in listOf("home" to Screen.Home, "library" to Screen.Library, "list" to list)) {
                 Snapshot.withMutableSnapshot { navigator.root(screen) }
                 shot(out, "$mode-radio-$name", 1280, 800, failures, app)
             }
         }
-        store.setMode(ThemeMode.Glass)
+        store.setMode(ThemeMode.Dark)
         shot(out, "radio-list-narrow", 480, 800, failures, app)
         val found = dev.echodesktop.app.ui.screens.PageSearch().apply { query = "ha" }
         shot(out, "radio-search", 900, 800, failures) {
@@ -397,12 +373,10 @@ class LayoutShotsTest {
                 }
             }
         }
-        if (material3) {
-            container.settings.app.putBoolean("rail_expanded", true)
-            Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
-            shot(out, "radio-menu-open", 1280, 800, failures, app)
-            container.settings.app.putBoolean("rail_expanded", false)
-        }
+        container.settings.app.putBoolean("rail_expanded", true)
+        Snapshot.withMutableSnapshot { navigator.root(Screen.Home) }
+        shot(out, "radio-menu-open", 1280, 800, failures, app)
+        container.settings.app.putBoolean("rail_expanded", false)
         stationPlaying(out, container, navigator, actions, store, failures, app)
         before?.let(container.extensions::select)
         Thread.sleep(300)
@@ -449,14 +423,14 @@ class LayoutShotsTest {
         shot(out, "station-SidePanel", 340, 700, failures) {
             EchoTheme(theme, true) { androidx.compose.material3.Surface { QueuePanel(player, SidePanelTab.Lyrics, lyrics = { error("no lyrics for a station") }, onClose = {}) } }
         }
-        if (material3) shot(out, "station-sleep", 720, 340, failures) {
+        shot(out, "station-sleep", 720, 340, failures) {
             EchoTheme(theme, true) {
                 androidx.compose.material3.Surface { androidx.compose.foundation.layout.Row { SleepChoices(null) {}; SleepChoices(44 * 60_000L) {} } }
             }
         }
-        shot(out, "station-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
+        shot(out, "station-MiniPlayer", 360, 128, failures) {
             EchoTheme(theme, true) {
-                MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                MiniStrip(player, null, false, {}, {}, {}, {}, draggable = { strip ->
                     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
                 })
             }
@@ -505,9 +479,9 @@ class LayoutShotsTest {
         }
         shot(out, "onair-SidePanel", 340, 900, failures) { withService { QueuePanel(player, SidePanelTab.Info, lyrics = {}, onClose = {}) } }
         shot(out, "onair-history-radio", 1000, 700, failures) { withService { HeardHistory(player, player.heard.items.value, actions) {} } }
-        shot(out, "onair-MiniPlayer", if (material3) 360 else 340, if (material3) 128 else 86, failures) {
+        shot(out, "onair-MiniPlayer", 360, 128, failures) {
             EchoTheme(theme, true) {
-                MiniStrip(player, theme.showsCover, null, false, {}, {}, {}, {}, draggable = { strip ->
+                MiniStrip(player, null, false, {}, {}, {}, {}, draggable = { strip ->
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { strip() }
                 })
             }
@@ -519,7 +493,7 @@ class LayoutShotsTest {
         val player = container.player ?: return
         val lines = listOf(Lyrics.Item("The lantern sways above the door", 0, 1_000), Lyrics.Item("♪", 1_000, 4_000), Lyrics.Item("And every boat comes home", 4_000, 6_000))
         val clock = LyricClock(player)
-        for (mode in listOf(ThemeMode.Light, ThemeMode.Glass)) {
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             store.setMode(mode)
             shot(out, "$mode-instrumental", 700, 300, failures) {
                 EchoTheme(store.settings.value, true) {
@@ -535,7 +509,7 @@ class LayoutShotsTest {
                 }
             }
         }
-        store.setMode(ThemeMode.Glass)
+        store.setMode(ThemeMode.Dark)
         sungWordShots(out, store, failures)
     }
 
@@ -573,7 +547,7 @@ class LayoutShotsTest {
                         scene.render(System.nanoTime() - start)
                     }
                 }
-                File(out, if (material3) "M3-$name.jpg" else "$name.jpg").writeBytes(encode(image))
+                File(out, "M3-$name.jpg").writeBytes(encode(image))
                 onWindowThread { scene.close() }
             } catch (e: InterfaceFrozen) {
                 throw e // The window thread never comes back: the scene cannot be closed.
@@ -634,7 +608,7 @@ class LayoutShotsTest {
         val lyrics = listOf("A first line, already sung", "The lantern sways above the door", "And every boat comes home once more",
             "A much longer line that has to wrap onto two lines whatever the size of the window is", "Then a short one",
             "The tide goes out, the tide comes in", "Nothing is lost, let it begin", "One more line to fill the page", "And the last one")
-            .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) + if (material3) "\n" + wordTimes(line, i * 1_000L) else "" }.joinToString("\n")
+            .mapIndexed { i, line -> "[00:%02d.00]%s".format(i, line) + "\n" + wordTimes(line, i * 1_000L)}.joinToString("\n")
         files.forEach { File(it.path.removeSuffix(".wav") + ".lrc").writeText(lyrics) }
         files.map { it.parentFile }.distinct().forEachIndexed { i, album ->
             val cover = java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB)

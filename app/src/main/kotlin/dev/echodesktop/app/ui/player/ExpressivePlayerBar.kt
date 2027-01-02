@@ -54,7 +54,7 @@ import dev.echodesktop.core.playback.PlayerUiState
 import dev.echodesktop.core.playback.RepeatMode
 import kotlin.math.roundToInt
 
-/** Player bar of the Material 3 look: the position over the whole width, then one large play button in the middle. */
+/** Player bar: the position over the whole width, then one large play button in the middle. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun ExpressivePlayerBar(

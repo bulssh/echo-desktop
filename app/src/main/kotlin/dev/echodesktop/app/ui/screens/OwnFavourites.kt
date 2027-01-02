@@ -61,9 +61,6 @@ import dev.echodesktop.app.ui.components.SectionTitle
 import dev.echodesktop.app.ui.components.Spinner
 import dev.echodesktop.app.ui.components.TrackRow
 import dev.echodesktop.app.ui.components.isStation
-import dev.echodesktop.app.ui.hover
-import dev.echodesktop.app.ui.m3.Look
-import dev.echodesktop.app.ui.selected
 import dev.echodesktop.core.library.ShelfFilter
 import kotlinx.coroutines.delay
 
@@ -137,15 +134,14 @@ fun PageSearchField(search: PageSearch, source: String, modifier: Modifier = Mod
     val colors = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
     Row(
-        modifier.widthIn(max = 720.dp).fillMaxWidth().height(if (Look.material3) 56.dp else 40.dp).clip(Corners.Pill)
+        modifier.widthIn(max = 720.dp).fillMaxWidth().height(56.dp).clip(Corners.Pill)
             .background(
-                if (Look.material3) (if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh)
-                else if (focused) colors.selected else colors.hover,
+                (if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh),
             )
-            .padding(start = if (Look.material3) 20.dp else 16.dp, end = 8.dp),
+            .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(LineIcons.Search, null, Modifier.size(if (Look.material3) 24.dp else 19.dp), tint = colors.onSurfaceVariant)
+        Icon(LineIcons.Search, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (search.query.isEmpty()) {
                 Text(tr("Search in {}", source), color = colors.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -162,7 +158,7 @@ fun PageSearchField(search: PageSearch, source: String, modifier: Modifier = Mod
             )
         }
         if (search.searching) Spinner(tag = "page-search", size = 20.dp)
-        if (search.query.isNotEmpty()) RoundButton(LineIcons.Close, tr("Clear"), size = if (Look.material3) 40.dp else 28.dp, iconSize = 18.dp) { search.query = "" }
+        if (search.query.isNotEmpty()) RoundButton(LineIcons.Close, tr("Clear"), size = 40.dp, iconSize = 18.dp) { search.query = "" }
     }
 }
 
@@ -170,7 +166,7 @@ fun PageSearchField(search: PageSearch, source: String, modifier: Modifier = Mod
 @Composable
 fun FavouritesRow(tracks: List<Track>, extensionId: String, actions: AppActions) = Column {
     SectionTitle(tr("Favourites"))
-    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(tracks, key = { _, track -> track.id }) { place, track ->
             val play = { actions.playTracks(extensionId, tracks, place, null) }
             MediaCard(track, onClick = play, actions = remember(track) { actions.actionsFor(extensionId, track) }, width = 132.dp, place = place, extensionId = extensionId, onPlay = play)
@@ -180,11 +176,10 @@ fun FavouritesRow(tracks: List<Track>, extensionId: String, actions: AppActions)
 
 /** Library of a source that has none: the favourites kept by Echo. */
 @Composable
-fun FavouritesPage(tracks: List<Track>, extensionId: String, actions: AppActions, currentTrackId: String?, header: @Composable () -> Unit) {
+fun FavouritesPage(tracks: List<Track>, extensionId: String, actions: AppActions, currentTrackId: String?) {
     val above = LocalPageHeader.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listRoom(24.dp)) {
         if (above != null) item("above") { above() }
-        item("header") { header() }
         item("title") { SectionTitle(tr("Favourites")) }
         if (tracks.isEmpty()) item("empty") {
             Text(tr("Click the heart of a title to find it here."), Modifier.padding(horizontal = PageMargin), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,14 +1,10 @@
 package dev.echodesktop.app.ui
 
-import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.screens.LibraryTabs
-import androidx.compose.ui.graphics.Brush
 import dev.echodesktop.core.telemetry.Telemetry
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -22,10 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -59,7 +52,6 @@ import dev.echodesktop.core.extensions.ExtensionCalls.getIf
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.player.SidePanelTab
 import kotlin.math.abs
@@ -103,7 +95,7 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     val playerState = container.player?.state?.collectAsState()
     val station = playerState?.value?.isStation == true
     // In Material 3 the whole panel belongs to the station, whatever the tab left open for songs.
-    val shownTab = if (station && Look.material3) SidePanelTab.Queue else panelTab.shownFor(playerState?.value?.noLyrics == true)
+    val shownTab = if (station) SidePanelTab.Queue else panelTab.shownFor(playerState?.value?.noLyrics == true)
     val currentTrackId = playerState?.value?.current?.track?.id
 
     ShowReports(container, navigator)
@@ -127,8 +119,6 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     val nowPlaying by actions.nowPlayingOpen.collectAsState()
     val theme by themeStore.settings.collectAsState()
     val settingsVersion by container.settings.app.changes.collectAsState()
-    val waveLook = remember(settingsVersion) { dev.echodesktop.app.ui.components.WaveLook.read(container.settings.app) }
-    val dynamicPlayer = remember(settingsVersion) { container.settings.app.getBoolean(KEY_DYNAMIC_PLAYER) ?: true }
     val openArtist = {
         container.player?.state?.value?.let { s ->
             // A radio has no page for its artists: the song on air is looked for instead.
@@ -141,14 +131,13 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
         }
         Unit
     }
-    LaunchedEffect(nowPlaying, showQueue, effects.visualizer) {
+    LaunchedEffect(nowPlaying, showQueue) {
         Telemetry.feature("now_playing", nowPlaying)
         Telemetry.feature("queue_panel", showQueue && !nowPlaying)
-        Telemetry.feature("visualizer", effects.visualizer)
     }
     if (nowPlaying && container.player != null) {
         NowPlaying(
-            container.player, dynamicPlayer,
+            container.player,
             lyrics = { picker -> LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics, picker) },
             fullScreen = actions.fullScreen.collectAsState().value,
             onFullScreen = { actions.fullScreen.value = it },
@@ -159,16 +148,15 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
         )
         return
     }
-    val shownTrack = playerState?.value?.shown
     val prefs = remember(settingsVersion) { UiPrefs.read(container.settings.app) }
     Box(Modifier.fillMaxSize()) {
-    WindowBackdrop(theme, shownTrack?.shownCover(), prefs.backgroundGradient)
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer))
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
             container.player?.let { p ->
-                PlayerBar(p, volume, container.audio::setVolume, onToggleQueue = { showQueue = !showQueue }, onOpenArtist = openArtist,
+                PlayerBar(p, volume, container.audio::setVolume, onOpenArtist = openArtist,
                     onOpenNowPlaying = { actions.nowPlayingOpen.value = true },
                     onMiniPlayer = { actions.miniPlayerOpen.value = !actions.miniPlayerOpen.value },
                     onDownload = playerState?.value?.current?.takeIf { it.extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID }?.let { item ->
@@ -187,7 +175,7 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
         // Very narrow windows: the sidebar becomes a drawer opened from the top bar's menu button.
         // Material 3 keeps the names out of the way until asked; without room for them they open over the page.
         val canExpand = maxWidth >= 1000.dp
-        val compactSidebar = if (Look.material3) !(canExpand && remember(settingsVersion) { container.settings.app.getBoolean(KEY_RAIL_EXPANDED) ?: false }) else !canExpand
+        val compactSidebar = !(canExpand && remember(settingsVersion) { container.settings.app.getBoolean(KEY_RAIL_EXPANDED) ?: false })
         val queueOverlay = maxWidth < 1180.dp
         val sidebarDrawer = maxWidth < SIDEBAR_DRAWER_WIDTH
         var drawerOpen by remember { mutableStateOf(false) }
@@ -206,15 +194,6 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
                 },
                 modifier = sidebarModifier, compact = compact, spinning = playerState?.value?.current != null && enginePaused == false,
                 playlists = sidebarPlaylists, developerMode = prefs.developerMode,
-                waveform = if (effects.visualizer && container.player != null && playerState?.value?.current != null) {
-                    {
-                        dev.echodesktop.app.ui.components.Waveform(
-                            container.player::level, playing = enginePaused == false, color = LocalAccent.current,
-                            modifier = Modifier.fillMaxWidth().height(34.dp), bars = 48, look = waveLook,
-                            cover = if (waveLook.colors == dev.echodesktop.app.ui.components.WaveColors.Cover) playerState.value.current?.track?.cover else null,
-                        )
-                    }
-                } else null,
                 onOpenPlaylist = { p -> current?.let { navigator.open(Screen.Media(it.id, p)) } },
                 playlistMenu = { p -> current?.let { ext -> actions.playlistMenu(ext.id, p) { sidebarReload++ } }.orEmpty() },
                 favourites = ownFavourites,
@@ -254,7 +233,7 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 val signedIn by container.users.currentUsers.collectAsState(emptyMap())
                 TopBar(
-                    navigator, current, onRefresh = actions::refresh,
+                    navigator, current,
                     onMenu = if (sidebarDrawer) ({ drawerOpen = true }) else null,
                     status = {
                         if (prefs.resourceMonitor) {
@@ -272,7 +251,7 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
                     NotificationBell()
                     AccountBadge(container, current, navigator)
                 }
-                Box(Modifier.weight(1f).then(if (Look.material3) pagePane(start = if (sidebarDrawer) 12.dp else 0.dp) else Modifier)) {
+                Box(Modifier.weight(1f).then(pagePane(start = if (sidebarDrawer) 12.dp else 0.dp))) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         LocalUiPrefs provides prefs,
                         dev.echodesktop.app.ui.components.LocalAvailability provides availability,
@@ -291,13 +270,8 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
                                 } else {
                                     val forward = targetState.second >= initialState.second
                                     val dir = if (forward) 1 else -1
-                                    if (Look.material3) {
-                                        return@AnimatedContent (slideInHorizontally(Springs.offset()) { w -> dir * w / 12 } + fadeIn(Springs.effectsF()))
-                                            .togetherWith(androidx.compose.animation.slideOutHorizontally(Springs.offset()) { w -> -dir * w / 24 } + fadeOut(Springs.effectsF()))
-                                    }
-                                    // Short and decelerating: the new page is there at once and settles in place.
-                                    (slideInHorizontally(tween(170, easing = LinearOutSlowInEasing)) { w -> dir * w / 28 } + fadeIn(tween(120)))
-                                        .togetherWith(fadeOut(tween(70)))
+                                    return@AnimatedContent (slideInHorizontally(Springs.offset()) { w -> dir * w / 12 } + fadeIn(Springs.effectsF()))
+                                        .togetherWith(androidx.compose.animation.slideOutHorizontally(Springs.offset()) { w -> -dir * w / 24 } + fadeOut(Springs.effectsF()))
                                 }
                             },
                             contentKey = { it.first },
@@ -311,14 +285,13 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
                 }
             }
             if (showQueue && container.player != null && !queueOverlay) {
-                Box(Modifier.width(340.dp).fillMaxHeight().then(if (Look.material3) Modifier.padding(top = 12.dp).then(pagePane()) else Modifier)) {
+                Box(Modifier.width(340.dp).fillMaxHeight().padding(top = 12.dp).then(pagePane())) {
                     QueuePanel(container.player, panelTab, { panelTab = it }, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
                 }
             }
         }
-        StyleOffer(container.settings.app, { actions.restart() }, Modifier.align(Alignment.TopCenter).padding(top = 66.dp))
         NotificationToast(Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 20.dp))
-        if ((sidebarDrawer || Look.material3 && !canExpand) && drawerOpen) {
+        if ((sidebarDrawer || !canExpand) && drawerOpen) {
             // Drawer over the page; a click beside it (or opening a page) closes it.
             Box(
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -326,15 +299,13 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
             )
             // Opaque, so the page does not show through the drawer.
             sidebar(false, Modifier.align(Alignment.TopStart).then(
-                if (Look.material3) Modifier.clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                else Modifier.shadow(18.dp).background(MaterialTheme.colorScheme.surface),
+                Modifier.clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ))
         }
         if (showQueue && container.player != null && queueOverlay) {
             Box(
                 Modifier.align(Alignment.TopEnd).width(340.dp.coerceAtMost(maxWidth * 0.9f)).fillMaxHeight().then(
-                        if (Look.material3) pagePane().border(1.dp, MaterialTheme.colorScheme.outlineVariant, PageShape)
-                        else Modifier.shadow(18.dp).background(MaterialTheme.colorScheme.surface),
+                        pagePane().border(1.dp, MaterialTheme.colorScheme.outlineVariant, PageShape),
                     ),
             ) {
                 QueuePanel(container.player, panelTab, { panelTab = it }, lyrics = { LyricsView(container.player, lyricsList, localLyricsAudio, keepLyrics) }, onClose = { showQueue = false })
@@ -345,24 +316,12 @@ private fun MainWindow(container: AppContainer, navigator: Navigator, actions: A
     }
 }
 
-/** Rounded pane of the Material 3 look, on the colour of the window. */
+/** Rounded pane, on the colour of the window. */
 @Composable
 private fun pagePane(start: androidx.compose.ui.unit.Dp = 0.dp): Modifier =
     Modifier.padding(start = start, end = 12.dp).clip(PageShape).background(MaterialTheme.colorScheme.surface)
 
 private const val KEY_RAIL_EXPANDED = "rail_expanded"
-
-/** Behind the whole window: the blurred cover, or the plain background of the dark theme with a light sheen at the top. */
-@Composable
-private fun WindowBackdrop(theme: ThemeSettings, cover: dev.brahmkshatriya.echo.common.models.ImageHolder?, gradient: Boolean) {
-    if (theme.showsCover) return CoverBackdrop(cover, gradient)
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.fillMaxSize().background(colors.background).then(
-            if (gradient) Modifier.background(Brush.verticalGradient(listOf(colors.pane, Color.Transparent), endY = 700f)) else Modifier,
-        ),
-    )
-}
 
 @Composable
 private fun Content(
@@ -376,10 +335,9 @@ private fun Content(
     currentTrackId: String?,
 ) {
     val newPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { { actions.dialog.value = DialogRequest.CreatePlaylist(it.id) } }
-    if (Look.material3) return LibraryTabs(navigator, screen, newPlaylist) {
+    LibraryTabs(navigator, screen, newPlaylist) {
         Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }
     }
-    Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }
 }
 
 @Composable

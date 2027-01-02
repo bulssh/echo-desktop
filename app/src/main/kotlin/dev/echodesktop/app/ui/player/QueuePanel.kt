@@ -7,7 +7,6 @@ import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.ui.components.ChoiceGap
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -56,11 +55,11 @@ enum class SidePanelTab {
 fun QueuePanel(player: PlayerController, tab: SidePanelTab = SidePanelTab.Queue, onTab: (SidePanelTab) -> Unit = {}, lyrics: @Composable () -> Unit, onClose: () -> Unit) {
     val state = player.state.collectAsState().value
     val shown = tab.shownFor(state.noLyrics)
-    val stationLook = state.isStation && Look.material3
+    val stationLook = state.isStation
     Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Long words of some languages: the tabs scroll rather than push the close button out.
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) ChoiceGap else 2.dp)) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                 if (stationLook) StationTabs(player)
                 else SidePanelTab.offered(state.noLyrics).forEach { t -> ChoiceChip(selected = shown == t, onClick = { onTab(t) }, label = { Text(tr(t.name), maxLines = 1) }) }
             }
@@ -153,8 +152,8 @@ private fun SleepTimer(player: PlayerController) {
         style = MaterialTheme.typography.bodySmall,
     )
     androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(if (Look.material3) 8.dp else 0.dp),
-        itemVerticalAlignment = if (Look.material3) Alignment.CenterVertically else Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         ChoiceChip(selected = endsAt == null && !state.sleepAtEndOfTrack, onClick = { player.setSleepTimer(null) }, label = { Text(tr("Off")) })
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->

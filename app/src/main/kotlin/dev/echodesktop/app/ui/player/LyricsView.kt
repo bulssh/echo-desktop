@@ -3,10 +3,8 @@ package dev.echodesktop.app.ui.player
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.listeningAllowed
 import dev.echodesktop.app.ui.components.CalmAnimations
-import dev.echodesktop.app.ui.components.animateFloatCalmly
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.selected
-import dev.echodesktop.app.ui.components.cachedTextBlur
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.Corners
 import dev.echodesktop.core.telemetry.Telemetry
@@ -18,10 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,7 +36,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,8 +60,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -77,11 +69,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.brahmkshatriya.echo.common.Extension
@@ -92,7 +82,6 @@ import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.core.lyrics.FoundLyrics
 import dev.echodesktop.core.lyrics.LrcFiles
 import dev.echodesktop.core.lyrics.LyricBreaks
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.lyrics.LyricsFetcher
 import dev.echodesktop.app.WordServices
 import dev.echodesktop.app.energy.EnergySaver
@@ -110,7 +99,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.math.abs
 
 /** Index of the line being sung at [positionMs], or -1. */
 fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
@@ -121,31 +109,8 @@ fun currentLine(lines: List<Lyrics.Item>, positionMs: Long): Int =
 internal fun currentSong(player: PlayerController) =
     remember(player) { player.state.map { it.current?.uid }.distinctUntilChanged() }.collectAsState(player.state.value.current?.uid)
 
-/** How a lyric line looks at some distance from the one being sung. */
-data class LineLook(val alpha: Float, val blurDp: Float, val scale: Float)
-
-/** Lines of the full player: none is blurred, the next ones fade away and the sung ones step back. */
-fun openLineLook(distance: Int?, focus: Boolean): LineLook = when {
-    distance == null -> LineLook(0.85f, 0f, 1f)
-    distance == 0 -> LineLook(1f, 0f, 1f)
-    !focus -> LineLook(0.6f, 0f, 1f)
-    distance < 0 -> LineLook(if (distance == -1) 0.34f else 0.2f, 0f, 1f)
-    else -> LineLook((0.62f - 0.11f * (distance - 1)).coerceAtLeast(0.1f), 0f, 1f)
-}
-
 /** Where lyrics are shown: the side panel, the full-screen lyrics or, in the open, the full player. */
 private enum class LyricsPlace { Panel, FullScreen, Open }
-
-/** Look at [distance] lines from the sung one (null: plain or browsed lyrics), in the side panel and the full-screen lyrics. */
-fun lineLook(distance: Int?, focus: Boolean): LineLook = when {
-    distance == null -> LineLook(0.85f, 0f, 1f)
-    distance == 0 -> LineLook(1f, 0f, 1f)
-    else -> {
-        val d = abs(distance)
-        val alpha = (0.5f - 0.07f * (d - 1)).coerceAtLeast(0.22f)
-        LineLook(if (focus) alpha else 0.6f, if (focus) minOf(d, 4) * 0.9f else 0f, 0.94f)
-    }
-}
 
 /** The position is reported in 200 ms steps: light the next line a little early so it never lags the voice. */
 internal const val LEAD_MS = 150L
@@ -209,7 +174,7 @@ private object LyricsMemory {
 /** Lyrics of the current track as they load: [lines] stays null while [loading] or when none were found. */
 class TrackLyrics(
     val lines: List<Lyrics.Item>?, val loading: Boolean, val source: String?,
-    /** Times of the words of each line: those of the source, or likely ones ([WordTimes]). Material 3 look only. */
+    /** Times of the words of each line: those of the source, or likely ones ([WordTimes]). */
     val words: List<List<Lyrics.Item>>? = null,
 )
 
@@ -277,8 +242,7 @@ fun rememberTrackLyrics(
         loading = false
         if (found == null) return@LaunchedEffect
         suspend fun hear(lyrics: FoundLyrics) {
-            // The Light look has no use for the times of the words, only for those of the lines.
-            if (lyrics.words != null || (lyrics.timed && !Look.material3)) return
+            if (lyrics.words != null) return
             val heard = WordServices.heard ?: return
             val file = audio?.let { HeardWords.Song.of(it) }
             fun show(placed: FoundLyrics) {
@@ -299,7 +263,7 @@ fun rememberTrackLyrics(
         // The lines are on screen: the right ones when they are for another song, and the times of the words, may follow
         // from someone else. Never for lyrics that are on this computer or that were chosen by hand.
         val better = if (saved != null || chosen != null) null else LyricsMemory.improve(item.extensionId, item.track.id) {
-            LyricsFetcher.improve(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration, withWords = Look.material3)
+            LyricsFetcher.improve(found, LyricsFetcher.preferred(sources), WordServices.all, item.extensionId, track, duration, withWords = true)
         }
         if (better?.isReliable(video) == false) {
             // Those on screen are for another song, and the right ones have no times.
@@ -326,11 +290,11 @@ fun rememberTrackLyrics(
         if (EnergySaver.active) return@LaunchedEffect
         val file = withContext(Dispatchers.IO) { runCatching { localAudio(next.extensionId, next.track.id) }.getOrNull()?.takeIf { it.isFile } } ?: return@LaunchedEffect
         val text = withContext(Dispatchers.IO) { LrcFiles.load(file, "") }?.checked(next.track.duration) ?: return@LaunchedEffect
-        if (text.words == null && (Look.material3 || !text.timed)) heard.follow(HeardWords.Song.of(file), text, next.track.duration).collect()
+        if (text.words == null) heard.follow(HeardWords.Song.of(file), text, next.track.duration).collect()
     }
     val length = track?.duration?.takeIf { it > 0 } ?: player.engineState.value.durationMs
     val song = remember(lines, words, length) { lines?.let { LyricBreaks.mark(it, words, length) } }
-    return TrackLyrics(song?.lines, loading, source, song?.words.takeIf { Look.material3 })
+    return TrackLyrics(song?.lines, loading, source, song?.words)
 }
 
 @Composable
@@ -408,7 +372,7 @@ fun LyricsView(
                     if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { fullScreen = false; true } else false
                 },
             ) {
-                PlayerBackdrop(track.shownCover(), dynamicColors = true)
+                PlayerBackdrop()
                 BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
                     val coverSize = (maxHeight * 0.42f).coerceIn(140.dp, 380.dp)
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
@@ -528,26 +492,15 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, wor
                     val ink = MaterialTheme.colorScheme.onSurface
                     val light = lyricLight()
                     return@itemsIndexed LyricBreakLine(
-                        line, if (current >= 0) i - current else null, clock, size, start = if (Look.material3 || place == LyricsPlace.Panel) 12.dp else 8.dp,
-                        waiting = if (Look.material3) light.waiting else ink.copy(alpha = 0.35f), lit = if (Look.material3) light.sung else ink,
+                        line, if (current >= 0) i - current else null, clock, size, start = 12.dp,
+                        waiting = light.waiting, lit = light.sung,
                         Modifier.edgeFade(fade), onClick = { player.seekTo(line.startTime); follow = true },
                     )
                 }
-                if (Look.material3) {
-                    val size = when (place) { LyricsPlace.Panel -> 17f; LyricsPlace.FullScreen -> 28f; LyricsPlace.Open -> openSize * 0.72f }
-                    return@itemsIndexed ExpressiveLyricLine(
-                        line.text, words?.getOrNull(i).orEmpty(), clock, if (timed && current >= 0) i - current else null, focus = follow, timed, size,
-                        Modifier.edgeFade(fade), if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
-                    )
-                }
-                LyricLine(
-                    line.text,
-                    fade = fade,
-                    distance = if (timed && current >= 0) i - current else null,
-                    focus = follow,
-                    place = place,
-                    openSize = openSize,
-                    onClick = if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
+                val size = when (place) { LyricsPlace.Panel -> 17f; LyricsPlace.FullScreen -> 28f; LyricsPlace.Open -> openSize * 0.72f }
+                ExpressiveLyricLine(
+                    line.text, words?.getOrNull(i).orEmpty(), clock, if (timed && current >= 0) i - current else null, focus = follow, timed, size,
+                    Modifier.edgeFade(fade), if (line.startTime >= 0) ({ player.seekTo(line.startTime); follow = true }) else null,
                 )
             }
         }
@@ -562,42 +515,6 @@ private fun SyncedLyrics(player: PlayerController, lines: List<Lyrics.Item>, wor
             }
         }
     }
-}
-
-@Composable
-private fun LyricLine(text: String, fade: EdgeFade?, distance: Int?, focus: Boolean, place: LyricsPlace, openSize: Float, onClick: (() -> Unit)?) {
-    val large = place != LyricsPlace.Panel
-    val look = if (place == LyricsPlace.Open) openLineLook(distance, focus) else lineLook(distance, focus)
-    val hover = remember { MutableInteractionSource() }
-    val hovered by hover.collectIsHoveredAsState()
-    val spec = tween<Float>(450, easing = FastOutSlowInEasing)
-    val alpha by animateFloatCalmly(if (hovered && onClick != null) maxOf(look.alpha, 0.9f) else look.alpha, spec)
-    val blur by animateFloatCalmly(if (hovered) 0f else look.blurDp * (if (large) 1.4f else 1f), spec)
-    val scale by animateFloatCalmly(look.scale, spec)
-    val density = LocalDensity.current
-    val ink = MaterialTheme.colorScheme.onSurface
-    // The fade is applied by the drawing itself (text colour, or the alpha of the blurred
-    // bitmap), not by a layer alpha: a layer alpha renders every line offscreen on every frame
-    // of the window, which made the open lyrics panel cost ~15 points of a core.
-    val sharp = { with(density) { blur.dp.toPx() } < 0.5f }
-    BasicText(
-        text.ifBlank { "♪" },
-        modifier = Modifier.fillMaxWidth().edgeFade(fade)
-            .then(if (onClick != null) Modifier.clickable(interactionSource = hover, indication = null, onClick = onClick) else Modifier)
-            .padding(horizontal = if (large) 8.dp else 12.dp, vertical = if (large) 12.dp else 8.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                transformOrigin = TransformOrigin(0f, 0.5f)
-            }
-            .cachedTextBlur(blur.dp, text, ink, alpha = { alpha }),
-        style = LocalTextStyle.current.merge(
-            fontSize = when (place) { LyricsPlace.Panel -> 20.sp; LyricsPlace.FullScreen -> 34.sp; LyricsPlace.Open -> openSize.sp },
-            lineHeight = when (place) { LyricsPlace.Panel -> 26.sp; LyricsPlace.FullScreen -> 42.sp; LyricsPlace.Open -> (openSize * 1.22f).sp },
-            fontWeight = FontWeight.Bold,
-        ),
-        color = { ink.copy(alpha = if (sharp()) alpha else 1f) },
-    )
 }
 
 /** Where the lyrics list sits in the window, for [edgeFade]. */

@@ -159,20 +159,17 @@ val startupClasses = tasks.register("startupClasses") {
         // Not in the output of Gradle: nothing reads that pipe in its background process, and once it is
         // full the application waits for ever on its next line.
         val output = list.resolveSibling("startup-training.log")
-        // Each look has its own components: without a run of its own, their classes would be read from the jars.
-        val lines = listOf("light", "material3").flatMap { style ->
-            list.delete()
-            val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
-                environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true -Decho.style=$style"
-            }.redirectErrorStream(true).redirectOutput(output).start()
-            if (!run.waitFor(3, TimeUnit.MINUTES)) {
-                run.destroyForcibly()
-                error("the training run did not quit ($style)\n" + output.readLines().takeLast(40).joinToString("\n"))
-            }
-            // Those with a source come from extensions, loaded from files of this machine. The numbers belong to one
-            // run, and only serve the classes with a source.
-            list.readLines().filterNot { " source: " in it }.map { it.replace(CLASS_NUMBER, "") }
-        }.distinct()
+        list.delete()
+        val run = ProcessBuilder(root.resolve("Echo Desktop.exe").path).apply {
+            environment()["JAVA_TOOL_OPTIONS"] = "\"-XX:DumpLoadedClassList=${list.path}\" -Decho.training=true"
+        }.redirectErrorStream(true).redirectOutput(output).start()
+        if (!run.waitFor(3, TimeUnit.MINUTES)) {
+            run.destroyForcibly()
+            error("the training run did not quit\n" + output.readLines().takeLast(40).joinToString("\n"))
+        }
+        // Those with a source come from extensions, loaded from files of this machine. The numbers belong to one
+        // run, and only serve the classes with a source.
+        val lines = list.readLines().filterNot { " source: " in it }.map { it.replace(CLASS_NUMBER, "") }.distinct()
         check(lines.size > 5_000) { "only ${lines.size} classes listed" }
         root.resolve("app/startup.classes").writeText(lines.joinToString("\n", postfix = "\n"))
         logger.lifecycle("{} lines in the list of start-up classes", lines.size)
@@ -192,7 +189,6 @@ tasks.withType<org.jetbrains.compose.reload.gradle.ComposeHotRun>().configureEac
 
 // Layout pictures at many window sizes (LayoutShotsTest): only when -Pecho.layoutShots=<folder> is given.
 tasks.test {
-    providers.gradleProperty("echo.style").orNull?.let { systemProperty("echo.style", it) }
     providers.gradleProperty("echo.layoutShots").orNull?.let { dir ->
         systemProperty("echo.layoutShots", rootProject.file(dir).absolutePath)
         outputs.upToDateWhen { false }

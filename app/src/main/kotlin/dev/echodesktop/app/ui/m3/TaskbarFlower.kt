@@ -11,7 +11,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Taskbar icon of the Material 3 look: in the colour of the player, with a triangle that becomes a note while music plays. */
+/** Taskbar icon: in the colour of the player, with a triangle that becomes a note while music plays. */
 internal object TaskbarFlower {
     private const val MORPH_FRAMES = 6
     private const val MORPH_TICK_MS = 40L
@@ -78,28 +78,22 @@ internal object TaskbarFlower {
         return with(colours.petals) { "%s%03d-%03d-%03d.ico".format(PLAYER_PREFIX, near(red), near(green), near(blue)) }
     }
 
-    /** The shortcuts of the installed Echo show the icon chosen, or the one of the look in use. */
+    /** The shortcuts of the installed Echo show the icon chosen, or the one that follows the player. */
     @Synchronized
     fun updateShortcuts(folder: File) {
         val launcher = ProtocolRegistration.launcher() ?: return
         val chosen = ChosenIcon.state.value
-        // The icon of the program itself is the one of the other look.
         val colours = player
         val wanted = chosen?.file ?: when {
-            !Look.material3 -> null
             colours != null -> fileOf(colours)
             // At the start, before the player: as Echo was left.
             else -> folder.list { _, name -> name.startsWith(PLAYER_PREFIX) }?.firstOrNull() ?: ICON
         }
         // Another name for each picture: Windows keeps the one of a file it already knows.
         val others = folder.listFiles { f -> ICONS.matches(f.name) && f.name != wanted }.orEmpty()
-        if (wanted != null) {
-            val icon = File(folder, wanted)
-            if (!icon.isFile) icon.writeBytes(FlowerArt.iconFile { chosen?.picture(it) ?: FlowerArt.frame(it, 0f, colours ?: FlowerColours.Echo) })
-            WindowsShortcuts.setIcon(launcher, icon, use = true)
-        } else {
-            others.forEach { WindowsShortcuts.setIcon(launcher, it, use = false) }
-        }
+        val icon = File(folder, wanted)
+        if (!icon.isFile) icon.writeBytes(FlowerArt.iconFile { chosen?.picture(it) ?: FlowerArt.frame(it, 0f, colours ?: FlowerColours.Echo) })
+        WindowsShortcuts.setIcon(launcher, icon, use = true)
         others.forEach { it.delete() }
     }
 }

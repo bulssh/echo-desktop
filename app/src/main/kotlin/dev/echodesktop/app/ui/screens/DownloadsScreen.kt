@@ -4,7 +4,6 @@ import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.ui.listRoom
 import dev.echodesktop.app.platform.openFolder
 import dev.echodesktop.app.ui.components.shownCover
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.pane
 import dev.echodesktop.app.ui.selected
@@ -99,8 +98,8 @@ fun DownloadsScreen(container: AppContainer, onShowOffline: () -> Unit = {}) {
     val chosen = selected.intersect(existing)
     val target = chosen.ifEmpty { existing }
     val dm = container.downloads
-    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin, vertical = if (Look.material3) 12.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> if (!Look.material3) PageTitle(tr("Downloads"), narrow) }) {
+    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow ->  }) {
             SecondaryButton(onClick = onShowOffline) { Text(tr("Available offline"), maxLines = 1) }
             SecondaryButton(onClick = { openFolder(container.paths.downloads) }) { Text(tr("Open folder"), maxLines = 1) }
             SecondaryButton(onClick = { dm.clearFinished() }) { Text(tr("Clear finished"), maxLines = 1) }
@@ -185,8 +184,8 @@ fun OfflineScreen(container: AppContainer, actions: dev.echodesktop.app.ui.AppAc
         val index = pairs.indexOfFirst { it.first == start }.coerceAtLeast(0)
         actions.playTracks(dev.echodesktop.app.builtin.OfflineExtension.ID, pairs.map { it.second }, index, null, shuffle)
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin, vertical = if (Look.material3) 12.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow -> if (!Look.material3) PageTitle(tr("Available offline"), narrow) }) {
+    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        dev.echodesktop.app.ui.components.AdaptiveHeader(lead = { narrow ->  }) {
             SecondaryButton(onClick = onShowDownloads) {
                 Text(if (active > 0) tr("Downloads in progress ({})", active.toString()) else tr("Downloads"), maxLines = 1)
             }

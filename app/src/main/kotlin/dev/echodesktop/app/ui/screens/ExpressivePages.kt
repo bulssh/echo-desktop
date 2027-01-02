@@ -59,7 +59,7 @@ import dev.echodesktop.app.ui.m3.Shapes3
 import dev.echodesktop.app.ui.m3.buttonPadding
 import dev.echodesktop.core.playback.PlayerController
 
-// Parts of pages that only the Material 3 look has.
+// Parts of pages shared by several screens.
 
 /** Large block at the top of the home page: the queue, where it was left. */
 @Composable

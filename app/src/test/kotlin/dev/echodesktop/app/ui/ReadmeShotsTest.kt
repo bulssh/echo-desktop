@@ -9,7 +9,6 @@ import dev.echodesktop.app.AppContainer
 import dev.echodesktop.app.builtin.OfflineExtension
 import dev.echodesktop.app.i18n.I18n
 import dev.echodesktop.app.telemetry.AppTelemetry
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.AppPaths
 import dev.echodesktop.core.security.KeyFileCipher
 import kotlinx.coroutines.runBlocking
@@ -41,7 +40,7 @@ import kotlin.math.sin
  * Pictures of the README (docs/screenshots): the real interface in French, playing a library whose
  * artists, titles, lyrics and covers are all invented and generated here.
  * Run with `./gradlew :app:test --tests '*ReadmeShotsTest*' -Pecho.readmeShots=<folder>` (needs libmpv
- * and an audio output); skipped in the normal test run. `-Pecho.style=material3` draws the other look.
+ * and an audio output); skipped in the normal test run.
  */
 @EnabledIfSystemProperty(named = "echo.readmeShots", matches = ".+")
 class ReadmeShotsTest {
@@ -73,7 +72,7 @@ class ReadmeShotsTest {
     @Test
     fun renderReadmePictures() {
         val out = File(System.getProperty("echo.readmeShots")).apply { mkdirs() }
-        val prefix = if (Look.material3) "Material3-" else ""
+        val prefix = "Material3-"
         val root = Files.createTempDirectory("echo-readme").toFile()
         val music = File(root, "Musique").apply { mkdirs() }
         val paths = AppPaths(File(root, "data"), music).create()
@@ -84,7 +83,6 @@ class ReadmeShotsTest {
         container.settings.app.putString(dev.echodesktop.app.i18n.KEY_LANGUAGE, "fr")
         I18n.select("fr")
         container.start(addExtensions = false)
-        container.audio.setEffects(container.audio.effects.value.copy(visualizer = true))
         Thread.sleep(4_000)
         container.extensions.select(container.extensions.music.value.first { it.id == OfflineExtension.ID })
         val offline = container.builtins.offline.value as OfflineExtension
@@ -119,7 +117,7 @@ class ReadmeShotsTest {
         }
         fun open(screen: Screen) = Snapshot.withMutableSnapshot { navigator.root(screen) }
 
-        if (Look.material3) shot("Accueil") // The logo opens once, at launch: the next picture shows it at rest.
+        shot("Accueil")// The logo opens once, at launch: the next picture shows it at rest.
         shot("Accueil")
         open(Screen.Media(OfflineExtension.ID, checkNotNull(tracks.first().album)))
         shot("Album")
@@ -128,7 +126,7 @@ class ReadmeShotsTest {
         open(Screen.Home)
         theme.setMode(ThemeMode.Light)
         shot("Theme-clair")
-        theme.setMode(ThemeMode.Glass)
+        theme.setMode(ThemeMode.Dark)
         actions.nowPlayingOpen.value = true
         shot("Paroles")
         container.close()

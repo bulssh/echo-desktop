@@ -126,8 +126,6 @@ internal class SplashCanvas private constructor(private val window: Pointer, pri
         fun line(points: List<Offset>, colour: Int, width: Float) = pen(colour, width) { plus.GdipDrawPolygon(on, it, flat(points), points.size) }
         fun disc(x: Float, y: Float, r: Float, colour: Int) = brush(colour) { plus.GdipFillEllipse(on, it, x - r, y - r, 2 * r, 2 * r) }
         fun ring(x: Float, y: Float, r: Float, colour: Int, width: Float) = pen(colour, width) { plus.GdipDrawEllipse(on, it, x - r, y - r, 2 * r, 2 * r) }
-        fun arc(x: Float, y: Float, r: Float, from: Float, sweep: Float, colour: Int, width: Float) =
-            pen(colour, width) { plus.GdipDrawArc(on, it, x - r, y - r, 2 * r, 2 * r, from, sweep) }
         fun slice(x: Float, y: Float, r: Float, from: Float, sweep: Float, colour: Int) =
             brush(colour) { plus.GdipFillPie(on, it, x - r, y - r, 2 * r, 2 * r, from, sweep) }
 
@@ -199,7 +197,6 @@ internal class SplashCanvas private constructor(private val window: Pointer, pri
         fun GdipDrawPolygon(graphics: Pointer, pen: Pointer, points: FloatArray, count: Int): Int
         fun GdipFillEllipse(graphics: Pointer, brush: Pointer, x: Float, y: Float, width: Float, height: Float): Int
         fun GdipDrawEllipse(graphics: Pointer, pen: Pointer, x: Float, y: Float, width: Float, height: Float): Int
-        fun GdipDrawArc(graphics: Pointer, pen: Pointer, x: Float, y: Float, width: Float, height: Float, from: Float, sweep: Float): Int
         fun GdipFillPie(graphics: Pointer, brush: Pointer, x: Float, y: Float, width: Float, height: Float, from: Float, sweep: Float): Int
         fun GdipDrawImageRectI(graphics: Pointer, image: Pointer, x: Int, y: Int, width: Int, height: Int): Int
         fun GdipDrawImageRectRectI(

@@ -64,7 +64,7 @@ val desktopOnly = listOf(
     "platform/**", "web/JcefWebView.kt", "telemetry/**", "monitor/**", "builtin/LibraryWatcher.kt",
     "AppInfo.kt", "Main.kt", "Startup*.kt", "Splash*.kt", "SingleInstance.kt", "CpuWatch.kt", "LaunchHandler.kt",
     "ui/App.kt", "ui/FileDrop.kt", "ui/ScreenFit.kt", "ui/TaskbarControls.kt", "ui/WholeScreen.kt", "ui/WindowsScreen.kt", "ui/WindowsTitleBar.kt",
-    "ui/components/ContextMenu.kt", "ui/components/ResourceMonitor.kt", "ui/components/VinylPictures.kt",
+    "ui/components/ContextMenu.kt", "ui/components/ResourceMonitor.kt",
     "ui/m3/FlowerPictures.kt", "ui/m3/TaskbarFlower.kt", "ui/player/MiniPlayer.kt", "ui/player/MiniPlayerWindows.kt",
     "ui/player/ExpressiveMiniStrip.kt", "ui/player/QueueList.kt", "ui/player/MiniVolume.kt", "ui/screens/Diagnostics*.kt",
 )
@@ -78,7 +78,7 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
     into(layout.buildDirectory.dir("shared/kotlin"))
 }
 val sharedResources = tasks.register<Sync>("sharedResources") {
-    from(desktop.resolve("app/src/main/resources")) { exclude("logback.xml", "echo.png") }
+    from(desktop.resolve("app/src/main/resources")) { exclude("logback.xml") }
     // Recognizes the sounds of a voice, for the phones that listen to songs (voice/SongListening.kt).
     from(desktop.resolve("app/resources/common/voice/sounds.int8.onnx")) { into("voice") }
     into(layout.buildDirectory.dir("shared/resources"))

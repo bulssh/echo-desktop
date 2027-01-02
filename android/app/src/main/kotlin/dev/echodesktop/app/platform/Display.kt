@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.echodesktop.app.EchoApplication
 import dev.echodesktop.app.playback.Media3Engine
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.playback.PlayerController
 import java.io.File
 import kotlin.math.roundToInt

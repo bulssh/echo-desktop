@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.scale
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.hover
-import dev.echodesktop.app.ui.Corners
-import dev.echodesktop.app.ui.TextSize
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ContextMenuRepresentation
 import androidx.compose.foundation.ContextMenuState
@@ -29,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,45 +74,20 @@ class EchoContextMenu : ContextMenuRepresentation {
             properties = PopupProperties(focusable = true),
         ) {
             val colors = MaterialTheme.colorScheme
-            val shape = if (Look.material3) RoundedCornerShape(24.dp) else Corners.Pane
+            val shape = RoundedCornerShape(24.dp)
             Column(
                 Modifier.width(IntrinsicSize.Max).widthIn(min = 210.dp, max = 320.dp).shadow(14.dp, shape).clip(shape)
                     .background(colors.surfaceContainer).padding(6.dp),
             ) {
                 items().forEach { item ->
-                    if (item.label.isEmpty() && Look.material3) {
+                    if (item.label.isEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                    } else if (item.label.isEmpty()) {
-                        HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.outlineVariant)
-                    } else if (Look.material3) {
-                        ExpressiveMenuRow(item) { close(); item.onClick() }
                     } else {
-                        MenuRow(item) { close(); item.onClick() }
+                        ExpressiveMenuRow(item) { close(); item.onClick() }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MenuRow(item: ContextMenuItem, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val icon = (item as? IconMenuItem)?.icon
-    val tint = if ((item as? IconMenuItem)?.destructive == true) colors.error else colors.onSurface
-    Row(
-        Modifier.fillMaxWidth().clip(Corners.Item)
-            .background(if (hovered) colors.hover else Color.Transparent)
-            .hoverable(interaction).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        Box(Modifier.size(17.dp), contentAlignment = Alignment.Center) {
-            if (icon != null) Icon(icon, null, Modifier.size(17.dp), tint = tint)
-        }
-        Text(menuLabel(item.label, (item as? IconMenuItem)?.liveLabel), fontSize = TextSize.Body, color = tint, maxLines = 1)
     }
 }
 

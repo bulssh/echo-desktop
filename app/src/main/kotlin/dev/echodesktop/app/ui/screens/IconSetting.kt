@@ -38,16 +38,13 @@ import dev.echodesktop.app.platform.chooseOwnIcon
 import dev.echodesktop.app.platform.iconChoice
 import dev.echodesktop.app.platform.ownIcon
 import dev.echodesktop.app.platform.pickFile
-import dev.echodesktop.app.ui.ThemeSettings
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.Labeled
 import dev.echodesktop.app.ui.components.SecondaryButton
-import dev.echodesktop.app.ui.components.VinylArt
 import dev.echodesktop.app.ui.m3.FlowerArt
 import dev.echodesktop.app.ui.m3.FlowerColours
 import dev.echodesktop.app.ui.m3.IconChoice
 import dev.echodesktop.app.ui.m3.IconShade
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.m3.Springs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,8 +83,7 @@ internal fun IconSetting(container: AppContainer) {
 @Composable
 private fun LookIcon() {
     val colors = MaterialTheme.colorScheme
-    if (Look.material3) FlowerArt.Draw(Modifier.fillMaxSize(), FlowerColours(colors.primaryContainer, colors.onPrimaryContainer), 0f)
-    else VinylArt.Draw(Modifier.fillMaxSize(), 0f, ThemeSettings.DEFAULT_ACCENT)
+    FlowerArt.Draw(Modifier.fillMaxSize(), FlowerColours(colors.primaryContainer, colors.onPrimaryContainer), 0f)
 }
 
 @Composable

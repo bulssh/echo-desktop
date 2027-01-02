@@ -20,7 +20,6 @@ import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.PageMargin
 import dev.echodesktop.app.ui.components.MediaCard
 import dev.echodesktop.app.ui.components.SectionTitle
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.library.Pin
 
 /** What can be shown now of the things pinned to the home page: those of an extension that is there. */
@@ -35,7 +34,7 @@ internal fun rememberPins(actions: AppActions): List<Pin> {
 @Composable
 internal fun PinnedRow(pins: List<Pin>, actions: AppActions) = Column(Modifier.padding(bottom = 16.dp)) {
     SectionTitle(tr("Pinned"))
-    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(if (Look.material3) 12.dp else 18.dp)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(pins, key = { _, pin -> pin.key }) { place, pin ->
             val item = pin.item
             val play = { if (item is Track) actions.playTracks(pin.extensionId, listOf(item), 0, null) else actions.playItem(pin.extensionId, item) }

@@ -1,6 +1,5 @@
 package dev.echodesktop.app
 
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.core.playback.AudioEffects
 import dev.echodesktop.core.playback.AudioEngine
 import dev.echodesktop.core.playback.TrackAudio
@@ -73,7 +72,6 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         store.putString(KEY_EQ, e.equalizerDb.joinToString(","))
         store.putBoolean(KEY_PEQ_ENABLED, e.parametric.enabled)
         store.putString(KEY_PEQ, e.parametric.encode())
-        if (!Look.material3) store.putBoolean(KEY_VISUALIZER, e.visualizer)
         engine?.setEffects(heard)
     }
 
@@ -90,8 +88,6 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
                 equalizerDb = bands ?: List(AudioEffects.EQ_BANDS_HZ.size) { 0 },
                 equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED) ?: false,
                 parametric = dev.echodesktop.core.playback.ParametricEq.decode(store.getString(KEY_PEQ), store.getBoolean(KEY_PEQ_ENABLED) ?: false),
-                // The Material 3 look has no waveform: its choice is kept for the other look, and the sound is not measured.
-                visualizer = !Look.material3 && store.getBoolean(KEY_VISUALIZER) == true,
             ),
         )
     }
@@ -107,7 +103,6 @@ class AudioPrefs(private val store: KeyValueStore, private val engine: AudioEngi
         const val KEY_EQ_ENABLED = "equalizer_enabled"
         const val KEY_PEQ = "parametric_eq"
         const val KEY_PEQ_ENABLED = "parametric_eq_enabled"
-        const val KEY_VISUALIZER = "waveform_visualizer"
 
         fun sanitize(e: AudioEffects): AudioEffects = e.copy(
             speed = e.speed.takeIf { it.isFinite() }?.coerceIn(AudioEffects.MIN_SPEED, AudioEffects.MAX_SPEED) ?: 1.0,

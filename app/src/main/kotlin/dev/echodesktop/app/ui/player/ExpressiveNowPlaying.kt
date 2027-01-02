@@ -56,7 +56,7 @@ import dev.echodesktop.app.ui.components.LeftToRight
 import dev.echodesktop.app.ui.components.LineIcons
 import dev.echodesktop.app.ui.components.LocalUiActive
 import dev.echodesktop.app.ui.components.RoundButton
-import dev.echodesktop.app.ui.components.VinylSpin
+import dev.echodesktop.app.ui.components.CoverSpin
 import dev.echodesktop.app.ui.components.formatDuration
 import dev.echodesktop.app.ui.m3.MorphIconButton
 import dev.echodesktop.app.ui.m3.Shapes3
@@ -64,7 +64,7 @@ import dev.echodesktop.app.ui.m3.Springs
 import dev.echodesktop.app.ui.m3.TransportGroup
 import dev.echodesktop.core.playback.PlayerController
 
-/** Full-window player of the Material 3 look: the cover and large buttons on the left, the tab in a rounded pane on the right. */
+/** Full-window player: the cover and large buttons on the left, the tab in a rounded pane on the right. */
 @Composable
 internal fun ExpressiveNowPlaying(
     player: PlayerController, lyrics: @Composable (MutableState<Boolean>) -> Unit, fullScreen: Boolean, onFullScreen: (Boolean) -> Unit,
@@ -192,7 +192,7 @@ internal fun MorphingCover(cover: ImageHolder?, size: Dp, playing: Boolean, logo
     LaunchedEffect(playing, seen) {
         while (playing && seen && !small) {
             nextBeat()
-            angle = VinylSpin.turned() * TURN_SPEED % 360f
+            angle = CoverSpin.turned() * TURN_SPEED % 360f
         }
     }
     val back = MaterialTheme.colorScheme.primaryContainer

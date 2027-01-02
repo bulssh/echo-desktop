@@ -1,46 +1,26 @@
 package dev.echodesktop.app.ui.player
 
-import dev.echodesktop.app.ui.components.shownCover
-import dev.echodesktop.app.ui.components.stationName
-import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.TextSize
 import dev.echodesktop.app.ui.pane
-import dev.echodesktop.app.ui.isDark
-import dev.echodesktop.app.ui.CoverBackdrop
 import dev.echodesktop.app.ui.Corners
-import dev.echodesktop.app.ui.components.LeftToRight
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,12 +28,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,10 +42,6 @@ import dev.echodesktop.app.energy.EnergySaver
 import dev.echodesktop.app.i18n.tr
 import dev.echodesktop.app.ui.Tones
 import dev.echodesktop.app.ui.WindowsScreen
-import dev.echodesktop.app.ui.components.Cover
-import dev.echodesktop.app.ui.components.LineIcons
-import dev.echodesktop.app.ui.components.formatDuration
-import dev.echodesktop.app.ui.components.onDoubleClick
 import dev.echodesktop.core.lyrics.LyricBreaks
 import dev.echodesktop.core.playback.PlayerController
 import dev.brahmkshatriya.echo.common.models.Lyrics
@@ -78,7 +52,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** Size of the frameless mini player window. */
-val MiniPlayerSize: androidx.compose.ui.unit.DpSize get() = if (Look.material3) androidx.compose.ui.unit.DpSize(360.dp, 128.dp) else androidx.compose.ui.unit.DpSize(340.dp, 86.dp)
+val MiniPlayerSize: androidx.compose.ui.unit.DpSize get() = androidx.compose.ui.unit.DpSize(360.dp, 128.dp)
 
 /** Height of the live lyrics strip that opens above the mini player: three lyrics of two rows each, always whole. */
 val MiniLyricsHeight = 130.dp
@@ -88,25 +62,22 @@ fun miniPlayerSize(lyrics: Boolean) =
     if (lyrics) MiniPlayerSize.copy(height = MiniPlayerSize.height + MiniLyricsHeight) else MiniPlayerSize
 
 /** Opaque colour under the player strip, also given to the native window (white by default). */
-fun miniPaneColor(colors: ColorScheme): Color = if (Look.material3) colors.surfaceContainer else if (colors.isDark) Tones.Background else Tones.LightBackground
+fun miniPaneColor(colors: ColorScheme): Color = colors.surfaceContainer
 
 /** Hairline around the strip, so that it stands out from the windows behind. */
-fun miniEdgeColor(colors: ColorScheme): Color = if (Look.material3) colors.outlineVariant else if (colors.isDark) Color(0xFF3A3D44) else Color(0xFFCDD1D7)
+fun miniEdgeColor(colors: ColorScheme): Color = colors.outlineVariant
 
 /**
  * Compact always-on-top player (desktop counterpart of Echo's home-screen widgets): a frameless
- * glass strip with the cover, the title, the main bar's transport buttons and a hairline
+ * strip with the cover, the title, the main bar's transport buttons and a hairline
  * progress bar along the bottom edge. Drag anywhere to move it.
  *
- * Cheap to keep open: nothing animates, the backdrop is the main window's pre-blurred cover
- * bitmap, and only the progress line and the time label read the playback position (200 ms
+ * Cheap to keep open: nothing animates, and only the progress line and the time label read the playback position (200 ms
  * steps), so the rest is never recomposed during playback.
  */
 @Composable
 fun WindowScope.MiniPlayer(
     player: PlayerController,
-    /** The blurred cover as background, as in the main window. */
-    showsCover: Boolean,
     errors: kotlinx.coroutines.flow.Flow<Throwable>,
     /** Live lyrics shown above the strip; null when that view is closed. */
     lyrics: TrackLyrics?,
@@ -142,7 +113,7 @@ fun WindowScope.MiniPlayer(
             }
         }
         MiniStrip(
-            player, showsCover, notice, lyricsOpen = lyrics != null,
+            player, notice, lyricsOpen = lyrics != null,
             onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose,
             Modifier.then(if (lyrics != null) Modifier.clip(paneShape).border(1.dp, edge, paneShape) else Modifier).background(pane),
             draggable = { content -> WindowDraggableArea(Modifier.fillMaxSize()) { content() } },
@@ -155,7 +126,6 @@ fun WindowScope.MiniPlayer(
 @Composable
 internal fun MiniStrip(
     player: PlayerController,
-    showsCover: Boolean,
     notice: String?,
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
@@ -166,79 +136,7 @@ internal fun MiniStrip(
     draggable: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
     volumeButton: @Composable () -> Unit = {},
 ) {
-    val state by player.state.collectAsState()
-    val track = state.shown
-    val colors = MaterialTheme.colorScheme
-    if (Look.material3) {
-        return ExpressiveMiniStrip(player, notice, lyricsOpen, onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose, modifier, draggable, volumeButton)
-    }
-    Box(
-        Modifier.fillMaxWidth().height(MiniPlayerSize.height).then(modifier),
-    ) {
-        if (showsCover) CoverBackdrop(track?.shownCover())
-        draggable {
-            Row(
-                Modifier.fillMaxWidth().height(MiniPlayerSize.height).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                if (track == null) {
-                    Box(Modifier.size(64.dp).clip(Corners.Item).background(colors.pane), contentAlignment = Alignment.Center) {
-                        Icon(LineIcons.Music, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
-                    }
-                } else {
-                    Cover(track.shownCover(), 64.dp, Modifier.onDoubleClick(action = onOpenNowPlaying), shape = Corners.Item, whole = track.stationName != null, name = track.stationName)
-                }
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            track?.title ?: tr("Nothing playing"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontSize = TextSize.Body, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
-                            modifier = Modifier.weight(1f).onDoubleClick(enabled = track != null, action = onOpenNowPlaying),
-                        )
-                        if (!state.noLyrics) BarButton(
-                            LineIcons.Lyrics, if (lyricsOpen) tr("Hide lyrics") else tr("Show lyrics"),
-                            size = 20.dp, iconSize = 12.dp, onClick = onToggleLyrics,
-                        )
-                        BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 20.dp, iconSize = 12.dp, onClick = onShowMainWindow)
-                        BarButton(LineIcons.Close, tr("Close"), size = 20.dp, iconSize = 12.dp, onClick = onClose)
-                    }
-                    Text(
-                        notice ?: state.byline ?: tr("Pick a track to start listening"),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = TextSize.Small, lineHeight = 16.sp,
-                        color = if (notice != null) colors.error else colors.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(1.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        LeftToRight {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                BarButton(LineIcons.Rewind, tr("Previous"), size = 28.dp, iconSize = 18.dp) { player.previous() }
-                                MiniPlayButton(player)
-                                BarButton(LineIcons.Forward, tr("Next"), enabled = state.canNext, size = 28.dp, iconSize = 18.dp) { player.next() }
-                            }
-                        }
-                        if (state.liked != null) {
-                            BarButton(
-                                if (state.liked == true) LineIcons.HeartFilled else LineIcons.Heart, tr("Like"),
-                                size = 28.dp, iconSize = 16.dp,
-                            ) { player.toggleLike() }
-                        }
-                        volumeButton()
-                        Spacer(Modifier.weight(1f))
-                        if (state.isLive) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(colors.error))
-                            Text(tr("Live"), fontSize = TextSize.Small, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 5.dp))
-                        } else if (track != null) {
-                            MiniTime(player)
-                        }
-                    }
-                }
-            }
-        }
-        if (!state.isLive && track != null) {
-            MiniProgress(player, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).padding(horizontal = 12.dp))
-        }
-    }
+    ExpressiveMiniStrip(player, notice, lyricsOpen, onToggleLyrics, onShowMainWindow, onOpenNowPlaying, onClose, modifier, draggable, volumeButton)
 }
 
 private const val DARK_TEXT_ABOVE = 0.6f
@@ -313,7 +211,7 @@ private fun MiniLyrics(player: PlayerController, lyrics: TrackLyrics, window: ja
             dev.echodesktop.app.ui.components.Spinner(tag = "mini lyrics", size = 16.dp, strokeWidth = 2.dp, color = ink.text)
         }
         lines.isNullOrEmpty() -> Box(modifier, contentAlignment = Alignment.BottomStart) { Text(tr("No lyrics found"), style = small) }
-        else -> MiniLyricLines(lines, current, timed, ink, small, modifier, lyrics.words.takeIf { Look.material3 }, remember(player) { LyricClock(player) })
+        else -> MiniLyricLines(lines, current, timed, ink, small, modifier, lyrics.words, remember(player) { LyricClock(player) })
     }
 }
 
@@ -340,7 +238,7 @@ internal fun MiniLyricLines(
     clock: LyricClock? = null,
 ) {
     // The theme says nothing of what is behind the lines: the words follow the ink, not its colours.
-    val light = if (Look.material3) remember(ink) { LyricLight(ink.text.copy(alpha = 0.6f), ink.text, ink.text) } else null
+    val light = remember(ink) { LyricLight(ink.text.copy(alpha = 0.6f), ink.text, ink.text) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var placed by remember(lines) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(lines, current) {
@@ -396,7 +294,7 @@ internal fun MiniLyricLines(
                     )
                 }
                 var layout by remember(text) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-                val byWord = if (sung && clock != null && light != null) {
+                val byWord = if (sung && clock != null) {
                     Modifier.wordLight(true, remember(line, words) { sungWords(line.text, words?.getOrNull(i).orEmpty()) }, { layout }, clock, light)
                 } else Modifier
                 Text(text, byWord, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it })
@@ -405,70 +303,3 @@ internal fun MiniLyricLines(
     }
 }
 
-/** Play / pause, a little larger than its neighbours. */
-@Composable
-private fun MiniPlayButton(player: PlayerController) {
-    val colors = MaterialTheme.colorScheme
-    val state by player.state.collectAsState()
-    val engine by player.engineState.collectAsState()
-    Box(
-        Modifier.size(30.dp).clip(CircleShape).clickable { player.togglePlay() },
-        contentAlignment = Alignment.Center,
-    ) {
-        when {
-            state.isLoading || engine.isBuffering ->
-                dev.echodesktop.app.ui.components.Spinner(tag = "mini player", size = 14.dp, strokeWidth = 2.dp, color = colors.onSurface)
-            engine.isPaused -> Icon(LineIcons.Play, tr("Play"), Modifier.size(20.dp), tint = colors.onSurface)
-            else -> Icon(LineIcons.Pause, tr("Pause"), Modifier.size(20.dp), tint = colors.onSurface)
-        }
-    }
-}
-
-/** "0:09 / 5:21": the only text that follows the position. */
-@Composable
-private fun MiniTime(player: PlayerController) {
-    val engine by player.engineState.collectAsState()
-    val duration = engine.durationMs ?: player.state.value.let { (it.loadedTrack ?: it.current?.track)?.duration } ?: 0L
-    Text(
-        formatDuration(player.state.value.positionMs(engine)) + " / " + formatDuration(duration),
-        fontSize = TextSize.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-    )
-}
-
-/** Hairline progress along the bottom edge; thicker on hover, click or drag to seek. */
-@Composable
-private fun MiniProgress(player: PlayerController, modifier: Modifier) {
-    val engine by player.engineState.collectAsState()
-    val duration = engine.durationMs ?: player.state.value.let { (it.loadedTrack ?: it.current?.track)?.duration } ?: 0L
-    var seeking by remember { mutableStateOf<Float?>(null) }
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val latestDuration by rememberUpdatedState(duration)
-    val colors = MaterialTheme.colorScheme
-    val fill = colors.secondary
-    val rail = colors.outline
-    val value = seeking ?: if (duration > 0) (player.state.value.positionMs(engine).toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Canvas(
-        modifier.hoverable(interaction)
-            .pointerInput(Unit) {
-                fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
-                detectTapGestures { if (latestDuration > 0) player.seekTo((at(it.x) * latestDuration).toLong()) }
-            }
-            .pointerInput(Unit) {
-                fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
-                detectHorizontalDragGestures(
-                    onDragStart = { seeking = at(it.x) },
-                    onDragEnd = { seeking?.let { if (latestDuration > 0) player.seekTo((it * latestDuration).toLong()) }; seeking = null },
-                    onDragCancel = { seeking = null },
-                ) { change, _ -> change.consume(); seeking = at(change.position.x) }
-            },
-    ) {
-        val active = hovered || seeking != null
-        val line = kotlin.math.max(2f, kotlin.math.round((if (active) 4.dp else 2.dp).toPx()))
-        val top = kotlin.math.round(size.height / 2 - line / 2)
-        val corner = CornerRadius(line / 2, line / 2)
-        drawRoundRect(rail, Offset(0f, top), Size(size.width, line), corner)
-        drawRoundRect(fill, Offset(0f, top), Size(value * size.width, line), corner)
-        if (active) drawCircle(fill, 5.dp.toPx(), Offset(value * size.width, top + line / 2))
-    }
-}

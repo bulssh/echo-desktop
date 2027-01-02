@@ -177,7 +177,7 @@ fun Labeled(title: String, summary: String?, content: @Composable () -> Unit) {
     }
 }
 
-/** True inside a group of settings of the Material 3 look, where each row has its own background. */
+/** True inside a group of settings, where each row has its own background. */
 val LocalSegments = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** [base], as one row of such a group. */

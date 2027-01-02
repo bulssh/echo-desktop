@@ -103,7 +103,7 @@ import dev.echodesktop.app.ui.components.LocalLoginHandler
 import dev.echodesktop.app.ui.components.LocalSignedIn
 import dev.echodesktop.app.ui.components.RoundButton
 import dev.echodesktop.app.ui.components.SheetEntry
-import dev.echodesktop.app.ui.components.VinylSpin
+import dev.echodesktop.app.ui.components.CoverSpin
 import dev.echodesktop.app.ui.components.shownCover
 import dev.echodesktop.app.ui.m3.MorphButton
 import dev.echodesktop.app.ui.m3.ServiceBadge
@@ -193,7 +193,7 @@ private fun Frame(container: AppContainer, navigator: Navigator, actions: AppAct
         remember(flow) { flow.map { it.isPaused }.distinctUntilChanged() }.collectAsState(flow.value.isPaused).value
     }
     val playing = playerState?.current != null && paused == false
-    LaunchedEffect(playing, EnergySaver.active) { VinylSpin.setPlaying(playing && !EnergySaver.active) }
+    LaunchedEffect(playing, EnergySaver.active) { CoverSpin.setPlaying(playing && !EnergySaver.active) }
     val playerOpen by actions.nowPlayingOpen.collectAsState()
     val currentTrackId = playerState?.current?.track?.id
 

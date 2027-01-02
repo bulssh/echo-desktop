@@ -12,7 +12,7 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Echo's own blue, the default colour of the Material 3 look. */
+/** Echo's own blue, the default colour. */
 val EchoBlue = Color(0xFF1E9BFF)
 
 // "Vibrant" schemes of the Material colour system (2025) for EchoBlue, with a cyan third colour.

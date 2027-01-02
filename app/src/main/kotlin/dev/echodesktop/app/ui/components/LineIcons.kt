@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * Tinted like any other icon by [androidx.compose.material3.Icon].
  */
 object LineIcons {
-    /** First, since the icons below are built from it. The same icons drawn by Material Symbols (rounded), for the Material 3 look; the names starting with "m3-" are for [dev.echodesktop.app.ui.m3.Signs]. */
+    /** First, since the icons below are built from it. The same icons drawn by Material Symbols (rounded); the names starting with "m3-" are for [dev.echodesktop.app.ui.m3.Signs]. */
     private val symbols: Map<String, String> by lazy {
         LineIcons::class.java.getResourceAsStream("/material3/symbols.txt")!!.bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
@@ -22,7 +22,6 @@ object LineIcons {
 
     val Home = icon("home", "m3 10 9-7 9 7v10h-6v-6H9v6H3z")
     val Search = icon("search", circle(11f, 11f, 7f), "m16 16 4 4")
-    val Refresh = icon("refresh", "M20 12a8 8 0 1 1-2.5-5.8L20 8.5M20 4v4.5h-4.5")
     val Heart = icon("heart", "M20.8 8.6c0 4.1-8.8 9.5-8.8 9.5S3.2 12.7 3.2 8.6c0-5.3 6.5-6 8.8-1.6 2.3-4.4 8.8-3.7 8.8 1.6Z")
     val HeartFilled = icon("heart-filled", "M20.8 8.6c0 4.1-8.8 9.5-8.8 9.5S3.2 12.7 3.2 8.6c0-5.3 6.5-6 8.8-1.6 2.3-4.4 8.8-3.7 8.8 1.6Z", filled = true)
     val List = icon("list", "M4 5h16M4 10h16M4 15h12M4 20h8")
@@ -76,7 +75,6 @@ object LineIcons {
     val Trash = icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6")
     val Pin = icon("pin", "M12 17v5M9 10.8a2 2 0 0 1-1.1 1.7l-1.8 1A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-1A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z")
     val PinFilled = icon("pin-filled", "M12 17v5M9 10.8a2 2 0 0 1-1.1 1.7l-1.8 1A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-1A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z", filled = true)
-    val Cloud = icon("cloud", "M7 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13 1.4A4.5 4.5 0 0 1 18 18z")
 
     /** Path data of a circle, for the icons drawn with circles. */
     private fun circle(cx: Float, cy: Float, r: Float) =
@@ -87,7 +85,7 @@ object LineIcons {
             .apply { addPath(PathParser().parsePathString(symbols.getValue(name)).toNodes(), fill = SolidColor(Color.Black)) }.build()
 
     private fun icon(name: String, vararg paths: String, filled: Boolean = false, autoMirror: Boolean = false): ImageVector =
-        if (dev.echodesktop.app.ui.m3.Look.material3 && name in symbols) symbol(name, autoMirror) else ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).apply {
+        if (name in symbols) symbol(name, autoMirror) else ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).apply {
             paths.forEach { d ->
                 addPath(
                     PathParser().parsePathString(d).toNodes(),

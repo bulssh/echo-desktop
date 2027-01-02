@@ -11,14 +11,12 @@ class AppIconTest {
     /** As at the start of Echo: the icon is made before Compose has set up its drawing. */
     @OptIn(InternalComposeUiApi::class)
     @Test
-    fun `the icon of both looks is made before the first window`() {
+    fun `the icon is made before the first window`() {
         clearSkikoComposeImplementation()
         try {
-            for (material3 in listOf(true, false)) {
-                val picture = AppIcon.picture(material3)
-                val pixels = picture.toPixelMap()
-                assertTrue(pixels[picture.width / 2, picture.height / 2].alpha > 0.9f, "empty icon, material3=$material3")
-            }
+            val picture = AppIcon.picture()
+            val pixels = picture.toPixelMap()
+            assertTrue(pixels[picture.width / 2, picture.height / 2].alpha > 0.9f, "empty icon")
         } finally {
             registerSkikoComposeImplementation()
         }
