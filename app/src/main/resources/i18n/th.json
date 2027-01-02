@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "หน้าจอหลักอาจใช้เวลาสักครู่ในการแสดง",
 "Your own image": "รูปภาพของคุณเอง",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android จะคงไอคอนด้านบนไว้ในรายการแอป รูปภาพของคุณจะถูกเพิ่มลงในหน้าจอหลักเป็นทางลัดไปยัง Echo",
-"{} pinned": "ปักหมุด {} แล้ว"
+"{} pinned": "ปักหมุด {} แล้ว",
+"Word-by-word lyrics by listening (experimental)": "เนื้อเพลงทีละคำจากการฟัง (ทดลอง)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "เมื่อไม่มีบริการใดมีเวลาของแต่ละคำ Echo จะหาเวลาโดยฟังเพลงบนโทรศัพท์",
+"Downloading: {}%": "กำลังดาวน์โหลด: {}%",
+"The download failed. Check the connection and try again.": "ดาวน์โหลดไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+"This uses a lot of resources": "ตัวเลือกนี้ใช้ทรัพยากรมาก",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "การฟังเพลงทำให้หน่วยประมวลผลทำงานหนัก โทรศัพท์อาจร้อนและแบตเตอรี่หมดเร็วขึ้น",
+"This is experimental: some words may light up at the wrong time.": "ฟีเจอร์นี้เป็นการทดลอง บางคำอาจสว่างผิดเวลา",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "จะดาวน์โหลดประมาณ 40 MB ซึ่งใช้พื้นที่ 70 MB บนโทรศัพท์ เมื่อปิดตัวเลือกนี้ ไฟล์จะถูกลบ",
+"Turn on": "เปิดใช้"
 }

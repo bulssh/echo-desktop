@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Maaaring matagalan nang kaunti bago ito ipakita ng home screen",
 "Your own image": "Sarili mong larawan",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Pinananatili ng Android ang icon sa itaas sa listahan ng mga app: idinaragdag ang larawan mo sa home screen bilang shortcut sa Echo",
-"{} pinned": "Na-pin ang {}"
+"{} pinned": "Na-pin ang {}",
+"Word-by-word lyrics by listening (experimental)": "Lyrics nang salita-salita sa pakikinig (eksperimental)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Kapag walang serbisyong may oras ng mga salita, hinahanap ito ng Echo sa pakikinig sa kanta sa telepono",
+"Downloading: {}%": "Dina-download: {}%",
+"The download failed. Check the connection and try again.": "Nabigo ang pag-download. Suriin ang koneksyon at subukang muli.",
+"This uses a lot of resources": "Gumagamit ito ng maraming resources",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Pinapagod ng pakikinig sa mga kanta ang processor: maaaring uminit ang telepono at mas mabilis maubos ang baterya.",
+"This is experimental: some words may light up at the wrong time.": "Eksperimental ito: maaaring umilaw ang ilang salita sa maling oras.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Humigit-kumulang 40 MB ang ida-download, at 70 MB ang kukunin nito sa telepono. Inaalis ang mga ito kapag in-off mo ito.",
+"Turn on": "I-on"
 }

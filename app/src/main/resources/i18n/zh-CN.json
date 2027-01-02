@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "主屏幕可能需要片刻才会显示",
 "Your own image": "自己的图片",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android 在应用列表中保留上面的图标：您的图片会作为 Echo 的快捷方式添加到主屏幕",
-"{} pinned": "已固定 {}"
+"{} pinned": "已固定 {}",
+"Word-by-word lyrics by listening (experimental)": "通过聆听逐字显示歌词（实验性）",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "当没有任何服务提供逐字时间时，Echo 会在手机上聆听歌曲来找出时间",
+"Downloading: {}%": "正在下载：{}%",
+"The download failed. Check the connection and try again.": "下载失败。请检查网络连接后重试。",
+"This uses a lot of resources": "此功能会占用大量资源",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "聆听歌曲会让处理器高负荷运行：手机可能发热，电池消耗更快。",
+"This is experimental: some words may light up at the wrong time.": "这是实验性功能：部分字词可能在错误的时间点亮。",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "将下载约 40 MB，在手机上占用 70 MB。关闭此功能会将其删除。",
+"Turn on": "开启"
 }

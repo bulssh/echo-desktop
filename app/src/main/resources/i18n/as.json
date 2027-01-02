@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "গৃহ স্ক্ৰীনত দেখা দিবলৈ অলপ সময় লাগিব পাৰে",
 "Your own image": "আপোনাৰ নিজৰ ছবি",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android-এ এপৰ তালিকাত ওপৰৰ আইকনটোৱেই ৰাখে: আপোনাৰ ছবি গৃহ স্ক্ৰীনত Echo-ৰ শ্বৰ্টকাট হিচাপে যোগ কৰা হয়",
-"{} pinned": "{} পিন কৰা হ'ল"
+"{} pinned": "{} পিন কৰা হ'ল",
+"Word-by-word lyrics by listening (experimental)": "শুনি শব্দে শব্দে গীতৰ কথা (পৰীক্ষামূলক)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "কোনো সেৱাত শব্দৰ সময় নাথাকিলে Echo-এ ফোনত গীতটো শুনি সেয়া বিচাৰি উলিয়ায়",
+"Downloading: {}%": "ডাউনল’ড হৈ আছে: {}%",
+"The download failed. Check the connection and try again.": "ডাউনল’ড বিফল হ’ল। সংযোগ পৰীক্ষা কৰি আকৌ চেষ্টা কৰক।",
+"This uses a lot of resources": "ইয়াত বহু সম্পদ খৰচ হয়",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "গীত শুনোতে প্ৰচেছৰে বহু কাম কৰিব লাগে: ফোন গৰম হ’ব পাৰে আৰু বেটাৰী সোনকালে শেষ হয়।",
+"This is experimental: some words may light up at the wrong time.": "এইটো পৰীক্ষামূলক: কিছুমান শব্দ ভুল সময়ত জ্বলি উঠিব পাৰে।",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "প্ৰায় 40 MB ডাউনল’ড হ’ব, যিয়ে ফোনত 70 MB ঠাই ল’ব। এইটো বন্ধ কৰিলে সেয়া আঁতৰি যায়।",
+"Turn on": "অন কৰক"
 }

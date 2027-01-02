@@ -66,13 +66,38 @@ Sur les 79 chansons annotées, en retirant tous les temps :
 
 | | Résultat |
 |---|---|
-| Chansons calées | 68 sur 79 |
-| Lignes de ces chansons à plus d'une seconde de la bonne place | 3 % |
+| Chansons calées | 76 sur 79 (69 avant le mélange des sons voisins) |
+| Lignes de ces chansons à plus d'une seconde de la bonne place | 5 % |
 | Écart médian des mots | 32 ms |
-| Paroles d'une autre chanson acceptées | 0 sur 810 |
+| Paroles d'une autre chanson acceptées | 1 sur 787, à la limite du seuil |
 | Début calé | après 20 à 60 s de musique écoutées, soit quelques secondes de calcul ; sinon à la fin de l'écoute |
 
-Un passage mal entendu s'allume ligne par ligne.
+Un passage mal entendu s'allume au rythme estimé d'après le nombre de lettres.
+
+## Langues
+
+Le modèle des sons a appris cinq langues : anglais, français, allemand, italien, espagnol. Il entend les autres à travers les sons qui leur ressemblent. Deux choses suffisent pour s'en servir :
+
+- **L'orthographe.** `Spellings.kt` donne pour chaque langue ses mots courants, ses lettres accentuées et ses règles de prononciation : les cinq langues apprises, puis néerlandais, portugais, catalan, roumain, suédois, danois, norvégien et polonais. Les autres langues en lettres latines suivent des règles simples (`Other`). Sans lettres latines, les mots restent estimés.
+- **Le mélange des sons voisins.** `Phonemes.heard` ajoute au score de chaque son la moitié de celui des sons avec lesquels il se confond. Pour les cinq langues apprises, un cinquième suffit, et seulement pour placer des lignes sans temps : à l'intérieur d'une ligne connue, ce mélange place les mots un peu moins bien.
+
+La langue vient des mots du texte, un mot commun à plusieurs langues comptant peu. Une ligne écrite nettement dans une autre langue que la chanson suit les règles de la sienne.
+
+Faute de chansons annotées dans ces langues, elles ont été essayées sur de la parole ([FLEURS](https://huggingface.co/datasets/google/fleurs), ralentie, trois textes de quatorze phrases par langue, sans aucun temps) :
+
+| Langue | Ses règles seules | Avec les sons voisins |
+|---|---|---|
+| Français, allemand, italien, espagnol | 3 sur 3 | 3 sur 3 |
+| Néerlandais, norvégien, portugais, roumain, catalan | 3 sur 3 | 3 sur 3, avec plus de marge |
+| Polonais, suédois | 2 sur 3 | 3 sur 3 |
+| Danois | 1 sur 3 | 3 sur 3 |
+| Tchèque, finnois, indonésien (règles simples) | 1 sur 3 | 3 sur 3 |
+| Turc, hongrois (règles simples) | 0 sur 3 | 3 sur 3 |
+| Croate (règles simples, enregistrements mauvais) | 0 sur 3 | 1 sur 3 |
+
+L'anglais n'y est pas jugé : ses enregistrements sont trop mauvais, les chansons annotées le mesurent. Avant ces règles, le néerlandais était pris pour de l'espagnol, et rien ne se calait.
+
+De la parole n'est pas du chant : ces chiffres disent que la langue est comprise, pas avec quelle précision une chanson sera calée. Une seule chanson chantée a pu être vérifiée, en néerlandais : sans aucun temps donné, 26 lignes sur 27 tombent à moins d'une seconde de leur place.
 
 ## Lignes annoncées trop tôt
 
@@ -95,7 +120,18 @@ Avec la seule estimation, le cas le moins favorable, sur les 79 chansons annoté
 | **Écoute de la voix isolée (code d'Echo)** | **33 ms** | **92 ms** | **2,9 %** | **1,6 %** |
 | La même, temps des lignes faux de ±0,3 s au hasard | 34 ms | 103 ms | 3,5 % | 2,0 % |
 
-Les réglages du calage ont été choisis sur la moitié de ces chansons. L'italien est prévu mais n'a pas été mesuré. Coût : 7 à 14 s d'un cœur de processeur par chanson sur la machine de mesure.
+Les réglages du calage ont été choisis sur la moitié de ces chansons. L'italien n'a été essayé que sur de la parole. Coût : 7 à 14 s d'un cœur de processeur par chanson sur la machine de mesure.
+
+## Sur Android
+
+Une option des paramètres, éteinte au départ (`SongListening.kt`). Un avertissement dit ce qu'elle coûte ; avant qu'il soit accepté, rien n'est téléchargé, chargé ni calculé.
+
+- **Téléchargement**, environ 38 Mo : ONNX Runtime pour le processeur du téléphone, pris seul dans l'archive de Maven Central, et `vocals.int8.onnx` dans l'archive de sherpa-onnx. Chaque fichier est vérifié par sa somme SHA-256. `sounds.int8.onnx` est dans l'application (3,4 Mo de plus dans l'APK). Éteindre l'option efface tout.
+- **Écoute**, seulement pour la chanson en cours, paroles à l'écran et écran allumé. Elle s'arrête en économie d'énergie, sous 20 % de batterie sans chargeur, et quand Android signale que le téléphone chauffe.
+
+Premier essai sur un téléphone de 2021 : premiers mots calés après 8 s, toute la chanson après 36 s, environ un cœur de processeur pendant ce temps, 583 Mo de mémoire au plus (228 Mo avant). Depuis, l'écoute ne garde plus que la fin de la voix déjà isolée (sur ordinateur aussi), et le téléphone lit les sons par parts de 8 s au lieu de 21 : 120 Mo de moins au plus haut, mesurés sur ordinateur, pour 511 lignes justes sur 633 contre 516 sur douze chansons. Ce gain reste à mesurer sur un téléphone.
+
+Changer la version d'ONNX Runtime demande de refaire le tableau de `ListeningParts.kt`.
 
 ## Modèles
 

@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Màn hình chính có thể mất một lúc để hiển thị",
 "Your own image": "Hình ảnh của bạn",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android giữ biểu tượng ở trên trong danh sách ứng dụng: hình ảnh của bạn được thêm vào màn hình chính làm lối tắt đến Echo",
-"{} pinned": "Đã ghim {}"
+"{} pinned": "Đã ghim {}",
+"Word-by-word lyrics by listening (experimental)": "Lời bài hát từng từ bằng cách nghe (thử nghiệm)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Khi không dịch vụ nào có thời điểm của từng từ, Echo tìm chúng bằng cách nghe bài hát trên điện thoại",
+"Downloading: {}%": "Đang tải xuống: {}%",
+"The download failed. Check the connection and try again.": "Tải xuống không thành công. Hãy kiểm tra kết nối rồi thử lại.",
+"This uses a lot of resources": "Tùy chọn này tốn nhiều tài nguyên",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Việc nghe bài hát khiến bộ xử lý hoạt động nhiều: điện thoại có thể nóng lên và pin hết nhanh hơn.",
+"This is experimental: some words may light up at the wrong time.": "Đây là tính năng thử nghiệm: một số từ có thể sáng sai thời điểm.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Khoảng 40 MB sẽ được tải xuống và chiếm 70 MB trên điện thoại. Khi tắt, chúng sẽ bị xóa.",
+"Turn on": "Bật"
 }

@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Ecranul principal o poate afișa după câteva clipe",
 "Your own image": "Imaginea ta",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android păstrează pictograma de mai sus în lista de aplicații: imaginea ta este adăugată pe ecranul principal ca scurtătură către Echo",
-"{} pinned": "{}: fixat"
+"{} pinned": "{}: fixat",
+"Word-by-word lyrics by listening (experimental)": "Versuri cuvânt cu cuvânt prin ascultare (experimental)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Când niciun serviciu nu are momentele cuvintelor, Echo le găsește ascultând melodia pe telefon",
+"Downloading: {}%": "Se descarcă: {}%",
+"The download failed. Check the connection and try again.": "Descărcarea a eșuat. Verifică conexiunea și încearcă din nou.",
+"This uses a lot of resources": "Această opțiune consumă multe resurse",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Ascultarea melodiilor solicită mult procesorul: telefonul se poate încălzi, iar bateria se descarcă mai repede.",
+"This is experimental: some words may light up at the wrong time.": "Este o funcție experimentală: unele cuvinte se pot aprinde la momentul nepotrivit.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Se vor descărca aproximativ 40 MB, care ocupă 70 MB pe telefon. La dezactivare sunt șterși.",
+"Turn on": "Activează"
 }

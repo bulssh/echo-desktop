@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Главный экран может показать его не сразу",
 "Your own image": "Своё изображение",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android оставляет значок выше в списке приложений: ваше изображение добавляется на главный экран как ярлык Echo",
-"{} pinned": "{}: закреплено"
+"{} pinned": "{}: закреплено",
+"Word-by-word lyrics by listening (experimental)": "Текст слово за словом по прослушиванию (эксперимент)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Если ни один сервис не знает времени слов, Echo находит его, прослушивая песню на телефоне",
+"Downloading: {}%": "Загрузка: {}%",
+"The download failed. Check the connection and try again.": "Не удалось загрузить. Проверьте подключение и повторите попытку.",
+"This uses a lot of resources": "Это требует много ресурсов",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Прослушивание песен сильно нагружает процессор: телефон может нагреваться, а батарея разряжается быстрее.",
+"This is experimental: some words may light up at the wrong time.": "Это экспериментальная функция: некоторые слова могут загораться не вовремя.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Будет загружено около 40 МБ, которые займут 70 МБ на телефоне. При отключении они удаляются.",
+"Turn on": "Включить"
 }

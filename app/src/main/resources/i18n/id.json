@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Layar utama mungkin perlu waktu sejenak untuk menampilkannya",
 "Your own image": "Gambar Anda sendiri",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android mempertahankan ikon di atas dalam daftar aplikasi: gambar Anda ditambahkan ke layar utama sebagai pintasan ke Echo",
-"{} pinned": "{} disematkan"
+"{} pinned": "{} disematkan",
+"Word-by-word lyrics by listening (experimental)": "Lirik kata demi kata dengan mendengarkan (eksperimental)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Jika tidak ada layanan yang memiliki waktu setiap kata, Echo menemukannya dengan mendengarkan lagu di ponsel",
+"Downloading: {}%": "Mengunduh: {}%",
+"The download failed. Check the connection and try again.": "Unduhan gagal. Periksa koneksi lalu coba lagi.",
+"This uses a lot of resources": "Ini memakai banyak sumber daya",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengarkan lagu membuat prosesor bekerja keras: ponsel bisa menjadi hangat dan baterai lebih cepat habis.",
+"This is experimental: some words may light up at the wrong time.": "Ini masih eksperimental: beberapa kata mungkin menyala pada waktu yang salah.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Sekitar 40 MB akan diunduh dan memakai 70 MB di ponsel. Mematikan opsi ini akan menghapusnya.",
+"Turn on": "Aktifkan"
 }

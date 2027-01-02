@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Aloitusnäytöllä voi kestää hetki ennen kuin se näkyy",
 "Your own image": "Oma kuva",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android säilyttää yllä olevan kuvakkeen sovellusluettelossa: kuvasi lisätään aloitusnäytölle Echon pikakuvakkeena",
-"{} pinned": "{} kiinnitetty"
+"{} pinned": "{} kiinnitetty",
+"Word-by-word lyrics by listening (experimental)": "Sanat sana kerrallaan kuuntelemalla (kokeellinen)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Kun missään palvelussa ei ole sanojen aikoja, Echo löytää ne kuuntelemalla kappaleen puhelimessa",
+"Downloading: {}%": "Ladataan: {} %",
+"The download failed. Check the connection and try again.": "Lataus epäonnistui. Tarkista yhteys ja yritä uudelleen.",
+"This uses a lot of resources": "Tämä käyttää paljon resursseja",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Kappaleiden kuuntelu rasittaa suoritinta: puhelin voi lämmetä ja akku tyhjenee nopeammin.",
+"This is experimental: some words may light up at the wrong time.": "Tämä on kokeellinen: jotkin sanat voivat syttyä väärään aikaan.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Noin 40 Mt ladataan, ja ne vievät puhelimesta 70 Mt. Ne poistetaan, kun tämä kytketään pois.",
+"Turn on": "Ota käyttöön"
 }

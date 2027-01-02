@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "முகப்புத் திரையில் தோன்ற சிறிது நேரம் ஆகலாம்",
 "Your own image": "உங்கள் சொந்தப் படம்",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "ஆப்ஸ் பட்டியலில் மேலே உள்ள ஐகானையே Android வைத்திருக்கும்: உங்கள் படம் Echo-விற்கான குறுக்குவழியாக முகப்புத் திரையில் சேர்க்கப்படும்",
-"{} pinned": "{} பின் செய்யப்பட்டது"
+"{} pinned": "{} பின் செய்யப்பட்டது",
+"Word-by-word lyrics by listening (experimental)": "கேட்பதன் மூலம் சொல் சொல்லாகப் பாடல் வரிகள் (சோதனை)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "எந்தச் சேவையிலும் சொற்களின் நேரங்கள் இல்லாதபோது, Echo ஃபோனில் பாடலைக் கேட்டு அவற்றைக் கண்டறியும்",
+"Downloading: {}%": "பதிவிறக்குகிறது: {}%",
+"The download failed. Check the connection and try again.": "பதிவிறக்கம் தோல்வியடைந்தது. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+"This uses a lot of resources": "இது அதிக வளங்களைப் பயன்படுத்தும்",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "பாடல்களைக் கேட்பது செயலியை அதிகம் உழைக்க வைக்கும்: ஃபோன் சூடாகலாம், பேட்டரி விரைவில் தீரும்.",
+"This is experimental: some words may light up at the wrong time.": "இது சோதனை முயற்சி: சில சொற்கள் தவறான நேரத்தில் ஒளிரலாம்.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "சுமார் 40 MB பதிவிறக்கப்படும், அது ஃபோனில் 70 MB எடுக்கும். இதை அணைத்தால் அவை அகற்றப்படும்.",
+"Turn on": "இயக்கு"
 }

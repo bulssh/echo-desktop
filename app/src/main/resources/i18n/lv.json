@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Sākuma ekrānā tā var parādīties pēc brīža",
 "Your own image": "Jūsu attēls",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android lietotņu sarakstā patur augstāk redzamo ikonu: jūsu attēls tiek pievienots sākuma ekrānam kā Echo saīsne",
-"{} pinned": "{} piesprausts"
+"{} pinned": "{} piesprausts",
+"Word-by-word lyrics by listening (experimental)": "Dziesmu vārdi pa vienam, klausoties (eksperimentāli)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Ja neviens pakalpojums nezina vārdu laikus, Echo tos atrod, klausoties dziesmu tālrunī",
+"Downloading: {}%": "Lejupielādē: {}%",
+"The download failed. Check the connection and try again.": "Lejupielāde neizdevās. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+"This uses a lot of resources": "Tas patērē daudz resursu",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Dziesmu klausīšanās ļoti noslogo procesoru: tālrunis var sakarst, un akumulators izlādējas ātrāk.",
+"This is experimental: some words may light up at the wrong time.": "Šī ir eksperimentāla funkcija: daži vārdi var iedegties nepareizā brīdī.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Tiks lejupielādēti aptuveni 40 MB, kas tālrunī aizņem 70 MB. Izslēdzot tie tiek noņemti.",
+"Turn on": "Ieslēgt"
 }

@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "ייתכן שיעבור רגע עד שמסך הבית יציג אותו",
 "Your own image": "תמונה משלך",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android משאיר את הסמל שלמעלה ברשימת היישומים: התמונה שלך נוספת למסך הבית כקיצור דרך אל Echo",
-"{} pinned": "{} הוצמד"
+"{} pinned": "{} הוצמד",
+"Word-by-word lyrics by listening (experimental)": "מילות השיר מילה במילה באמצעות האזנה (ניסיוני)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "כשלאף שירות אין את זמני המילים, Echo מוצא אותם בהאזנה לשיר בטלפון",
+"Downloading: {}%": "בהורדה: {}%",
+"The download failed. Check the connection and try again.": "ההורדה נכשלה. יש לבדוק את החיבור ולנסות שוב.",
+"This uses a lot of resources": "האפשרות הזו צורכת משאבים רבים",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "ההאזנה לשירים מעמיסה על המעבד: הטלפון עלול להתחמם והסוללה מתרוקנת מהר יותר.",
+"This is experimental: some words may light up at the wrong time.": "זו אפשרות ניסיונית: חלק מהמילים עלולות להידלק בזמן הלא נכון.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "יורדו כ-40 MB, שתופסים 70 MB בטלפון. כיבוי האפשרות מסיר אותם.",
+"Turn on": "הפעלה"
 }

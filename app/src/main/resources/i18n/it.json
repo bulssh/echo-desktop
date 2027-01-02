@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "La schermata Home può impiegare un momento per mostrarla",
 "Your own image": "La tua immagine",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android mantiene l'icona qui sopra nell'elenco delle app: la tua immagine viene aggiunta alla schermata Home come scorciatoia per Echo",
-"{} pinned": "{}: fissato"
+"{} pinned": "{}: fissato",
+"Word-by-word lyrics by listening (experimental)": "Testi parola per parola tramite l’ascolto (sperimentale)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Quando nessun servizio ha i tempi delle parole, Echo li trova ascoltando il brano sul telefono",
+"Downloading: {}%": "Download: {}%",
+"The download failed. Check the connection and try again.": "Download non riuscito. Controlla la connessione e riprova.",
+"This uses a lot of resources": "Questa opzione consuma molte risorse",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "L’ascolto dei brani impegna molto il processore: il telefono può scaldarsi e la batteria si scarica più in fretta.",
+"This is experimental: some words may light up at the wrong time.": "È una funzione sperimentale: alcune parole possono illuminarsi al momento sbagliato.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Verranno scaricati circa 40 MB, che occupano 70 MB sul telefono. Disattivando l’opzione vengono rimossi.",
+"Turn on": "Attiva"
 }

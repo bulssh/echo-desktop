@@ -5,6 +5,10 @@ Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md),
 
 ## À venir
 
+### Nouveau
+- **Paroles mot par mot dans plus de langues** : le calage par écoute comprend aussi le néerlandais, le portugais, le catalan, le roumain, le suédois, le danois, le norvégien et le polonais, et se débrouille avec les autres langues en lettres latines. Une ligne dans une autre langue que le reste de la chanson suit ses propres règles. Sans aucun temps donné, davantage de chansons se calent aussi en français, en anglais, en espagnol et en allemand ([mesures](PAROLES.md)).
+- **Android : paroles mot par mot par l'écoute, expérimental** (Paramètres, Lecture) : éteint au départ. Un avertissement prévient que la fonction consomme beaucoup de ressources ; rien n'est téléchargé ni lancé avant d'avoir accepté.
+
 ### Amélioré
 - **Une ligne par radio** : Radio Browser est rempli par ses utilisateurs, et une même radio y figure souvent plusieurs fois. Echo réunit ces fiches, garde le meilleur flux et passe au suivant s'il ne répond pas ; les autres se choisissent dans le lecteur. Le pays et la qualité sont écrits sous le nom. Les radios du même nom dans d'autres pays restent séparées, et les favoris et les stations épinglées sont conservés.
 - **Logos des radios** : les logos au format SVG s'affichent. Quand une station n'a pas de logo ou que son adresse est morte, Echo le cherche dans les autres fiches de la même radio, puis sur son site, et écrit sinon ses initiales.

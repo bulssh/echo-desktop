@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "Der kan gå et øjeblik, før startskærmen viser det",
 "Your own image": "Dit eget billede",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android beholder ikonet ovenfor på listen over apps: dit billede føjes til startskærmen som en genvej til Echo",
-"{} pinned": "{} er fastgjort"
+"{} pinned": "{} er fastgjort",
+"Word-by-word lyrics by listening (experimental)": "Sangtekster ord for ord ved at lytte (eksperimentelt)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "Når ingen tjeneste har ordenes tider, finder Echo dem ved at lytte til sangen på telefonen",
+"Downloading: {}%": "Downloader: {} %",
+"The download failed. Check the connection and try again.": "Download mislykkedes. Kontrollér forbindelsen, og prøv igen.",
+"This uses a lot of resources": "Dette bruger mange ressourcer",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "At lytte til sange belaster processoren hårdt: telefonen kan blive varm, og batteriet aflades hurtigere.",
+"This is experimental: some words may light up at the wrong time.": "Dette er eksperimentelt: nogle ord kan lyse op på det forkerte tidspunkt.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Der downloades cirka 40 MB, som fylder 70 MB på telefonen. De fjernes, når du slår dette fra.",
+"Turn on": "Slå til"
 }

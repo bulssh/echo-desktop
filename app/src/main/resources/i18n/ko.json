@@ -617,5 +617,14 @@
 "The home screen may take a moment to show it": "홈 화면에 표시되기까지 잠시 걸릴 수 있습니다",
 "Your own image": "내 이미지",
 "Android keeps the icon above in the list of apps: your image is added to the home screen as a shortcut to Echo": "Android는 앱 목록에 위의 아이콘을 유지합니다. 내 이미지는 Echo 바로가기로 홈 화면에 추가됩니다",
-"{} pinned": "{} 고정됨"
+"{} pinned": "{} 고정됨",
+"Word-by-word lyrics by listening (experimental)": "듣기를 통한 단어별 가사(실험적)",
+"When no service has the times of the words, Echo finds them by listening to the song on the phone": "어떤 서비스에도 단어의 시간이 없으면 Echo가 휴대전화에서 노래를 듣고 찾아냅니다",
+"Downloading: {}%": "다운로드 중: {}%",
+"The download failed. Check the connection and try again.": "다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+"This uses a lot of resources": "리소스를 많이 사용합니다",
+"Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "노래를 들으면 프로세서가 많은 작업을 합니다. 휴대전화가 따뜻해지고 배터리가 더 빨리 닳을 수 있습니다.",
+"This is experimental: some words may light up at the wrong time.": "실험적인 기능입니다. 일부 단어가 잘못된 시점에 켜질 수 있습니다.",
+"About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "약 40MB를 다운로드하며 휴대전화에서 70MB를 차지합니다. 끄면 삭제됩니다.",
+"Turn on": "켜기"
 }
