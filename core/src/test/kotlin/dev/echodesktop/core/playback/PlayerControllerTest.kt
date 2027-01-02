@@ -174,6 +174,7 @@ class PlayerControllerTest {
         engine.send(EngineEvent.Loaded)
         waitUntil { "b" in asked }
         assertEquals(1, engine.loaded.size)
+        assertEquals(listOf("a"), player.history.items.value.map { it.item.track.id })
         player.next()
         waitUntil { engine.loaded.size == 2 }
         assertTrue(engine.loaded.last().url.endsWith("s-b"))
@@ -702,6 +703,7 @@ class PlayerControllerTest {
             engine.send(EngineEvent.Error("loading failed"))
         }
         waitUntil { player.state.value.error == "loading failed" }
+        assertTrue(player.history.items.value.isEmpty())
         // Nothing is left of it with the queue.
         player.clear()
         waitUntil { player.state.value.current == null && player.state.value.error == null }

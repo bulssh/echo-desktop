@@ -52,7 +52,7 @@ internal fun FirstSteps(actions: AppActions) {
 }
 
 @Composable
-private fun Step(source: String, id: String, label: String, first: Boolean, last: Boolean, button: @Composable () -> Unit) = Row(
+internal fun Step(source: String, id: String, label: String, first: Boolean, last: Boolean, button: @Composable () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(rowShape(first, last)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 20.dp, vertical = 14.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {

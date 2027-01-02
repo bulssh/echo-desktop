@@ -881,7 +881,13 @@ class PlayerController(
     private suspend fun onEngineEvent(event: EngineEvent) {
         if (event == EngineEvent.Ended && endedEarly()) return
         when (event) {
-            EngineEvent.Loaded -> { readFormat(); prepareNext() }
+            EngineEvent.Loaded -> {
+                // Now that it can be heard: a song that fails to load was never listened to.
+                // The queued track (not the loaded one, whose streamables may carry session tokens).
+                engineItem?.let { item -> runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) } }
+                readFormat()
+                prepareNext()
+            }
             EngineEvent.Ended -> mutex.withLock {
                 consecutiveErrors = 0
                 commandOrigin = "auto"
@@ -1040,8 +1046,6 @@ class PlayerController(
 
     private fun onTrackStarted(item: QueueItem, track: Track) {
         refillTrackMix()
-        // The queued track (not the loaded one, whose streamables may carry session tokens).
-        runCatching { history.add(item, clock()) }.onFailure { log.warn("Cannot record the history", it) }
         log.info("Track started: {} [{}] from {}", track.title, track.id, item.extensionId)
         val details = TrackDetails(item.extensionId, track, item.context, 0, track.duration)
         notifyTrackers { onTrackChanged(details) }

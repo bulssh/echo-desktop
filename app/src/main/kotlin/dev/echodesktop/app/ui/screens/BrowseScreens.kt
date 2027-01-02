@@ -255,7 +255,7 @@ private fun BeforeSearch(extension: MusicExtension, actions: AppActions, current
         }
     }
     LaunchedEffect(state, actions.navigator.refreshes) { state.loadFor(actions.navigator.refreshes) }
-    FeedView(state, extension.id, actions, currentTrackId, header = {
+    FeedView(state, extension.id, actions, currentTrackId, showErrors = false, header = {
         Column(Modifier.padding(horizontal = PageMargin).padding(top = if (IS_DESKTOP) 28.dp else 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (IS_DESKTOP) Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
             if (IS_DESKTOP) Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

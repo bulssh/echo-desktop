@@ -93,6 +93,8 @@ fun FeedView(
     emptyText: String = "Nothing here yet",
     /** In place of [emptyText]. */
     empty: (@Composable () -> Unit)? = null,
+    /** False on a page that did not ask for anything yet: a source that refuses shows nothing there. */
+    showErrors: Boolean = true,
     quickFirstShelf: Boolean = false,
     /** Tracks the page already lists above the feed: a shelf holding only these is not repeated. */
     alreadyListed: Set<String> = emptySet(),
@@ -183,7 +185,7 @@ fun FeedView(
                     search.active && search.error != null -> ErrorBox(search.error!!, onRetry = null)
                     search.active && !state.isLoading && !state.hasMore && !search.searching && entries.value.isEmpty() ->
                         Text(tr("No results"), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
+                    state.error != null -> if (showErrors) ErrorBox(state.error!!, onRetry = { state.retry() }) else empty?.invoke()
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
                     state.items.isEmpty() -> if (empty != null) empty() else Text(tr(emptyText), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

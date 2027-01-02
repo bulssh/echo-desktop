@@ -91,6 +91,8 @@ class FeedState<T : Any>(
         val f = feed ?: return
         selectedTab = tab
         items.clear()
+        // The one of the tab before.
+        error = null
         val data = withContext(Dispatchers.IO) { f.getPagedData(tab) }
         buttons = data.buttons
         paged = data.pagedData
@@ -132,7 +134,13 @@ class FeedState<T : Any>(
         onPage(first, page.data, ms)
     }
 
-    fun retry() = if (feed == null) load() else { error = null; loadMore() }
+    /** From where it failed: the whole feed, the tab or only its next page. */
+    fun retry() {
+        if (feed == null) return load()
+        error = null
+        job?.cancel()
+        job = scope.launch { guarded { if (items.isEmpty()) selectTabInternal(selectedTab) else loadPage() } }
+    }
 
     private suspend fun guarded(block: suspend () -> Unit) {
         isLoading = true

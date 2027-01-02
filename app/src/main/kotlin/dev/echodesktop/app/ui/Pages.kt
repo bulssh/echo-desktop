@@ -127,7 +127,7 @@ private fun PageOf(
         Screen.Offline -> dev.echodesktop.app.ui.screens.OfflineScreen(container, actions) { navigator.root(Screen.Downloads) }
         Screen.History -> BelowBar { dev.echodesktop.app.ui.screens.HistoryScreen(container, actions, currentTrackId) }
         is Screen.ExtensionDetails -> ExtensionDetailsScreen(container, navigator, actions, screen.type, screen.id)
-        is Screen.Login -> LoginScreen(container, screen.type, screen.id)
+        is Screen.Login -> LoginScreen(container, navigator, screen.type, screen.id)
         else -> {
             if (current == null) return BelowBar { NoExtension { navigator.root(Screen.Extensions) } }
             when (screen) {

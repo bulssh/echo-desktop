@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -276,7 +277,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
 
 /** Account management: custom-input login forms, account switching and logout. */
 @Composable
-fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
+fun LoginScreen(container: AppContainer, navigator: Navigator, type: ExtensionType, id: String) {
     val scope = rememberCoroutineScope()
     val list by container.extensions.flowOf(type).collectAsState()
     val ext: Extension<*> = list.find { it.id == id } ?: return
@@ -309,9 +310,11 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
                 }
             }
         }
-        SecondaryButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text(tr("Continue without account (incognito)")) }
+        if (currentId != null) SecondaryButton(onClick = { scope.launch { container.users.setCurrent(type, id, null) } }) { Text(tr("Continue without account (incognito)")) }
         // An extension can offer several ways to log in (Spotify: website and cookie): show them all.
         val c = client
+        // Unified and the music of this computer have no account of their own: those of the services are one click away.
+        if (c != null && c !is LoginClient) ServiceAccounts(container, navigator)
         if (c is LoginClient.WebView) WebLogin(container, ext, type) { users = it }
         if (c is LoginClient.CustomInput) c.forms.forEach { form ->
             LoginForm(form) { values ->
@@ -325,6 +328,25 @@ fun LoginScreen(container: AppContainer, type: ExtensionType, id: String) {
                         }
                         .onFailure { container.events.errors.emit(it) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServiceAccounts(container: AppContainer, navigator: Navigator) {
+    val music by container.extensions.music.collectAsState()
+    val current by container.users.currentUsers.collectAsState()
+    val services by produceState(emptyList<Pair<Extension<*>, String?>>(), music, current) {
+        value = music.filter { it.isEnabled && it.instance.value().getOrNull() is LoginClient }.map { service ->
+            val id = current[service.type to service.id]
+            service to container.users.users(service.type, service.id).find { it.id == id }?.name
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        services.forEachIndexed { i, (service, user) ->
+            Step(service.name, service.id, if (user == null) service.name else "${service.name} · $user", first = i == 0, last = i == services.lastIndex) {
+                SecondaryButton(onClick = { navigator.open(Screen.Login(service.type, service.id)) }) { Text(tr(if (user == null) "Log in" else "Open"), maxLines = 1) }
             }
         }
     }

@@ -121,6 +121,12 @@ object SearchModel {
         if (query.trim() == last && submitted[extensionId] != last) submitted[extensionId] = last
     }
 
+    /** The field was emptied: the page goes back to what it shows before a search. */
+    fun forgetResults() {
+        submitted.clear()
+        lastSubmitted = null
+    }
+
     /** Puts the cursor in the field. On a phone only a touch on the field does it, because it opens the keyboard. */
     fun requestFocus() { if (IS_DESKTOP) focusRequests++ }
 
@@ -404,6 +410,7 @@ internal fun SearchField(navigator: Navigator, current: MusicExtension?, modifie
     LaunchedEffect(Unit) {
         snapshotFlow { SearchModel.input.text.toString() }.drop(1).collect { text ->
             if (text.isNotEmpty() && navigator.top != Screen.Search) navigator.root(Screen.Search)
+            if (text.isEmpty()) SearchModel.forgetResults()
         }
     }
     fun submit() {
