@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Escoltar les cançons exigeix molt al processador: el telèfon es pot escalfar i la bateria s’esgota més de pressa.",
 "This is experimental: some words may light up at the wrong time.": "És una funció experimental: algunes paraules es poden il·luminar en el moment equivocat.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Es baixaran uns 40 MB, que ocupen 70 MB al telèfon. En desactivar l’opció, s’eliminen.",
-"Turn on": "Activa"
+"Turn on": "Activa",
+"Subtitles": "Subtítols",
+"Language of the station": "Llengua de l’emissora",
+"Translation": "Traducció",
+"No translation": "Sense traducció",
+"Translated into {}": "Traducció: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Els subtítols s’escriuen en aquest ordinador: res del que escolteu no en surt.",
+"Download ({} MB)": "Baixa ({} MB)",
+"Listening…": "S’està escoltant…",
+"Play the station to see its subtitles.": "Reproduïu l’emissora per veure’n els subtítols.",
+"The sound of this station cannot be read for subtitles.": "El so d’aquesta emissora no es pot llegir per fer-ne subtítols.",
+"Songs and noise give no subtitles, or wrong ones.": "Les cançons i el soroll no donen subtítols, o en donen d’erronis.",
+"Subtitles of the stations": "Subtítols de les emissores",
+"Languages downloaded to write and translate them": "Llengües baixades per escriure’ls i traduir-los"
 }

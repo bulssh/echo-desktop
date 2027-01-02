@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Прослуховування пісень сильно навантажує процесор: телефон може нагріватися, а батарея розряджається швидше.",
 "This is experimental: some words may light up at the wrong time.": "Це експериментальна функція: деякі слова можуть засвітитися невчасно.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Буде завантажено близько 40 МБ, які займуть 70 МБ на телефоні. Після вимкнення вони видаляються.",
-"Turn on": "Увімкнути"
+"Turn on": "Увімкнути",
+"Subtitles": "Субтитри",
+"Language of the station": "Мова станції",
+"Translation": "Переклад",
+"No translation": "Без перекладу",
+"Translated into {}": "Переклад: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Субтитри пишуться на цьому комп’ютері: ніщо з того, що ви слухаєте, його не залишає.",
+"Download ({} MB)": "Завантажити ({} МБ)",
+"Listening…": "Слухаю…",
+"Play the station to see its subtitles.": "Увімкніть станцію, щоб побачити її субтитри.",
+"The sound of this station cannot be read for subtitles.": "Звук цієї станції неможливо прочитати для субтитрів.",
+"Songs and noise give no subtitles, or wrong ones.": "Пісні та шум не дають субтитрів або дають хибні.",
+"Subtitles of the stations": "Субтитри станцій",
+"Languages downloaded to write and translate them": "Мови, завантажені, щоб писати й перекладати їх"
 }

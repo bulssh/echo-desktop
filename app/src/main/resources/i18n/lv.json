@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Dziesmu klausīšanās ļoti noslogo procesoru: tālrunis var sakarst, un akumulators izlādējas ātrāk.",
 "This is experimental: some words may light up at the wrong time.": "Šī ir eksperimentāla funkcija: daži vārdi var iedegties nepareizā brīdī.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Tiks lejupielādēti aptuveni 40 MB, kas tālrunī aizņem 70 MB. Izslēdzot tie tiek noņemti.",
-"Turn on": "Ieslēgt"
+"Turn on": "Ieslēgt",
+"Subtitles": "Subtitri",
+"Language of the station": "Stacijas valoda",
+"Translation": "Tulkojums",
+"No translation": "Bez tulkojuma",
+"Translated into {}": "Tulkojums: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtitri tiek rakstīti šajā datorā: nekas no dzirdētā to nepamet.",
+"Download ({} MB)": "Lejupielādēt ({} MB)",
+"Listening…": "Klausās…",
+"Play the station to see its subtitles.": "Atskaņojiet staciju, lai redzētu tās subtitrus.",
+"The sound of this station cannot be read for subtitles.": "Šīs stacijas skaņu nevar nolasīt subtitriem.",
+"Songs and noise give no subtitles, or wrong ones.": "Dziesmas un troksnis nedod subtitrus vai dod kļūdainus.",
+"Subtitles of the stations": "Staciju subtitri",
+"Languages downloaded to write and translate them": "Valodas, kas lejupielādētas to rakstīšanai un tulkošanai"
 }

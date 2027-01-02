@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengar lagu membuat pemproses bekerja keras: telefon mungkin menjadi panas dan bateri lebih cepat habis.",
 "This is experimental: some words may light up at the wrong time.": "Ini masih percubaan: sesetengah perkataan mungkin menyala pada masa yang salah.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Kira-kira 40 MB akan dimuat turun dan mengambil 70 MB pada telefon. Mematikan pilihan ini akan membuangnya.",
-"Turn on": "Hidupkan"
+"Turn on": "Hidupkan",
+"Subtitles": "Sari kata",
+"Language of the station": "Bahasa stesen",
+"Translation": "Terjemahan",
+"No translation": "Tiada terjemahan",
+"Translated into {}": "Terjemahan: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Sari kata ditulis pada komputer ini: tiada apa yang anda dengar keluar daripadanya.",
+"Download ({} MB)": "Muat turun ({} MB)",
+"Listening…": "Mendengar…",
+"Play the station to see its subtitles.": "Mainkan stesen untuk melihat sari katanya.",
+"The sound of this station cannot be read for subtitles.": "Bunyi stesen ini tidak dapat dibaca untuk sari kata.",
+"Songs and noise give no subtitles, or wrong ones.": "Lagu dan bunyi bising tidak memberikan sari kata, atau sari kata yang salah.",
+"Subtitles of the stations": "Sari kata stesen",
+"Languages downloaded to write and translate them": "Bahasa yang dimuat turun untuk menulis dan menterjemahkannya"
 }

@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "गीतश्रवणे संसाधकः बहु श्राम्यति : दूरवाणी उष्णा भवेत्, विद्युत्कोशः च शीघ्रं रिक्तः भवति।",
 "This is experimental: some words may light up at the wrong time.": "एतत् प्रायोगिकम् : केचन शब्दाः अयुक्ते काले प्रकाशेरन्।",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "प्रायः 40 MB अवारोप्यते, यत् दूरवाण्यां 70 MB स्थानं गृह्णाति। अस्य निष्क्रियीकरणेन तत् अपनीयते।",
-"Turn on": "सक्रियं कुरु"
+"Turn on": "सक्रियं कुरु",
+"Subtitles": "उपशीर्षकाणि",
+"Language of the station": "स्थानकस्य भाषा",
+"Translation": "अनुवादः",
+"No translation": "अनुवादः नास्ति",
+"Translated into {}": "अनुवादः: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "उपशीर्षकाणि अस्मिन् सङ्गणके लिख्यन्ते: यत् शृणोषि तत् किमपि बहिः न गच्छति।",
+"Download ({} MB)": "अवारोहणम् ({} MB)",
+"Listening…": "शृणोति…",
+"Play the station to see its subtitles.": "उपशीर्षकाणि द्रष्टुं स्थानकं वादय।",
+"The sound of this station cannot be read for subtitles.": "अस्य स्थानकस्य ध्वनिः उपशीर्षकेभ्यः पठितुं न शक्यते।",
+"Songs and noise give no subtitles, or wrong ones.": "गीतानि कोलाहलश्च उपशीर्षकाणि न ददति, अशुद्धानि वा ददति।",
+"Subtitles of the stations": "स्थानकानाम् उपशीर्षकाणि",
+"Languages downloaded to write and translate them": "तानि लेखितुम् अनुवदितुं च अवारोपिताः भाषाः"
 }

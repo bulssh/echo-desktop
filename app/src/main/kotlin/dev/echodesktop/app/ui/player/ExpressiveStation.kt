@@ -89,7 +89,7 @@ import dev.echodesktop.core.playback.SleepClock
 // shuffle and repeat, and the queue becomes a set of stations to switch between.
 
 /** What the panel shows next to a station. */
-internal enum class StationTab(val label: String) { Heard("Songs heard"), Stations("Stations") }
+internal enum class StationTab(val label: String) { Heard("Songs heard"), Stations("Stations"), Subtitles("Subtitles") }
 
 /** The tab that was chosen, kept from one station to the next. */
 internal var stationTab by mutableStateOf(StationTab.Heard)
@@ -308,13 +308,16 @@ private fun rememberHeardHere(player: PlayerController, station: QueueItem?): Li
 
 private const val HEARD_HERE = 50
 
-/** The tabs, or nothing when the station has announced no song: only the stations are left to show. */
+/** The tabs, or nothing when only the stations are left to show: no song was announced, and there are no subtitles here. */
 @Composable
 internal fun StationTabs(player: PlayerController, modifier: Modifier = Modifier) {
     val state by player.state.collectAsState()
-    if (rememberHeardHere(player, state.current).isEmpty()) return
+    val songs = rememberHeardHere(player, state.current).isNotEmpty()
+    val tabs = StationTab.entries.filter { it == StationTab.Stations || it == StationTab.Heard && songs || it == StationTab.Subtitles && LocalStationCaptions.current != null }
+    if (tabs.size < 2) return
+    val shown = if (stationTab in tabs) stationTab else StationTab.Stations
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
-        StationTab.entries.forEach { t -> ChoiceChip(t == stationTab, { stationTab = t }, { Text(tr(t.label), Modifier.padding(horizontal = 6.dp), maxLines = 1) }) }
+        tabs.forEach { t -> ChoiceChip(t == shown, { stationTab = t }, { Text(tr(t.label), Modifier.padding(horizontal = 6.dp), maxLines = 1) }) }
     }
 }
 
@@ -323,7 +326,9 @@ internal fun StationTabs(player: PlayerController, modifier: Modifier = Modifier
 internal fun StationPanel(player: PlayerController) {
     val state by player.state.collectAsState()
     val heard = rememberHeardHere(player, state.current)
+    val captions = LocalStationCaptions.current
     when {
+        stationTab == StationTab.Subtitles && captions != null -> StationSubtitles(player, captions)
         stationTab == StationTab.Heard && heard.isNotEmpty() -> HeardList(heard, state)
         // Songs wait in the queue too: it keeps its order and its handles.
         state.items.withIndex().any { (i, it) -> i != state.index && !it.isStationLike() } -> QueueList(player)

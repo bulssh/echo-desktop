@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Počúvanie skladieb veľmi zaťažuje procesor: telefón sa môže zahrievať a batéria sa rýchlejšie vybíja.",
 "This is experimental: some words may light up at the wrong time.": "Funkcia je experimentálna: niektoré slová sa môžu rozsvietiť v nesprávnej chvíli.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Stiahne sa asi 40 MB, ktoré v telefóne zaberú 70 MB. Vypnutím sa odstránia.",
-"Turn on": "Zapnúť"
+"Turn on": "Zapnúť",
+"Subtitles": "Titulky",
+"Language of the station": "Jazyk stanice",
+"Translation": "Preklad",
+"No translation": "Bez prekladu",
+"Translated into {}": "Preklad: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Titulky sa píšu v tomto počítači: nič z toho, čo počúvate, ho neopúšťa.",
+"Download ({} MB)": "Stiahnuť ({} MB)",
+"Listening…": "Počúvam…",
+"Play the station to see its subtitles.": "Spustite stanicu, aby ste videli jej titulky.",
+"The sound of this station cannot be read for subtitles.": "Zvuk tejto stanice sa nedá prečítať na titulky.",
+"Songs and noise give no subtitles, or wrong ones.": "Piesne a hluk nedávajú titulky alebo dávajú chybné.",
+"Subtitles of the stations": "Titulky staníc",
+"Languages downloaded to write and translate them": "Jazyky stiahnuté na ich písanie a preklad"
 }

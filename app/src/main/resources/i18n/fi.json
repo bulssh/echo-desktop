@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Kappaleiden kuuntelu rasittaa suoritinta: puhelin voi lämmetä ja akku tyhjenee nopeammin.",
 "This is experimental: some words may light up at the wrong time.": "Tämä on kokeellinen: jotkin sanat voivat syttyä väärään aikaan.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Noin 40 Mt ladataan, ja ne vievät puhelimesta 70 Mt. Ne poistetaan, kun tämä kytketään pois.",
-"Turn on": "Ota käyttöön"
+"Turn on": "Ota käyttöön",
+"Subtitles": "Tekstitys",
+"Language of the station": "Aseman kieli",
+"Translation": "Käännös",
+"No translation": "Ei käännöstä",
+"Translated into {}": "Käännös: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Tekstitys kirjoitetaan tällä tietokoneella: mikään kuulemasi ei lähde siitä.",
+"Download ({} MB)": "Lataa ({} Mt)",
+"Listening…": "Kuunnellaan…",
+"Play the station to see its subtitles.": "Toista asema nähdäksesi sen tekstityksen.",
+"The sound of this station cannot be read for subtitles.": "Tämän aseman ääntä ei voi lukea tekstitystä varten.",
+"Songs and noise give no subtitles, or wrong ones.": "Kappaleista ja melusta ei tule tekstitystä, tai se on väärä.",
+"Subtitles of the stations": "Asemien tekstitys",
+"Languages downloaded to write and translate them": "Kielet, jotka on ladattu sen kirjoittamiseen ja kääntämiseen"
 }

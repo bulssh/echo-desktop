@@ -24,11 +24,17 @@ internal class CaptionLines(private var id: Long = 0) {
      */
     fun add(certain: List<SpokenPiece>, maybe: List<SpokenPiece>, nowMs: Double): List<Caption> {
         val out = ArrayList<Caption>()
-        certain.forEach { piece -> if (isOver(current, piece)) finish(out); join(current, piece) }
+        for (piece in certain) {
+            if (isOver(current, piece)) finish(out)
+            join(current, piece)
+        }
         if (maybe.isEmpty() && current.isNotEmpty() && nowMs - current.last().endMs > SILENCE_MS) finish(out)
         // What comes next is not certain yet: it is shown, and forgotten at once. What belongs to the line after waits.
         val shown = current.mapTo(ArrayList()) { it.copy() }
-        for (piece in maybe) { if (isOver(shown, piece)) break; join(shown, piece) }
+        for (piece in maybe) {
+            if (isOver(shown, piece)) break
+            join(shown, piece)
+        }
         caption(shown, false)?.let { out += it }
         return out
     }

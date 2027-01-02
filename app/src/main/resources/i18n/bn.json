@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "গান শুনতে প্রসেসরকে অনেক কাজ করতে হয়: ফোন গরম হতে পারে এবং ব্যাটারি দ্রুত ফুরায়।",
 "This is experimental: some words may light up at the wrong time.": "এটি পরীক্ষামূলক: কিছু শব্দ ভুল সময়ে জ্বলে উঠতে পারে।",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "প্রায় 40 MB ডাউনলোড হবে, যা ফোনে 70 MB জায়গা নেবে। এটি বন্ধ করলে তা মুছে যায়।",
-"Turn on": "চালু করুন"
+"Turn on": "চালু করুন",
+"Subtitles": "সাবটাইটেল",
+"Language of the station": "স্টেশনের ভাষা",
+"Translation": "অনুবাদ",
+"No translation": "অনুবাদ নেই",
+"Translated into {}": "অনুবাদ: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "সাবটাইটেল এই কম্পিউটারেই লেখা হয়: আপনি যা শোনেন তার কিছুই বাইরে যায় না।",
+"Download ({} MB)": "ডাউনলোড ({} MB)",
+"Listening…": "শোনা হচ্ছে…",
+"Play the station to see its subtitles.": "সাবটাইটেল দেখতে স্টেশনটি চালান।",
+"The sound of this station cannot be read for subtitles.": "এই স্টেশনের শব্দ সাবটাইটেলের জন্য পড়া যাচ্ছে না।",
+"Songs and noise give no subtitles, or wrong ones.": "গান ও কোলাহলে সাবটাইটেল আসে না, বা ভুল আসে।",
+"Subtitles of the stations": "স্টেশনের সাবটাইটেল",
+"Languages downloaded to write and translate them": "এগুলো লিখতে ও অনুবাদ করতে ডাউনলোড করা ভাষা"
 }

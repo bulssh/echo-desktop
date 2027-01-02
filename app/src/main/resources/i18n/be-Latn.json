@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Prasłuchoŭvańnie pieśniaŭ mocna nahružaje pracesar: telefon moža nahravacca, a batareja razradžajecca chutčej.",
 "This is experimental: some words may light up at the wrong time.": "Heta ekspierymientalnaja funkcyja: niekatoryja słovy mohuć zahareć nie ŭ čas.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Budzie spampavana kala 40 MB, jakija zojmuć 70 MB na telefonie. Paśla vyklučeńnia jany vydalajucca.",
-"Turn on": "Uklučyć"
+"Turn on": "Uklučyć",
+"Subtitles": "Subtytry",
+"Language of the station": "Mova stancyi",
+"Translation": "Pierakład",
+"No translation": "Biez pierakładu",
+"Translated into {}": "Pierakład: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtytry pišucca na hetym kampjutary: ničoha z taho, što vy čujecie, nie vychodzić za jaho miežy.",
+"Download ({} MB)": "Spampavać ({} MB)",
+"Listening…": "Słuchaju…",
+"Play the station to see its subtitles.": "Uklučycie stancyju, kab bačyć jaje subtytry.",
+"The sound of this station cannot be read for subtitles.": "Huk hetaj stancyi niemahčyma pračytać dla subtytraŭ.",
+"Songs and noise give no subtitles, or wrong ones.": "Piesni i šum nie dajuć subtytraŭ abo dajuć pamyłkovyja.",
+"Subtitles of the stations": "Subtytry stancyj",
+"Languages downloaded to write and translate them": "Movy, spampavanyja, kab pisać i pierakładać ich"
 }

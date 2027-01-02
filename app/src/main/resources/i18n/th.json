@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "การฟังเพลงทำให้หน่วยประมวลผลทำงานหนัก โทรศัพท์อาจร้อนและแบตเตอรี่หมดเร็วขึ้น",
 "This is experimental: some words may light up at the wrong time.": "ฟีเจอร์นี้เป็นการทดลอง บางคำอาจสว่างผิดเวลา",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "จะดาวน์โหลดประมาณ 40 MB ซึ่งใช้พื้นที่ 70 MB บนโทรศัพท์ เมื่อปิดตัวเลือกนี้ ไฟล์จะถูกลบ",
-"Turn on": "เปิดใช้"
+"Turn on": "เปิดใช้",
+"Subtitles": "คำบรรยาย",
+"Language of the station": "ภาษาของสถานี",
+"Translation": "คำแปล",
+"No translation": "ไม่แปล",
+"Translated into {}": "แปลเป็น{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "คำบรรยายเขียนบนคอมพิวเตอร์เครื่องนี้ สิ่งที่คุณฟังจะไม่ออกไปจากเครื่อง",
+"Download ({} MB)": "ดาวน์โหลด ({} MB)",
+"Listening…": "กำลังฟัง…",
+"Play the station to see its subtitles.": "เล่นสถานีเพื่อดูคำบรรยาย",
+"The sound of this station cannot be read for subtitles.": "อ่านเสียงของสถานีนี้เพื่อทำคำบรรยายไม่ได้",
+"Songs and noise give no subtitles, or wrong ones.": "เพลงและเสียงรบกวนจะไม่มีคำบรรยาย หรือมีแต่ผิด",
+"Subtitles of the stations": "คำบรรยายของสถานี",
+"Languages downloaded to write and translate them": "ภาษาที่ดาวน์โหลดไว้เพื่อเขียนและแปลคำบรรยาย"
 }

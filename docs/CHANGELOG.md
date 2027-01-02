@@ -3,6 +3,11 @@
 Versions stables précédentes : [0.3.0](releases/v0.3.0.md), [0.2.0](releases/v0.2.0.md), [0.1.0](releases/v0.1.0.md).
 Préversions de référence de la 0.4.0 : [dev.158](releases/v0.4.0-dev.158.md), [dev.150](releases/v0.4.0-dev.150.md), [dev.116](releases/v0.4.0-dev.116.md), [dev.82](releases/v0.4.0-dev.82.md), [dev.42](releases/v0.4.0-dev.42.md).
 
+## Prochaine version
+
+### Nouveau
+- **Sous-titres en direct des radios** (style Material 3, Windows) : l'onglet « Sous-titres » du lecteur écrit ce qui se dit en français, en anglais, en allemand ou en espagnol, chaque mot s'allumant quand il est entendu, et peut le traduire dans une cinquantaine de langues. Tout se fait sur l'ordinateur, sans compte. La langue est téléchargée au premier usage (58 Mo, 125 Mo pour l'espagnol, environ 23 Mo par traduction) ([détails](SOUS-TITRES.md)).
+
 ## [0.15.0](releases/v0.15.0.md)
 
 ### Nouveau

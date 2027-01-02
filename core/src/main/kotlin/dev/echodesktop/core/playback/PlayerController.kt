@@ -231,6 +231,11 @@ class PlayerController(
     /** Address given to the engine for [engineItem] when it is live: titles of any other stream come too late. */
     @Volatile private var liveUrl: String? = null
 
+    private val _liveSource = MutableStateFlow<EngineSource?>(null)
+
+    /** What the engine plays when it is a station, for what listens to it (see [LiveSound]). */
+    val liveSource: StateFlow<EngineSource?> = _liveSource.asStateFlow()
+
     /** Whether the last load was to play, or to stay paused. */
     @Volatile private var playAsked = false
 
@@ -645,6 +650,7 @@ class PlayerController(
         loadJob?.cancel()
         probe.stopped(reason)
         adBreaks.reset()
+        _liveSource.value = null
         engine.stop()
         engine.pause()
         registry.clear()
@@ -667,6 +673,7 @@ class PlayerController(
         if (!keepServer) _state.update { it.copy(serverIndex = 0) }
         _state.update { it.copy(isLoading = true, resumeMs = startMs, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null, onAir = null) }
         liveUrl = null
+        _liveSource.value = null
         adBreaks.reset()
         loadJob = scope.launch {
             try {
@@ -715,6 +722,7 @@ class PlayerController(
                 }.map { it.url }.filter { runCatching { SourceResolver.validateUrl(it) }.isSuccess }
                 engineItem = item
                 liveUrl = source.url.takeIf { source.isLive }
+                _liveSource.value = source.takeIf { it.isLive }
                 loadedAt = System.nanoTime()
                 engine.load(source.copy(subtitles = subtitles), startMs, play)
                 val mode = when {

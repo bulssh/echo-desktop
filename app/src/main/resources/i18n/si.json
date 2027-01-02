@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "ගීතවලට සවන් දීම සකසනයට විශාල බරකි: දුරකථනය රත් විය හැකි අතර බැටරිය ඉක්මනින් බසී.",
 "This is experimental: some words may light up at the wrong time.": "මෙය අත්හදා බැලීමකි: සමහර වචන වැරදි වේලාවක දැල්විය හැකිය.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "40 MB පමණ බාගත වන අතර දුරකථනයේ 70 MB ගනී. මෙය අක්‍රිය කළ විට ඒවා ඉවත් වේ.",
-"Turn on": "සක්‍රිය කරන්න"
+"Turn on": "සක්‍රිය කරන්න",
+"Subtitles": "උපසිරැසි",
+"Language of the station": "නාලිකාවේ භාෂාව",
+"Translation": "පරිවර්තනය",
+"No translation": "පරිවර්තනයක් නැත",
+"Translated into {}": "පරිවර්තනය: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "උපසිරැසි ලියැවෙන්නේ මෙම පරිගණකයේමය: ඔබ අසන කිසිවක් ඉන් පිටතට නොයයි.",
+"Download ({} MB)": "බාගන්න ({} MB)",
+"Listening…": "සවන් දෙමින්…",
+"Play the station to see its subtitles.": "උපසිරැසි බැලීමට නාලිකාව වාදනය කරන්න.",
+"The sound of this station cannot be read for subtitles.": "මෙම නාලිකාවේ ශබ්දය උපසිරැසි සඳහා කියවිය නොහැක.",
+"Songs and noise give no subtitles, or wrong ones.": "ගීත සහ ඝෝෂාව උපසිරැසි නොදෙයි, නැතහොත් වැරදි ඒවා දෙයි.",
+"Subtitles of the stations": "නාලිකාවල උපසිරැසි",
+"Languages downloaded to write and translate them": "ඒවා ලිවීමට සහ පරිවර්තනයට බාගත් භාෂා"
 }

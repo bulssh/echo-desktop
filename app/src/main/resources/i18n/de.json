@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Das Anhören der Songs beansprucht den Prozessor stark: Das Telefon kann warm werden und der Akku leert sich schneller.",
 "This is experimental: some words may light up at the wrong time.": "Diese Funktion ist experimentell: Manche Wörter können zur falschen Zeit aufleuchten.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Etwa 40 MB werden heruntergeladen und belegen 70 MB auf dem Telefon. Beim Ausschalten werden sie entfernt.",
-"Turn on": "Einschalten"
+"Turn on": "Einschalten",
+"Subtitles": "Untertitel",
+"Language of the station": "Sprache des Senders",
+"Translation": "Übersetzung",
+"No translation": "Keine Übersetzung",
+"Translated into {}": "Übersetzung: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Die Untertitel entstehen auf diesem Computer: Nichts von dem, was du hörst, verlässt ihn.",
+"Download ({} MB)": "Herunterladen ({} MB)",
+"Listening…": "Hört zu…",
+"Play the station to see its subtitles.": "Starte den Sender, um seine Untertitel zu sehen.",
+"The sound of this station cannot be read for subtitles.": "Der Ton dieses Senders kann nicht für Untertitel gelesen werden.",
+"Songs and noise give no subtitles, or wrong ones.": "Lieder und Geräusche ergeben keine oder falsche Untertitel.",
+"Subtitles of the stations": "Untertitel der Sender",
+"Languages downloaded to write and translate them": "Heruntergeladene Sprachen, um sie zu schreiben und zu übersetzen"
 }

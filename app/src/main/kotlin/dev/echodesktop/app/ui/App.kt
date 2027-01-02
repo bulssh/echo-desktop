@@ -80,7 +80,7 @@ fun App(container: AppContainer, navigator: Navigator, actions: AppActions, them
             navigator.root(Screen.Home)
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSongSearch provides songSearch, LocalStationActions provides stations) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSongSearch provides songSearch, LocalStationActions provides stations, dev.echodesktop.app.ui.player.LocalStationCaptions provides container.stationCaptions) {
         MainWindow(container, navigator, actions, themeStore, searchHistory)
     }
 }

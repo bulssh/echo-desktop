@@ -35,7 +35,10 @@ internal class SentencePieces(file: File) {
         }
         val out = ArrayDeque<Int>()
         var at = line.length
-        while (at > 0) { if (piece[at] != unknown || out.firstOrNull() != unknown) out.addFirst(piece[at]); at = from[at] }
+        while (at > 0) {
+            if (piece[at] != unknown || out.firstOrNull() != unknown) out.addFirst(piece[at])
+            at = from[at]
+        }
         return out.toIntArray()
     }
 
@@ -60,7 +63,16 @@ internal class SentencePieces(file: File) {
     }
 
     private fun fields(buffer: ByteBuffer, each: (Int, Any) -> Unit) {
-        fun number(): Long { var all = 0L; var shift = 0; while (true) { val b = buffer.get().toLong(); all = all or (b and 0x7f shl shift); if (b >= 0) return all; shift += 7 } }
+        fun number(): Long {
+            var all = 0L
+            var shift = 0
+            while (true) {
+                val b = buffer.get().toLong()
+                all = all or (b and 0x7f shl shift)
+                if (b >= 0) return all
+                shift += 7
+            }
+        }
         while (buffer.hasRemaining()) {
             val key = number().toInt()
             when (key and 7) {

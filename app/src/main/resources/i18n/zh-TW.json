@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "聆聽歌曲會讓處理器高負載運作：手機可能發熱，電池消耗更快。",
 "This is experimental: some words may light up at the wrong time.": "這是實驗性功能：部分字詞可能在錯誤的時間亮起。",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "將下載約 40 MB，在手機上佔用 70 MB。關閉此功能會將其移除。",
-"Turn on": "開啟"
+"Turn on": "開啟",
+"Subtitles": "字幕",
+"Language of the station": "電台語言",
+"Translation": "翻譯",
+"No translation": "不翻譯",
+"Translated into {}": "翻譯：{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "字幕在這台電腦上產生：你聽到的內容不會離開這台電腦。",
+"Download ({} MB)": "下載（{} MB）",
+"Listening…": "正在聆聽…",
+"Play the station to see its subtitles.": "播放電台即可查看字幕。",
+"The sound of this station cannot be read for subtitles.": "無法讀取此電台的聲音來產生字幕。",
+"Songs and noise give no subtitles, or wrong ones.": "歌曲和雜訊不會產生字幕，或字幕有誤。",
+"Subtitles of the stations": "電台字幕",
+"Languages downloaded to write and translate them": "為產生和翻譯字幕而下載的語言"
 }

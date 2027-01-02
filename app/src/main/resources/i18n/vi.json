@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Việc nghe bài hát khiến bộ xử lý hoạt động nhiều: điện thoại có thể nóng lên và pin hết nhanh hơn.",
 "This is experimental: some words may light up at the wrong time.": "Đây là tính năng thử nghiệm: một số từ có thể sáng sai thời điểm.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Khoảng 40 MB sẽ được tải xuống và chiếm 70 MB trên điện thoại. Khi tắt, chúng sẽ bị xóa.",
-"Turn on": "Bật"
+"Turn on": "Bật",
+"Subtitles": "Phụ đề",
+"Language of the station": "Ngôn ngữ của đài",
+"Translation": "Bản dịch",
+"No translation": "Không dịch",
+"Translated into {}": "Dịch sang {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Phụ đề được viết trên máy tính này: không có gì bạn nghe rời khỏi máy.",
+"Download ({} MB)": "Tải xuống ({} MB)",
+"Listening…": "Đang nghe…",
+"Play the station to see its subtitles.": "Phát đài để xem phụ đề.",
+"The sound of this station cannot be read for subtitles.": "Không thể đọc âm thanh của đài này để làm phụ đề.",
+"Songs and noise give no subtitles, or wrong ones.": "Bài hát và tiếng ồn không cho phụ đề, hoặc cho phụ đề sai.",
+"Subtitles of the stations": "Phụ đề của các đài",
+"Languages downloaded to write and translate them": "Các ngôn ngữ đã tải xuống để viết và dịch phụ đề"
 }

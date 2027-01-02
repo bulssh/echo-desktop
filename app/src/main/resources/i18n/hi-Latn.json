@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Gaane sunne mein processor ko bahut mehnat karni padti hai: phone garm ho sakta hai aur battery jaldi khatm hoti hai.",
 "This is experimental: some words may light up at the wrong time.": "Yah prayogik hai: kuchh shabd galat samay par roshan ho sakte hain.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Lagbhag 40 MB download hoga, jo phone par 70 MB lega. Ise band karne par vah hat jaata hai.",
-"Turn on": "Chaalu karen"
+"Turn on": "Chaalu karen",
+"Subtitles": "Subtitles",
+"Language of the station": "Station ki bhasha",
+"Translation": "Anuvaad",
+"No translation": "Koi anuvaad nahin",
+"Translated into {}": "Anuvaad: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Subtitles isi computer par likhe jaate hain: aap jo sunte hain, usme se kuch bhi bahar nahin jaata.",
+"Download ({} MB)": "Download ({} MB)",
+"Listening…": "Sun raha hai…",
+"Play the station to see its subtitles.": "Subtitles dekhne ke liye station chalaayein.",
+"The sound of this station cannot be read for subtitles.": "Is station ki awaaz subtitles ke liye padhi nahin ja sakti.",
+"Songs and noise give no subtitles, or wrong ones.": "Gaanon aur shor se subtitles nahin bante, ya galat bante hain.",
+"Subtitles of the stations": "Stations ke subtitles",
+"Languages downloaded to write and translate them": "Inhe likhne aur anuvaad karne ke liye download ki gayi bhashaayein"
 }

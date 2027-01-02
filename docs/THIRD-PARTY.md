@@ -16,6 +16,8 @@
 | ONNX Runtime (Microsoft) | Exécution des modèles de voix | MIT |
 | Spleeter (Deezer), modèle converti par sherpa-onnx | Isole la voix pour les paroles mot par mot ([détails](PAROLES.md)) | MIT |
 | LyricsAlignment-Multilingual (J. Huang, E. Benetos, S. Ewert), modèle converti | Reconnaît les sons chantés | MIT |
+| Kroko-ASR (Banafo), modèles communautaires convertis par sherpa-onnx ; non fournis, téléchargés au premier usage | Écrit les sous-titres des radios ([détails](SOUS-TITRES.md)) | CC BY-SA |
+| Modèles de traduction de Firefox (Mozilla) ; non fournis, téléchargés au premier usage | Traduit les sous-titres des radios | MPL 2.0 |
 | Google Sans Flex (coupes de la police) | Texte du style Material 3 | SIL OFL 1.1 ([texte](../app/src/main/resources/material3/OFL.txt)) |
 | Material Symbols (contours) | Icônes du style Material 3 | Apache 2.0 |
 | Formes Material (contours) | Boutons, pochettes et repères du style Material 3 | Apache 2.0 |

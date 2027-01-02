@@ -22,7 +22,7 @@ Mesure du 30/12/2026 sur 42 chansons connues (`RealWordTimesTest`, 26 française
 
 Écartés : **Unison** (base ouverte ; 4 titres sur 42, aucun des 8 manquants), **KuGou** par Better Lyrics (lignes seulement), **AMLL TTML DB** (3 500 titres, surtout chinois et japonais), et les relais qui servent les paroles d'Apple Music, Musixmatch, Spotify ou Deezer par des accès privés.
 
-Aucune parole pour les radios. Sur une vidéo YouTube Music, seules les paroles déjà synchronisées par une source sont montrées (`FoundLyrics.isReliable`) ; un texte sans temps y est écarté, sauf s'il est choisi à la main. Une vidéo a parfois une introduction, des scènes ou des coupures que la chanson n'a pas. YouTube Music fait correspondre les deux montages, mais ne donne pas cette table sans compte ; l'écoute seule laisse des lignes non placées. Une vidéo se reconnaît à sa pochette (`i.ytimg.com`) et à l'absence d'album (`PlayerUiState.isVideoClip`), car l'extension annonce le type « Song » pour tout.
+Aucune parole pour les radios, qui ont leurs [sous-titres en direct](SOUS-TITRES.md). Sur une vidéo YouTube Music, seules les paroles déjà synchronisées par une source sont montrées (`FoundLyrics.isReliable`) ; un texte sans temps y est écarté, sauf s'il est choisi à la main. Une vidéo a parfois une introduction, des scènes ou des coupures que la chanson n'a pas. YouTube Music fait correspondre les deux montages, mais ne donne pas cette table sans compte ; l'écoute seule laisse des lignes non placées. Une vidéo se reconnaît à sa pochette (`i.ytimg.com`) et à l'absence d'album (`PlayerUiState.isVideoClip`), car l'extension annonce le type « Song » pour tout.
 
 ## Paroles d'une autre chanson
 

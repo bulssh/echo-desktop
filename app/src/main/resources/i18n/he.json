@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "ההאזנה לשירים מעמיסה על המעבד: הטלפון עלול להתחמם והסוללה מתרוקנת מהר יותר.",
 "This is experimental: some words may light up at the wrong time.": "זו אפשרות ניסיונית: חלק מהמילים עלולות להידלק בזמן הלא נכון.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "יורדו כ-40 MB, שתופסים 70 MB בטלפון. כיבוי האפשרות מסיר אותם.",
-"Turn on": "הפעלה"
+"Turn on": "הפעלה",
+"Subtitles": "כתוביות",
+"Language of the station": "שפת התחנה",
+"Translation": "תרגום",
+"No translation": "ללא תרגום",
+"Translated into {}": "תרגום: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "הכתוביות נכתבות במחשב הזה: שום דבר ממה ששומעים לא יוצא ממנו.",
+"Download ({} MB)": "הורדה ({} MB)",
+"Listening…": "מאזין…",
+"Play the station to see its subtitles.": "יש לנגן את התחנה כדי לראות את הכתוביות שלה.",
+"The sound of this station cannot be read for subtitles.": "אי אפשר לקרוא את הצליל של התחנה הזו לכתוביות.",
+"Songs and noise give no subtitles, or wrong ones.": "שירים ורעש לא נותנים כתוביות, או נותנים כתוביות שגויות.",
+"Subtitles of the stations": "כתוביות של התחנות",
+"Languages downloaded to write and translate them": "שפות שהורדו כדי לכתוב ולתרגם אותן"
 }

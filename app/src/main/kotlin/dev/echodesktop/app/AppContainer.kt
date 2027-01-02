@@ -7,6 +7,7 @@ import dev.echodesktop.app.platform.prepareListening
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.isMetered
 import dev.echodesktop.app.platform.decodeSound
+import dev.echodesktop.app.platform.liveSound
 import dev.echodesktop.app.platform.createMediaControls
 import dev.echodesktop.app.platform.createEngine
 import dev.echodesktop.app.platform.createBrowser
@@ -189,6 +190,13 @@ class AppContainer(
 
     val player: PlayerController? = engine?.let {
         PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites, secondEngine = { createEngine(paths, config, audioOutput).also(audio::accompany) }.takeIf { dev.echodesktop.app.platform.IS_DESKTOP })
+    }
+
+    /** Subtitles of the stations; null where their sound cannot be read. */
+    val stationCaptions: dev.echodesktop.app.captions.StationCaptions? = player?.let { player ->
+        liveSound(streamProxy, File(paths.cache, "live"), scope, engine!!)?.let { sound ->
+            dev.echodesktop.app.captions.StationCaptions(player, sound, dev.echodesktop.app.captions.CaptionParts(File(paths.root, "subtitles"), http), settings.app, scope)
+        }
     }
 
     /** Media keys, headset buttons and what the system shows of the player. */

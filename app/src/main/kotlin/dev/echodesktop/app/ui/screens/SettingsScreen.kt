@@ -411,6 +411,13 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                     }) { Text(tr("Clear cache")) }
                 }
             }
+            container.stationCaptions?.let { captions ->
+                var languages by remember { mutableStateOf(0L) }
+                LaunchedEffect(Unit) { languages = withContext(kotlinx.coroutines.Dispatchers.IO) { captions.parts.keptBytes() } }
+                if (languages > 0) Labeled(tr("Subtitles of the stations"), tr("Languages downloaded to write and translate them") + " · ${languages / 1_000_000} MB") {
+                    SecondaryButton(onClick = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { captions.removeAll(); languages = captions.parts.keptBytes() } }) { Text(tr("Delete")) }
+                }
+            }
             Loose { Text(tr("Accounts and extension settings are encrypted on this computer and are not part of the export."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

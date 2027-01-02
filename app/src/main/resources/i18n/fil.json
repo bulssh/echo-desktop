@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Pinapagod ng pakikinig sa mga kanta ang processor: maaaring uminit ang telepono at mas mabilis maubos ang baterya.",
 "This is experimental: some words may light up at the wrong time.": "Eksperimental ito: maaaring umilaw ang ilang salita sa maling oras.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Humigit-kumulang 40 MB ang ida-download, at 70 MB ang kukunin nito sa telepono. Inaalis ang mga ito kapag in-off mo ito.",
-"Turn on": "I-on"
+"Turn on": "I-on",
+"Subtitles": "Mga subtitle",
+"Language of the station": "Wika ng istasyon",
+"Translation": "Salin",
+"No translation": "Walang salin",
+"Translated into {}": "Salin: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Sa computer na ito isinusulat ang mga subtitle: walang anumang naririnig mo ang lumalabas dito.",
+"Download ({} MB)": "I-download ({} MB)",
+"Listening…": "Nakikinig…",
+"Play the station to see its subtitles.": "I-play ang istasyon para makita ang mga subtitle nito.",
+"The sound of this station cannot be read for subtitles.": "Hindi mabasa ang tunog ng istasyong ito para sa mga subtitle.",
+"Songs and noise give no subtitles, or wrong ones.": "Walang subtitle o mali ang subtitle ng mga kanta at ingay.",
+"Subtitles of the stations": "Mga subtitle ng mga istasyon",
+"Languages downloaded to write and translate them": "Mga wikang na-download para isulat at isalin ang mga ito"
 }

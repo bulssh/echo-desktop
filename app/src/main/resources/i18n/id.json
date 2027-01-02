@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengarkan lagu membuat prosesor bekerja keras: ponsel bisa menjadi hangat dan baterai lebih cepat habis.",
 "This is experimental: some words may light up at the wrong time.": "Ini masih eksperimental: beberapa kata mungkin menyala pada waktu yang salah.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Sekitar 40 MB akan diunduh dan memakai 70 MB di ponsel. Mematikan opsi ini akan menghapusnya.",
-"Turn on": "Aktifkan"
+"Turn on": "Aktifkan",
+"Subtitles": "Teks terjemahan",
+"Language of the station": "Bahasa stasiun",
+"Translation": "Terjemahan",
+"No translation": "Tanpa terjemahan",
+"Translated into {}": "Terjemahan: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Teks ditulis di komputer ini: tidak ada yang Anda dengar keluar darinya.",
+"Download ({} MB)": "Unduh ({} MB)",
+"Listening…": "Mendengarkan…",
+"Play the station to see its subtitles.": "Putar stasiun untuk melihat teksnya.",
+"The sound of this station cannot be read for subtitles.": "Suara stasiun ini tidak dapat dibaca untuk dijadikan teks.",
+"Songs and noise give no subtitles, or wrong ones.": "Lagu dan kebisingan tidak menghasilkan teks, atau teksnya salah.",
+"Subtitles of the stations": "Teks terjemahan stasiun",
+"Languages downloaded to write and translate them": "Bahasa yang diunduh untuk menulis dan menerjemahkannya"
 }

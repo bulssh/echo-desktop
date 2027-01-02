@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Слушање песама много оптерећује процесор: телефон може да се загреје, а батерија се брже празни.",
 "This is experimental: some words may light up at the wrong time.": "Ово је експериментално: неке речи могу да засветле у погрешном тренутку.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Преузеће се око 40 MB, што на телефону заузима 70 MB. Искључивањем се уклањају.",
-"Turn on": "Укључи"
+"Turn on": "Укључи",
+"Subtitles": "Титлови",
+"Language of the station": "Језик станице",
+"Translation": "Превод",
+"No translation": "Без превода",
+"Translated into {}": "Превод: {}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "Титлови се пишу на овом рачунару: ништа од онога што слушате не излази из њега.",
+"Download ({} MB)": "Преузми ({} MB)",
+"Listening…": "Слушам…",
+"Play the station to see its subtitles.": "Пустите станицу да бисте видели њене титлове.",
+"The sound of this station cannot be read for subtitles.": "Звук ове станице не може да се прочита за титлове.",
+"Songs and noise give no subtitles, or wrong ones.": "Песме и бука не дају титлове или дају погрешне.",
+"Subtitles of the stations": "Титлови станица",
+"Languages downloaded to write and translate them": "Језици преузети за њихово писање и превођење"
 }

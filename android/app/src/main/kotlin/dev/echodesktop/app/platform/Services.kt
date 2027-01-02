@@ -52,3 +52,7 @@ fun watchOutput(scope: CoroutineScope, engine: AudioEngine, player: PlayerContro
 
 @Suppress("UNUSED_PARAMETER")
 fun setStartsWithSystem(enabled: Boolean) = Unit
+
+/** Not on phones yet: no subtitles for the stations there. */
+@Suppress("UNUSED_PARAMETER")
+fun liveSound(proxy: dev.echodesktop.playback.StreamProxy, folder: File, scope: kotlinx.coroutines.CoroutineScope, engine: AudioEngine): dev.echodesktop.core.playback.LiveSound? = null

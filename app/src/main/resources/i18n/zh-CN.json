@@ -626,5 +626,18 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "聆听歌曲会让处理器高负荷运行：手机可能发热，电池消耗更快。",
 "This is experimental: some words may light up at the wrong time.": "这是实验性功能：部分字词可能在错误的时间点亮。",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "将下载约 40 MB，在手机上占用 70 MB。关闭此功能会将其删除。",
-"Turn on": "开启"
+"Turn on": "开启",
+"Subtitles": "字幕",
+"Language of the station": "电台语言",
+"Translation": "翻译",
+"No translation": "不翻译",
+"Translated into {}": "翻译：{}",
+"Subtitles are written on this computer: nothing that you hear leaves it.": "字幕在这台电脑上生成：你听到的内容不会离开这台电脑。",
+"Download ({} MB)": "下载（{} MB）",
+"Listening…": "正在聆听…",
+"Play the station to see its subtitles.": "播放电台即可查看字幕。",
+"The sound of this station cannot be read for subtitles.": "无法读取此电台的声音来生成字幕。",
+"Songs and noise give no subtitles, or wrong ones.": "歌曲和噪音不会产生字幕，或字幕有误。",
+"Subtitles of the stations": "电台字幕",
+"Languages downloaded to write and translate them": "为生成和翻译字幕而下载的语言"
 }
