@@ -57,5 +57,16 @@ class CaptionLinesTest {
     }
 
     @Test
+    fun `a space comes before its word`() {
+        val space = listOf(SpokenPiece("▁", 600.0, 1f))
+        assertEquals("Bonjour à", CaptionLines().add(said("Bonjour à"), space, 700.0).single().text)
+        val lines = CaptionLines()
+        lines.add(said("Bonjour à") + space, emptyList(), 2_000.0)
+        assertEquals("Bonjour à tous", lines.add(listOf(SpokenPiece("tous", 800.0, 1f)), emptyList(), 1_200.0).single().text)
+        val long = said(List(30) { "parole" }.joinToString(" ")).flatMap { listOf(SpokenPiece("▁", it.atMs, 1f), it) }
+        assertEquals(30, CaptionLines().add(long, emptyList(), 12_000.0).sumOf { it.words.size })
+    }
+
+    @Test
     fun `unlikely words are not shown`() = assertTrue(CaptionLines().add(said("la la oh", sure = 0.2f), emptyList(), 900.0).isEmpty())
 }

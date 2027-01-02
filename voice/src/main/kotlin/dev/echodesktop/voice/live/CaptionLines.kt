@@ -14,6 +14,8 @@ internal class CaptionLines(private var id: Long = 0) {
     /** [endMs] is when its last piece was said. */
     private data class Word(var text: String, val atMs: Double, var endMs: Double, var sure: Float, var pieces: Int) {
         val trust: Float get() = sure / pieces
+        /** A word may still be empty: its space is sometimes said to come before its letters. */
+        fun endsWith(signs: String) = text.isNotEmpty() && text.last() in signs
     }
 
     private val current = ArrayList<Word>()
@@ -36,7 +38,7 @@ internal class CaptionLines(private var id: Long = 0) {
             join(shown, piece)
         }
         // The end of the last word may not have been listened to yet.
-        if (shown.size > 1 && nowMs - shown.last().endMs < WORD_MS && shown.last().text.last().isLetterOrDigit()) shown.removeLast()
+        if (shown.size > 1 && nowMs - shown.last().endMs < WORD_MS && shown.last().text.lastOrNull()?.isLetterOrDigit() != false) shown.removeLast()
         caption(shown, false)?.let { out += it }
         return out
     }
@@ -52,7 +54,7 @@ internal class CaptionLines(private var id: Long = 0) {
     /** Where a line that is too long is cut: after a comma, else before a word that often begins a group, in its second half. */
     private fun bestCut(): Int {
         val half = current.size / 2
-        return (current.size downTo half + 1).firstOrNull { current[it - 1].text.last() in PAUSES }
+        return (current.size downTo half + 1).firstOrNull { current[it - 1].endsWith(PAUSES) }
             ?: (current.lastIndex downTo half + 1).firstOrNull { current[it].text.lowercase() in BEGINNINGS }
             ?: current.size
     }
@@ -61,7 +63,7 @@ internal class CaptionLines(private var id: Long = 0) {
         val last = words.lastOrNull() ?: return false
         if (next.atMs - last.endMs > SILENCE_MS) return true
         if (!next.text.startsWith(SPACE)) return false
-        return last.text.last() in ENDS && length(words) >= SHORT || last.text.last() in PAUSES && length(words) >= LONG
+        return last.endsWith(ENDS) && length(words) >= SHORT || last.endsWith(PAUSES) && length(words) >= LONG
     }
 
     private fun isFull(words: List<Word>, next: SpokenPiece) = next.text.startsWith(SPACE) && length(words) >= LONGEST
