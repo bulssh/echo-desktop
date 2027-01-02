@@ -81,7 +81,7 @@ class AdBreaksTest {
         val second = Engine()
         val settings = KeyValueStore(File(dir, "s.json")).apply { putString(AdBreaks.KEY_ANSWER, AdAnswer.Station.key) }
         val said = CopyOnWriteArrayList<AdBreak?>()
-        val breaks = AdBreaks(station, settings, scope, { second }, { listOf(filling("broken", works = false)) }, said::add)
+        val breaks = AdBreaks(station, settings, scope, { second }, { listOf(filling("broken", works = false)) }, onChange = said::add)
         breaks.toggle()
         waitUntil { second.closed && station.heardGain == AdBreaks.LOW }
         breaks.toggle()
@@ -94,7 +94,7 @@ class AdBreaksTest {
     fun `a text that comes just before the end of the advert does not cut it short`() {
         val station = Engine()
         val said = CopyOnWriteArrayList<AdBreak?>()
-        val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }, said::add)
+        val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }, onChange = said::add)
         val start = System.nanoTime()
         breaks.onTitle(AdSign(1_500), null)
         breaks.onTitle(null, OnAirSong("x", "x", "x"))
@@ -109,6 +109,43 @@ class AdBreaksTest {
             assertEquals(null, said.last())
         }
         assertEquals(6, said.size)
+    }
+
+    @Test
+    fun `with music only, what is between two songs is lowered`() {
+        val station = Engine()
+        val settings = KeyValueStore(File(dir, "s.json")).apply { putBoolean(AdBreaks.KEY_SONGS_ONLY, true) }
+        val said = CopyOnWriteArrayList<AdBreak?>()
+        val breaks = AdBreaks(station, settings, scope, null, { emptyList() }, noSongMs = 400, onChange = said::add)
+        fun song(text: String) = breaks.onTitle(null, OnAirSong(text, text, "Ada"))
+        // A station that has named no song yet may never do it.
+        breaks.onTitle(null, null)
+        Thread.sleep(700)
+        song("a")
+        song("host")
+        song("b")
+        song("host")
+        assertTrue(said.isEmpty())
+        // A jingle is short.
+        breaks.onTitle(null, null)
+        song("c")
+        Thread.sleep(700)
+        assertTrue(said.isEmpty())
+        // Said for the third time: a slogan, and not a song.
+        song("host")
+        waitUntil { said.toList() == listOf(AdBreak.NoSong) && station.heardGain == AdBreaks.LOW }
+        song("d")
+        waitUntil { said.last() == null && station.heardGain == 1.0 }
+        // Asked back: until the next song.
+        breaks.onTitle(null, null)
+        waitUntil { said.size == 3 }
+        breaks.toggle()
+        breaks.onTitle(null, null)
+        Thread.sleep(700)
+        assertEquals(4, said.size)
+        song("e")
+        breaks.onTitle(null, null)
+        waitUntil { said.size == 5 }
     }
 
     @Test

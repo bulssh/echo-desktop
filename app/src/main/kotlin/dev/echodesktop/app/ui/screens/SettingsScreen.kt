@@ -464,6 +464,9 @@ private fun RadioAdvertSettings(store: dev.echodesktop.core.settings.KeyValueSto
     Toggle(tr("Radio: button \"These are adverts\""), tr("For the stations that say nothing: the sound comes back with the next song, after 4 minutes, or at a click"), store.getBoolean(AdBreaks.KEY_BUTTON) ?: true) {
         store.putBoolean(AdBreaks.KEY_BUTTON, it)
     }
+    Toggle(tr("Radio: music only"), tr("On the stations that name their songs, lowers what is between two songs: adverts, but hosts and news too"), store.getBoolean(AdBreaks.KEY_SONGS_ONLY) ?: false) {
+        store.putBoolean(AdBreaks.KEY_SONGS_ONLY, it)
+    }
     Labeled(tr("Radio: during the adverts"), tr("The station stays connected and is back at once")) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
             val answer = AdAnswer.from(store.getString(AdBreaks.KEY_ANSWER))

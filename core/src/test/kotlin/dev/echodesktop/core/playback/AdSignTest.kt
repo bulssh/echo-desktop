@@ -13,7 +13,7 @@ class AdSignTest {
         assertEquals(AdSign(30_093), AdSign.inBlock(between))
         assertEquals(AdSign(29_000), AdSign.inBlock("StreamTitle='Agency/30';StreamUrl='song_spot=\"T\" length=\"00:00:29\" unsID=\"-1\"';"))
         assertEquals(AdSign(), AdSign.inBlock("StreamTitle=' - text=\"\" song_spot=\"T\" MediaBaseId=\"0\"';"))
-        for (title in listOf("AD", "Publicité", "Werbung in SWR1", "Spot Block", "Advert: - Live365 - Advertisement", "ad|main - Commercial Break - http://x", "AIS30 - 124580418-157977")) {
+        for (title in listOf("AD", "Publicité", "Werbung in SWR1", "Spot Block", "*** Werbung", "Advert: - Live365 - Advertisement", "ad|main - Commercial Break - http://x", "AIS30 - 124580418-157977")) {
             assertEquals(AdSign(), AdSign.inTitle(title), title)
         }
     }

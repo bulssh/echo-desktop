@@ -14,8 +14,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import kotlin.math.pow
 
-/** Who says that a station is playing adverts: the station itself, or the one who listens. */
-enum class AdBreak { Announced, Pointed }
+/** Why a station is lowered: it announces an advert, the listener says so, or it has announced no song for a while. */
+enum class AdBreak { Announced, Pointed, NoSong }
 
 /** What is heard during the adverts. */
 enum class AdAnswer(val key: String) {
@@ -41,13 +41,17 @@ class AdBreaks(
     /** A second player, made for the time of a break; null when there is none. */
     private val second: (() -> AudioEngine?)?,
     private val fillings: suspend (AdAnswer) -> List<AdFilling>,
+    private val noSongMs: Long = NO_SONG_MS,
     private val onChange: (AdBreak?) -> Unit,
 ) {
     private val log = LoggerFactory.getLogger(AdBreaks::class.java)
     private var now: AdBreak? = null
     private var songAtStart: String? = null
     /** The listener wants to hear these adverts. */
-    private var letThrough = false
+    private var letThrough: AdBreak? = null
+    /** Songs announced since the start, and how many times each: what comes back again and again is a slogan. */
+    private val songs = HashMap<String, Int>()
+    private var waiting: Job? = null
     private var timer: Job? = null
     /** What is left of the break, and whether the station said how long it is. */
     @Volatile private var leftMs = 0L
@@ -64,19 +68,33 @@ class AdBreaks(
     @Synchronized
     fun onTitle(sign: AdSign?, song: OnAirSong?) {
         if (sign != null) {
-            if (enabled && !letThrough && now != AdBreak.Pointed) begin(AdBreak.Announced, sign.lengthMs?.plus(GRACE_MS) ?: AdSign.MAX_MS, sign.lengthMs != null)
+            if (enabled && letThrough == null && (now == null || now == AdBreak.Announced)) begin(AdBreak.Announced, sign.lengthMs?.plus(GRACE_MS) ?: AdSign.MAX_MS, sign.lengthMs != null)
             return
         }
-        letThrough = false
+        val isSong = song?.artist != null && songs.merge(song.text, 1, Int::plus)!! < SLOGAN
+        if (isSong || letThrough == AdBreak.Announced) letThrough = null
         when (now) {
             AdBreak.Announced -> (leftMs - GRACE_MS).let { rest ->
                 // The next text often comes a little before its sound: the announced length is the one to trust.
                 if (timed && rest in 1..EARLY_MS) { leftMs = rest; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
             }
-            AdBreak.Pointed -> if (song?.artist != null && song.text != songAtStart) end("a song is announced")
+            AdBreak.Pointed -> if (isSong && song.text != songAtStart) end("a song is announced")
+            AdBreak.NoSong -> if (isSong) end("a song is announced")
             null -> Unit
         }
         if (now == null) songAtStart = song?.text
+        if (isSong) waiting?.cancel() else waitForSong()
+    }
+
+    /** On the stations that name their songs, what is between two of them: adverts, news, hosts. */
+    private fun waitForSong() {
+        val namesSongs = songs.values.count { it < SLOGAN } >= 2
+        if (settings.getBoolean(KEY_SONGS_ONLY) != true || !namesSongs || waiting?.isActive == true) return
+        waiting = scope.launch {
+            var ms = 0L
+            while (ms < noSongMs) { delay(TICK_MS); if (!engine.state.value.isPaused) ms += TICK_MS }
+            synchronized(this@AdBreaks) { if (waiting == coroutineContext[Job] && now == null && letThrough == null) begin(AdBreak.NoSong, LONGEST_MS) }
+        }
     }
 
     /** The button: lowers what is heard now, or brings the sound back. */
@@ -84,10 +102,10 @@ class AdBreaks(
     fun toggle() {
         val before = now
         if (before != null) {
-            letThrough = before == AdBreak.Announced
+            letThrough = before.takeIf { it != AdBreak.Pointed }
             end("asked by the listener")
         } else {
-            letThrough = false
+            letThrough = null
             begin(AdBreak.Pointed, POINTED_MS)
         }
     }
@@ -95,8 +113,10 @@ class AdBreaks(
     /** Another station, or nothing any more: its full sound at once. */
     @Synchronized
     fun reset() {
-        letThrough = false
+        letThrough = null
         songAtStart = null
+        songs.clear()
+        waiting?.cancel()
         stop()
         fade?.cancel()
         if (gain != 1.0) { gain = 1.0; engine.setGain(1.0) }
@@ -179,6 +199,8 @@ class AdBreaks(
 
     companion object {
         const val KEY_ANNOUNCED = "radio_ads_announced"
+        /** Off by default: it lowers the hosts and the news too. */
+        const val KEY_SONGS_ONLY = "radio_songs_only"
         const val KEY_BUTTON = "radio_ads_button"
         const val KEY_ANSWER = "radio_ads_answer"
 
@@ -198,6 +220,11 @@ class AdBreaks(
         /** Most breaks are shorter; the button, or the next song, ends it before. */
         private const val POINTED_MS = 4 * 60_000L
         private const val EARLY_MS = 5_000L
+        private const val SLOGAN = 3
+
+        /** Jingles and announcements are shorter. */
+        private const val NO_SONG_MS = 20_000L
+        private const val LONGEST_MS = 12 * 60_000L
         private const val START_MS = 8_000L
         private const val TRIES = 4
     }

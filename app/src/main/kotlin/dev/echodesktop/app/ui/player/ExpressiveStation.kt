@@ -76,6 +76,7 @@ import dev.echodesktop.app.ui.m3.rememberWave
 import dev.echodesktop.app.ui.screens.heardActions
 import dev.echodesktop.app.ui.screens.heardTime
 import dev.echodesktop.app.ui.screens.rememberOwnFavourites
+import dev.echodesktop.core.playback.AdBreak
 import dev.echodesktop.core.playback.HeardSong
 import dev.echodesktop.core.playback.HeardSongs.Companion.isSameAs
 import dev.echodesktop.core.playback.PlayerController
@@ -119,12 +120,16 @@ internal fun StationArt(state: PlayerUiState, size: Dp, playing: Boolean, square
 @Composable
 internal fun LiveLine(player: PlayerController, playing: Boolean, modifier: Modifier = Modifier, height: Dp = 28.dp) = BoxWithConstraints(modifier) {
     val state by player.state.collectAsState()
-    LiveRow(player, state.adBreak != null, playing, height, wide = maxWidth >= 420.dp)
+    LiveRow(player, state.adBreak, playing, height, wide = maxWidth >= 420.dp)
 }
 
-/** [lowered]: the station plays adverts. */
+/** What to say of a station that is lowered. */
+private fun lowered(why: AdBreak) = tr(if (why == AdBreak.NoSong) "No music, sound lowered" else "Adverts, sound lowered")
+
+/** [why]: the station is lowered. */
 @Composable
-private fun LiveRow(player: PlayerController, lowered: Boolean, playing: Boolean, height: Dp, wide: Boolean) {
+private fun LiveRow(player: PlayerController, why: AdBreak?, playing: Boolean, height: Dp, wide: Boolean) {
+    val lowered = why != null
     val colors = MaterialTheme.colorScheme
     val ink = if (playing) colors.onTertiaryContainer else colors.onSurfaceVariant
     val wave = rememberWave(playing)
@@ -134,7 +139,7 @@ private fun LiveRow(player: PlayerController, lowered: Boolean, playing: Boolean
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(ink))
-            Text(tr(if (!playing) "Paused" else if (lowered) "Adverts, sound lowered" else "Live"), fontSize = TextSize.Small, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+            Text(if (!playing) tr("Paused") else why?.let(::lowered) ?: tr("Live"), fontSize = TextSize.Small, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
         }
         val line = if (playing) colors.primary else colors.secondaryContainer
         Canvas(Modifier.weight(1f).height(height)) { drawLiveWave(wave, line) }
@@ -482,7 +487,7 @@ internal fun StationMiniStrip(
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (playing) colors.tertiaryContainer else colors.outline))
                 val station = (state.loadedTrack ?: state.current?.track)?.title
                 Text(
-                    notice ?: if (!playing) tr("Paused") else if (state.adBreak != null) tr("Adverts, sound lowered") else if (song != null) station.orEmpty() else tr("Live"), Modifier.weight(1f).padding(horizontal = 6.dp),
+                    notice ?: if (!playing) tr("Paused") else state.adBreak?.let(::lowered) ?: if (song != null) station.orEmpty() else tr("Live"), Modifier.weight(1f).padding(horizontal = 6.dp),
                     fontSize = TextSize.Small, fontWeight = FontWeight.SemiBold, color = if (notice != null) colors.error else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 BarButton(LineIcons.OpenWindow, tr("Open the main window"), size = 24.dp, iconSize = 15.dp, onClick = onShowMainWindow)
