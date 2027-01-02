@@ -23,6 +23,8 @@ dependencies {
     // The Compose plugin still brings 1.9: the expressive theme, springs and components need this one.
     implementation("org.jetbrains.compose.material3:material3:1.13.0")
     implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    // Already brought by Compose: only its name is needed here, for Escape (EscapeKey in Main.kt).
+    implementation("androidx.navigationevent:navigationevent-compose:1.1.1")
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.jcefmaven)
     implementation(libs.coil.compose)
@@ -72,6 +74,9 @@ compose.desktop {
             // Gives memory back to Windows when Echo idles in the tray.
             "-XX:G1PeriodicGCInterval=60000",
             "-XX:+UseG1GC",
+            // Echo lives in less than 200 MB of Java memory. Without a limit it is a quarter of the machine's, and an
+            // extension whose list never ends had taken 8 GB before it failed. -XX: and not -Xmx: see StartupArchive.
+            "-XX:MaxHeapSize=2g",
             "-Dfile.encoding=UTF-8",
             "-Dsun.stdout.encoding=UTF-8",
             "-Decho.version=$appVersion",

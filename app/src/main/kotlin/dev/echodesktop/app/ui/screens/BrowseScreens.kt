@@ -184,7 +184,7 @@ fun LibraryScreen(extension: MusicExtension, actions: AppActions, currentTrackId
     val kept = own.tracks
     if (kept != null && !own.hasLibrary) return FavouritesPage(kept, extension.id, actions, currentTrackId) { if (!Look.material3) PageTitle(tr("Library")) }
     ExtensionFeedScreen(extension, actions, currentTrackId, "Library",
-        // The title and the tabs are above (LibraryTabs), the button for a new playlist at the bottom of the menu.
+        // The title and the tabs are above (LibraryTabs); so is the button for a new playlist.
         header = if (Look.material3) ({ Box(Modifier.padding(top = 12.dp)) }) else null, subtitle = tr("Your playlists, albums and artists in {}", extension.name), extraHeader = {
         if (actions.client(extension.id) is PlaylistEditClient) {
             SecondaryButton(onClick = { actions.dialog.value = DialogRequest.CreatePlaylist(extension.id) }) { Text(tr("New playlist")) }
@@ -361,7 +361,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
             is Radio -> extension.getIf<RadioClient, EchoMediaItem> { loadRadio(item) }
             else -> Result.success(item)
         }.getOrNull()
-        if (full != null) loaded = full
+        if (full != null) { loaded = full; actions.refreshPin(extension.id, full) }
         tracks = actions.loadTracks(extension.id, loaded)
     }
     val state = remember(item) {
@@ -383,7 +383,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
     val list = remember(tracks, sort, reversed) { tracks?.let { sort.apply(it, reversed) }.orEmpty() }
     // Playlist editing works on the extension's order, so it is offered only when the list is not re-sorted.
     val editable = sort == TrackSort.Original && !reversed
-    FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, header = {
+    FeedView(state, extension.id, actions, currentTrackId, alreadyListed = listed, empty = { if (tracks?.isEmpty() == true) Text(tr("Nothing here yet"), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }, header = {
         Column {
             val narrow = LocalWindowInfo.current.containerDpSize.width < 600.dp
             val cover = dev.echodesktop.app.ui.components.PlaylistCovers.coverOf(extension.id, loaded)
@@ -392,7 +392,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                     val all = tracks.orEmpty()
                     ActionButton(LineIcons.Play, tr("Play"), all.isNotEmpty(), main = true) { actions.playTracks(extension.id, all, 0, loaded) }
                     ActionButton(LineIcons.Shuffle, tr("Shuffle"), all.isNotEmpty()) { actions.playTracks(extension.id, all, 0, loaded, shuffle = true) }
-                    if ((loaded is Playlist || loaded is Album) && extension.id != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+                    if ((loaded is Playlist || loaded is Album) && actions.canDownload(extension.id, loaded)) {
                         // Asks the quality first (the qualities the tracks really offer), like the track menu.
                         ActionButton(LineIcons.ArrowDown, tr("Download"), all.isNotEmpty()) { actions.download(extension.id, loaded) }
                     }
@@ -408,7 +408,7 @@ fun MediaScreen(extension: MusicExtension, item: EchoMediaItem, actions: AppActi
                             actions.dialog.value = DialogRequest.Confirm(tr("Delete playlist"), tr("Delete \"{}\"? This cannot be undone.", current.title)) {
                                 scope.launch {
                                     extension.getAs<PlaylistEditClient, Unit> { deletePlaylist(current) }
-                                        .onSuccess { actions.navigator.back() }
+                                        .onSuccess { actions.refreshPin(extension.id, current, deleted = true); actions.navigator.back() }
                                         .onFailure { actions.reportError(it) }
                                 }
                             }

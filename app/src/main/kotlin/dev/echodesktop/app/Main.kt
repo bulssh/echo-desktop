@@ -336,9 +336,8 @@ fun main(args: Array<String>) {
                 val (navigator, actions) = session
                 val player = container.player
                 Telemetry.from("keyboard") { when {
-                    e.key == Key.Escape && actions.fullScreen.value -> { actions.fullScreen.value = false; true }
-                    e.key == Key.Escape && actions.nowPlayingOpen.value -> { actions.nowPlayingOpen.value = false; true }
-                    e.key == Key.Back || e.key == Key.Escape -> navigator.back()
+                    // Escape: see EscapeKey. Here it would pass before the menus and the dialogs, which close on it.
+                    e.key == Key.Back -> navigator.back()
                     e.key == Key.F5 -> { actions.refresh(); true }
                     e.key == Key.F11 -> { actions.nowPlayingOpen.value = !actions.nowPlayingOpen.value; true }
                     e.isCtrlPressed && (e.key == Key.F || e.key == Key.K) -> {
@@ -372,6 +371,13 @@ fun main(args: Array<String>) {
             val playerOpen by actions.nowPlayingOpen.collectAsState()
             val fullScreen by actions.fullScreen.collectAsState()
             LaunchedEffect(playerOpen) { if (!playerOpen) actions.fullScreen.value = false }
+            EscapeKey(enabled = fullScreen || playerOpen || navigator.canGoBack) {
+                when {
+                    actions.fullScreen.value -> actions.fullScreen.value = false
+                    actions.nowPlayingOpen.value -> actions.nowPlayingOpen.value = false
+                    else -> navigator.back()
+                }
+            }
             androidx.compose.runtime.DisposableEffect(Unit) {
                 val fit = dev.echodesktop.app.ui.ScreenFit.follow(window)
                 onDispose { fit.close() }
@@ -606,6 +612,13 @@ internal object StartupTimer {
     }
 }
 
+/** Escape, once no menu or dialog above the page wants it. */
+@androidx.compose.runtime.Composable
+private fun EscapeKey(enabled: Boolean, back: () -> Unit) = androidx.navigationevent.compose.NavigationBackHandler(
+    androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
+    isBackEnabled = enabled, onBackCompleted = back,
+)
+
 private object TaskbarVinyl {
     const val STEP = 15f
     const val TICK_MS = 75L
@@ -667,6 +680,8 @@ private fun logEnvironment(log: org.slf4j.Logger) = runCatching {
     log.info("CPUs {}, max heap {} MB, locale {}, time zone {}", rt.availableProcessors(), rt.maxMemory() / 1_048_576,
         java.util.Locale.getDefault(), java.time.ZoneId.systemDefault())
     if (!java.awt.GraphicsEnvironment.isHeadless()) {
+        // First, as in StartupWarmUp: some versions of Java lock for good when two threads take the two in another order.
+        java.awt.Toolkit.getDefaultToolkit()
         java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.forEachIndexed { i, d ->
             val mode = d.displayMode
             val scale = d.defaultConfiguration.defaultTransform.scaleX

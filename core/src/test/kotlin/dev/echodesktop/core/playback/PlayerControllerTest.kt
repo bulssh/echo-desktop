@@ -702,6 +702,9 @@ class PlayerControllerTest {
             engine.send(EngineEvent.Error("loading failed"))
         }
         waitUntil { player.state.value.error == "loading failed" }
+        // Nothing is left of it with the queue.
+        player.clear()
+        waitUntil { player.state.value.current == null && player.state.value.error == null }
         assertEquals(false, player.state.value.isLoading)
         assertEquals(4, engine.loaded.size)
     }

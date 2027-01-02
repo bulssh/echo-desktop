@@ -32,7 +32,7 @@ class MpvEngine(
     /** mpv audio output driver; null lets mpv choose (WASAPI on Windows). */
     private val audioOutput: String? = null,
     /** Read-ahead buffer for network streams (configuration `playback.bufferMb`). */
-    bufferMb: Int = 64,
+    bufferMb: Int = 32,
     /** Seconds without data before a network stream fails (configuration `playback.networkTimeoutSeconds`). */
     networkTimeoutSeconds: Int = 30,
     /** How long a pause lasts before the system audio session is closed (see [releaseOutputIfPaused]). */

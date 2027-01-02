@@ -50,6 +50,7 @@ import dev.echodesktop.app.ui.components.ChoiceChip
 import dev.echodesktop.app.ui.components.ChoiceGap
 import dev.echodesktop.app.ui.components.Cover
 import dev.echodesktop.app.ui.components.LineIcons
+import dev.echodesktop.app.ui.components.SecondaryButton
 import dev.echodesktop.app.ui.components.kindShape
 import dev.echodesktop.app.ui.m3.MorphButton
 import dev.echodesktop.app.ui.m3.MorphIconButton
@@ -185,9 +186,9 @@ internal fun PhoneActions(modifier: Modifier, content: @Composable () -> Unit) =
 
 /** Library, music on this computer and downloads: three tabs of one page. */
 @Composable
-internal fun LibraryTabs(navigator: Navigator, screen: Screen, content: @Composable () -> Unit) {
+internal fun LibraryTabs(navigator: Navigator, screen: Screen, onNewPlaylist: (() -> Unit)?, content: @Composable () -> Unit) {
     if (screen !in LIBRARY_PAGES) return content()
-    val tabs = @Composable { LibraryTitle(navigator, screen) }
+    val tabs = @Composable { LibraryTitle(navigator, screen, onNewPlaylist) }
     if (IS_DESKTOP) return Column(Modifier.fillMaxSize()) {
         tabs()
         Box(Modifier.weight(1f)) { content() }
@@ -203,12 +204,14 @@ internal fun LibraryTabs(navigator: Navigator, screen: Screen, content: @Composa
 }
 
 @Composable
-private fun LibraryTitle(navigator: Navigator, screen: Screen) = Column {
+private fun LibraryTitle(navigator: Navigator, screen: Screen, onNewPlaylist: (() -> Unit)?) = Column {
         PageTitle(tr("Library"))
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalAlignment = Alignment.CenterVertically) {
             for ((page, label) in listOf(Screen.Library to "All", Screen.Offline to "Available offline", Screen.Downloads to "Downloads in progress")) {
                 ChoiceChip(page == screen, { navigator.root(page) }, { Text(tr(label), maxLines = 1) })
             }
+            // The menu only has this button once unfolded.
+            if (screen == Screen.Library && onNewPlaylist != null) SecondaryButton(onNewPlaylist) { Text(tr("+ New playlist"), maxLines = 1) }
         }
 }
 

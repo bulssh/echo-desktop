@@ -268,14 +268,22 @@ class PlayerController(
         val wasCurrent = position == queue.index
         queueEvent("remove", listOfNotNull(queue.items.getOrNull(position)?.track), from = position) { queue.remove(position) }
         publish()
-        if (wasCurrent) if (queue.current != null) startCurrent(0, !engine.state.value.isPaused, "removed") else stopEngine("removed")
+        if (wasCurrent) if (queue.current != null) startCurrent(0, !engine.state.value.isPaused, "removed") else { stopEngine("removed"); forgetTrack() }
     }
 
     fun move(from: Int, to: Int) = command {
         queueEvent("move", listOfNotNull(queue.items.getOrNull(from)?.track), from = from, to = to) { queue.move(from, to) }
         publish()
     }
-    fun clear() = command { endTrackMix(); queueEvent("clear") { queue.clear() }; stopEngine("cleared"); publish() }
+
+    fun clear() = command { endTrackMix(); queueEvent("clear") { queue.clear() }; stopEngine("cleared"); publish(); forgetTrack() }
+
+    /** What was known of the song that is no longer there: its error, its heart, its chapters. */
+    private fun forgetTrack() {
+        if (queue.current != null) return
+        _state.update { it.copy(isLoading = false, resumeMs = 0, error = null, liked = null, chapters = emptyList(), hasVideo = false, isLive = false, streamLabel = null, soundSource = null, onAir = null) }
+    }
+
     fun jumpTo(position: Int) = command {
         val from = queue.index
         if (queue.jumpTo(position)) {

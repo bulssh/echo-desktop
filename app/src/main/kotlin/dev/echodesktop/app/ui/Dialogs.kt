@@ -9,6 +9,7 @@ import dev.echodesktop.app.ui.m3.Look
 import dev.echodesktop.app.ui.components.ConfirmButton
 import dev.echodesktop.app.ui.components.EchoField
 import dev.echodesktop.core.telemetry.Telemetry
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -213,9 +214,7 @@ private fun AddTracksDialog(container: AppContainer, r: DialogRequest.AddTracks,
                 EchoField(
                     query, { if (it.length <= 500) query = it }, singleLine = true,
                     placeholder = { Text(tr("Search")) },
-                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
-                        if (e.key == androidx.compose.ui.input.key.Key.Enter && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) { search(); true } else false
-                    },
+                    modifier = Modifier.fillMaxWidth().firstField().onEnter { search() },
                 )
                 if (searching) dev.echodesktop.app.ui.components.Spinner(tag = "dialog search")
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -275,9 +274,10 @@ private fun AddToPlaylistDialog(container: AppContainer, actions: AppActions, r:
                 list.forEach { (p, contains) ->
                     Row(Modifier.fillMaxWidth().clickable(enabled = !contains) {
                         selected = if (p.id in selected) selected - p.id else selected + p.id
-                    }, verticalAlignment = Alignment.CenterVertically) {
+                    }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(contains || p.id in selected, onCheckedChange = null, enabled = !contains)
-                        Text(p.title + if (contains) "  (already added)" else "")
+                        Text(p.title, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (contains) Text(tr("Added"), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -317,15 +317,39 @@ private fun PlaylistMetadataDialog(
     val canEditPrivacy = actions.client(extensionId) is dev.brahmkshatriya.echo.common.clients.PlaylistEditPrivacyClient
     var isPrivate by remember { mutableStateOf(existing?.isPrivate ?: true) }
     val canEditCover = actions.client(extensionId) is dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient
+    var saving by remember { mutableStateOf(false) }
+    fun save() {
+        if (title.isBlank() || saving) return
+        saving = true
+        scope.launch {
+            val desc = description.ifBlank { null }
+            val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
+            else ext?.getAs<PlaylistEditClient, Playlist> { editPlaylistMetadata(existing, title.trim(), desc); existing }
+            val changed = result?.getOrNull()?.takeIf { canEditPrivacy && it.isPrivate != isPrivate }
+            if (changed != null) {
+                ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditPrivacyClient, Unit> { setPrivacy(changed, isPrivate) }
+                    ?.onFailure { container.events.errors.emit(it) }
+            }
+            val image = cover
+            val withCover = if (image != null && result?.isSuccess == true) {
+                val playlist = result.getOrThrow()
+                ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient, Playlist> {
+                    editPlaylistCover(playlist, image); playlist
+                }?.also { image.delete() }
+            } else result
+            close()
+            withCover?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
+        }
+    }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(tr(if (existing == null) "New playlist" else "Edit playlist")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EchoField(title, { if (it.length <= 200) title = it }, label = { Text(tr("Name")) }, singleLine = true)
+                EchoField(title, { if (it.length <= 200) title = it }, Modifier.firstField().onEnter { save() }, label = { Text(tr("Name")) }, singleLine = true)
                 EchoField(description, { if (it.length <= 2000) description = it }, label = { Text(tr("Description")) })
                 if (canEditPrivacy) {
-                    Row(Modifier.fillMaxWidth().clickable { isPrivate = !isPrivate }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { isPrivate = !isPrivate }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(isPrivate, onCheckedChange = null)
                         Text(tr("Private playlist"), Modifier.padding(start = 8.dp))
                     }
@@ -341,30 +365,23 @@ private fun PlaylistMetadataDialog(
             }
         },
         confirmButton = {
-            ConfirmButton(enabled = title.isNotBlank(), onClick = {
-                scope.launch {
-                    val desc = description.ifBlank { null }
-                    val result = if (existing == null) ext?.getAs<PlaylistEditClient, Playlist> { createPlaylist(title.trim(), desc) }
-                    else ext?.getAs<PlaylistEditClient, Playlist> { editPlaylistMetadata(existing, title.trim(), desc); existing }
-                    val changed = result?.getOrNull()?.takeIf { canEditPrivacy && it.isPrivate != isPrivate }
-                    if (changed != null) {
-                        ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditPrivacyClient, Unit> { setPrivacy(changed, isPrivate) }
-                            ?.onFailure { container.events.errors.emit(it) }
-                    }
-                    val image = cover
-                    val withCover = if (image != null && result?.isSuccess == true) {
-                        val playlist = result.getOrThrow()
-                        ext?.getAs<dev.brahmkshatriya.echo.common.clients.PlaylistEditCoverClient, Playlist> {
-                            editPlaylistCover(playlist, image); playlist
-                        }?.also { image.delete() }
-                    } else result
-                    close()
-                    withCover?.onSuccess { onDone(it) }?.onFailure { container.events.errors.emit(it) }
-                }
-            }) { Text(tr(if (existing == null) "Create" else "Save")) }
+            ConfirmButton(enabled = title.isNotBlank() && !saving, onClick = ::save) { Text(tr(if (existing == null) "Create" else "Save")) }
         },
         dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
+}
+
+/** Takes the keyboard as soon as the dialog opens. */
+@Composable
+private fun Modifier.firstField(): Modifier {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+    return focusRequester(focus)
+}
+
+private fun Modifier.onEnter(run: () -> Unit) = onPreviewKeyEvent { e ->
+    val enter = e.key == androidx.compose.ui.input.key.Key.Enter || e.key == androidx.compose.ui.input.key.Key.NumPadEnter
+    (enter && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown).also { if (it) run() }
 }
 
 /** Image chosen for a playlist cover: checked, then re-encoded as a clean JPEG (no metadata). */

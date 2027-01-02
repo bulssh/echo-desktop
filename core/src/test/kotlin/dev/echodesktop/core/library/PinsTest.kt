@@ -34,6 +34,15 @@ class PinsTest {
     }
 
     @Test
+    fun `a pinned playlist follows its new name, at the same place, and nothing else gets pinned`() {
+        val pins = Pins(file)
+        listOf("1", "2").forEach { pins.set("a", Playlist(it, "Mix $it", false), true) }
+        pins.update("a", Playlist("1", "Night", false))
+        pins.update("a", Playlist("3", "Other", false))
+        assertEquals(listOf("Mix 2", "Night"), Pins(file).all().value.map { it.item.title })
+    }
+
+    @Test
     fun `a pin that cannot be saved is not shown`() {
         val pins = Pins(File(File(dir, "file").apply { writeText("x") }, "pins.json"))
         assertFailsWith<Exception> { pins.set("a", Playlist("1", "Mix", false), true) }

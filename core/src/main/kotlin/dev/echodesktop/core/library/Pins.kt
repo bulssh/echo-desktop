@@ -39,4 +39,14 @@ class Pins(file: File, cipher: SecretCipher? = null) {
         file.write(after)
         pins.value = after
     }
+
+    /** [item] as it is now, after a change of its name or picture; nothing if it is not pinned. */
+    @Synchronized
+    fun update(extensionId: String, item: EchoMediaItem) {
+        val pin = Pin(extensionId, item)
+        val after = pins.value.map { if (it.key == pin.key && (it.item.title != item.title || it.item.cover != item.cover)) pin else it }
+        if (after == pins.value) return
+        file.write(after)
+        pins.value = after
+    }
 }

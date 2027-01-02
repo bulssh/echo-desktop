@@ -375,7 +375,8 @@ private fun Content(
     current: MusicExtension?,
     currentTrackId: String?,
 ) {
-    if (Look.material3) return LibraryTabs(navigator, screen) {
+    val newPlaylist = current?.takeIf { actions.client(it.id) is PlaylistEditClient }?.let { { actions.dialog.value = DialogRequest.CreatePlaylist(it.id) } }
+    if (Look.material3) return LibraryTabs(navigator, screen, newPlaylist) {
         Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }
     }
     Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) { Diagnostics() }

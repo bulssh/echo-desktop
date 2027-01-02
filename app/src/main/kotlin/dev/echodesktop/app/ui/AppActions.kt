@@ -212,6 +212,10 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             .onFailure { container.events.errors.emit(it) }
     }
 
+    /** Not the files of this computer, which Unified shows too. */
+    fun canDownload(extensionId: String, item: EchoMediaItem) =
+        extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID && item.extras[dev.echodesktop.app.builtin.OfflineExtension.KEY_LOCAL] != "true"
+
     fun actionsFor(extensionId: String, item: EchoMediaItem): List<ItemAction> = buildList {
         add(ItemAction(tr("Play"), LineIcons.Play) { if (item is Track) playTracks(extensionId, listOf(item), 0, null) else playItem(extensionId, item) })
         if (item is Track || item is Album || item is Playlist) {
@@ -256,7 +260,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
             }) { toggleHide(extensionId, item) })
         }
         if (item is Track) add(ItemAction(tr("Audio of this track…"), LineIcons.Volume) { dialog.value = DialogRequest.TrackAudio(extensionId, item) })
-        if ((item is Track || item is Album || item is Playlist) && extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+        if ((item is Track || item is Album || item is Playlist) && canDownload(extensionId, item)) {
             add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, item) })
         }
     }
@@ -273,7 +277,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
         if (playlist.isRadioSupported) add(ItemAction(tr("Start radio"), LineIcons.Radio) { player?.startRadio(extensionId, playlist) })
         add(ItemAction.Separator)
         add(ItemAction(tr("Open"), LineIcons.Expand) { navigator.open(Screen.Media(extensionId, playlist)) })
-        if (extensionId != dev.echodesktop.app.builtin.OfflineExtension.ID) {
+        if (canDownload(extensionId, playlist)) {
             add(ItemAction(tr("Download"), LineIcons.Download) { download(extensionId, playlist) })
         }
         if (playlist.isShareable) add(ItemAction(tr("Copy link"), LineIcons.Link) { share(extensionId, playlist) })
@@ -290,6 +294,7 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                         val ext = container.extensions.music.value.find { it.id == extensionId } ?: return@launch
                         ext.getAs<PlaylistEditClient, Unit> { deletePlaylist(playlist) }
                             .onSuccess {
+                                refreshPin(extensionId, playlist, deleted = true)
                                 val screen = navigator.current
                                 if (screen is Screen.Media && screen.item.id == playlist.id) navigator.back()
                                 onChanged()
@@ -363,6 +368,11 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
                 if (it) container.events.messages.emit(Message(tr("{} pinned", item.title)))
             }
             .onFailure { container.events.errors.emit(it) }
+    }
+
+    /** A pinned item takes the name and the picture it has now, and leaves the home page once [deleted]. */
+    suspend fun refreshPin(extensionId: String, item: EchoMediaItem, deleted: Boolean = false) = withContext(Dispatchers.IO) {
+        runCatching { if (deleted) container.pins.set(extensionId, item, false) else container.pins.update(extensionId, item) }
     }
 
     /** Tells [onChange] what is pinned, now and at each change, without what comes from an extension that is not there. */

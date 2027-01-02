@@ -18,6 +18,9 @@ object ImageCache {
     val SIZES_MB = listOf(100, 250, 500, 1000)
     private const val DEFAULT_MB = 250
 
+    /** Covers kept decoded: about 200 of a page. The others are read again from the disk. */
+    private const val MEMORY_BYTES = 56L shl 20
+
     private var disk: DiskCache? = null
 
     fun sizeMb(settings: KeyValueStore): Int =
@@ -45,7 +48,7 @@ object ImageCache {
                     }
                     add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client.value }))
                 }
-                .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
+                .memoryCache { MemoryCache.Builder().maxSizeBytes(MEMORY_BYTES).build() }
                 .build()
         }
     }

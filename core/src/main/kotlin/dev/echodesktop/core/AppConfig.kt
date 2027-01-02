@@ -43,7 +43,7 @@ data class AppConfig(
 
     @Serializable
     data class Playback(
-        val bufferMb: Int = 64,
+        val bufferMb: Int = 32,
         val networkTimeoutSeconds: Int = 30,
         val resumeAttempts: Int = 3,
     )

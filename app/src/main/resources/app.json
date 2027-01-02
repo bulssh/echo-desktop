@@ -8,7 +8,7 @@
     "maxExtensionSizeMb": 300
   },
   "playback": {
-    "bufferMb": 64,
+    "bufferMb": 32,
     "networkTimeoutSeconds": 30,
     "resumeAttempts": 3
   },

@@ -40,7 +40,8 @@ fun localLyricsAudio(container: AppContainer): (extensionId: String, trackId: St
         else container.player?.let { player ->
             // The whole track when it is the one playing: in Unified, only the track tells its service.
             val track = player.state.value.current?.track?.takeIf { it.id == trackId } ?: dev.brahmkshatriya.echo.common.models.Track(trackId, "")
-            player.downloadedFile(extensionId, track)
+            // A file of this computer is the same one in Unified.
+            if (track.extras[dev.echodesktop.app.builtin.OfflineExtension.KEY_LOCAL] == "true") java.io.File(trackId) else player.downloadedFile(extensionId, track)
         }
     }
 

@@ -1,8 +1,10 @@
 package dev.echodesktop.app.ui.player
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,13 +45,13 @@ internal fun QueueList(player: PlayerController) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.index) { if (state.index >= 0) runCatching { listState.animateScrollToItem(state.index) } }
     Column {
-        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Up next"), style = MaterialTheme.typography.titleLarge)
             Text(
                 trCount(state.items.size, "{} track", "{} tracks"), Modifier.weight(1f).padding(start = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
+            if (state.items.isNotEmpty()) TextButton(onClick = { player.clear() }) { Text(tr("Clear")) }
         }
         LazyColumn(state = listState) {
             itemsIndexed(state.items, key = { _, it -> it.uid }) { i, item ->
@@ -60,8 +62,7 @@ internal fun QueueList(player: PlayerController) {
                 val handle = @Composable {
                     Icon(
                         LineIcons.Grip, tr("Drag to reorder"),
-                        Modifier.padding(horizontal = 8.dp).size(20.dp)
-                            .pointerHoverIcon(PointerIcon.Hand)
+                        Modifier.pointerHoverIcon(PointerIcon.Hand)
                             .pointerInput(item.uid, state.items.size) {
                                 detectDragGestures(
                                     onDragEnd = {
@@ -71,7 +72,7 @@ internal fun QueueList(player: PlayerController) {
                                     },
                                     onDragCancel = { offset = 0f },
                                 ) { change, amount -> change.consume(); offset += amount.y }
-                            },
+                            }.padding(start = 2.dp, end = 8.dp, top = 12.dp, bottom = 12.dp).size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -81,15 +82,18 @@ internal fun QueueList(player: PlayerController) {
                         .graphicsLayer { translationY = offset },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TrackRow(
-                        item.track, null, i == state.index, onClick = { player.jumpTo(i) },
-                        actions = listOf(
-                            ItemAction(tr("Remove")) { player.remove(i) },
-                            ItemAction(tr("Move up")) { player.move(i, i - 1) },
-                            ItemAction(tr("Move down")) { player.move(i, i + 1) },
-                        ), modifier = Modifier.weight(1f), showAlbum = false, numbered = false,
-                        first = i == 0, last = i == state.items.lastIndex,
-                    )
+                    // In a box: the row has a menu around it, which a weight of its own would not go through, and the handle had no room left.
+                    Box(Modifier.weight(1f)) {
+                        TrackRow(
+                            item.track, null, i == state.index, onClick = { player.jumpTo(i) },
+                            actions = listOf(
+                                ItemAction(tr("Remove")) { player.remove(i) },
+                                ItemAction(tr("Move up")) { player.move(i, i - 1) },
+                                ItemAction(tr("Move down")) { player.move(i, i + 1) },
+                            ), showAlbum = false, numbered = false,
+                            first = i == 0, last = i == state.items.lastIndex,
+                        )
+                    }
                     handle()
                 }
             }
