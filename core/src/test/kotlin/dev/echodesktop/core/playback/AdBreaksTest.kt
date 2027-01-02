@@ -157,4 +157,17 @@ class AdBreaksTest {
         Thread.sleep(150)
         assertEquals(1.0, station.heardGain)
     }
+
+    @Test
+    fun `the length of an opening advert counts from its first sound`() {
+        val station = Engine()
+        station.state.value = EngineState(isIdle = false, isPaused = false, isBuffering = true)
+        val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }) {}
+        breaks.onTitle(AdSign(1_000), null)
+        breaks.onTitle(null, null)
+        Thread.sleep(2_000)
+        assertEquals(0.1, station.heardGain)
+        station.state.value = station.state.value.copy(isBuffering = false)
+        waitUntil { station.heardGain == 1.0 }
+    }
 }

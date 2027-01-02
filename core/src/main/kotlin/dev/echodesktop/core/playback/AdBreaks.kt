@@ -76,7 +76,7 @@ class AdBreaks(
         when (now) {
             AdBreak.Announced -> (leftMs - GRACE_MS).let { rest ->
                 // The next text often comes a little before its sound: the announced length is the one to trust.
-                if (timed && rest in 1..EARLY_MS) { leftMs = rest; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
+                if (timed && rest in 1..EARLY_MS) { leftMs = rest + MARGIN_MS; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
             }
             AdBreak.Pointed -> if (isSong && song.text != songAtStart) end("a song is announced")
             AdBreak.NoSong -> if (isSong) end("a song is announced")
@@ -92,10 +92,13 @@ class AdBreaks(
         if (settings.getBoolean(KEY_SONGS_ONLY) != true || !namesSongs || waiting?.isActive == true) return
         waiting = scope.launch {
             var ms = 0L
-            while (ms < noSongMs) { delay(TICK_MS); if (!engine.state.value.isPaused) ms += TICK_MS }
+            while (ms < noSongMs) { delay(TICK_MS); if (isHeard()) ms += TICK_MS }
             synchronized(this@AdBreaks) { if (waiting == coroutineContext[Job] && now == null && letThrough == null) begin(AdBreak.NoSong, LONGEST_MS) }
         }
     }
+
+    /** Neither paused nor still connecting: an opening advert is announced before its first sound. */
+    private fun isHeard() = engine.state.value.let { !it.isPaused && !it.isBuffering && !it.isIdle }
 
     /** The button: lowers what is heard now, or brings the sound back. */
     @Synchronized
@@ -128,7 +131,7 @@ class AdBreaks(
         this.timed = timed
         timer = scope.launch {
             // Only the time that is listened to counts.
-            while (leftMs > 0) { delay(TICK_MS); if (!engine.state.value.isPaused) leftMs -= TICK_MS }
+            while (leftMs > 0) { delay(TICK_MS); if (isHeard()) leftMs -= TICK_MS }
             synchronized(this@AdBreaks) { if (timer == coroutineContext[Job]) end("its time has passed") }
         }
         if (now != null) return
@@ -220,6 +223,8 @@ class AdBreaks(
         /** Most breaks are shorter; the button, or the next song, ends it before. */
         private const val POINTED_MS = 4 * 60_000L
         private const val EARLY_MS = 5_000L
+        /** Better a moment of music too low than the last word of an advert too loud. */
+        private const val MARGIN_MS = 300L
         private const val SLOGAN = 3
 
         /** Jingles and announcements are shorter. */
