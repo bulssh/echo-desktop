@@ -98,4 +98,18 @@ class RadioStationTest {
             SiteIcons.icons(page, "https://one.example/live/".toHttpUrl()),
         )
     }
+
+    @Test
+    fun `the logo of a social network is not that of a station`() {
+        val only = station("1", "Harbour", "https://a.example/", "https://www.facebook.com/harbour/", logo = "https://www.facebook.com/favicon.ico")
+        assertEquals(null, RadioStation.track(listOf(only)).cover)
+        assertEquals(
+            listOf(true, true, false, false, false),
+            listOf("https://static.xx.fbcdn.net/rsrc.php/a.ico", "https://x.com/favicon.ico", "https://scontent-cdg4-1.xx.fbcdn.net/v/logo.jpg", "https://netflix.com/a.png", "https://pbs.twimg.com/profile_images/1/a.jpg").map(SiteIcons::isOfNetwork),
+        )
+    }
+
+    @Test
+    fun `a favourite kept under its first name is shown without the stream`() =
+        assertEquals("Harbour", RadioStation.named(station("1", "Harbour", "https://a.example/").let { RadioStation.track(listOf(it)).copy(title = "Harbour (128.mp3)") }).title)
 }

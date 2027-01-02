@@ -58,7 +58,7 @@ object StationLogos {
     /** The logo of [station]: its own, until it turns out to be missing and another one is found. Null when there is none. */
     @Composable
     fun coverOf(station: Track): ImageHolder? {
-        val own = station.cover?.takeUnless { (it as? ImageHolder.NetworkRequestImageHolder)?.request?.url?.isBlank() == true }
+        val own = station.cover?.takeUnless { cover -> (cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url?.let { it.isBlank() || SiteIcons.isOfNetwork(it) } == true }
         val url = (own as? ImageHolder.NetworkRequestImageHolder)?.request?.url
         if (url != null) watched += url
         val missing = own == null || url != null && url in dead
@@ -74,14 +74,14 @@ object StationLogos {
     private suspend fun look(id: String, own: String?) {
         val (folder, radios, sites) = setup?.let { Triple(it.folder, it.radios, it.sites) } ?: return
         val kept = File(folder, id)
-        val known = AtomicFiles.readOrNull(kept)?.decodeToString()
+        val known = AtomicFiles.readOrNull(kept)?.decodeToString()?.takeUnless(SiteIcons::isOfNetwork)
         if (known != null && (known.isNotEmpty() || System.currentTimeMillis() - kept.lastModified() < AGAIN_MS)) {
             if (known.isNotEmpty()) found[id] = known.toImageHolder()
             return
         }
         try {
             val leads = radios.leads(id)
-            val url = leads.logos.take(MOST_READ).firstOrNull { it != own && loads(it) }
+            val url = leads.logos.filterNot(SiteIcons::isOfNetwork).take(MOST_READ).firstOrNull { it != own && loads(it) }
                 ?: leads.sites.take(MOST_SITES).firstNotNullOfOrNull { site -> sites.of(site).take(MOST_READ).firstOrNull { it != own && loads(it) } }
             log.info("Logo of a station: {} other entries, {}", leads.logos.size, if (url == null) "none" else "found")
             folder.mkdirs()
