@@ -24,50 +24,58 @@ jobs:
           - { id: 8, names: "Hit West|BFM Business" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - name: Listen
         run: |
-          nohup python3 tools/radio-trial/ecoute.py "$RUNNER_TEMP/rec" 125 "${{ matrix.names }}" > /dev/null 2>&1 &
+          nohup python3 tools/radio-trial/ecoute.py "$RUNNER_TEMP/rec" 110 "${{ matrix.names }}" > /dev/null 2>&1 &
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null
           pip install -q faster-whisper
       - name: Piece 1
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 1200 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 300 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out1" 1
           tar c -C "$RUNNER_TEMP/out1" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p1.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-1", path: "${{ runner.temp }}/p1.bin", retention-days: 1, compression-level: 0 }
       - name: Piece 2
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 2400 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 1500 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out2" 2
           tar c -C "$RUNNER_TEMP/out2" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p2.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-2", path: "${{ runner.temp }}/p2.bin", retention-days: 1, compression-level: 0 }
       - name: Piece 3
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 3600 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 2700 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out3" 3
           tar c -C "$RUNNER_TEMP/out3" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p3.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-3", path: "${{ runner.temp }}/p3.bin", retention-days: 1, compression-level: 0 }
       - name: Piece 4
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 4800 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 3900 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out4" 4
           tar c -C "$RUNNER_TEMP/out4" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p4.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-4", path: "${{ runner.temp }}/p4.bin", retention-days: 1, compression-level: 0 }
       - name: Piece 5
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 6000 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 5100 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out5" 5
           tar c -C "$RUNNER_TEMP/out5" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p5.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-5", path: "${{ runner.temp }}/p5.bin", retention-days: 1, compression-level: 0 }
       - name: Piece 6
         run: |
-          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 7200 ]; do sleep 10; done
+          while [ $(( $(date +%s) - $(stat -c %Y .git/HEAD) )) -lt 6300 ]; do sleep 10; done
           python3 tools/radio-trial/chunk.py "$RUNNER_TEMP/rec" "$RUNNER_TEMP/out6" 6
           tar c -C "$RUNNER_TEMP/out6" . | openssl cms -encrypt -binary -aes256 -stream -outform DER -out "$RUNNER_TEMP/p6.bin" tools/radio-trial/cert.crt
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "piece-${{ matrix.id }}-6", path: "${{ runner.temp }}/p6.bin", retention-days: 1, compression-level: 0 }
