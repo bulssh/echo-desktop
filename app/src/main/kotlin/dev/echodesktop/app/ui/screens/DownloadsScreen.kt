@@ -276,7 +276,7 @@ private fun statusText(task: DownloadTask): String = when (task.status) {
     DownloadTask.Status.Running -> when (task.step) {
         DownloadTask.Step.Downloading -> {
             val p = task.progress
-            tr("Downloading") + " " + mb(p.progress) + (if (p.size > 0) " / " + mb(p.size) else "") + (if (p.speed > 0) " · ${mb(p.speed)}/s" else "")
+            tr("Downloading") + " " + diskSize(p.progress) + (if (p.size > 0) " / " + diskSize(p.size) else "") + (if (p.speed > 0) " · ${diskSize(p.speed)}/s" else "")
         }
         else -> tr(task.step.name)
     }
@@ -305,9 +305,7 @@ internal fun localFiles(tasks: List<DownloadTask>): Pair<List<DownloadTask>, Lon
 }
 
 /** Size in the app's language (Mo / MB). */
-private fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(bytes, dev.echodesktop.app.i18n.I18n.locale)
-
-private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
+internal fun diskSize(bytes: Long) = dev.echodesktop.core.monitor.formatBytes(bytes, dev.echodesktop.app.i18n.I18n.locale)
 
 /** Page title, one size smaller in narrow windows so a long word is not broken in two. */
 @Composable

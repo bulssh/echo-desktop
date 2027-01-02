@@ -378,7 +378,7 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
             }
             Labeled(
                 tr("Playback cache size"),
-                tr("Tracks already played are read again without being downloaded") + kept?.let { " · ${it / (1024 * 1024)} MB" }.orEmpty(),
+                tr("Tracks already played are read again without being downloaded") + kept?.let { " · " + diskSize(it) }.orEmpty(),
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     fun apply(change: () -> Unit) {
@@ -389,17 +389,17 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
                         ChoiceChip(current == mb, onClick = {
                             store.putInt(dev.echodesktop.app.PlaybackCache.KEY_SIZE, mb)
                             apply { container.streamCache.trim() }
-                        }, label = { Text(if (mb == 0) tr("Off") else "$mb MB") })
+                        }, label = { Text(if (mb == 0) tr("Off") else megabytes(mb)) })
                     }
                     SecondaryButton(onClick = { apply { container.streamCache.clear() } }) { Text(tr("Clear cache")) }
                 }
             }
             var used by remember { mutableStateOf(dev.echodesktop.app.ImageCache.usedBytes()) }
-            Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · ${used / (1024 * 1024)} MB") {
+            Labeled(tr("Image cache size"), tr("Cover art kept on disk (applies after a restart)") + " · " + diskSize(used)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ChoiceGap), verticalArrangement = Arrangement.spacedBy(ChoiceGap)) {
                     val current = dev.echodesktop.app.ImageCache.sizeMb(store)
                     dev.echodesktop.app.ImageCache.SIZES_MB.forEach { mb ->
-                        ChoiceChip(current == mb, onClick = { store.putInt(dev.echodesktop.app.ImageCache.KEY_CACHE_SIZE, mb) }, label = { Text("$mb MB") })
+                        ChoiceChip(current == mb, onClick = { store.putInt(dev.echodesktop.app.ImageCache.KEY_CACHE_SIZE, mb) }, label = { Text(megabytes(mb)) })
                     }
                     SecondaryButton(onClick = {
                         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -454,3 +454,6 @@ fun SettingsScreen(container: AppContainer, themeStore: ThemeStore, onRestart: (
 
 /** How often the size of the playback cache is read again while the settings are open. */
 private const val CACHE_SIZE_REFRESH_MS = 3_000L
+
+/** A round size to choose, in the unit of the language: 2000 MB and not 1.95 GB. */
+private fun megabytes(size: Int) = "$size " + diskSize(1_048_576).substringAfterLast(' ')
