@@ -10,7 +10,7 @@ data class AdSign(val lengthMs: Long? = null) {
         private val LENGTH_MS = Regex("\\bdurationMilliseconds\\s*=\\s*['\"]?(\\d{3,7})\\b", RegexOption.IGNORE_CASE)
         private val LENGTH = Regex("\\blength=\\\\?\"(\\d{1,2}):(\\d{2}):(\\d{2})\\\\?\"")
         private val TITLE = Regex("StreamTitle='(.*?)';(?=\\s*(\\w+=|$))", RegexOption.DOT_MATCHES_ALL)
-        private val CODES = Regex("^(ad\\|.*|targetspot\\b.*|(AIS\\d+|adswizz)\\b.*\\d{5,}.*)$", RegexOption.IGNORE_CASE)
+        private val CODES = Regex("^(ad\\|.*|advert: .*|targetspot\\b.*|(AIS\\d+|adswizz)\\b.*\\d{5,}.*)$", RegexOption.IGNORE_CASE)
 
         /** The whole of the text, or what comes before the name of the station ("Werbung in …"). */
         private val WORDS = setOf(
