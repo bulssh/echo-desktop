@@ -128,8 +128,8 @@ class HeardWords(
     }
 
     private inline fun isOverAfterPause(isOver: () -> Boolean): Boolean {
-        while (!isOver()) { if (!isPaused()) return false; Thread.sleep(PAUSE_CHECK_MS) }
-        return true
+        while (isPaused() && !isOver()) Thread.sleep(PAUSE_CHECK_MS)
+        return isOver()
     }
 
     private fun kotlinx.coroutines.Job.ensureRunning() { if (!isActive) throw CancellationException("Another song") }

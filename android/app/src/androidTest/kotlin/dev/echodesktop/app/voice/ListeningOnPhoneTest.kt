@@ -1,5 +1,7 @@
 package dev.echodesktop.app.voice
 
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Debug
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,11 +12,14 @@ import dev.echodesktop.app.platform.deviceAbis
 import dev.echodesktop.app.platform.prepareListening
 import dev.echodesktop.app.platform.voiceModels
 import dev.echodesktop.core.lyrics.FoundLyrics
+import dev.echodesktop.core.settings.KeyValueStore
 import dev.echodesktop.playback.StreamCache
 import dev.echodesktop.playback.StreamProxy
 import dev.echodesktop.voice.HeardWords
 import dev.echodesktop.voice.VoiceListener
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -64,6 +69,35 @@ class ListeningOnPhoneTest {
             say("$name: listened to in ${(System.nanoTime() - start) / 1_000_000} ms, MB in all, Java, native: before $before, at most $most, after ${memory()}")
             over = true; watch.join(); file.delete()
             assertTrue("$name was not heard to its end", kept.listFiles().orEmpty().any { it.name.length == 64 })
+        }
+    }
+
+    /** Away from the screen for a moment, the listening waits and goes on. */
+    @Test fun aGlanceElsewhereOnlyPauses() {
+        val parts = ListeningParts(voiceModels(), deviceAbis().orEmpty())
+        if (!parts.isComplete) parts.fetch(OkHttpClient(), stopped = { false }) {}
+        val app = test.targetContext
+        fun open() = app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun waitFor(what: String, limitMs: Long, done: () -> Boolean) {
+            val end = System.nanoTime() + limitMs * 1_000_000
+            while (!done()) { check(System.nanoTime() < end) { "$what did not come" }; Thread.sleep(200) }
+        }
+        open(); Thread.sleep(5_000)
+        SongListening.start(KeyValueStore(File(folder, "on.json")).apply { putBoolean("lyrics_listening", true) })
+        val said = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        runBlocking {
+            val watch = launch(Dispatchers.Default) { SongListening.allowed.collect { said += it } }
+            waitFor("The start", 20_000) { said.lastOrNull() == true }
+            val before = said.size
+            test.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            waitFor("The pause", 20_000) { SongListening.isPaused }
+            open()
+            waitFor("The end of the pause", 20_000) { !SongListening.isPaused }
+            assertEquals("given up during a glance", before, said.size)
+            test.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            waitFor("The end after a minute", 90_000) { said.last() == false }
+            assertTrue(!SongListening.isPaused)
+            watch.cancel()
         }
     }
 

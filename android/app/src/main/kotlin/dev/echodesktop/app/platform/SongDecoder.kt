@@ -42,6 +42,8 @@ internal object SongDecoder {
             val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") } ?: return false
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
+            // Media3 asks for what the file has: Android 12 and later then give 24 bits, more than the listening needs.
+            format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
             try {
                 codec.configure(format, null, null, 0)
@@ -90,7 +92,9 @@ internal object SongDecoder {
     private class Writer(format: MediaFormat, private val out: OutputStream) {
         private val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         private val step = format.getInteger(MediaFormat.KEY_SAMPLE_RATE) / VoiceListener.RATE.toDouble()
-        private val floats = format.containsKey(MediaFormat.KEY_PCM_ENCODING) && format.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+        private val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+
+        init { check(encoding == AudioFormat.ENCODING_PCM_16BIT || encoding == AudioFormat.ENCODING_PCM_FLOAT) { "sound of an unknown kind: $encoding" } }
 
         /** Place of the next sample to write, from the last one of the previous part, which is at 0. */
         private var at = 1.0
@@ -100,7 +104,7 @@ internal object SongDecoder {
         fun write(buffer: ByteBuffer) {
             buffer.order(ByteOrder.nativeOrder())
             val samples: FloatArray
-            if (floats) samples = buffer.asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
+            if (encoding == AudioFormat.ENCODING_PCM_FLOAT) samples = buffer.asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
             else {
                 val shorts = buffer.asShortBuffer().let { b -> ShortArray(b.remaining()).also(b::get) }
                 samples = FloatArray(shorts.size) { shorts[it] / FULL }
