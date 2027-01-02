@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Keluar dari layar penuh (Esc)",
 "Back to the current line": "Kembali ke baris saat ini",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Catatan: pasang ekstensi BetterLyrics agar lirik sinkron berfungsi dengan baik.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Belum ada musik. Tambahkan folder musik di pengaturan ekstensi Offline, atau pasang ekstensi.",
 "Response too large": "Respons terlalu besar",
 "Speed: {}": "Kecepatan: {}",
 "Bass boost: {} dB": "Penguatan bass: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Sembunyikan lirik",
 "Open the main window": "Buka jendela utama",
 "These lyrics are not synced": "Lirik ini tidak sinkron",
-"loading failed": "gagal memuat",
 "Your music": "Musik Anda",
 "Downloads in progress": "Unduhan berlangsung",
 "Downloads in progress ({})": "Unduhan berlangsung ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengarkan lagu membuat prosesor bekerja keras: ponsel bisa menjadi hangat dan baterai lebih cepat habis.",
 "This is experimental: some words may light up at the wrong time.": "Ini masih eksperimental: beberapa kata mungkin menyala pada waktu yang salah.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Sekitar 40 MB akan diunduh dan memakai 70 MB di ponsel. Mematikan opsi ini akan menghapusnya.",
-"Turn on": "Aktifkan"
+"Turn on": "Aktifkan",
+"Add your music": "Tambahkan musik Anda",
+"Echo plays your own files and the music of the services that you connect.": "Echo memutar file Anda sendiri dan musik dari layanan yang Anda hubungkan.",
+"Choose a music folder": "Pilih folder musik",
+"Add a folder": "Tambahkan folder",
+"Built-in": "Bawaan",
+"Type the name of a track, an artist or an album": "Ketik nama lagu, artis, atau album",
+"This track could not be loaded": "Lagu ini tidak dapat dimuat",
+"No sound output is available": "Tidak ada keluaran suara yang tersedia",
+"This file has no sound": "File ini tidak memiliki suara",
+"Echo cannot read this format": "Echo tidak dapat membaca format ini",
+"Music files on this computer": "File musik di komputer ini"
 }

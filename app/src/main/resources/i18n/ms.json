@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Keluar daripada skrin penuh (Esc)",
 "Back to the current line": "Kembali ke baris semasa",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Nota: pasang sambungan BetterLyrics supaya lirik segerak berfungsi dengan betul.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Belum ada muzik. Tambah folder muzik dalam tetapan sambungan Offline, atau pasang sambungan.",
 "Response too large": "Respons terlalu besar",
 "Speed: {}": "Kelajuan: {}",
 "Bass boost: {} dB": "Penguat bes: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Sembunyikan lirik",
 "Open the main window": "Buka tetingkap utama",
 "These lyrics are not synced": "Lirik ini tidak disegerakkan",
-"loading failed": "gagal dimuatkan",
 "Your music": "Muzik anda",
 "Downloads in progress": "Muat turun sedang berjalan",
 "Downloads in progress ({})": "Muat turun sedang berjalan ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Mendengar lagu membuat pemproses bekerja keras: telefon mungkin menjadi panas dan bateri lebih cepat habis.",
 "This is experimental: some words may light up at the wrong time.": "Ini masih percubaan: sesetengah perkataan mungkin menyala pada masa yang salah.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Kira-kira 40 MB akan dimuat turun dan mengambil 70 MB pada telefon. Mematikan pilihan ini akan membuangnya.",
-"Turn on": "Hidupkan"
+"Turn on": "Hidupkan",
+"Add your music": "Tambah muzik anda",
+"Echo plays your own files and the music of the services that you connect.": "Echo memainkan fail anda sendiri dan muzik daripada perkhidmatan yang anda sambungkan.",
+"Choose a music folder": "Pilih folder muzik",
+"Add a folder": "Tambah folder",
+"Built-in": "Terbina dalam",
+"Type the name of a track, an artist or an album": "Taip nama lagu, artis atau album",
+"This track could not be loaded": "Lagu ini tidak dapat dimuatkan",
+"No sound output is available": "Tiada output bunyi tersedia",
+"This file has no sound": "Fail ini tiada bunyi",
+"Echo cannot read this format": "Echo tidak dapat membaca format ini",
+"Music files on this computer": "Fail muzik pada komputer ini"
 }

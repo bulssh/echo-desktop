@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Afslut fuld skærm (Esc)",
 "Back to the current line": "Tilbage til den aktuelle linje",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Bemærk: installer udvidelsen BetterLyrics, for at synkroniserede sangtekster virker korrekt.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ingen musik endnu. Tilføj musikmapper i indstillingerne for udvidelsen Offline, eller installer en udvidelse.",
 "Response too large": "Svaret er for stort",
 "Speed: {}": "Hastighed: {}",
 "Bass boost: {} dB": "Basforstærkning: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Skjul sangtekst",
 "Open the main window": "Åbn hovedvinduet",
 "These lyrics are not synced": "Sangteksten er ikke synkroniseret",
-"loading failed": "indlæsning mislykkedes",
 "Your music": "Din musik",
 "Downloads in progress": "Igangværende downloads",
 "Downloads in progress ({})": "Igangværende downloads ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "At lytte til sange belaster processoren hårdt: telefonen kan blive varm, og batteriet aflades hurtigere.",
 "This is experimental: some words may light up at the wrong time.": "Dette er eksperimentelt: nogle ord kan lyse op på det forkerte tidspunkt.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Der downloades cirka 40 MB, som fylder 70 MB på telefonen. De fjernes, når du slår dette fra.",
-"Turn on": "Slå til"
+"Turn on": "Slå til",
+"Add your music": "Tilføj din musik",
+"Echo plays your own files and the music of the services that you connect.": "Echo afspiller dine egne filer og musik fra de tjenester, du forbinder.",
+"Choose a music folder": "Vælg en musikmappe",
+"Add a folder": "Tilføj en mappe",
+"Built-in": "Indbygget",
+"Type the name of a track, an artist or an album": "Skriv navnet på et nummer, en kunstner eller et album",
+"This track could not be loaded": "Nummeret kunne ikke indlæses",
+"No sound output is available": "Ingen lydudgang er tilgængelig",
+"This file has no sound": "Filen har ingen lyd",
+"Echo cannot read this format": "Echo kan ikke læse dette format",
+"Music files on this computer": "Musikfiler på denne computer"
 }

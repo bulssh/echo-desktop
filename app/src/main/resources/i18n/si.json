@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "පූර්ණ තිරයෙන් ඉවත් වන්න (Esc)",
 "Back to the current line": "වත්මන් පේළියට ආපසු",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "සටහන: සමමුහුර්ත ගී පද නිසි ලෙස ක්‍රියා කිරීමට BetterLyrics දිගුව ස්ථාපනය කරන්න.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "තවම සංගීතය නැත. Offline දිගුවේ සැකසුම් තුළ සංගීත ෆෝල්ඩර එක් කරන්න, නැතහොත් දිගුවක් ස්ථාපනය කරන්න.",
 "Response too large": "ප්‍රතිචාරය විශාල වැඩියි",
 "Speed: {}": "වේගය: {}",
 "Bass boost: {} dB": "බේස් වැඩි කිරීම: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "ගී පද සඟවන්න",
 "Open the main window": "ප්‍රධාන කවුළුව විවෘත කරන්න",
 "These lyrics are not synced": "මෙම ගී පද සමමුහුර්ත නැත",
-"loading failed": "පූරණය අසාර්ථක විය",
 "Your music": "ඔබේ සංගීතය",
 "Downloads in progress": "බාගැනෙමින්",
 "Downloads in progress ({})": "සිදු වෙමින් පවතින බාගැනීම් ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "ගීතවලට සවන් දීම සකසනයට විශාල බරකි: දුරකථනය රත් විය හැකි අතර බැටරිය ඉක්මනින් බසී.",
 "This is experimental: some words may light up at the wrong time.": "මෙය අත්හදා බැලීමකි: සමහර වචන වැරදි වේලාවක දැල්විය හැකිය.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "40 MB පමණ බාගත වන අතර දුරකථනයේ 70 MB ගනී. මෙය අක්‍රිය කළ විට ඒවා ඉවත් වේ.",
-"Turn on": "සක්‍රිය කරන්න"
+"Turn on": "සක්‍රිය කරන්න",
+"Add your music": "ඔබේ සංගීතය එක් කරන්න",
+"Echo plays your own files and the music of the services that you connect.": "Echo ඔබේ ගොනු සහ ඔබ සම්බන්ධ කරන සේවාවල සංගීතය වාදනය කරයි.",
+"Choose a music folder": "සංගීත ෆෝල්ඩරයක් තෝරන්න",
+"Add a folder": "ෆෝල්ඩරයක් එක් කරන්න",
+"Built-in": "ගොඩනඟන ලද",
+"Type the name of a track, an artist or an album": "ගීතයක, කලාකරුවෙකුගේ හෝ ඇල්බමයක නම ලියන්න",
+"This track could not be loaded": "මෙම ගීතය පූරණය කළ නොහැකි විය",
+"No sound output is available": "ශබ්ද ප්‍රතිදානයක් නොමැත",
+"This file has no sound": "මෙම ගොනුවේ ශබ්දයක් නැත",
+"Echo cannot read this format": "Echo හට මෙම ආකෘතිය කියවිය නොහැක",
+"Music files on this computer": "මෙම පරිගණකයේ සංගීත ගොනු"
 }

@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "पूर्णपटात् निर्गच्छतु (Esc)",
 "Back to the current line": "वर्तमानपङ्क्तिं प्रति",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "टिप्पणी: समकालिकाः गीतशब्दाः सम्यक् चलन्तु इति BetterLyrics विस्तारं स्थापयतु।",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "अद्यापि सङ्गीतं नास्ति। Offline विस्तारस्य विन्यासेषु सङ्गीतपुटानि योजयतु, अथवा विस्तारं स्थापयतु।",
 "Response too large": "उत्तरम् अतिबृहत्",
 "Speed: {}": "वेगः: {}",
 "Bass boost: {} dB": "मन्द्रवर्धनम्: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "गीतशब्दान् छादयतु",
 "Open the main window": "मुख्यगवाक्षम् उद्घाटयतु",
 "These lyrics are not synced": "एते गीतशब्दाः असमकालिकाः",
-"loading failed": "आरोपणं विफलम्",
 "Your music": "भवतः सङ्गीतम्",
 "Downloads in progress": "प्रचलन्ति अवतरणानि",
 "Downloads in progress ({})": "प्रचलन्ति अवतरणानि ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "गीतश्रवणे संसाधकः बहु श्राम्यति : दूरवाणी उष्णा भवेत्, विद्युत्कोशः च शीघ्रं रिक्तः भवति।",
 "This is experimental: some words may light up at the wrong time.": "एतत् प्रायोगिकम् : केचन शब्दाः अयुक्ते काले प्रकाशेरन्।",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "प्रायः 40 MB अवारोप्यते, यत् दूरवाण्यां 70 MB स्थानं गृह्णाति। अस्य निष्क्रियीकरणेन तत् अपनीयते।",
-"Turn on": "सक्रियं कुरु"
+"Turn on": "सक्रियं कुरु",
+"Add your music": "स्वसङ्गीतं योजयतु",
+"Echo plays your own files and the music of the services that you connect.": "Echo भवतः सञ्चिकाः संयोजितसेवानां सङ्गीतं च वादयति।",
+"Choose a music folder": "सङ्गीतसञ्चयं चिनोतु",
+"Add a folder": "सञ्चयं योजयतु",
+"Built-in": "अन्तर्निहितम्",
+"Type the name of a track, an artist or an album": "गीतस्य कलाकारस्य सङ्ग्रहस्य वा नाम लिखतु",
+"This track could not be loaded": "एतत् गीतम् आरोपयितुं न शक्तम्",
+"No sound output is available": "ध्वनिनिर्गमः न लभ्यते",
+"This file has no sound": "अस्यां सञ्चिकायां ध्वनिः नास्ति",
+"Echo cannot read this format": "Echo एतत् प्रारूपं पठितुं न शक्नोति",
+"Music files on this computer": "अस्मिन् सङ्गणके सङ्गीतसञ्चिकाः"
 }

@@ -79,6 +79,7 @@ object I18n {
      * filled in ("The extension 'x' is …"), so the matching template is found again here.
      */
     fun message(text: String): String {
+        PLAIN[text]?.let { return tr(it) }
         texts(language)[text]?.let { return it }
         for ((template, pattern) in filledIn) {
             val values = pattern.matchEntire(text)?.groupValues?.drop(1) ?: continue
@@ -87,6 +88,14 @@ object I18n {
         }
         return text
     }
+
+    /** The words of libmpv for what a listener can meet. */
+    private val PLAIN = mapOf(
+        "loading failed" to "This track could not be loaded",
+        "audio output initialization failed" to "No sound output is available",
+        "no audio or video data played" to "This file has no sound",
+        "unrecognized file format" to "Echo cannot read this format",
+    )
 
     private val filledIn = listOf(
         "Extension updates available: {}", "Extension '{}' is not installed", "The extension '{}' is disabled or not installed",

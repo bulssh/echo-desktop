@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "退出全屏 (Esc)",
 "Back to the current line": "回到当前歌词",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "提示：请安装 BetterLyrics 扩展，同步歌词才能正常工作。",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "还没有音乐。请在 Offline 扩展设置中添加音乐文件夹，或安装一个扩展。",
 "Response too large": "响应内容过大",
 "Speed: {}": "速度：{}",
 "Bass boost: {} dB": "低音增强：{} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "隐藏歌词",
 "Open the main window": "打开主窗口",
 "These lyrics are not synced": "这些歌词未同步",
-"loading failed": "加载失败",
 "Your music": "你的音乐",
 "Downloads in progress": "正在进行的下载",
 "Downloads in progress ({})": "正在进行的下载 ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "聆听歌曲会让处理器高负荷运行：手机可能发热，电池消耗更快。",
 "This is experimental: some words may light up at the wrong time.": "这是实验性功能：部分字词可能在错误的时间点亮。",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "将下载约 40 MB，在手机上占用 70 MB。关闭此功能会将其删除。",
-"Turn on": "开启"
+"Turn on": "开启",
+"Add your music": "添加您的音乐",
+"Echo plays your own files and the music of the services that you connect.": "Echo 可播放您自己的文件以及您所连接服务的音乐。",
+"Choose a music folder": "选择音乐文件夹",
+"Add a folder": "添加文件夹",
+"Built-in": "内置",
+"Type the name of a track, an artist or an album": "输入歌曲、艺人或专辑的名称",
+"This track could not be loaded": "无法加载这首歌曲",
+"No sound output is available": "没有可用的声音输出",
+"This file has no sound": "此文件没有声音",
+"Echo cannot read this format": "Echo 无法读取此格式",
+"Music files on this computer": "这台电脑上的音乐文件"
 }

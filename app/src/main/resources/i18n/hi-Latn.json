@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Full screen se bahar (Esc)",
 "Back to the current line": "Abhi ki line par wapas",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Note: synced bol theek se chalne ke liye BetterLyrics extension install karo.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Abhi koi sangeet nahi hai. Offline extension ki settings mein music folders jodo, ya ek extension install karo.",
 "Response too large": "Jawab bahut bada hai",
 "Speed: {}": "Speed: {}",
 "Bass boost: {} dB": "Bass boost: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Bol chhupao",
 "Open the main window": "Main window kholo",
 "These lyrics are not synced": "Yeh bol sync nahi hain",
-"loading failed": "load nahi ho paya",
 "Your music": "Aapka sangeet",
 "Downloads in progress": "Chal rahe downloads",
 "Downloads in progress ({})": "Chal rahe downloads ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Gaane sunne mein processor ko bahut mehnat karni padti hai: phone garm ho sakta hai aur battery jaldi khatm hoti hai.",
 "This is experimental: some words may light up at the wrong time.": "Yah prayogik hai: kuchh shabd galat samay par roshan ho sakte hain.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Lagbhag 40 MB download hoga, jo phone par 70 MB lega. Ise band karne par vah hat jaata hai.",
-"Turn on": "Chaalu karen"
+"Turn on": "Chaalu karen",
+"Add your music": "Apna music add karein",
+"Echo plays your own files and the music of the services that you connect.": "Echo aapki apni files aur aapki jodi hui services ka music chalata hai.",
+"Choose a music folder": "Music folder chunein",
+"Add a folder": "Folder add karein",
+"Built-in": "Built-in",
+"Type the name of a track, an artist or an album": "Track, artist ya album ka naam likhein",
+"This track could not be loaded": "Yeh track load nahi ho saka",
+"No sound output is available": "Koi sound output available nahi hai",
+"This file has no sound": "Is file mein sound nahi hai",
+"Echo cannot read this format": "Echo yeh format nahi padh sakta",
+"Music files on this computer": "Is computer ki music files"
 }

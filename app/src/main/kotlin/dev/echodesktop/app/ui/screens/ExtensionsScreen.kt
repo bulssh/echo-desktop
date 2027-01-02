@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.brahmkshatriya.echo.common.Extension
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
@@ -54,6 +55,9 @@ import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.User
 import dev.brahmkshatriya.echo.common.settings.Setting
 import dev.echodesktop.app.AppContainer
+import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.app.ui.m3.ServiceBadge
+import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.echodesktop.app.ui.AppActions
 import dev.echodesktop.app.ui.Navigator
 import dev.echodesktop.app.ui.Screen
@@ -164,16 +168,16 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ExtensionType.entries.forEach { t -> ChoiceChip(selected = t == type, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+            ExtensionType.entries.forEach { t -> ChoiceChip(selected = t == type, onClick = { type = t }, label = { Text(tr(t.name.lowercase().replaceFirstChar { it.uppercase() })) }) }
         }
         if (list.isEmpty()) Text(tr("No extension of this type installed."))
         list.forEachIndexed { i, ext ->
             Pane(Modifier.fillMaxWidth()) {
                 val identity: @Composable (Modifier) -> Unit = { modifier ->
-                    Cover(ext.metadata.icon, 48.dp, circle = true)
+                    ExtensionPicture(ext, 48.dp)
                     Column(modifier) {
                         Text(ext.name, fontWeight = FontWeight.SemiBold)
-                        Text("${ext.version} · ${ext.metadata.author} · ${ext.metadata.importType.name}", style = MaterialTheme.typography.bodySmall)
+                        Text("${ext.version} · ${ext.metadata.author} · ${origin(ext)}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 val controls: @Composable () -> Unit = {
@@ -213,6 +217,13 @@ fun ExtensionsScreen(container: AppContainer, navigator: Navigator, actions: App
     }
 }
 
+/** The badge of a source, as in the menu; another kind of extension has its own picture, or its first letter. */
+@Composable
+private fun ExtensionPicture(ext: Extension<*>, size: Dp) =
+    if (ext.type == ExtensionType.MUSIC || ext.metadata.icon == null) ServiceBadge(ext.name, ext.id, size) else Cover(ext.metadata.icon, size, circle = true)
+
+private fun origin(ext: Extension<*>): String = tr(if (ext.metadata.importType == ImportType.BuiltIn) "Built-in" else "Installed")
+
 @Composable
 fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, actions: AppActions, type: ExtensionType, id: String) {
     val scope = rememberCoroutineScope()
@@ -228,7 +239,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
     val store = container.settings.forExtension(type.name, id)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageRoom().padding(horizontal = FormMargin, vertical = 24.dp).readableWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Cover(ext.metadata.icon, 64.dp, circle = true)
+            ExtensionPicture(ext, 64.dp)
             Column {
                 Text(ext.name, style = MaterialTheme.typography.headlineMedium)
                 Text(tr("{} by {}", ext.version, ext.metadata.author))
@@ -238,7 +249,7 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isLogin) Button(onClick = { navigator.open(Screen.Login(type, id)) }) { Text(tr("Accounts")) }
-            if (ext.metadata.importType == dev.brahmkshatriya.echo.common.models.ImportType.File) {
+            if (ext.metadata.importType == ImportType.File) {
                 SecondaryButton(onClick = {
                     actions.dialog.value = dev.echodesktop.app.ui.DialogRequest.Confirm(
                         tr("Uninstall {}?", ext.name), tr("Its files and its cache are deleted from this computer. Your music files stay."),
@@ -257,7 +268,8 @@ fun ExtensionDetailsScreen(container: AppContainer, navigator: Navigator, action
             if (settingItems.isEmpty()) Text(tr("This extension has no settings."))
             SettingsForm(settingItems, store, onChanged = { key ->
                 scope.launch { ext.get { (this as? SettingsChangeListenerClient)?.onSettingsChanged(store, key) } }
-            }, onError = { scope.launch { container.events.errors.emit(it) } })
+            }, onError = { scope.launch { container.events.errors.emit(it) } },
+                foldersKey = OfflineExtension.KEY_FOLDERS.takeIf { IS_DESKTOP && id == OfflineExtension.ID })
         }
     }
 }

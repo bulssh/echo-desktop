@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "全画面を終了 (Esc)",
 "Back to the current line": "現在の行に戻る",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "注: 同期歌詞を正しく使うには、BetterLyrics 拡張機能をインストールしてください。",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "まだ音楽がありません。Offline 拡張機能の設定で音楽フォルダーを追加するか、拡張機能をインストールしてください。",
 "Response too large": "応答が大きすぎます",
 "Speed: {}": "速度: {}",
 "Bass boost: {} dB": "低音ブースト: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "歌詞を隠す",
 "Open the main window": "メインウィンドウを開く",
 "These lyrics are not synced": "この歌詞は同期していません",
-"loading failed": "読み込みに失敗しました",
 "Your music": "あなたの音楽",
 "Downloads in progress": "進行中のダウンロード",
 "Downloads in progress ({})": "進行中のダウンロード ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "曲の聴き取りはプロセッサに大きな負荷をかけます。スマートフォンが熱くなり、バッテリーの減りが早くなることがあります。",
 "This is experimental: some words may light up at the wrong time.": "試験的な機能です。一部の単語が間違ったタイミングで光ることがあります。",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "約 40 MB をダウンロードし、スマートフォンの容量を 70 MB 使用します。オフにすると削除されます。",
-"Turn on": "オンにする"
+"Turn on": "オンにする",
+"Add your music": "音楽を追加",
+"Echo plays your own files and the music of the services that you connect.": "Echo は、お手持ちのファイルと、接続したサービスの音楽を再生します。",
+"Choose a music folder": "音楽フォルダーを選択",
+"Add a folder": "フォルダーを追加",
+"Built-in": "内蔵",
+"Type the name of a track, an artist or an album": "曲、アーティスト、アルバムの名前を入力してください",
+"This track could not be loaded": "この曲を読み込めませんでした",
+"No sound output is available": "利用できる音声出力がありません",
+"This file has no sound": "このファイルには音声がありません",
+"Echo cannot read this format": "Echo はこの形式を読み込めません",
+"Music files on this computer": "このコンピューターの音楽ファイル"
 }

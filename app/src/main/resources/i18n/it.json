@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Esci dallo schermo intero (Esc)",
 "Back to the current line": "Torna alla riga corrente",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Nota: installa l'estensione BetterLyrics perché i testi sincronizzati funzionino correttamente.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ancora nessuna musica. Aggiungi cartelle nelle impostazioni dell'estensione Offline o installa un'estensione.",
 "Response too large": "Risposta troppo grande",
 "Speed: {}": "Velocità: {}",
 "Bass boost: {} dB": "Potenziamento dei bassi: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Nascondi testo",
 "Open the main window": "Apri la finestra principale",
 "These lyrics are not synced": "Questo testo non è sincronizzato",
-"loading failed": "caricamento non riuscito",
 "Your music": "La tua musica",
 "Downloads in progress": "Download in corso",
 "Downloads in progress ({})": "Download in corso ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "L’ascolto dei brani impegna molto il processore: il telefono può scaldarsi e la batteria si scarica più in fretta.",
 "This is experimental: some words may light up at the wrong time.": "È una funzione sperimentale: alcune parole possono illuminarsi al momento sbagliato.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Verranno scaricati circa 40 MB, che occupano 70 MB sul telefono. Disattivando l’opzione vengono rimossi.",
-"Turn on": "Attiva"
+"Turn on": "Attiva",
+"Add your music": "Aggiungi la tua musica",
+"Echo plays your own files and the music of the services that you connect.": "Echo riproduce i tuoi file e la musica dei servizi che colleghi.",
+"Choose a music folder": "Scegli una cartella musicale",
+"Add a folder": "Aggiungi una cartella",
+"Built-in": "Integrata",
+"Type the name of a track, an artist or an album": "Scrivi il nome di un brano, un artista o un album",
+"This track could not be loaded": "Impossibile caricare questo brano",
+"No sound output is available": "Nessuna uscita audio disponibile",
+"This file has no sound": "Questo file non contiene audio",
+"Echo cannot read this format": "Echo non può leggere questo formato",
+"Music files on this computer": "File musicali su questo computer"
 }

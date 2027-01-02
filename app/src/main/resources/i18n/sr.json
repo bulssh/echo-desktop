@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Изађи из целог екрана (Esc)",
 "Back to the current line": "Назад на тренутни ред",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Напомена: инсталирајте проширење BetterLyrics да би синхронизовани текстови добро радили.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Још нема музике. Додајте фасцикле са музиком у подешавањима проширења Offline или инсталирајте проширење.",
 "Response too large": "Превелик одговор",
 "Speed: {}": "Брзина: {}",
 "Bass boost: {} dB": "Појачање баса: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Сакриј текст",
 "Open the main window": "Отвори главни прозор",
 "These lyrics are not synced": "Овај текст није синхронизован",
-"loading failed": "учитавање није успело",
 "Your music": "Ваша музика",
 "Downloads in progress": "Активна преузимања",
 "Downloads in progress ({})": "Активна преузимања ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Слушање песама много оптерећује процесор: телефон може да се загреје, а батерија се брже празни.",
 "This is experimental: some words may light up at the wrong time.": "Ово је експериментално: неке речи могу да засветле у погрешном тренутку.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Преузеће се око 40 MB, што на телефону заузима 70 MB. Искључивањем се уклањају.",
-"Turn on": "Укључи"
+"Turn on": "Укључи",
+"Add your music": "Додајте своју музику",
+"Echo plays your own files and the music of the services that you connect.": "Echo пушта ваше датотеке и музику сервиса које повежете.",
+"Choose a music folder": "Изабери фасциклу са музиком",
+"Add a folder": "Додај фасциклу",
+"Built-in": "Уграђено",
+"Type the name of a track, an artist or an album": "Упишите назив нумере, извођача или албума",
+"This track could not be loaded": "Ова нумера није могла да се учита",
+"No sound output is available": "Нема доступног звучног излаза",
+"This file has no sound": "Ова датотека нема звук",
+"Echo cannot read this format": "Echo не може да прочита овај формат",
+"Music files on this computer": "Музичке датотеке на овом рачунару"
 }

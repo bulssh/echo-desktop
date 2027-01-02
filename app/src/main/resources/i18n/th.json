@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "ออกจากเต็มหน้าจอ (Esc)",
 "Back to the current line": "กลับไปบรรทัดปัจจุบัน",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "หมายเหตุ: ติดตั้งส่วนขยาย BetterLyrics เพื่อให้เนื้อเพลงแบบซิงค์ทำงานได้ดี",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "ยังไม่มีเพลง เพิ่มโฟลเดอร์เพลงในการตั้งค่าของส่วนขยาย Offline หรือติดตั้งส่วนขยาย",
 "Response too large": "การตอบกลับมีขนาดใหญ่เกินไป",
 "Speed: {}": "ความเร็ว: {}",
 "Bass boost: {} dB": "เพิ่มเสียงเบส: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "ซ่อนเนื้อเพลง",
 "Open the main window": "เปิดหน้าต่างหลัก",
 "These lyrics are not synced": "เนื้อเพลงนี้ไม่ได้ซิงค์",
-"loading failed": "โหลดไม่สำเร็จ",
 "Your music": "เพลงของคุณ",
 "Downloads in progress": "การดาวน์โหลดที่ดำเนินอยู่",
 "Downloads in progress ({})": "การดาวน์โหลดที่ดำเนินอยู่ ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "การฟังเพลงทำให้หน่วยประมวลผลทำงานหนัก โทรศัพท์อาจร้อนและแบตเตอรี่หมดเร็วขึ้น",
 "This is experimental: some words may light up at the wrong time.": "ฟีเจอร์นี้เป็นการทดลอง บางคำอาจสว่างผิดเวลา",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "จะดาวน์โหลดประมาณ 40 MB ซึ่งใช้พื้นที่ 70 MB บนโทรศัพท์ เมื่อปิดตัวเลือกนี้ ไฟล์จะถูกลบ",
-"Turn on": "เปิดใช้"
+"Turn on": "เปิดใช้",
+"Add your music": "เพิ่มเพลงของคุณ",
+"Echo plays your own files and the music of the services that you connect.": "Echo เล่นไฟล์ของคุณและเพลงจากบริการที่คุณเชื่อมต่อ",
+"Choose a music folder": "เลือกโฟลเดอร์เพลง",
+"Add a folder": "เพิ่มโฟลเดอร์",
+"Built-in": "มีมาในตัว",
+"Type the name of a track, an artist or an album": "พิมพ์ชื่อเพลง ศิลปิน หรืออัลบั้ม",
+"This track could not be loaded": "โหลดเพลงนี้ไม่ได้",
+"No sound output is available": "ไม่มีเอาต์พุตเสียงที่ใช้ได้",
+"This file has no sound": "ไฟล์นี้ไม่มีเสียง",
+"Echo cannot read this format": "Echo อ่านรูปแบบนี้ไม่ได้",
+"Music files on this computer": "ไฟล์เพลงในคอมพิวเตอร์นี้"
 }

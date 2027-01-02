@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "خروج از تمام‌صفحه (Esc)",
 "Back to the current line": "بازگشت به سطر کنونی",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "توجه: برای کارکرد درست متن‌های همگام، افزونهٔ BetterLyrics را نصب کنید.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "هنوز موسیقی‌ای نیست. در تنظیمات افزونهٔ Offline پوشهٔ موسیقی اضافه کنید یا یک افزونه نصب کنید.",
 "Response too large": "پاسخ بیش از حد بزرگ است",
 "Speed: {}": "سرعت: {}",
 "Bass boost: {} dB": "تقویت بیس: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "پنهان کردن متن ترانه",
 "Open the main window": "باز کردن پنجرهٔ اصلی",
 "These lyrics are not synced": "این متن همگام نیست",
-"loading failed": "بارگذاری ناموفق بود",
 "Your music": "موسیقی شما",
 "Downloads in progress": "در حال بارگیری",
 "Downloads in progress ({})": "بارگیری‌های در جریان ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "گوش دادن به آهنگ‌ها پردازنده را سخت به کار می‌گیرد: گوشی ممکن است گرم شود و باتری زودتر تمام شود.",
 "This is experimental: some words may light up at the wrong time.": "این قابلیت آزمایشی است: ممکن است بعضی کلمه‌ها در زمان نادرست روشن شوند.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "حدود ۴۰ مگابایت بارگیری می‌شود که ۷۰ مگابایت از حافظهٔ گوشی را می‌گیرد. با خاموش کردن، حذف می‌شود.",
-"Turn on": "روشن کردن"
+"Turn on": "روشن کردن",
+"Add your music": "موسیقی خود را اضافه کنید",
+"Echo plays your own files and the music of the services that you connect.": "Echo فایل‌های شما و موسیقی سرویس‌هایی را که متصل می‌کنید پخش می‌کند.",
+"Choose a music folder": "انتخاب پوشهٔ موسیقی",
+"Add a folder": "افزودن پوشه",
+"Built-in": "داخلی",
+"Type the name of a track, an artist or an album": "نام آهنگ، هنرمند یا آلبوم را بنویسید",
+"This track could not be loaded": "این آهنگ بارگیری نشد",
+"No sound output is available": "هیچ خروجی صدایی در دسترس نیست",
+"This file has no sound": "این فایل صدا ندارد",
+"Echo cannot read this format": "Echo نمی‌تواند این قالب را بخواند",
+"Music files on this computer": "فایل‌های موسیقی این رایانه"
 }

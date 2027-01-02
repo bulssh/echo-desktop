@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Kilépés a teljes képernyőből (Esc)",
 "Back to the current line": "Vissza az aktuális sorhoz",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Megjegyzés: telepítsd a BetterLyrics bővítményt, hogy a szinkronizált dalszöveg jól működjön.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Még nincs zene. Adj hozzá zenei mappákat az Offline bővítmény beállításaiban, vagy telepíts egy bővítményt.",
 "Response too large": "Túl nagy válasz",
 "Speed: {}": "Sebesség: {}",
 "Bass boost: {} dB": "Basszuskiemelés: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Dalszöveg elrejtése",
 "Open the main window": "Főablak megnyitása",
 "These lyrics are not synced": "Ez a dalszöveg nincs szinkronizálva",
-"loading failed": "a betöltés sikertelen",
 "Your music": "Zenéid",
 "Downloads in progress": "Aktív letöltések",
 "Downloads in progress ({})": "Aktív letöltések ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "A dalok meghallgatása erősen terheli a processzort: a telefon felmelegedhet, és az akkumulátor gyorsabban merül.",
 "This is experimental: some words may light up at the wrong time.": "Ez kísérleti funkció: egyes szavak rosszkor világíthatnak fel.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Körülbelül 40 MB letöltése következik, amely 70 MB-ot foglal a telefonon. Kikapcsoláskor törlődik.",
-"Turn on": "Bekapcsolás"
+"Turn on": "Bekapcsolás",
+"Add your music": "Adja hozzá a zenéit",
+"Echo plays your own files and the music of the services that you connect.": "Az Echo a saját fájljait és a csatlakoztatott szolgáltatások zenéit játssza le.",
+"Choose a music folder": "Zenei mappa kiválasztása",
+"Add a folder": "Mappa hozzáadása",
+"Built-in": "Beépített",
+"Type the name of a track, an artist or an album": "Írja be egy szám, előadó vagy album nevét",
+"This track could not be loaded": "Ezt a számot nem sikerült betölteni",
+"No sound output is available": "Nincs elérhető hangkimenet",
+"This file has no sound": "Ebben a fájlban nincs hang",
+"Echo cannot read this format": "Az Echo nem tudja olvasni ezt a formátumot",
+"Music files on this computer": "Zenefájlok ezen a számítógépen"
 }

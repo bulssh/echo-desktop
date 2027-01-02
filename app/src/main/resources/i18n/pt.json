@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Sair da ecrã inteiro (Esc)",
 "Back to the current line": "Voltar à linha atual",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Nota: instala a extensão BetterLyrics para que as letras sincronizadas funcionem corretamente.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ainda não há música. Adiciona pastas nas definições da extensão Offline ou instala uma extensão.",
 "Response too large": "Resposta demasiado grande",
 "Speed: {}": "Velocidade: {}",
 "Bass boost: {} dB": "Reforço de graves: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Ocultar letra",
 "Open the main window": "Abrir a janela principal",
 "These lyrics are not synced": "Esta letra não está sincronizada",
-"loading failed": "falha ao carregar",
 "Your music": "A tua música",
 "Downloads in progress": "Transferências em curso",
 "Downloads in progress ({})": "Transferências em curso ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Ouvir as músicas exige muito do processador: o telemóvel pode aquecer e a bateria gasta-se mais depressa.",
 "This is experimental: some words may light up at the wrong time.": "É uma função experimental: algumas palavras podem acender-se no momento errado.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Serão transferidos cerca de 40 MB, que ocupam 70 MB no telemóvel. Ao desativar a opção, são removidos.",
-"Turn on": "Ativar"
+"Turn on": "Ativar",
+"Add your music": "Adicione a sua música",
+"Echo plays your own files and the music of the services that you connect.": "O Echo reproduz os seus ficheiros e a música dos serviços que ligar.",
+"Choose a music folder": "Escolher uma pasta de música",
+"Add a folder": "Adicionar uma pasta",
+"Built-in": "Integrada",
+"Type the name of a track, an artist or an album": "Escreva o nome de uma faixa, de um artista ou de um álbum",
+"This track could not be loaded": "Não foi possível carregar esta faixa",
+"No sound output is available": "Nenhuma saída de som disponível",
+"This file has no sound": "Este ficheiro não tem som",
+"Echo cannot read this format": "O Echo não consegue ler este formato",
+"Music files on this computer": "Ficheiros de música neste computador"
 }

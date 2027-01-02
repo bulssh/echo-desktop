@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,7 +66,7 @@ internal fun ResumeHero(player: PlayerController, onOpen: () -> Unit) {
     if (!IS_DESKTOP) return PhoneHero(player, onOpen)
     val state by player.state.collectAsState()
     val engine by player.engineState.collectAsState()
-    val track = state.shown ?: return
+    val track = state.shown ?: return Spacer(Modifier.height(20.dp))
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = 20.dp, bottom = 8.dp)) {
         val room = maxWidth

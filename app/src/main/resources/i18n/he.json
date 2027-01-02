@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "יציאה ממסך מלא (Esc)",
 "Back to the current line": "חזרה לשורה הנוכחית",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "הערה: כדי שמילים מסונכרנות יעבדו היטב, יש להתקין את ההרחבה BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "אין עדיין מוזיקה. אפשר להוסיף תיקיות מוזיקה בהגדרות ההרחבה Offline, או להתקין הרחבה.",
 "Response too large": "התגובה גדולה מדי",
 "Speed: {}": "מהירות: {}",
 "Bass boost: {} dB": "הגברת בס: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "הסתרת המילים",
 "Open the main window": "פתיחת החלון הראשי",
 "These lyrics are not synced": "המילים האלה אינן מסונכרנות",
-"loading failed": "הטעינה נכשלה",
 "Your music": "המוזיקה שלך",
 "Downloads in progress": "הורדות פעילות",
 "Downloads in progress ({})": "הורדות פעילות ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "ההאזנה לשירים מעמיסה על המעבד: הטלפון עלול להתחמם והסוללה מתרוקנת מהר יותר.",
 "This is experimental: some words may light up at the wrong time.": "זו אפשרות ניסיונית: חלק מהמילים עלולות להידלק בזמן הלא נכון.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "יורדו כ-40 MB, שתופסים 70 MB בטלפון. כיבוי האפשרות מסיר אותם.",
-"Turn on": "הפעלה"
+"Turn on": "הפעלה",
+"Add your music": "הוסיפו את המוזיקה שלכם",
+"Echo plays your own files and the music of the services that you connect.": "Echo מנגן את הקבצים שלכם ואת המוזיקה של השירותים שתחברו.",
+"Choose a music folder": "בחירת תיקיית מוזיקה",
+"Add a folder": "הוספת תיקייה",
+"Built-in": "מובנה",
+"Type the name of a track, an artist or an album": "הקלידו שם של שיר, אמן או אלבום",
+"This track could not be loaded": "לא ניתן היה לטעון את השיר הזה",
+"No sound output is available": "אין יציאת שמע זמינה",
+"This file has no sound": "אין צליל בקובץ הזה",
+"Echo cannot read this format": "Echo לא יכול לקרוא את הפורמט הזה",
+"Music files on this computer": "קובצי מוזיקה במחשב הזה"
 }

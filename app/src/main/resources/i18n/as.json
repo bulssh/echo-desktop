@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "পূৰ্ণ স্ক্ৰীনৰ পৰা ওলাওক (Esc)",
 "Back to the current line": "বৰ্তমান শাৰীলৈ উভতি যাওক",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "টোকা: ছিংক কৰা গীতৰ কথা ভালদৰে চলিবলৈ BetterLyrics এক্সটেনচন ইনষ্টল কৰক।",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "এতিয়াও কোনো সংগীত নাই। Offline এক্সটেনচনৰ ছেটিঙত সংগীতৰ ফ'ল্ডাৰ যোগ কৰক বা এটা এক্সটেনচন ইনষ্টল কৰক।",
 "Response too large": "সঁহাৰিটো বৰ ডাঙৰ",
 "Speed: {}": "গতি: {}",
 "Bass boost: {} dB": "বেছ বৃদ্ধি: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "গীতৰ কথা লুকুৱাওক",
 "Open the main window": "মূল উইণ্ড' খোলক",
 "These lyrics are not synced": "এই গীতৰ কথা ছিংক কৰা নহয়",
-"loading failed": "ল'ড নহ'ল",
 "Your music": "আপোনাৰ সংগীত",
 "Downloads in progress": "চলি থকা ডাউনল'ড",
 "Downloads in progress ({})": "চলি থকা ডাউনল'ড ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "গীত শুনোতে প্ৰচেছৰে বহু কাম কৰিব লাগে: ফোন গৰম হ’ব পাৰে আৰু বেটাৰী সোনকালে শেষ হয়।",
 "This is experimental: some words may light up at the wrong time.": "এইটো পৰীক্ষামূলক: কিছুমান শব্দ ভুল সময়ত জ্বলি উঠিব পাৰে।",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "প্ৰায় 40 MB ডাউনল’ড হ’ব, যিয়ে ফোনত 70 MB ঠাই ল’ব। এইটো বন্ধ কৰিলে সেয়া আঁতৰি যায়।",
-"Turn on": "অন কৰক"
+"Turn on": "অন কৰক",
+"Add your music": "আপোনাৰ সংগীত যোগ কৰক",
+"Echo plays your own files and the music of the services that you connect.": "Echoৱে আপোনাৰ নিজৰ ফাইল আৰু আপুনি সংযোগ কৰা সেৱাবোৰৰ সংগীত বজায়।",
+"Choose a music folder": "সংগীতৰ ফ'ল্ডাৰ বাছক",
+"Add a folder": "ফ'ল্ডাৰ যোগ কৰক",
+"Built-in": "অন্তৰ্নিৰ্মিত",
+"Type the name of a track, an artist or an album": "গীত, শিল্পী বা এলবামৰ নাম লিখক",
+"This track could not be loaded": "এই গীতটো ল'ড কৰিব পৰা নগ'ল",
+"No sound output is available": "কোনো শব্দ আউটপুট উপলব্ধ নহয়",
+"This file has no sound": "এই ফাইলটোত শব্দ নাই",
+"Echo cannot read this format": "Echoৱে এই ফৰ্মেট পঢ়িব নোৱাৰে",
+"Music files on this computer": "এই কম্পিউটাৰৰ সংগীত ফাইল"
 }

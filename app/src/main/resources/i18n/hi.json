@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "पूरी स्क्रीन से बाहर निकलें (Esc)",
 "Back to the current line": "मौजूदा पंक्ति पर वापस जाएँ",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "ध्यान दें: सिंक किए गए बोल ठीक से चलें, इसके लिए BetterLyrics एक्सटेंशन इंस्टॉल करें।",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "अभी कोई संगीत नहीं है। Offline एक्सटेंशन की सेटिंग में संगीत फ़ोल्डर जोड़ें या कोई एक्सटेंशन इंस्टॉल करें।",
 "Response too large": "जवाब बहुत बड़ा है",
 "Speed: {}": "गति: {}",
 "Bass boost: {} dB": "बेस बूस्ट: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "बोल छिपाएँ",
 "Open the main window": "मुख्य विंडो खोलें",
 "These lyrics are not synced": "ये बोल सिंक नहीं हैं",
-"loading failed": "लोड नहीं हुआ",
 "Your music": "आपका संगीत",
 "Downloads in progress": "जारी डाउनलोड",
 "Downloads in progress ({})": "जारी डाउनलोड ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "गाने सुनने में प्रोसेसर को बहुत मेहनत करनी पड़ती है: फ़ोन गर्म हो सकता है और बैटरी जल्दी खत्म होती है।",
 "This is experimental: some words may light up at the wrong time.": "यह प्रायोगिक है: कुछ शब्द गलत समय पर रोशन हो सकते हैं।",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "लगभग 40 MB डाउनलोड होगा, जो फ़ोन पर 70 MB लेगा। इसे बंद करने पर वह हट जाता है।",
-"Turn on": "चालू करें"
+"Turn on": "चालू करें",
+"Add your music": "अपना संगीत जोड़ें",
+"Echo plays your own files and the music of the services that you connect.": "Echo आपकी अपनी फ़ाइलें और आपकी जोड़ी हुई सेवाओं का संगीत चलाता है।",
+"Choose a music folder": "संगीत फ़ोल्डर चुनें",
+"Add a folder": "फ़ोल्डर जोड़ें",
+"Built-in": "अंतर्निर्मित",
+"Type the name of a track, an artist or an album": "गाने, कलाकार या एल्बम का नाम लिखें",
+"This track could not be loaded": "यह गाना लोड नहीं हो सका",
+"No sound output is available": "कोई ध्वनि आउटपुट उपलब्ध नहीं है",
+"This file has no sound": "इस फ़ाइल में ध्वनि नहीं है",
+"Echo cannot read this format": "Echo यह फ़ॉर्मैट नहीं पढ़ सकता",
+"Music files on this computer": "इस कंप्यूटर की संगीत फ़ाइलें"
 }

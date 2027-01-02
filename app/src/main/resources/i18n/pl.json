@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Wyjdź z pełnego ekranu (Esc)",
 "Back to the current line": "Wróć do bieżącego wersu",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Uwaga: aby synchronizowane teksty działały prawidłowo, zainstaluj rozszerzenie BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Nie ma jeszcze muzyki. Dodaj foldery w ustawieniach rozszerzenia Offline lub zainstaluj rozszerzenie.",
 "Response too large": "Zbyt duża odpowiedź",
 "Speed: {}": "Prędkość: {}",
 "Bass boost: {} dB": "Wzmocnienie basu: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Ukryj tekst",
 "Open the main window": "Otwórz okno główne",
 "These lyrics are not synced": "Ten tekst nie jest zsynchronizowany",
-"loading failed": "nie udało się wczytać",
 "Your music": "Twoja muzyka",
 "Downloads in progress": "Trwające pobierania",
 "Downloads in progress ({})": "Trwające pobierania ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Słuchanie utworów mocno obciąża procesor: telefon może się nagrzewać, a bateria szybciej się rozładowuje.",
 "This is experimental: some words may light up at the wrong time.": "To funkcja eksperymentalna: niektóre słowa mogą podświetlić się w złym momencie.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Zostanie pobranych około 40 MB, które zajmą 70 MB w telefonie. Wyłączenie opcji je usuwa.",
-"Turn on": "Włącz"
+"Turn on": "Włącz",
+"Add your music": "Dodaj swoją muzykę",
+"Echo plays your own files and the music of the services that you connect.": "Echo odtwarza Twoje pliki oraz muzykę z połączonych usług.",
+"Choose a music folder": "Wybierz folder z muzyką",
+"Add a folder": "Dodaj folder",
+"Built-in": "Wbudowane",
+"Type the name of a track, an artist or an album": "Wpisz nazwę utworu, wykonawcy lub albumu",
+"This track could not be loaded": "Nie udało się wczytać tego utworu",
+"No sound output is available": "Brak dostępnego wyjścia dźwięku",
+"This file has no sound": "Ten plik nie zawiera dźwięku",
+"Echo cannot read this format": "Echo nie może odczytać tego formatu",
+"Music files on this computer": "Pliki muzyczne na tym komputerze"
 }

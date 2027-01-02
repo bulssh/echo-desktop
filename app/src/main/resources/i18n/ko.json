@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "전체 화면 종료 (Esc)",
 "Back to the current line": "현재 줄로 돌아가기",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "참고: 동기화된 가사가 제대로 작동하려면 BetterLyrics 확장 프로그램을 설치하세요.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "아직 음악이 없습니다. Offline 확장 프로그램 설정에서 음악 폴더를 추가하거나 확장 프로그램을 설치하세요.",
 "Response too large": "응답이 너무 큼",
 "Speed: {}": "속도: {}",
 "Bass boost: {} dB": "저음 강화: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "가사 숨기기",
 "Open the main window": "기본 창 열기",
 "These lyrics are not synced": "이 가사는 동기화되지 않았습니다",
-"loading failed": "불러오기 실패",
 "Your music": "내 음악",
 "Downloads in progress": "진행 중인 다운로드",
 "Downloads in progress ({})": "진행 중인 다운로드 ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "노래를 들으면 프로세서가 많은 작업을 합니다. 휴대전화가 따뜻해지고 배터리가 더 빨리 닳을 수 있습니다.",
 "This is experimental: some words may light up at the wrong time.": "실험적인 기능입니다. 일부 단어가 잘못된 시점에 켜질 수 있습니다.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "약 40MB를 다운로드하며 휴대전화에서 70MB를 차지합니다. 끄면 삭제됩니다.",
-"Turn on": "켜기"
+"Turn on": "켜기",
+"Add your music": "음악 추가",
+"Echo plays your own files and the music of the services that you connect.": "Echo는 내 파일과 연결한 서비스의 음악을 재생합니다.",
+"Choose a music folder": "음악 폴더 선택",
+"Add a folder": "폴더 추가",
+"Built-in": "내장",
+"Type the name of a track, an artist or an album": "곡, 아티스트 또는 앨범 이름을 입력하세요",
+"This track could not be loaded": "이 곡을 불러올 수 없습니다",
+"No sound output is available": "사용할 수 있는 소리 출력이 없습니다",
+"This file has no sound": "이 파일에는 소리가 없습니다",
+"Echo cannot read this format": "Echo가 이 형식을 읽을 수 없습니다",
+"Music files on this computer": "이 컴퓨터의 음악 파일"
 }

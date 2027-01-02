@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Вийти з повноекранного режиму (Esc)",
 "Back to the current line": "Повернутися до поточного рядка",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Примітка: щоб синхронізований текст працював правильно, встановіть розширення BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Музики поки немає. Додайте папки в налаштуваннях розширення Offline або встановіть розширення.",
 "Response too large": "Завелика відповідь",
 "Speed: {}": "Швидкість: {}",
 "Bass boost: {} dB": "Підсилення басів: {} дБ",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Приховати текст",
 "Open the main window": "Відкрити головне вікно",
 "These lyrics are not synced": "Цей текст не синхронізовано",
-"loading failed": "не вдалося завантажити",
 "Your music": "Ваша музика",
 "Downloads in progress": "Поточні завантаження",
 "Downloads in progress ({})": "Поточні завантаження ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Прослуховування пісень сильно навантажує процесор: телефон може нагріватися, а батарея розряджається швидше.",
 "This is experimental: some words may light up at the wrong time.": "Це експериментальна функція: деякі слова можуть засвітитися невчасно.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Буде завантажено близько 40 МБ, які займуть 70 МБ на телефоні. Після вимкнення вони видаляються.",
-"Turn on": "Увімкнути"
+"Turn on": "Увімкнути",
+"Add your music": "Додайте свою музику",
+"Echo plays your own files and the music of the services that you connect.": "Echo відтворює ваші файли та музику підключених сервісів.",
+"Choose a music folder": "Вибрати папку з музикою",
+"Add a folder": "Додати папку",
+"Built-in": "Вбудоване",
+"Type the name of a track, an artist or an album": "Введіть назву треку, альбому або ім'я виконавця",
+"This track could not be loaded": "Не вдалося завантажити цей трек",
+"No sound output is available": "Немає доступного виводу звуку",
+"This file has no sound": "У цьому файлі немає звуку",
+"Echo cannot read this format": "Echo не може прочитати цей формат",
+"Music files on this computer": "Музичні файли на цьому комп'ютері"
 }

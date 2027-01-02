@@ -115,6 +115,7 @@ fun ExtensionFeedScreen(
     title: String,
     subtitle: String? = null,
     emptyText: String = "Nothing here yet",
+    empty: (@Composable () -> Unit)? = null,
     extraHeader: @Composable () -> Unit = {},
     quickFirstShelf: Boolean = false,
     isHome: Boolean = false,
@@ -131,7 +132,7 @@ fun ExtensionFeedScreen(
     LaunchedEffect(state, actions.navigator.refreshes) { state.loadFor(actions.navigator.refreshes) }
     FeedView(state, extension.id, actions, currentTrackId, header = header ?: {
         PageTitle(tr(title), subtitle, trailing = extraHeader)
-    }, emptyText = emptyText, quickFirstShelf = quickFirstShelf, searchIn = extension.name, showFavourites = isHome,
+    }, emptyText = emptyText, empty = empty, quickFirstShelf = quickFirstShelf, searchIn = extension.name, showFavourites = isHome,
         listState = remember(state) { memory.keep("list", state) { LazyListState() } })
 }
 
@@ -142,7 +143,7 @@ fun HomeScreen(extension: MusicExtension, actions: AppActions, currentTrackId: S
     val loved = remember(extension.id) { if (deezer && !IS_DESKTOP) AtomicReference<Playlist?>() else null }
     ExtensionFeedScreen(
         extension, actions, currentTrackId, "Home", subtitle = tr("Your music from {}", extension.name),
-        emptyText = "No music yet. Add music folders in the Offline extension settings, or install an extension.",
+        empty = if (extension.id == dev.echodesktop.app.builtin.UnifiedExtension.ID || extension.id == dev.echodesktop.app.builtin.OfflineExtension.ID) ({ FirstSteps(actions) }) else null,
         quickFirstShelf = true, isHome = true,
         extraHeader = { HistoryLink(actions) },
         // The history is in the top bar, and the open page says that this is the home page.
@@ -229,44 +230,7 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
             }
         }
         if (q == null) {
-            if (suggestions.isEmpty()) {
-                Column((if (IS_DESKTOP) Modifier else Modifier.verticalScroll(rememberScrollState()).pageRoom()).padding(horizontal = PageMargin, vertical = if (IS_DESKTOP) 28.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (IS_DESKTOP) Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
-                    if (IS_DESKTOP) Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (recent.isNotEmpty()) {
-                        Row(Modifier.padding(top = if (IS_DESKTOP) 16.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge)
-                            TextButton(onClick = history::clear) { Text(tr("Clear")) }
-                        }
-                        if (Look.material3) {
-                            val shown = recent.take(15)
-                            Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                shown.forEachIndexed { i, h ->
-                                    Row(
-                                        Modifier.fillMaxWidth().clip(rowShape(i == 0, i == shown.lastIndex)).background(MaterialTheme.colorScheme.surfaceContainer)
-                                            .clickable { model.submit(extension.id, h) }.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    ) {
-                                        Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text(h, Modifier.weight(1f), maxLines = 1)
-                                        dev.echodesktop.app.ui.components.RoundButton(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"), size = 40.dp) { history.remove(h) }
-                                    }
-                                }
-                            }
-                        } else androidx.compose.foundation.layout.FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            recent.take(15).forEach { h ->
-                                SecondaryButton(onClick = { model.submit(extension.id, h) }) {
-                                    Text(h)
-                                    Icon(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"),
-                                        Modifier.padding(start = 8.dp).size(14.dp).clickable { history.remove(h) })
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            if (suggestions.isEmpty()) BeforeSearch(extension, actions, currentTrackId, recent, history)
         } else {
             val scope = rememberCoroutineScope()
             val state = remember(extension.id, q) { FeedState(scope, onPage = { first, page, ms -> if (first) searchResults(q, extension.id, page, ms) }) {
@@ -279,6 +243,67 @@ fun SearchScreen(extension: MusicExtension, actions: AppActions, currentTrackId:
         }
     }
 }
+
+/** The search page before a search: what was searched lately, then what the source offers to look through (genres, moods…). */
+@Composable
+private fun BeforeSearch(extension: MusicExtension, actions: AppActions, currentTrackId: String?, recent: List<String>, history: dev.echodesktop.app.ui.SearchHistory) {
+    val memory = LocalPageMemory.current
+    val state = remember(extension.id) {
+        memory.keep("browse", extension.id, FeedState<Shelf>::isFresh) {
+            // An empty search is how a source is asked for it; the one that has nothing to offer, or refuses, leaves the page as it is.
+            FeedState(actions.pageScope) { extension.getAs<SearchFeedClient, Feed<Shelf>> { loadSearchFeed("") }.getOrElse { emptyList<Shelf>().toFeed() } }
+        }
+    }
+    LaunchedEffect(state, actions.navigator.refreshes) { state.loadFor(actions.navigator.refreshes) }
+    FeedView(state, extension.id, actions, currentTrackId, header = {
+        Column(Modifier.padding(horizontal = PageMargin).padding(top = if (IS_DESKTOP) 28.dp else 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (IS_DESKTOP) Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
+            if (IS_DESKTOP) Text(tr("Search in {}", extension.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (recent.isNotEmpty()) RecentSearches(extension.id, recent, history)
+        }
+    }, empty = {
+        if (recent.isEmpty()) Text(
+            tr("Type the name of a track, an artist or an album"), Modifier.padding(horizontal = PageMargin, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    })
+}
+
+@Composable
+private fun RecentSearches(extensionId: String, recent: List<String>, history: dev.echodesktop.app.ui.SearchHistory) {
+    Row(Modifier.padding(top = if (IS_DESKTOP) 16.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("Recent searches"), style = MaterialTheme.typography.titleLarge)
+        TextButton(onClick = history::clear) { Text(tr("Clear")) }
+    }
+    if (Look.material3) {
+        val shown = recent.take(RECENT_SHOWN)
+        Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            shown.forEachIndexed { i, h ->
+                Row(
+                    Modifier.fillMaxWidth().clip(rowShape(i == 0, i == shown.lastIndex)).background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable { dev.echodesktop.app.ui.SearchModel.submit(extensionId, h) }.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(dev.echodesktop.app.ui.components.LineIcons.Clock, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(h, Modifier.weight(1f), maxLines = 1)
+                    dev.echodesktop.app.ui.components.RoundButton(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"), size = 40.dp) { history.remove(h) }
+                }
+            }
+        }
+    } else androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        recent.take(RECENT_SHOWN).forEach { h ->
+            SecondaryButton(onClick = { dev.echodesktop.app.ui.SearchModel.submit(extensionId, h) }) {
+                Text(h)
+                Icon(dev.echodesktop.app.ui.components.LineIcons.Close, tr("Remove from the recent searches"),
+                    Modifier.padding(start = 8.dp).size(14.dp).clickable { history.remove(h) })
+            }
+        }
+    }
+}
+
+/** What the source offers to look through comes after them. */
+private const val RECENT_SHOWN = 8
 
 private fun searchResults(query: String, extensionId: String, page: List<Shelf>, ms: Long) = Telemetry.event("search.results") {
     this["query"] = query

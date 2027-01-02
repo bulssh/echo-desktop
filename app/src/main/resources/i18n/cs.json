@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Ukončit celou obrazovku (Esc)",
 "Back to the current line": "Zpět na aktuální řádek",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Poznámka: aby synchronizované texty správně fungovaly, nainstalujte rozšíření BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Zatím žádná hudba. Přidejte složky v nastavení rozšíření Offline nebo nainstalujte rozšíření.",
 "Response too large": "Příliš velká odpověď",
 "Speed: {}": "Rychlost: {}",
 "Bass boost: {} dB": "Zesílení basů: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Skrýt text",
 "Open the main window": "Otevřít hlavní okno",
 "These lyrics are not synced": "Tento text není synchronizovaný",
-"loading failed": "načtení se nezdařilo",
 "Your music": "Vaše hudba",
 "Downloads in progress": "Probíhající stahování",
 "Downloads in progress ({})": "Probíhající stahování ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Poslech skladeb hodně zatěžuje procesor: telefon se může zahřívat a baterie se rychleji vybíjí.",
 "This is experimental: some words may light up at the wrong time.": "Funkce je experimentální: některá slova se mohou rozsvítit ve špatnou chvíli.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Stáhne se asi 40 MB, které v telefonu zaberou 70 MB. Vypnutím se odstraní.",
-"Turn on": "Zapnout"
+"Turn on": "Zapnout",
+"Add your music": "Přidejte svou hudbu",
+"Echo plays your own files and the music of the services that you connect.": "Echo přehrává vaše soubory a hudbu připojených služeb.",
+"Choose a music folder": "Vybrat složku s hudbou",
+"Add a folder": "Přidat složku",
+"Built-in": "Vestavěné",
+"Type the name of a track, an artist or an album": "Zadejte název skladby, interpreta nebo alba",
+"This track could not be loaded": "Tuto skladbu se nepodařilo načíst",
+"No sound output is available": "Není k dispozici žádný zvukový výstup",
+"This file has no sound": "Tento soubor neobsahuje zvuk",
+"Echo cannot read this format": "Echo neumí přečíst tento formát",
+"Music files on this computer": "Hudební soubory v tomto počítači"
 }

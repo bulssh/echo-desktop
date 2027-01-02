@@ -217,7 +217,7 @@ fun TrackRow(
                         }
                     }
                 }
-                if (LocalAvailability.current.isLocal(track)) {
+                if (numbered && LocalAvailability.current.isLocal(track)) {
                     Icon(if (Look.material3) Signs.Offline else LineIcons.Check, tr("Local"), Modifier.padding(end = 10.dp).size(if (Look.material3) 20.dp else 14.dp), tint = colors.onSurfaceVariant)
                 }
                 if (showAlbum && hasRoomForAlbum()) {
@@ -230,11 +230,13 @@ fun TrackRow(
                         size = if (Look.material3) 40.dp else 30.dp, iconSize = if (Look.material3) 22.dp else 18.dp, onClick = onFavourite,
                     )
                 }
+                // In the narrow panel of a queue, the menu takes the place of the duration while the pointer is on the row.
+                val shared = IS_DESKTOP && !numbered && trailing == null
                 // A live station has no duration: its heart takes the place.
-                if (trailing != null) trailing() else if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), if (IS_DESKTOP) Modifier.width(56.dp) else Modifier.padding(start = 8.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
+                if (trailing != null) trailing() else if (shared && (hovered || menu)) Unit else if (favourite == null || track.duration != null) Text(end ?: formatDuration(track.duration), if (IS_DESKTOP) Modifier.width(56.dp) else Modifier.padding(start = 8.dp), fontSize = TextSize.Detail, color = colors.onSurfaceVariant,
                     textAlign = TextAlign.End)
                 // On a phone the menu opens with a long press.
-                if (IS_DESKTOP) Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                if (IS_DESKTOP && (!shared || hovered || menu)) Box(Modifier.width(if (shared) 56.dp else 44.dp), contentAlignment = Alignment.CenterEnd) {
                     if (actions.isNotEmpty() && (hovered || menu)) {
                         RoundButton(LineIcons.More, tr("More"), size = 30.dp, iconSize = 18.dp) { menu = true }
                     }

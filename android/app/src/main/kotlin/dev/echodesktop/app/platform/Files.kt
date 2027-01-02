@@ -70,6 +70,10 @@ fun pickFile(title: String, extensions: Set<String> = emptySet(), use: (File) ->
     }
 }
 
+/** Nothing here calls it: the music of a phone is found by Android, without a folder to choose. */
+@Suppress("UNUSED_PARAMETER")
+fun pickFolder(title: String, use: (File) -> Unit) = Unit
+
 @Suppress("UNUSED_PARAMETER")
 fun saveFile(title: String, name: String, write: (File) -> Unit) = FileChooser.create(name) { uri ->
     reported {

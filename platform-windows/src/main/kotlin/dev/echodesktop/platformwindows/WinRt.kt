@@ -57,6 +57,8 @@ internal class ComObject(val pointer: Pointer) : AutoCloseable {
     private fun invoke(slot: Int, args: Array<out Any?>): Int =
         Function.getFunction(pointer.getPointer(0).getPointer(slot.toLong() * Native.POINTER_SIZE)).invokeInt((listOf<Any?>(pointer) + args.asList()).toTypedArray())
 
+    /** The answer itself, for a method that says more than whether it went well. */
+    fun code(slot: Int, vararg args: Any?): Int = invoke(slot, args)
     fun call(slot: Int, vararg args: Any?) = WinRt.check(invoke(slot, args), "Method $slot")
     fun set(slot: Int, value: Boolean) = call(slot, (if (value) 1 else 0).toByte())
     fun get(slot: Int, vararg args: Any?): ComObject = WinRt.out { invoke(slot, args.asList().plus(it).toTypedArray()) }

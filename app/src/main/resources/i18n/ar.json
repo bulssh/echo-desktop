@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "الخروج من ملء الشاشة (Esc)",
 "Back to the current line": "العودة إلى السطر الحالي",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "ملاحظة: ثبّت إضافة BetterLyrics لتعمل الكلمات المتزامنة جيدًا.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "لا توجد موسيقى بعد. أضف مجلدات الموسيقى في إعدادات إضافة Offline أو ثبّت إضافة.",
 "Response too large": "الاستجابة كبيرة جدًا",
 "Speed: {}": "السرعة: {}",
 "Bass boost: {} dB": "تعزيز الجهير: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "إخفاء الكلمات",
 "Open the main window": "فتح النافذة الرئيسية",
 "These lyrics are not synced": "هذه الكلمات غير متزامنة",
-"loading failed": "فشل التحميل",
 "Your music": "موسيقاك",
 "Downloads in progress": "التنزيلات الجارية",
 "Downloads in progress ({})": "التنزيلات الجارية ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "الاستماع إلى الأغاني يُجهد المعالج: قد يسخن الهاتف وتنفد البطارية أسرع.",
 "This is experimental: some words may light up at the wrong time.": "هذه ميزة تجريبية: قد تضيء بعض الكلمات في الوقت الخطأ.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "سيتم تنزيل نحو 40 ميغابايت تشغل 70 ميغابايت على الهاتف. يؤدي إيقاف الخيار إلى إزالتها.",
-"Turn on": "تشغيل"
+"Turn on": "تشغيل",
+"Add your music": "أضف موسيقاك",
+"Echo plays your own files and the music of the services that you connect.": "يشغّل Echo ملفاتك وموسيقى الخدمات التي تربطها به.",
+"Choose a music folder": "اختيار مجلد موسيقى",
+"Add a folder": "إضافة مجلد",
+"Built-in": "مدمج",
+"Type the name of a track, an artist or an album": "اكتب اسم مقطع أو فنان أو ألبوم",
+"This track could not be loaded": "تعذّر تحميل هذا المقطع",
+"No sound output is available": "لا يوجد مخرج صوت متاح",
+"This file has no sound": "لا يحتوي هذا الملف على صوت",
+"Echo cannot read this format": "لا يمكن لـ Echo قراءة هذا التنسيق",
+"Music files on this computer": "ملفات الموسيقى على هذا الحاسوب"
 }

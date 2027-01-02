@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Выйсці з поўнага экрана (Esc)",
 "Back to the current line": "Вярнуцца да бягучага радка",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Заўвага: каб сінхранізаваныя тэксты добра працавалі, усталюйце пашырэнне BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Музыкі пакуль няма. Дадайце папкі з музыкай у наладах пашырэння Offline або ўсталюйце пашырэнне.",
 "Response too large": "Занадта вялікі адказ",
 "Speed: {}": "Хуткасць: {}",
 "Bass boost: {} dB": "Узмацненне басоў: {} дБ",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Схаваць тэкст",
 "Open the main window": "Адкрыць галоўнае акно",
 "These lyrics are not synced": "Гэты тэкст не сінхранізаваны",
-"loading failed": "не ўдалося загрузіць",
 "Your music": "Ваша музыка",
 "Downloads in progress": "Бягучыя спампоўкі",
 "Downloads in progress ({})": "Бягучыя спампоўкі ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Праслухоўванне песень моцна нагружае працэсар: тэлефон можа награвацца, а батарэя разраджаецца хутчэй.",
 "This is experimental: some words may light up at the wrong time.": "Гэта эксперыментальная функцыя: некаторыя словы могуць загарэцца не ў час.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Будзе спампавана каля 40 МБ, якія зоймуць 70 МБ на тэлефоне. Пасля выключэння яны выдаляюцца.",
-"Turn on": "Уключыць"
+"Turn on": "Уключыць",
+"Add your music": "Дадайце сваю музыку",
+"Echo plays your own files and the music of the services that you connect.": "Echo прайгравае вашы файлы і музыку падключаных сэрвісаў.",
+"Choose a music folder": "Выбраць папку з музыкай",
+"Add a folder": "Дадаць папку",
+"Built-in": "Убудаванае",
+"Type the name of a track, an artist or an album": "Увядзіце назву трэка, альбома або імя выканаўцы",
+"This track could not be loaded": "Не ўдалося загрузіць гэты трэк",
+"No sound output is available": "Няма даступнага вываду гуку",
+"This file has no sound": "У гэтым файле няма гуку",
+"Echo cannot read this format": "Echo не можа прачытаць гэты фармат",
+"Music files on this computer": "Музычныя файлы на гэтым камп'ютары"
 }

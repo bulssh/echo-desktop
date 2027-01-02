@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Surt de la pantalla completa (Esc)",
 "Back to the current line": "Torna a la línia actual",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Nota: instal·leu l'extensió BetterLyrics perquè les lletres sincronitzades funcionin correctament.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Encara no hi ha música. Afegiu carpetes de música a la configuració de l'extensió Offline o instal·leu una extensió.",
 "Response too large": "Resposta massa gran",
 "Speed: {}": "Velocitat: {}",
 "Bass boost: {} dB": "Reforç de greus: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Amaga la lletra",
 "Open the main window": "Obre la finestra principal",
 "These lyrics are not synced": "Aquesta lletra no està sincronitzada",
-"loading failed": "la càrrega ha fallat",
 "Your music": "La vostra música",
 "Downloads in progress": "Baixades en curs",
 "Downloads in progress ({})": "Baixades en curs ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Escoltar les cançons exigeix molt al processador: el telèfon es pot escalfar i la bateria s’esgota més de pressa.",
 "This is experimental: some words may light up at the wrong time.": "És una funció experimental: algunes paraules es poden il·luminar en el moment equivocat.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Es baixaran uns 40 MB, que ocupen 70 MB al telèfon. En desactivar l’opció, s’eliminen.",
-"Turn on": "Activa"
+"Turn on": "Activa",
+"Add your music": "Afegiu la vostra música",
+"Echo plays your own files and the music of the services that you connect.": "Echo reprodueix els vostres fitxers i la música dels serveis que connecteu.",
+"Choose a music folder": "Tria una carpeta de música",
+"Add a folder": "Afegeix una carpeta",
+"Built-in": "Integrada",
+"Type the name of a track, an artist or an album": "Escriviu el nom d'una pista, un artista o un àlbum",
+"This track could not be loaded": "No s'ha pogut carregar aquesta pista",
+"No sound output is available": "No hi ha cap sortida de so disponible",
+"This file has no sound": "Aquest fitxer no té so",
+"Echo cannot read this format": "Echo no pot llegir aquest format",
+"Music files on this computer": "Fitxers de música d'aquest ordinador"
 }

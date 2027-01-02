@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Έξοδος από πλήρη οθόνη (Esc)",
 "Back to the current line": "Επιστροφή στην τρέχουσα γραμμή",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Σημείωση: εγκαταστήστε την επέκταση BetterLyrics για να λειτουργούν σωστά οι συγχρονισμένοι στίχοι.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Δεν υπάρχει μουσική ακόμα. Προσθέστε φακέλους μουσικής στις ρυθμίσεις της επέκτασης Offline ή εγκαταστήστε μια επέκταση.",
 "Response too large": "Πολύ μεγάλη απόκριση",
 "Speed: {}": "Ταχύτητα: {}",
 "Bass boost: {} dB": "Ενίσχυση μπάσων: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Απόκρυψη στίχων",
 "Open the main window": "Άνοιγμα κύριου παραθύρου",
 "These lyrics are not synced": "Αυτοί οι στίχοι δεν είναι συγχρονισμένοι",
-"loading failed": "η φόρτωση απέτυχε",
 "Your music": "Η μουσική σας",
 "Downloads in progress": "Ενεργές λήψεις",
 "Downloads in progress ({})": "Ενεργές λήψεις ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Η ακρόαση των τραγουδιών επιβαρύνει πολύ τον επεξεργαστή: το τηλέφωνο μπορεί να ζεσταθεί και η μπαταρία αδειάζει πιο γρήγορα.",
 "This is experimental: some words may light up at the wrong time.": "Είναι πειραματικό: ορισμένες λέξεις μπορεί να ανάψουν σε λάθος στιγμή.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Θα γίνει λήψη περίπου 40 MB, που πιάνουν 70 MB στο τηλέφωνο. Με την απενεργοποίηση αφαιρούνται.",
-"Turn on": "Ενεργοποίηση"
+"Turn on": "Ενεργοποίηση",
+"Add your music": "Προσθέστε τη μουσική σας",
+"Echo plays your own files and the music of the services that you connect.": "Το Echo παίζει τα αρχεία σας και τη μουσική των υπηρεσιών που συνδέετε.",
+"Choose a music folder": "Επιλογή φακέλου μουσικής",
+"Add a folder": "Προσθήκη φακέλου",
+"Built-in": "Ενσωματωμένο",
+"Type the name of a track, an artist or an album": "Γράψτε το όνομα ενός κομματιού, καλλιτέχνη ή άλμπουμ",
+"This track could not be loaded": "Δεν ήταν δυνατή η φόρτωση αυτού του κομματιού",
+"No sound output is available": "Δεν υπάρχει διαθέσιμη έξοδος ήχου",
+"This file has no sound": "Αυτό το αρχείο δεν έχει ήχο",
+"Echo cannot read this format": "Το Echo δεν μπορεί να διαβάσει αυτή τη μορφή",
+"Music files on this computer": "Αρχεία μουσικής σε αυτόν τον υπολογιστή"
 }

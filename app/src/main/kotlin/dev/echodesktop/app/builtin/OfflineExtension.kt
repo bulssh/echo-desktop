@@ -214,7 +214,7 @@ class OfflineExtension(
     override suspend fun loadSearchFeed(query: String): Feed<Shelf> {
         ensureScanned(false)
         val q = query.trim().lowercase()
-        if (q.isEmpty()) return emptyList<Shelf>().toFeed()
+        if (q.isEmpty()) return withContext(Dispatchers.IO) { beforeSearch() }.toFeed()
         val matches = library.tracks.filter {
             it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
         }
@@ -223,6 +223,17 @@ class OfflineExtension(
             Shelf.Lists.Items("albums", tr("Albums"), albums(matches).take(50)),
             Shelf.Lists.Items("artists", tr("Artists"), artists(matches).filter { it.name.lowercase().contains(q) }.take(50)),
         ).filter { (it as Shelf.Lists<*>).list.isNotEmpty() }.toFeed()
+    }
+
+    /** What the search page shows before anything is typed: the genres, then the artists. */
+    private fun beforeSearch(): List<Shelf> {
+        val tracks = library.tracks
+        val genres = tracks.filter { !it.genre.isNullOrBlank() }.groupBy { it.genre!!.trim() }.entries.sortedByDescending { it.value.size }.take(GENRES_SHOWN)
+            .map { (name, songs) -> Shelf.Category("genre:$name", name, lazyFeed { songs.map { it.toTrack().toShelf() } }) }
+        return listOf<Shelf>(
+            Shelf.Lists.Categories("genres", tr("Genres"), genres),
+            Shelf.Lists.Items("artists", tr("Artists"), artists(tracks, 30), more = lazyFeed { artists(tracks).map { it.toShelf() } }),
+        ).filter { (it as Shelf.Lists<*>).list.isNotEmpty() }
     }
 
     override suspend fun loadTrack(track: Track, isDownload: Boolean): Track {
@@ -337,7 +348,8 @@ class OfflineExtension(
         /** Artist tag as written in the file, to recognise a moved file. */
         private const val KEY_ARTIST_TAG = "artist_tag"
         const val ID = "offline"
-        private const val KEY_FOLDERS = "folders"
+        const val KEY_FOLDERS = "folders"
+        private const val GENRES_SHOWN = 40
         private const val KEY_EXCLUDED = "excluded_keywords"
         private const val KEY_MIN_DURATION = "min_duration"
         private const val ARTIST_PREFIX = "artist:"

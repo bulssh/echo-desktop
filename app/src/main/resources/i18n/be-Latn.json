@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Vyjsci z poŭnaha ekrana (Esc)",
 "Back to the current line": "Viarnucca da biahučaha radka",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Zaŭvaha: kab sinchranizavanyja teksty dobra pracavali, ustalujcie pašyrennie BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Muzyki pakul niama. Dadajcie papki z muzykaj u naładach pašyrennia Offline abo ŭstalujcie pašyrennie.",
 "Response too large": "Zanadta vialiki adkaz",
 "Speed: {}": "Chutkasć: {}",
 "Bass boost: {} dB": "Uzmacniennie basoŭ: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Schavać tekst",
 "Open the main window": "Adkryć hałoŭnaje akno",
 "These lyrics are not synced": "Hety tekst nie sinchranizavany",
-"loading failed": "nie ŭdałosia zahruzić",
 "Your music": "Vaša muzyka",
 "Downloads in progress": "Biahučyja spampoŭki",
 "Downloads in progress ({})": "Biahučyja spampoŭki ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Prasłuchoŭvańnie pieśniaŭ mocna nahružaje pracesar: telefon moža nahravacca, a batareja razradžajecca chutčej.",
 "This is experimental: some words may light up at the wrong time.": "Heta ekspierymientalnaja funkcyja: niekatoryja słovy mohuć zahareć nie ŭ čas.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Budzie spampavana kala 40 MB, jakija zojmuć 70 MB na telefonie. Paśla vyklučeńnia jany vydalajucca.",
-"Turn on": "Uklučyć"
+"Turn on": "Uklučyć",
+"Add your music": "Dadajcie svaju muzyku",
+"Echo plays your own files and the music of the services that you connect.": "Echo prajhravaje vašy fajły i muzyku padklučanych servisaŭ.",
+"Choose a music folder": "Vybrać papku z muzykaj",
+"Add a folder": "Dadać papku",
+"Built-in": "Ubudavanaje",
+"Type the name of a track, an artist or an album": "Uviadzicie nazvu treka, alboma abo imia vykanaŭcy",
+"This track could not be loaded": "Nie ŭdałosia zahruzić hety trek",
+"No sound output is available": "Niama dastupnaha vyvadu huku",
+"This file has no sound": "U hetym fajle niama huku",
+"Echo cannot read this format": "Echo nie moža pračytać hety farmat",
+"Music files on this computer": "Muzyčnyja fajły na hetym kampjutary"
 }

@@ -91,6 +91,8 @@ fun FeedView(
     header: @Composable (() -> Unit)? = null,
     extraItems: (LazyListScope.() -> Unit)? = null,
     emptyText: String = "Nothing here yet",
+    /** In place of [emptyText]. */
+    empty: (@Composable () -> Unit)? = null,
     quickFirstShelf: Boolean = false,
     /** Tracks the page already lists above the feed: a shelf holding only these is not repeated. */
     alreadyListed: Set<String> = emptySet(),
@@ -183,7 +185,7 @@ fun FeedView(
                         Text(tr("No results"), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     state.error != null -> ErrorBox(state.error!!, onRetry = { state.retry() })
                     state.isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { dev.echodesktop.app.ui.components.Spinner(tag = "feed") }
-                    state.items.isEmpty() -> Text(tr(emptyText), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.items.isEmpty() -> if (empty != null) empty() else Text(tr(emptyText), Modifier.padding(horizontal = PageMargin, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

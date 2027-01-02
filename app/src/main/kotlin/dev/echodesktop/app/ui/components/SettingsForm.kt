@@ -5,6 +5,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.echodesktop.app.ui.components.RangeSlider
 import dev.echodesktop.app.i18n.tr
+import dev.echodesktop.app.platform.pickFolder
+import dev.echodesktop.app.ui.Corners
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,9 +42,41 @@ import kotlin.math.roundToInt
 
 /** Renders the settings declared by an extension, bound to its [Settings] store. */
 @Composable
-fun SettingsForm(items: List<Setting>, store: Settings, onChanged: (String) -> Unit, onError: (Throwable) -> Unit) {
+fun SettingsForm(
+    items: List<Setting>, store: Settings, onChanged: (String) -> Unit, onError: (Throwable) -> Unit,
+    /** Key of a text that holds folders, separated by ";": they are listed, and added with the dialog of the system. */
+    foldersKey: String? = null,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items.forEach { SettingRow(it, store, onChanged, onError) }
+        items.forEach {
+            if (it is SettingTextInput && it.key == foldersKey) FolderSetting(it, store, onChanged) else SettingRow(it, store, onChanged, onError)
+        }
+    }
+}
+
+/** The folders of [text], as they are saved. */
+internal fun folderList(text: String): List<String> = text.split(';').map { it.trim() }.filter { it.isNotEmpty() }
+
+@Composable
+private fun FolderSetting(setting: SettingTextInput, store: Settings, onChanged: (String) -> Unit) {
+    var folders by remember { mutableStateOf(folderList(store.getString(setting.key) ?: setting.defaultValue.orEmpty())) }
+    fun save(list: List<String>) {
+        folders = list
+        store.putString(setting.key, list.joinToString(";"))
+        onChanged(setting.key)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(setting.title, fontWeight = FontWeight.Medium)
+        folders.forEach { folder ->
+            Row(
+                Modifier.fillMaxWidth().clip(Corners.Item).background(MaterialTheme.colorScheme.surfaceContainer).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(folder, Modifier.weight(1f))
+                RoundButton(LineIcons.Close, tr("Remove")) { save(folders - folder) }
+            }
+        }
+        SecondaryButton(onClick = { pickFolder(tr("Choose a music folder")) { save((folders + it.path).distinct()) } }) { Text(tr("Add a folder")) }
     }
 }
 

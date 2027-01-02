@@ -21,6 +21,10 @@ import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.HideClient
 import dev.brahmkshatriya.echo.common.clients.LibraryFeedClient
 import dev.brahmkshatriya.echo.common.clients.LikeClient
+import dev.brahmkshatriya.echo.common.clients.LoginClient
+import dev.brahmkshatriya.echo.common.models.ExtensionType
+import dev.echodesktop.app.builtin.OfflineExtension
+import dev.echodesktop.app.ui.components.folderList
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistEditClient
@@ -98,6 +102,19 @@ class AppActions(private val container: AppContainer, val navigator: Navigator) 
     }
 
     fun client(extensionId: String): ExtensionClient? = clients[extensionId]
+
+    /** Music services that want an account and have none yet, for the home page of a new installation. */
+    internal val toConnect = combine(container.extensions.music, container.users.currentUsers) { list, users ->
+        list.filter { it.isEnabled && users[it.type to it.id] == null && it.instance.value().getOrNull() is LoginClient }
+    }
+
+    /** One more folder in the local music, which is then looked through. */
+    fun addMusicFolder(folder: java.io.File) {
+        val store = container.settings.forExtension(ExtensionType.MUSIC.name, OfflineExtension.ID)
+        val before = store.getString(OfflineExtension.KEY_FOLDERS) ?: container.paths.musicFolder.path
+        store.putString(OfflineExtension.KEY_FOLDERS, (folderList(before) + folder.path).distinct().joinToString(";"))
+        refresh()
+    }
 
     private fun requirePlayer() = player ?: run {
         scope.launch { container.events.messages.emit(Message("Audio engine unavailable: see the log file")) }

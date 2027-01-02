@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Lumabas sa full screen (Esc)",
 "Back to the current line": "Bumalik sa kasalukuyang linya",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Paalala: i-install ang BetterLyrics extension para gumana nang maayos ang naka-sync na lyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Wala pang musika. Magdagdag ng mga music folder sa mga setting ng Offline extension, o mag-install ng extension.",
 "Response too large": "Masyadong malaki ang tugon",
 "Speed: {}": "Bilis: {}",
 "Bass boost: {} dB": "Bass boost: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Itago ang lyrics",
 "Open the main window": "Buksan ang pangunahing window",
 "These lyrics are not synced": "Hindi naka-sync ang lyrics na ito",
-"loading failed": "hindi na-load",
 "Your music": "Ang musika mo",
 "Downloads in progress": "Mga kasalukuyang download",
 "Downloads in progress ({})": "Mga kasalukuyang download ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Pinapagod ng pakikinig sa mga kanta ang processor: maaaring uminit ang telepono at mas mabilis maubos ang baterya.",
 "This is experimental: some words may light up at the wrong time.": "Eksperimental ito: maaaring umilaw ang ilang salita sa maling oras.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Humigit-kumulang 40 MB ang ida-download, at 70 MB ang kukunin nito sa telepono. Inaalis ang mga ito kapag in-off mo ito.",
-"Turn on": "I-on"
+"Turn on": "I-on",
+"Add your music": "Idagdag ang iyong musika",
+"Echo plays your own files and the music of the services that you connect.": "Pinapatugtog ng Echo ang sarili mong mga file at ang musika ng mga serbisyong ikokonekta mo.",
+"Choose a music folder": "Pumili ng folder ng musika",
+"Add a folder": "Magdagdag ng folder",
+"Built-in": "Kasama na",
+"Type the name of a track, an artist or an album": "I-type ang pangalan ng track, artist o album",
+"This track could not be loaded": "Hindi ma-load ang track na ito",
+"No sound output is available": "Walang available na sound output",
+"This file has no sound": "Walang tunog ang file na ito",
+"Echo cannot read this format": "Hindi mabasa ng Echo ang format na ito",
+"Music files on this computer": "Mga file ng musika sa computer na ito"
 }

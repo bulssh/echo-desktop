@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Tam ekrandan çık (Esc)",
 "Back to the current line": "Geçerli satıra dön",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Not: eşzamanlı sözlerin düzgün çalışması için BetterLyrics uzantısını yükleyin.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Henüz müzik yok. Offline uzantısının ayarlarından müzik klasörleri ekleyin veya bir uzantı yükleyin.",
 "Response too large": "Yanıt çok büyük",
 "Speed: {}": "Hız: {}",
 "Bass boost: {} dB": "Bas güçlendirme: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Sözleri gizle",
 "Open the main window": "Ana pencereyi aç",
 "These lyrics are not synced": "Bu sözler eşzamanlı değil",
-"loading failed": "yükleme başarısız",
 "Your music": "Müziğiniz",
 "Downloads in progress": "Süren indirmeler",
 "Downloads in progress ({})": "Süren indirmeler ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Şarkıları dinlemek işlemciyi çok çalıştırır: telefon ısınabilir ve pil daha hızlı tükenir.",
 "This is experimental: some words may light up at the wrong time.": "Bu özellik deneyseldir: bazı kelimeler yanlış zamanda yanabilir.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Yaklaşık 40 MB indirilir ve telefonda 70 MB yer kaplar. Kapatınca silinir.",
-"Turn on": "Aç"
+"Turn on": "Aç",
+"Add your music": "Müziğinizi ekleyin",
+"Echo plays your own files and the music of the services that you connect.": "Echo, kendi dosyalarınızı ve bağladığınız hizmetlerin müziğini çalar.",
+"Choose a music folder": "Müzik klasörü seç",
+"Add a folder": "Klasör ekle",
+"Built-in": "Yerleşik",
+"Type the name of a track, an artist or an album": "Bir parça, sanatçı veya albüm adı yazın",
+"This track could not be loaded": "Bu parça yüklenemedi",
+"No sound output is available": "Kullanılabilir ses çıkışı yok",
+"This file has no sound": "Bu dosyada ses yok",
+"Echo cannot read this format": "Echo bu biçimi okuyamıyor",
+"Music files on this computer": "Bu bilgisayardaki müzik dosyaları"
 }

@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "முழுத்திரையிலிருந்து வெளியேறு (Esc)",
 "Back to the current line": "தற்போதைய வரிக்குத் திரும்பு",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "குறிப்பு: ஒத்திசைக்கப்பட்ட வரிகள் நன்கு செயல்பட BetterLyrics நீட்டிப்பை நிறுவவும்.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "இன்னும் இசை இல்லை. Offline நீட்டிப்பின் அமைப்புகளில் இசைக் கோப்புறைகளைச் சேர்க்கவும் அல்லது ஒரு நீட்டிப்பை நிறுவவும்.",
 "Response too large": "பதில் மிகப் பெரியது",
 "Speed: {}": "வேகம்: {}",
 "Bass boost: {} dB": "பேஸ் அதிகரிப்பு: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "பாடல் வரிகளை மறை",
 "Open the main window": "முதன்மைச் சாளரத்தைத் திற",
 "These lyrics are not synced": "இந்த வரிகள் ஒத்திசைக்கப்படவில்லை",
-"loading failed": "ஏற்ற முடியவில்லை",
 "Your music": "உங்கள் இசை",
 "Downloads in progress": "நடப்புப் பதிவிறக்கங்கள்",
 "Downloads in progress ({})": "நடப்புப் பதிவிறக்கங்கள் ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "பாடல்களைக் கேட்பது செயலியை அதிகம் உழைக்க வைக்கும்: ஃபோன் சூடாகலாம், பேட்டரி விரைவில் தீரும்.",
 "This is experimental: some words may light up at the wrong time.": "இது சோதனை முயற்சி: சில சொற்கள் தவறான நேரத்தில் ஒளிரலாம்.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "சுமார் 40 MB பதிவிறக்கப்படும், அது ஃபோனில் 70 MB எடுக்கும். இதை அணைத்தால் அவை அகற்றப்படும்.",
-"Turn on": "இயக்கு"
+"Turn on": "இயக்கு",
+"Add your music": "உங்கள் இசையைச் சேர்க்கவும்",
+"Echo plays your own files and the music of the services that you connect.": "Echo உங்கள் கோப்புகளையும் நீங்கள் இணைக்கும் சேவைகளின் இசையையும் இயக்கும்.",
+"Choose a music folder": "இசைக் கோப்புறையைத் தேர்வுசெய்க",
+"Add a folder": "கோப்புறையைச் சேர்",
+"Built-in": "உள்ளமைந்தது",
+"Type the name of a track, an artist or an album": "பாடல், கலைஞர் அல்லது ஆல்பத்தின் பெயரை எழுதவும்",
+"This track could not be loaded": "இந்தப் பாடலை ஏற்ற முடியவில்லை",
+"No sound output is available": "ஒலி வெளியீடு எதுவும் இல்லை",
+"This file has no sound": "இந்தக் கோப்பில் ஒலி இல்லை",
+"Echo cannot read this format": "Echo இந்த வடிவத்தைப் படிக்க முடியாது",
+"Music files on this computer": "இந்தக் கணினியில் உள்ள இசைக் கோப்புகள்"
 }

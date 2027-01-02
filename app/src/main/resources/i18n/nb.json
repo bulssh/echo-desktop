@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Avslutt fullskjerm (Esc)",
 "Back to the current line": "Tilbake til gjeldende linje",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Merk: installer utvidelsen BetterLyrics for at synkroniserte sangtekster skal fungere som de skal.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ingen musikk ennå. Legg til musikkmapper i innstillingene for utvidelsen Offline, eller installer en utvidelse.",
 "Response too large": "Svaret er for stort",
 "Speed: {}": "Hastighet: {}",
 "Bass boost: {} dB": "Bassforsterkning: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Skjul sangtekst",
 "Open the main window": "Åpne hovedvinduet",
 "These lyrics are not synced": "Sangteksten er ikke synkronisert",
-"loading failed": "innlastingen mislyktes",
 "Your music": "Musikken din",
 "Downloads in progress": "Pågående nedlastinger",
 "Downloads in progress ({})": "Pågående nedlastinger ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Å lytte til sanger belaster prosessoren hardt: telefonen kan bli varm og batteriet tømmes raskere.",
 "This is experimental: some words may light up at the wrong time.": "Dette er eksperimentelt: noen ord kan lyse opp på feil tidspunkt.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Omtrent 40 MB lastes ned og tar 70 MB på telefonen. De fjernes når du slår dette av.",
-"Turn on": "Slå på"
+"Turn on": "Slå på",
+"Add your music": "Legg til musikken din",
+"Echo plays your own files and the music of the services that you connect.": "Echo spiller dine egne filer og musikken fra tjenestene du kobler til.",
+"Choose a music folder": "Velg en musikkmappe",
+"Add a folder": "Legg til en mappe",
+"Built-in": "Innebygd",
+"Type the name of a track, an artist or an album": "Skriv navnet på et spor, en artist eller et album",
+"This track could not be loaded": "Sporet kunne ikke lastes",
+"No sound output is available": "Ingen lydutgang er tilgjengelig",
+"This file has no sound": "Filen har ingen lyd",
+"Echo cannot read this format": "Echo kan ikke lese dette formatet",
+"Music files on this computer": "Musikkfiler på denne datamaskinen"
 }

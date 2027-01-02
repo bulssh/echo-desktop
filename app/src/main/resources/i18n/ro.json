@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Ieși din modul ecran complet (Esc)",
 "Back to the current line": "Înapoi la versul curent",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Notă: instalează extensia BetterLyrics pentru ca versurile sincronizate să funcționeze corect.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Nicio muzică încă. Adaugă foldere în setările extensiei Offline sau instalează o extensie.",
 "Response too large": "Răspuns prea mare",
 "Speed: {}": "Viteză: {}",
 "Bass boost: {} dB": "Amplificare bas: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Ascunde versurile",
 "Open the main window": "Deschide fereastra principală",
 "These lyrics are not synced": "Aceste versuri nu sunt sincronizate",
-"loading failed": "încărcare eșuată",
 "Your music": "Muzica ta",
 "Downloads in progress": "Descărcări în curs",
 "Downloads in progress ({})": "Descărcări în curs ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Ascultarea melodiilor solicită mult procesorul: telefonul se poate încălzi, iar bateria se descarcă mai repede.",
 "This is experimental: some words may light up at the wrong time.": "Este o funcție experimentală: unele cuvinte se pot aprinde la momentul nepotrivit.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Se vor descărca aproximativ 40 MB, care ocupă 70 MB pe telefon. La dezactivare sunt șterși.",
-"Turn on": "Activează"
+"Turn on": "Activează",
+"Add your music": "Adăugați muzica dvs.",
+"Echo plays your own files and the music of the services that you connect.": "Echo redă fișierele dvs. și muzica serviciilor pe care le conectați.",
+"Choose a music folder": "Alegeți un dosar cu muzică",
+"Add a folder": "Adăugați un dosar",
+"Built-in": "Integrată",
+"Type the name of a track, an artist or an album": "Scrieți numele unei piese, al unui artist sau al unui album",
+"This track could not be loaded": "Această piesă nu a putut fi încărcată",
+"No sound output is available": "Nu este disponibilă nicio ieșire de sunet",
+"This file has no sound": "Acest fișier nu are sunet",
+"Echo cannot read this format": "Echo nu poate citi acest format",
+"Music files on this computer": "Fișiere muzicale de pe acest computer"
 }

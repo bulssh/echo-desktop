@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Poistu koko näytöstä (Esc)",
 "Back to the current line": "Takaisin nykyiselle riville",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Huomaa: asenna BetterLyrics-laajennus, jotta synkronoidut sanoitukset toimivat kunnolla.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ei vielä musiikkia. Lisää musiikkikansioita Offline-laajennuksen asetuksissa tai asenna laajennus.",
 "Response too large": "Vastaus on liian suuri",
 "Speed: {}": "Nopeus: {}",
 "Bass boost: {} dB": "Basson korostus: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Piilota sanoitukset",
 "Open the main window": "Avaa pääikkuna",
 "These lyrics are not synced": "Näitä sanoituksia ei ole synkronoitu",
-"loading failed": "lataus epäonnistui",
 "Your music": "Oma musiikki",
 "Downloads in progress": "Käynnissä olevat lataukset",
 "Downloads in progress ({})": "Käynnissä olevat lataukset ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Kappaleiden kuuntelu rasittaa suoritinta: puhelin voi lämmetä ja akku tyhjenee nopeammin.",
 "This is experimental: some words may light up at the wrong time.": "Tämä on kokeellinen: jotkin sanat voivat syttyä väärään aikaan.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Noin 40 Mt ladataan, ja ne vievät puhelimesta 70 Mt. Ne poistetaan, kun tämä kytketään pois.",
-"Turn on": "Ota käyttöön"
+"Turn on": "Ota käyttöön",
+"Add your music": "Lisää musiikkisi",
+"Echo plays your own files and the music of the services that you connect.": "Echo toistaa omat tiedostosi ja yhdistämiesi palvelujen musiikin.",
+"Choose a music folder": "Valitse musiikkikansio",
+"Add a folder": "Lisää kansio",
+"Built-in": "Sisäänrakennettu",
+"Type the name of a track, an artist or an album": "Kirjoita kappaleen, artistin tai albumin nimi",
+"This track could not be loaded": "Kappaletta ei voitu ladata",
+"No sound output is available": "Äänilähtöä ei ole käytettävissä",
+"This file has no sound": "Tiedostossa ei ole ääntä",
+"Echo cannot read this format": "Echo ei osaa lukea tätä muotoa",
+"Music files on this computer": "Tämän tietokoneen musiikkitiedostot"
 }

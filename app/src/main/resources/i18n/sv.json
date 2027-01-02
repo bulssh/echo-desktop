@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Avsluta helskärm (Esc)",
 "Back to the current line": "Tillbaka till aktuell rad",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Obs! Installera tillägget BetterLyrics för att synkade låttexter ska fungera som de ska.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Ingen musik ännu. Lägg till musikmappar i inställningarna för tillägget Offline eller installera ett tillägg.",
 "Response too large": "Svaret är för stort",
 "Speed: {}": "Hastighet: {}",
 "Bass boost: {} dB": "Basförstärkning: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Dölj låttext",
 "Open the main window": "Öppna huvudfönstret",
 "These lyrics are not synced": "Låttexten är inte synkad",
-"loading failed": "inläsningen misslyckades",
 "Your music": "Din musik",
 "Downloads in progress": "Pågående nedladdningar",
 "Downloads in progress ({})": "Pågående nedladdningar ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Att lyssna på låtar belastar processorn hårt: telefonen kan bli varm och batteriet tar slut snabbare.",
 "This is experimental: some words may light up at the wrong time.": "Det här är experimentellt: vissa ord kan tändas vid fel tidpunkt.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Cirka 40 MB laddas ner och tar 70 MB på telefonen. De tas bort när du stänger av detta.",
-"Turn on": "Aktivera"
+"Turn on": "Aktivera",
+"Add your music": "Lägg till din musik",
+"Echo plays your own files and the music of the services that you connect.": "Echo spelar dina egna filer och musiken från de tjänster du ansluter.",
+"Choose a music folder": "Välj en musikmapp",
+"Add a folder": "Lägg till en mapp",
+"Built-in": "Inbyggt",
+"Type the name of a track, an artist or an album": "Skriv namnet på ett spår, en artist eller ett album",
+"This track could not be loaded": "Det gick inte att läsa in spåret",
+"No sound output is available": "Ingen ljudutgång är tillgänglig",
+"This file has no sound": "Filen har inget ljud",
+"Echo cannot read this format": "Echo kan inte läsa det här formatet",
+"Music files on this computer": "Musikfiler på den här datorn"
 }

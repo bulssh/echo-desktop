@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Iziet no pilnekrāna (Esc)",
 "Back to the current line": "Atpakaļ uz pašreizējo rindiņu",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Piezīme: lai sinhronizētie vārdi darbotos pareizi, instalējiet paplašinājumu BetterLyrics.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Vēl nav mūzikas. Pievienojiet mūzikas mapes paplašinājuma Offline iestatījumos vai instalējiet paplašinājumu.",
 "Response too large": "Atbilde ir pārāk liela",
 "Speed: {}": "Ātrums: {}",
 "Bass boost: {} dB": "Basu pastiprinājums: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Paslēpt dziesmas vārdus",
 "Open the main window": "Atvērt galveno logu",
 "These lyrics are not synced": "Šie vārdi nav sinhronizēti",
-"loading failed": "ielāde neizdevās",
 "Your music": "Jūsu mūzika",
 "Downloads in progress": "Notiekošās lejupielādes",
 "Downloads in progress ({})": "Notiekošās lejupielādes ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Dziesmu klausīšanās ļoti noslogo procesoru: tālrunis var sakarst, un akumulators izlādējas ātrāk.",
 "This is experimental: some words may light up at the wrong time.": "Šī ir eksperimentāla funkcija: daži vārdi var iedegties nepareizā brīdī.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Tiks lejupielādēti aptuveni 40 MB, kas tālrunī aizņem 70 MB. Izslēdzot tie tiek noņemti.",
-"Turn on": "Ieslēgt"
+"Turn on": "Ieslēgt",
+"Add your music": "Pievienojiet savu mūziku",
+"Echo plays your own files and the music of the services that you connect.": "Echo atskaņo jūsu failus un pievienoto pakalpojumu mūziku.",
+"Choose a music folder": "Izvēlēties mūzikas mapi",
+"Add a folder": "Pievienot mapi",
+"Built-in": "Iebūvēts",
+"Type the name of a track, an artist or an album": "Ierakstiet dziesmas, izpildītāja vai albuma nosaukumu",
+"This track could not be loaded": "Šo dziesmu neizdevās ielādēt",
+"No sound output is available": "Nav pieejamas skaņas izvades",
+"This file has no sound": "Šajā failā nav skaņas",
+"Echo cannot read this format": "Echo nevar nolasīt šo formātu",
+"Music files on this computer": "Mūzikas faili šajā datorā"
 }

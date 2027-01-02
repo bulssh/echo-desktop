@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Thoát toàn màn hình (Esc)",
 "Back to the current line": "Về dòng hiện tại",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Lưu ý: hãy cài tiện ích BetterLyrics để lời bài hát đồng bộ hoạt động đúng.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Chưa có nhạc. Hãy thêm thư mục nhạc trong cài đặt của tiện ích Offline hoặc cài một tiện ích.",
 "Response too large": "Phản hồi quá lớn",
 "Speed: {}": "Tốc độ: {}",
 "Bass boost: {} dB": "Tăng âm trầm: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Ẩn lời bài hát",
 "Open the main window": "Mở cửa sổ chính",
 "These lyrics are not synced": "Lời này không đồng bộ",
-"loading failed": "tải thất bại",
 "Your music": "Nhạc của bạn",
 "Downloads in progress": "Đang tải xuống",
 "Downloads in progress ({})": "Đang tải xuống ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Việc nghe bài hát khiến bộ xử lý hoạt động nhiều: điện thoại có thể nóng lên và pin hết nhanh hơn.",
 "This is experimental: some words may light up at the wrong time.": "Đây là tính năng thử nghiệm: một số từ có thể sáng sai thời điểm.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Khoảng 40 MB sẽ được tải xuống và chiếm 70 MB trên điện thoại. Khi tắt, chúng sẽ bị xóa.",
-"Turn on": "Bật"
+"Turn on": "Bật",
+"Add your music": "Thêm nhạc của bạn",
+"Echo plays your own files and the music of the services that you connect.": "Echo phát các tệp của bạn và nhạc từ những dịch vụ bạn kết nối.",
+"Choose a music folder": "Chọn thư mục nhạc",
+"Add a folder": "Thêm thư mục",
+"Built-in": "Tích hợp sẵn",
+"Type the name of a track, an artist or an album": "Nhập tên bài hát, nghệ sĩ hoặc album",
+"This track could not be loaded": "Không thể tải bài hát này",
+"No sound output is available": "Không có đầu ra âm thanh nào",
+"This file has no sound": "Tệp này không có âm thanh",
+"Echo cannot read this format": "Echo không đọc được định dạng này",
+"Music files on this computer": "Tệp nhạc trên máy tính này"
 }

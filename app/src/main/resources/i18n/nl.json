@@ -183,7 +183,6 @@
 "Exit full screen (Esc)": "Volledig scherm sluiten (Esc)",
 "Back to the current line": "Terug naar de huidige regel",
 "Note: install the BetterLyrics extension for synced lyrics to work properly.": "Let op: installeer de extensie BetterLyrics om gesynchroniseerde songteksten goed te laten werken.",
-"No music yet. Add music folders in the Offline extension settings, or install an extension.": "Nog geen muziek. Voeg muziekmappen toe in de instellingen van de Offline-extensie of installeer een extensie.",
 "Response too large": "Antwoord te groot",
 "Speed: {}": "Snelheid: {}",
 "Bass boost: {} dB": "Basversterking: {} dB",
@@ -221,7 +220,6 @@
 "Hide lyrics": "Songtekst verbergen",
 "Open the main window": "Hoofdvenster openen",
 "These lyrics are not synced": "Deze songtekst is niet gesynchroniseerd",
-"loading failed": "laden mislukt",
 "Your music": "Jouw muziek",
 "Downloads in progress": "Actieve downloads",
 "Downloads in progress ({})": "Actieve downloads ({})",
@@ -626,5 +624,16 @@
 "Listening to songs makes the processor work hard: the phone may get warm and its battery runs down faster.": "Naar nummers luisteren vraagt veel van de processor: de telefoon kan warm worden en de batterij raakt sneller leeg.",
 "This is experimental: some words may light up at the wrong time.": "Dit is experimenteel: sommige woorden kunnen op het verkeerde moment oplichten.",
 "About 40 MB will be downloaded, which take 70 MB on the phone. Turning this off removes them.": "Er wordt ongeveer 40 MB gedownload, die 70 MB op de telefoon inneemt. Als je dit uitschakelt, wordt alles verwijderd.",
-"Turn on": "Inschakelen"
+"Turn on": "Inschakelen",
+"Add your music": "Voeg je muziek toe",
+"Echo plays your own files and the music of the services that you connect.": "Echo speelt je eigen bestanden en de muziek van de diensten die je verbindt.",
+"Choose a music folder": "Kies een muziekmap",
+"Add a folder": "Map toevoegen",
+"Built-in": "Ingebouwd",
+"Type the name of a track, an artist or an album": "Typ de naam van een nummer, artiest of album",
+"This track could not be loaded": "Dit nummer kon niet worden geladen",
+"No sound output is available": "Er is geen geluidsuitvoer beschikbaar",
+"This file has no sound": "Dit bestand bevat geen geluid",
+"Echo cannot read this format": "Echo kan dit formaat niet lezen",
+"Music files on this computer": "Muziekbestanden op deze computer"
 }
