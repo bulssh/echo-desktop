@@ -3,11 +3,13 @@ package dev.echodesktop.playback.mpv
 import dev.echodesktop.core.playback.EngineSource
 import dev.echodesktop.core.playback.LivePiece
 import dev.echodesktop.core.playback.LiveSound
+import dev.echodesktop.playback.LiveTap
 import dev.echodesktop.playback.StreamProxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,6 +39,8 @@ class MpvLiveSound(
     private val fileSamples: Int = 600 * LiveSound.RATE,
 ) : LiveSound {
     private val log = LoggerFactory.getLogger(MpvLiveSound::class.java)
+    @Volatile private var refused: String? = null
+    @Volatile private var cleaned = false
     private var shared: Pair<String, SharedFlow<LivePiece?>>? = null
 
     /** The end of the sound is a null for all. */
@@ -49,10 +53,11 @@ class MpvLiveSound(
     }
 
     private fun decoded(source: EngineSource): Flow<LivePiece?> = flow<LivePiece?> {
-        val tap = proxy.tap(source.url)
+        val tap = opened(source)
         val start = tap?.start()
         if (tap != null && start == null || tap == null && proxy.owns(source.url)) {
-            log.info("The sound of this station cannot be read beside the player")
+            if (refused != source.url) log.info("The sound of this station cannot be read beside the player")
+            refused = source.url
             return@flow
         }
         val address = if (tap != null) proxy.replay(tap, start!!.first) else source.url
@@ -64,11 +69,25 @@ class MpvLiveSound(
     }.onCompletion { if (it == null) emit(null) }
         .flowOn(Dispatchers.IO)
 
+    /** What the player receives: it has often not asked for it yet when somebody listens. */
+    private suspend fun opened(source: EngineSource): LiveTap? {
+        if (!proxy.owns(source.url)) return null
+        val until = System.nanoTime() + OPENING_MS * 1_000_000
+        var known: LiveTap? = null
+        while (System.nanoTime() < until) {
+            known = proxy.tap(source.url)?.takeIf { it.isOpen }
+            if (known?.start() != null) break
+            delay(OPENING_TICK_MS)
+        }
+        return known
+    }
+
     /** [startMs] is when the first sample is heard; null when mpv has to tell. */
     private suspend fun kotlinx.coroutines.flow.FlowCollector<LivePiece?>.decode(source: EngineSource, connection: Long, startMs: Double?) {
         folder.mkdirs()
-        // Left by an Echo that was stopped at once; those in use cannot be deleted on Windows, and are not as old.
-        folder.listFiles { f -> f.name.startsWith(PREFIX) && System.currentTimeMillis() - f.lastModified() > STALE_MS }?.forEach { it.delete() }
+        // Left by an Echo that was stopped at once.
+        if (!cleaned) folder.listFiles { f -> f.name.startsWith(PREFIX) }?.forEach { it.delete() }
+        cleaned = true
         val lib = MpvLibrary.load()
         val ctx = lib.mpv_create() ?: return
         var number = 0
@@ -150,7 +169,9 @@ class MpvLiveSound(
         const val LATE_PIECES = 600
         /** Given at once to who comes after another listener: about 8 s, part of which was not heard yet. */
         const val RECENT_PIECES = 80
-        const val STALE_MS = 3_600_000L
+        /** As long as a slow station may take to answer. */
+        const val OPENING_MS = 30_000L
+        const val OPENING_TICK_MS = 50L
         const val FAR_MS = 3_600_000.0
     }
 }

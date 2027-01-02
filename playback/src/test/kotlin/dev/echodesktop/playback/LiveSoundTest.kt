@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.runBlocking
@@ -80,7 +81,7 @@ class LiveSoundTest {
 
     private fun gaps(pieces: List<LivePiece>) = pieces.filter { it.samples.size >= 1000 }.mapNotNull { p -> madeAtMs(p)?.let { it - p.atMs } }.sorted()
 
-    private fun hear(name: String, type: String, tapSize: Int = LiveTap.SIZE, joinAfterMs: Long = 0, fileSamples: Int = 600 * LiveSound.RATE, texts: Boolean = true): List<LivePiece> {
+    private fun hear(name: String, type: String, tapSize: Int = LiveTap.SIZE, joinAfterMs: Long = 0, fileSamples: Int = 600 * LiveSound.RATE, texts: Boolean = true, listenFirst: Boolean = false): List<LivePiece> {
         assumeTrue(runCatching { MpvEngine(audioOutput = "null").close() }.isSuccess, "libmpv not available")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val bytes = sound(name)
@@ -93,8 +94,8 @@ class LiveSoundTest {
                     val source = EngineSource(proxy.register(NetworkRequest(station.url), null), isLive = true)
                     runBlocking(Dispatchers.Default) {
                         withTimeout(40_000) {
-                            engine.load(source)
-                            while (proxy.tap(source.url)?.start() == null) delay(20)
+                            if (listenFirst) launch { delay(1_000); engine.load(source) } else engine.load(source)
+                            while (!listenFirst && proxy.tap(source.url)?.start() == null) delay(20)
                             delay(joinAfterMs)
                             val other = async { live.listen(source).take(3).toList() }
                             live.listen(source).toList().also { other.await(); assertEquals(1, station.connections) }
@@ -119,6 +120,7 @@ class LiveSoundTest {
     @Test fun `aac from the start, in several files`() = check(hear("rising.aac", "audio/aac", fileSamples = 2 * LiveSound.RATE), 0.0..0.0)
     @Test fun `mp3 joined later`() = check(hear("rising.mp3", "audio/mpeg", tapSize = 48_000, joinAfterMs = 1_500), 500.0..19_000.0)
     @Test fun `aac joined later`() = check(hear("rising.aac", "audio/aac", tapSize = 24_000, joinAfterMs = 1_500, texts = false), 500.0..19_000.0)
+    @Test fun `listening starts before the player has opened the station`() = check(hear("rising.mp3", "audio/mpeg", listenFirst = true), 0.0..0.0)
     @Test fun `opus from the start`() = check(hear("rising.opus", "application/ogg"), 0.0..0.0)
 
     @Test

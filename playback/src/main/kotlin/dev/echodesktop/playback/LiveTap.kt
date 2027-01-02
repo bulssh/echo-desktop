@@ -32,6 +32,9 @@ class LiveTap(private val size: Int = SIZE) {
         news.signalAll()
     }
 
+    /** Something may still come. */
+    val isOpen: Boolean get() = lock.withLock { !closed }
+
     fun close() = lock.withLock { closed = true; news.signalAll() }
 
     /**

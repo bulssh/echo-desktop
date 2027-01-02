@@ -76,13 +76,20 @@ class AdBreaks(
         listening?.cancel()
         val ear = ear?.takeIf { settings.getBoolean(KEY_HEARD) ?: true } ?: return
         listening = scope.launch {
-            ear.listen(source).buffer(Channel.UNLIMITED).collect { change ->
-                // The sound is known before it is heard.
-                while (engine.state.value.positionMs < change.atMs) delay(HEARD_TICK_MS)
-                onHeard(change.areAdverts)
+            // The connection may end, and the player open another one: as long as this station plays, it is listened to.
+            var again = AGAIN_MS
+            while (true) {
+                val began = System.nanoTime()
+                ear.listen(source).buffer(Channel.UNLIMITED).collect { change ->
+                    // The sound is known before it is heard.
+                    while (engine.state.value.positionMs < change.atMs) delay(HEARD_TICK_MS)
+                    onHeard(change.areAdverts)
+                }
+                // Nothing is known of what follows.
+                onHeard(false)
+                again = if (System.nanoTime() - began > AGAIN_MOST_MS * 1_000_000) AGAIN_MS else minOf(again * 2, AGAIN_MOST_MS)
+                delay(again)
             }
-            // Nothing is known of what follows.
-            onHeard(false)
         }
     }
 
@@ -261,6 +268,9 @@ class AdBreaks(
         private const val AT_START_MS = 1_500L
         private const val TICK_MS = 200L
         private const val HEARD_TICK_MS = 100L
+        /** Before listening again to a station whose sound ended, longer and longer when it cannot be read. */
+        private const val AGAIN_MS = 1_000L
+        private const val AGAIN_MOST_MS = 60_000L
 
         /** Between the announced end of an advert and the text that comes next. */
         private const val GRACE_MS = 1_500L
