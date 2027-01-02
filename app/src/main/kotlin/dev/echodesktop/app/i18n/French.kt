@@ -660,6 +660,8 @@ internal val French: Map<String, String> = mapOf(
     "Bring the sound back" to "Remettre le son",
     "Radio: lower the adverts that are announced" to "Radio : baisser les pubs annoncées",
     "Some stations say in their stream when adverts start, above all when you connect" to "Certaines stations signalent leurs pubs dans leur flux, surtout à la connexion",
+    "Radio: recognize the adverts by their sound" to "Radio : reconnaître les pubs à leur son",
+    "For the stations that say nothing: Echo listens to them on this computer and lowers what sounds like adverts" to "Pour les stations qui ne disent rien : Echo les écoute sur cet ordinateur et baisse ce qui ressemble à de la pub",
     "Radio: button \"These are adverts\"" to "Radio : bouton « C'est une pub »",
     "For the stations that say nothing: the sound comes back with the next song, after 4 minutes, or at a click" to "Pour les stations qui ne signalent rien : le son revient au titre suivant, après 4 minutes ou d'un clic",
     "No music, sound lowered" to "Pas de musique, son baissé",

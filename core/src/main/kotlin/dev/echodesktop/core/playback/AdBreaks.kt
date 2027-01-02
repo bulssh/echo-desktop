@@ -4,7 +4,9 @@ import dev.echodesktop.core.settings.KeyValueStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
@@ -14,8 +16,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import kotlin.math.pow
 
-/** Why a station is lowered: it announces an advert, the listener says so, or it has announced no song for a while. */
-enum class AdBreak { Announced, Pointed, NoSong }
+/** Why a station is lowered: it announces an advert, adverts are heard, the listener says so, or it has announced no song for a while. */
+enum class AdBreak { Announced, Heard, Pointed, NoSong }
 
 /** What is heard during the adverts. */
 enum class AdAnswer(val key: String) {
@@ -42,6 +44,8 @@ class AdBreaks(
     private val second: (() -> AudioEngine?)?,
     private val fillings: suspend (AdAnswer) -> List<AdFilling>,
     private val noSongMs: Long = NO_SONG_MS,
+    /** For the stations that announce nothing. */
+    private val ear: AdvertEar? = null,
     private val onChange: (AdBreak?) -> Unit,
 ) {
     private val log = LoggerFactory.getLogger(AdBreaks::class.java)
@@ -56,6 +60,8 @@ class AdBreaks(
     /** What is left of the break, and whether the station said how long it is. */
     @Volatile private var leftMs = 0L
     private var timed = false
+    private var listening: Job? = null
+    private var hearsAdverts = false
     private var fade: Job? = null
     private var filler: Job? = null
     private var gain = 1.0
@@ -63,6 +69,33 @@ class AdBreaks(
     private var left: Pair<QueueItem, Long>? = null
 
     val enabled get() = settings.getBoolean(KEY_ANNOUNCED) ?: true
+
+    /** Listens to the station that starts, when that is wanted. */
+    @Synchronized
+    fun listen(source: EngineSource) {
+        listening?.cancel()
+        val ear = ear?.takeIf { settings.getBoolean(KEY_HEARD) ?: true } ?: return
+        listening = scope.launch {
+            ear.listen(source).buffer(Channel.UNLIMITED).collect { change ->
+                // The sound is known before it is heard.
+                while (engine.state.value.positionMs < change.atMs) delay(HEARD_TICK_MS)
+                onHeard(change.areAdverts)
+            }
+            // Nothing is known of what follows.
+            onHeard(false)
+        }
+    }
+
+    @Synchronized
+    private fun onHeard(adverts: Boolean) {
+        hearsAdverts = adverts
+        if (adverts) {
+            if (now == null && letThrough == null) begin(AdBreak.Heard, LONGEST_MS)
+        } else {
+            if (letThrough == AdBreak.Heard) letThrough = null
+            if (now == AdBreak.Heard || now == AdBreak.Pointed) end("no more adverts are heard")
+        }
+    }
 
     /** Each text of the station: an advert, a song, or neither. */
     @Synchronized
@@ -78,6 +111,8 @@ class AdBreaks(
                 // The next text often comes a little before its sound: the announced length is the one to trust.
                 if (timed && rest in -GRACE_MS..EARLY_MS) { leftMs = rest.coerceAtLeast(0) + MARGIN_MS; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
             }
+            // A title often comes before its song, or much later: the sound is the one to trust.
+            AdBreak.Heard -> Unit
             AdBreak.Pointed -> if (isSong && song.text != songAtStart) end("a song is announced")
             AdBreak.NoSong -> if (isSong) end("a song is announced")
             null -> Unit
@@ -117,6 +152,8 @@ class AdBreaks(
     @Synchronized
     fun reset() {
         letThrough = null
+        listening?.cancel()
+        hearsAdverts = false
         songAtStart = null
         songs.clear()
         waiting?.cancel()
@@ -145,6 +182,12 @@ class AdBreaks(
     }
 
     private fun end(why: String) {
+        // The adverts that follow the one that was announced.
+        if (now == AdBreak.Announced && hearsAdverts && letThrough == null) {
+            now = AdBreak.Heard
+            timer?.cancel()
+            return begin(AdBreak.Heard, LONGEST_MS)
+        }
         log.info("End of the adverts: {}", why)
         stop()
         fadeTo(1.0)
@@ -202,6 +245,7 @@ class AdBreaks(
 
     companion object {
         const val KEY_ANNOUNCED = "radio_ads_announced"
+        const val KEY_HEARD = "radio_ads_heard"
         /** Off by default: it lowers the hosts and the news too. */
         const val KEY_SONGS_ONLY = "radio_songs_only"
         const val KEY_BUTTON = "radio_ads_button"
@@ -216,6 +260,7 @@ class AdBreaks(
         private const val OUT_MS = 900L
         private const val AT_START_MS = 1_500L
         private const val TICK_MS = 200L
+        private const val HEARD_TICK_MS = 100L
 
         /** Between the announced end of an advert and the text that comes next. */
         private const val GRACE_MS = 1_500L

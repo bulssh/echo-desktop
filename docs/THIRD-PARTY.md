@@ -16,6 +16,7 @@
 | ONNX Runtime (Microsoft) | Exécution des modèles de voix | MIT |
 | Spleeter (Deezer), modèle converti par sherpa-onnx | Isole la voix pour les paroles mot par mot ([détails](PAROLES.md)) | MIT |
 | LyricsAlignment-Multilingual (J. Huang, E. Benetos, S. Ewert), modèle converti | Reconnaît les sons chantés | MIT |
+| CED (RicherMans), modèle converti par sherpa-onnx | Décrit le son des radios pour reconnaître les pubs ([détails](RADIO.md)) | Apache 2.0 |
 | Google Sans Flex (coupes de la police) | Texte du style Material 3 | SIL OFL 1.1 ([texte](../app/src/main/resources/material3/OFL.txt)) |
 | Material Symbols (contours) | Icônes du style Material 3 | Apache 2.0 |
 | Formes Material (contours) | Boutons, pochettes et repères du style Material 3 | Apache 2.0 |

@@ -7,6 +7,7 @@ import dev.echodesktop.app.platform.prepareListening
 import dev.echodesktop.app.platform.IS_DESKTOP
 import dev.echodesktop.app.platform.isMetered
 import dev.echodesktop.app.platform.decodeSound
+import dev.echodesktop.app.platform.liveSound
 import dev.echodesktop.app.platform.createMediaControls
 import dev.echodesktop.app.platform.createEngine
 import dev.echodesktop.app.platform.createBrowser
@@ -187,8 +188,11 @@ class AppContainer(
     val favourites = dev.echodesktop.core.library.Favourites(File(paths.database, "playlists/favourites"), cipher)
     val pins = dev.echodesktop.core.library.Pins(File(paths.database, "playlists/pins.json"), cipher)
 
+    /** The sound of the station that plays, for what listens to it; null where it cannot be read. One for all. */
+    private val stationSound: dev.echodesktop.core.playback.LiveSound? = engine?.let { liveSound(streamProxy, File(paths.cache, "live"), scope, it) }
+
     val player: PlayerController? = engine?.let {
-        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites, secondEngine = { createEngine(paths, config, audioOutput).also(audio::accompany) }.takeIf { dev.echodesktop.app.platform.IS_DESKTOP })
+        PlayerController(extensions, it, streamProxy, settings.app, events, File(paths.database, "queue.json"), scope, cipher = cipher, favourites = favourites, secondEngine = { createEngine(paths, config, audioOutput).also(audio::accompany) }.takeIf { dev.echodesktop.app.platform.IS_DESKTOP }, advertEar = stationSound?.let { sound -> dev.echodesktop.voice.StationEar(sound, voiceModels()) })
     }
 
     /** Media keys, headset buttons and what the system shows of the player. */

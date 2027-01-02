@@ -42,6 +42,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test"))
     testImplementation(libs.okhttp.mockwebserver)
+    testRuntimeOnly(libs.onnxruntime)
     testRuntimeOnly(libs.junit.launcher)
 }
 
