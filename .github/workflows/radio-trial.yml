@@ -1,0 +1,27 @@
+name: Radio trial
+on:
+  push:
+    branches: ["claude/project-thread-1ora01"]
+permissions:
+  contents: read
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: What stations say for an hour
+        run: |
+          python3 tools/radio-trial/ecoute.py said 65
+          python3 tools/radio-trial/resume.py said/said.jsonl
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libmpv2
+      - name: Adverts of real stations through the relay
+        env: { ECHO_REAL_STATIONS: "15", ECHO_REAL_SECONDS: "100", LC_ALL: C.UTF-8 }
+        run: ./gradlew --no-daemon :playback:test --tests '*RealStationsTest*adverts*' -i --console=plain | grep -E '@@ADVERTS|FAILED|BUILD|^e:'
