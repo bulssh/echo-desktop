@@ -49,6 +49,9 @@ class AdBreaks(
     /** The listener wants to hear these adverts. */
     private var letThrough = false
     private var timer: Job? = null
+    /** What is left of the break, and whether the station said how long it is. */
+    @Volatile private var leftMs = 0L
+    private var timed = false
     private var fade: Job? = null
     private var filler: Job? = null
     private var gain = 1.0
@@ -61,12 +64,15 @@ class AdBreaks(
     @Synchronized
     fun onTitle(sign: AdSign?, song: OnAirSong?) {
         if (sign != null) {
-            if (enabled && !letThrough && now != AdBreak.Pointed) begin(AdBreak.Announced, sign.lengthMs?.plus(GRACE_MS) ?: AdSign.MAX_MS)
+            if (enabled && !letThrough && now != AdBreak.Pointed) begin(AdBreak.Announced, sign.lengthMs?.plus(GRACE_MS) ?: AdSign.MAX_MS, sign.lengthMs != null)
             return
         }
         letThrough = false
         when (now) {
-            AdBreak.Announced -> end("the station goes on")
+            AdBreak.Announced -> (leftMs - GRACE_MS).let { rest ->
+                // The next text often comes a little before its sound: the announced length is the one to trust.
+                if (timed && rest in 1..EARLY_MS) { leftMs = rest; timed = false } else if (timed || leftMs > EARLY_MS) end("the station goes on")
+            }
             AdBreak.Pointed -> if (song?.artist != null && song.text != songAtStart) end("a song is announced")
             null -> Unit
         }
@@ -96,12 +102,13 @@ class AdBreaks(
         if (gain != 1.0) { gain = 1.0; engine.setGain(1.0) }
     }
 
-    private fun begin(by: AdBreak, lengthMs: Long) {
+    private fun begin(by: AdBreak, lengthMs: Long, timed: Boolean = false) {
         timer?.cancel()
+        leftMs = lengthMs
+        this.timed = timed
         timer = scope.launch {
             // Only the time that is listened to counts.
-            var left = lengthMs
-            while (left > 0) { delay(TICK_MS); if (!engine.state.value.isPaused) left -= TICK_MS }
+            while (leftMs > 0) { delay(TICK_MS); if (!engine.state.value.isPaused) leftMs -= TICK_MS }
             synchronized(this@AdBreaks) { if (timer == coroutineContext[Job]) end("its time has passed") }
         }
         if (now != null) return
@@ -190,6 +197,7 @@ class AdBreaks(
 
         /** Most breaks are shorter; the button, or the next song, ends it before. */
         private const val POINTED_MS = 4 * 60_000L
+        private const val EARLY_MS = 5_000L
         private const val START_MS = 8_000L
         private const val TRIES = 4
     }

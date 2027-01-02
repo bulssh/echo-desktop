@@ -91,6 +91,27 @@ class AdBreaksTest {
     }
 
     @Test
+    fun `a text that comes just before the end of the advert does not cut it short`() {
+        val station = Engine()
+        val said = CopyOnWriteArrayList<AdBreak?>()
+        val breaks = AdBreaks(station, KeyValueStore(File(dir, "s.json")), scope, null, { emptyList() }, said::add)
+        val start = System.nanoTime()
+        breaks.onTitle(AdSign(1_500), null)
+        breaks.onTitle(null, OnAirSong("x", "x", "x"))
+        breaks.onTitle(null, OnAirSong("y", "y", "y"))
+        assertEquals(listOf<AdBreak?>(AdBreak.Announced), said.toList())
+        waitUntil { said.size == 2 }
+        assertTrue((System.nanoTime() - start) / 1_000_000 in 1_400..2_600)
+        // Long before its end, the station has changed its mind; without a length, the next text is all there is.
+        for (length in listOf(60_000L, null)) {
+            breaks.onTitle(AdSign(length), null)
+            breaks.onTitle(null, null)
+            assertEquals(null, said.last())
+        }
+        assertEquals(6, said.size)
+    }
+
+    @Test
     fun `turned off, the adverts are left alone`() {
         val station = Engine()
         val settings = KeyValueStore(File(dir, "s.json")).apply { putBoolean(AdBreaks.KEY_ANNOUNCED, false) }
