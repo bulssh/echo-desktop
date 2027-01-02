@@ -232,7 +232,7 @@ private fun Frame(container: AppContainer, navigator: Navigator, actions: AppAct
                         LocalOpenExtensions provides { navigator.open(Screen.Extensions) },
                     ) {
                         Pages(prefs.animations, navigator) { screen ->
-                            LibraryTabs(navigator, screen) { Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) }
+                            LibraryTabs(navigator, screen, onNewPlaylist = null) { Page(screen, container, navigator, actions, themeStore, searchHistory, current, currentTrackId) }
                         }
                     }
                 }

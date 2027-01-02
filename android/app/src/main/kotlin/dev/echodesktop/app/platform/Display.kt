@@ -33,7 +33,7 @@ const val SYSTEM_ACCENT_LABEL = "Wallpaper color"
 fun bundledFont(name: String, weight: FontWeight): Font {
     val folder = File(EchoApplication.instance.codeCacheDir, "fonts").apply { mkdirs() }
     val file = File(folder, "$name.ttf")
-    val bytes = Look::class.java.getResourceAsStream("/material3/$name.ttf")!!.use { it.readBytes() }
+    val bytes = EchoApplication::class.java.getResourceAsStream("/material3/$name.ttf")!!.use { it.readBytes() }
     if (file.length() != bytes.size.toLong()) file.writeBytes(bytes)
     return Font(file, weight)
 }
