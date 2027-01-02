@@ -53,6 +53,10 @@ class RadioStationTest {
     }
 
     @Test
+    fun `its name says nothing of the stream`() =
+        assertEquals(listOf("Harbour", "Harbour (Paris)", "Harbour", "(mp3)"), listOf("Harbour (hifi + metadata)", "Harbour (Paris)", "Harbour [128k]", "(mp3)").map { RadioStation.track(listOf(station("1", it, "https://a.example/"))).title })
+
+    @Test
     fun `a favourite is still recognised`() = assertEquals("3", RadioStation.track(harbour, setOf("x", "3")).id)
 
     @Test
@@ -60,8 +64,7 @@ class RadioStationTest {
         val plain = harbour.map { RadioStation.track(listOf(it)).copy(subtitle = null).toShelf() }
         val other: Shelf = Shelf.Category("c", "Category")
         val shown = RadioStation.tidy(listOf(other) + plain, emptySet())
-        // Without the site nor the country, only what the addresses tell.
-        assertEquals(listOf(null, "1", "2"), shown.map { ((it as? Shelf.Item)?.media as? Track)?.id })
+        assertEquals(listOf(null, "1"), shown.map { ((it as? Shelf.Item)?.media as? Track)?.id })
     }
 
     @Test

@@ -48,6 +48,7 @@ internal data class RadioStation(
         private val TRACKING = setOf("id", "dist")
         private val SIGNS = Regex("[^\\p{L}\\p{M}\\p{N}]+")
         private val TECHNICAL = setOf("hifi", "midfi", "lofi", "hi", "lo", "fi", "hd", "hq", "aac", "aacp", "mp3", "ogg", "opus", "flac", "hls", "m3u8", "icecast", "stream", "metadata", "kbps", "kbit", "bose")
+        private val BRACKETS = Regex("\\s*[(\\[][^)\\]]*[)\\]]")
         private val SMALL_WORDS = setOf("d", "l", "de", "du", "des", "la", "le", "les", "the", "of")
         private val BITRATE = Regex("\\d+k(bps|bit)?")
         private val WIDE_SUFFIXES = setOf("co", "com", "net", "org", "ac", "gov", "edu")
@@ -91,11 +92,16 @@ internal data class RadioStation(
             val logo = (listOf(main) + entries.sortedByDescending { it.clicks }).firstOrNull { it.favicon.isNotBlank() }?.favicon
             val country = entries.firstNotNullOfOrNull { it.country.ifBlank { null } }?.let(::countryName)
             return Track(
-                main.id, main.name.trim(), cover = logo?.toImageHolder(),
+                main.id, shownName(main.name), cover = logo?.toImageHolder(),
                 subtitle = listOfNotNull(country, streams.first().quality).joinToString(" · ").ifEmpty { null },
                 streamables = streams.map { Streamable.server(it.address, it.bitrate, labels.getValue(it), mapOf("hls" to "${it.hls}")) },
             )
         }
+
+        /** Without what is said of the stream: "Harbour (hifi + metadata)". */
+        private fun shownName(name: String): String = name.replace(BRACKETS) { found ->
+            if (wordsOf(found.value.replace(SIGNS, " ")).all { it in TECHNICAL || BITRATE.matches(it) }) "" else found.value
+        }.trim().ifEmpty { name.trim() }
 
         private fun countryName(code: String): String? =
             runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(I18n.locale) }.getOrNull()?.ifBlank { null }
@@ -137,7 +143,8 @@ internal data class RadioStation(
         private fun read(track: Track): RadioStation {
             val server = track.servers.single()
             return RadioStation(
-                track.id, track.title, server.id, favicon = (track.cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url.orEmpty(),
+                // A page is that of one country: there, one name is one station.
+                track.id, track.title, server.id, homepage = "https://page.invalid/", favicon = (track.cover as? ImageHolder.NetworkRequestImageHolder)?.request?.url.orEmpty(),
                 bitrate = server.title?.substringBefore(" kbps")?.substringAfterLast(' ')?.toIntOrNull() ?: 0, hls = server.extras["hls"]?.toIntOrNull() ?: 0,
             )
         }
